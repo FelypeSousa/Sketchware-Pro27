@@ -97,7 +97,7 @@ index cfd92d8..5e68a29 100644
                          for (ComponentEvents value : this.listeners) {
                              value.isInitialized = true;
 diff --git a/app/src/main/java/a/a/a/Jx.java b/app/src/main/java/a/a/a/Jx.java
-index 4d7df0f..b0473cd 100644
+index 4d7df0f..2a162a1 100644
 --- a/app/src/main/java/a/a/a/Jx.java
 +++ b/app/src/main/java/a/a/a/Jx.java
 @@ -594,6 +594,7 @@ public class Jx {
@@ -108,7 +108,7 @@ index 4d7df0f..b0473cd 100644
                      .replaceAll("new BluetoothConnect\\(this\\);", "new BluetoothConnect((Activity) getContext());")
                      .replaceAll("MobileAds.getRewardedVideoAdInstance\\(this\\);", "MobileAds.getRewardedVideoAdInstance(getContext());")
                      .replaceAll("runOnUiThread\\(new", "getActivity().runOnUiThread(new")
-@@ -720,7 +721,27 @@ public class Jx {
+@@ -720,7 +721,28 @@ public class Jx {
       * @see Lx#getComponentInitializerCode(String, String, String...)
       */
      private String getComponentBeanInitializer(ComponentBean componentBean) {
@@ -120,7 +120,7 @@ index 4d7df0f..b0473cd 100644
 +                || componentBean.type == ComponentBean.COMPONENT_TYPE_SUPABASE_STORAGE) {
 +            // Use the URL + anon key saved in the Library Manager when the
 +            // component itself does not carry its own values.
-+            String[] parts = (param1 == null ? "" : param1).split("\n", 2);
++            String[] parts = (param1 == null ? "" : param1).split("\n", 3);
 +            String url = parts.length > 0 ? parts[0].trim() : "";
 +            String key = parts.length > 1 ? parts[1].trim() : "";
 +            if (url.isEmpty()) {
@@ -131,14 +131,15 @@ index 4d7df0f..b0473cd 100644
 +                key = com.besome.sketch.editor.manage.library.supabase.SupabaseLibraryHelper
 +                        .getAnonKey(buildConfig.sc_id);
 +            }
-+            param1 = url + "\n" + key;
++            String supabaseDefault = parts.length > 2 ? parts[2].trim() : "";
++            param1 = url + "\n" + key + "\n" + supabaseDefault;
 +        }
 +        return Lx.getComponentInitializerCode(mq.a(componentBean.type), componentBean.componentId, param1, componentBean.param2, componentBean.param3);
      }
  
      private void handleAppCompat() {
 diff --git a/app/src/main/java/a/a/a/Lx.java b/app/src/main/java/a/a/a/Lx.java
-index 2ad4856..59f132d 100644
+index 2ad4856..4d35d19 100644
 --- a/app/src/main/java/a/a/a/Lx.java
 +++ b/app/src/main/java/a/a/a/Lx.java
 @@ -485,6 +485,22 @@ public class Lx {
@@ -178,27 +179,38 @@ index 2ad4856..59f132d 100644
                  case "BluetoothConnect":
                      fieldDeclaration += "\r\nprivate BluetoothConnect.BluetoothConnectionListener _" + typeInstanceName + "_bluetooth_connection_listener;";
                      break;
-@@ -1176,6 +1199,19 @@ public class Lx {
+@@ -1176,6 +1199,30 @@ public class Lx {
              case "RequestNetwork":
                  return componentName + " = new RequestNetwork(this);";
  
 +            case "Supabase": {
 +                String supabaseUrl = "";
 +                String supabaseAnonKey = "";
++                String supabaseDefault = "";
 +                if (parameters.length > 0 && parameters[0] != null && !parameters[0].isEmpty()) {
-+                    String[] supabaseParts = parameters[0].split("\n", 2);
++                    String[] supabaseParts = parameters[0].split("\n", 3);
 +                    supabaseUrl = supabaseParts[0].trim().replace("\"", "").replace(";", "");
 +                    if (supabaseParts.length > 1) {
 +                        supabaseAnonKey = supabaseParts[1].trim().replace("\"", "").replace(";", "");
 +                    }
++                    if (supabaseParts.length > 2) {
++                        supabaseDefault = supabaseParts[2].trim().replace("\"", "").replace(";", "");
++                    }
 +                }
-+                return componentName + " = new Supabase(this, \"" + supabaseUrl + "\", \"" + supabaseAnonKey + "\");";
++                String supabaseInit = componentName + " = new Supabase(this, \"" + supabaseUrl + "\", \"" + supabaseAnonKey + "\");";
++                if (!supabaseDefault.isEmpty()) {
++                    // Default table (Database) / bucket (Storage) from the
++                    // add-component dialog; empty block arguments use it.
++                    supabaseInit += "\r\n" + componentName + ".setDefaultTable(\"" + supabaseDefault + "\");";
++                    supabaseInit += "\r\n" + componentName + ".setDefaultBucket(\"" + supabaseDefault + "\");";
++                }
++                return supabaseInit;
 +            }
 +
              case "TextToSpeech":
                  return componentName + " = new TextToSpeech(getApplicationContext(), null);";
  
-@@ -1617,6 +1653,483 @@ public class Lx {
+@@ -1617,6 +1664,511 @@ public class Lx {
          return initializer;
      }
  
@@ -249,6 +261,8 @@ index 2ad4856..59f132d 100644
 +    private String anonKey;
 +    private String accessToken;
 +    private String currentUserEmail;
++    private String defaultTable = "";
++    private String defaultBucket = "";
 +    private SupabaseListener listener;
 +
 +    public Supabase(Activity activity) {
@@ -262,6 +276,32 @@ index 2ad4856..59f132d 100644
 +
 +    public void setSupabaseListener(SupabaseListener listener) {
 +        this.listener = listener;
++    }
++
++    /** Default table from the component dialog; empty block table uses it. */
++    public void setDefaultTable(String defaultTable) {
++        this.defaultTable = defaultTable == null ? "" : defaultTable.trim();
++    }
++
++    public String getDefaultTable() {
++        return defaultTable;
++    }
++
++    /** Default bucket from the component dialog; empty block bucket uses it. */
++    public void setDefaultBucket(String defaultBucket) {
++        this.defaultBucket = defaultBucket == null ? "" : defaultBucket.trim();
++    }
++
++    public String getDefaultBucket() {
++        return defaultBucket;
++    }
++
++    private String resolveTable(String table) {
++        return table == null || table.trim().isEmpty() ? defaultTable : table.trim();
++    }
++
++    private String resolveBucket(String bucket) {
++        return bucket == null || bucket.trim().isEmpty() ? defaultBucket : bucket.trim();
 +    }
 +
 +    public void initialize(String projectUrl, String anonKey) {
@@ -332,15 +372,15 @@ index 2ad4856..59f132d 100644
 +        if (!isValidJson("insert", json)) {
 +            return;
 +        }
-+        request("insert", "POST", "/rest/v1/" + encodePath(table), json, "application/json", false);
++        request("insert", "POST", "/rest/v1/" + encodePath(resolveTable(table)), json, "application/json", false);
 +    }
 +
 +    public void select(final String table) {
-+        request("select", "GET", "/rest/v1/" + encodePath(table) + "?select=*", null, "application/json", false);
++        request("select", "GET", "/rest/v1/" + encodePath(resolveTable(table)) + "?select=*", null, "application/json", false);
 +    }
 +
 +    public void selectWhere(final String table, final String column, final String value) {
-+        request("selectWhere", "GET", "/rest/v1/" + encodePath(table) + "?select=*&"
++        request("selectWhere", "GET", "/rest/v1/" + encodePath(resolveTable(table)) + "?select=*&"
 +                + encode(column) + "=eq." + encode(value), null, "application/json", false);
 +    }
 +
@@ -348,12 +388,12 @@ index 2ad4856..59f132d 100644
 +        if (!isValidJson("update", json)) {
 +            return;
 +        }
-+        request("update", "PATCH", "/rest/v1/" + encodePath(table) + "?"
++        request("update", "PATCH", "/rest/v1/" + encodePath(resolveTable(table)) + "?"
 +                + encode(column) + "=eq." + encode(value), json, "application/json", false);
 +    }
 +
 +    public void delete(final String table, final String column, final String value) {
-+        request("delete", "DELETE", "/rest/v1/" + encodePath(table) + "?"
++        request("delete", "DELETE", "/rest/v1/" + encodePath(resolveTable(table)) + "?"
 +                + encode(column) + "=eq." + encode(value), null, "application/json", false);
 +    }
 +
@@ -372,7 +412,7 @@ index 2ad4856..59f132d 100644
 +                        return;
 +                    }
 +                    String endpoint = projectUrl + "/storage/v1/object/"
-+                            + encodePath(bucket) + "/" + encodePath(path);
++                            + encodePath(resolveBucket(bucket)) + "/" + encodePath(path);
 +                    connection = (HttpURLConnection) new URL(endpoint).openConnection();
 +                    connection.setRequestMethod("PUT");
 +                    connection.setConnectTimeout(30000);
@@ -412,7 +452,7 @@ index 2ad4856..59f132d 100644
 +                HttpURLConnection connection = null;
 +                try {
 +                    String endpoint = projectUrl + "/storage/v1/object/"
-+                            + encodePath(bucket) + "/" + encodePath(path);
++                            + encodePath(resolveBucket(bucket)) + "/" + encodePath(path);
 +                    connection = (HttpURLConnection) new URL(endpoint).openConnection();
 +                    connection.setRequestMethod("GET");
 +                    connection.setConnectTimeout(30000);
@@ -462,20 +502,20 @@ index 2ad4856..59f132d 100644
 +            notifyError("listFiles", e.getMessage(), 0);
 +            return;
 +        }
-+        request("listFiles", "POST", "/storage/v1/object/list/" + encodePath(bucket),
++        request("listFiles", "POST", "/storage/v1/object/list/" + encodePath(resolveBucket(bucket)),
 +                body.toString(), "application/json", false);
 +    }
 +
 +    public void deleteFile(final String bucket, final String path) {
 +        request("deleteFile", "DELETE", "/storage/v1/object/"
-+                + encodePath(bucket) + "/" + encodePath(path), null, "application/json", false);
++                + encodePath(resolveBucket(bucket)) + "/" + encodePath(path), null, "application/json", false);
 +    }
 +
 +    public String getPublicUrl(String bucket, String path) {
 +        if (projectUrl == null || projectUrl.isEmpty()) {
 +            return "";
 +        }
-+        return projectUrl + "/storage/v1/object/public/" + encodePath(bucket) + "/" + encodePath(path);
++        return projectUrl + "/storage/v1/object/public/" + encodePath(resolveBucket(bucket)) + "/" + encodePath(path);
 +    }
 +
 +    private void request(final String operation, final String method, final String endpoint,
@@ -682,7 +722,7 @@ index 2ad4856..59f132d 100644
      /**
       * @return Line declaring a field required for <code>componentName</code>
       */
-@@ -1714,6 +2227,14 @@ public class Lx {
+@@ -1714,6 +2266,14 @@ public class Lx {
                      "_" + componentName + "_request_listener = new RequestNetwork.RequestListener() {\r\n"
                              + eventLogic + "\r\n"
                              + "};";
@@ -1070,7 +1110,7 @@ index 6628f2d..cfc8660 100644
          final MyprojectsItemBinding binding;
  
 diff --git a/app/src/main/java/com/besome/sketch/beans/ComponentBean.java b/app/src/main/java/com/besome/sketch/beans/ComponentBean.java
-index 21c3996..ac6852d 100644
+index 21c3996..8c36675 100644
 --- a/app/src/main/java/com/besome/sketch/beans/ComponentBean.java
 +++ b/app/src/main/java/com/besome/sketch/beans/ComponentBean.java
 @@ -53,6 +53,10 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
@@ -1084,17 +1124,22 @@ index 21c3996..ac6852d 100644
  
      public Gx classInfo;
      @Expose
-@@ -143,6 +147,9 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
+@@ -143,6 +147,14 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
                      "";
              case COMPONENT_TYPE_FIREBASE_STORAGE ->
                      "https://docs.sketchware.io/docs/component-firebase-storage.html";
-+            case COMPONENT_TYPE_SUPABASE, COMPONENT_TYPE_SUPABASE_DATABASE,
-+                 COMPONENT_TYPE_SUPABASE_AUTH, COMPONENT_TYPE_SUPABASE_STORAGE ->
++            case COMPONENT_TYPE_SUPABASE_DATABASE ->
++                    "https://supabase.com/docs/guides/database";
++            case COMPONENT_TYPE_SUPABASE_AUTH ->
++                    "https://supabase.com/docs/guides/auth";
++            case COMPONENT_TYPE_SUPABASE_STORAGE ->
++                    "https://supabase.com/docs/guides/storage";
++            case COMPONENT_TYPE_SUPABASE ->
 +                    "https://supabase.com/docs";
              case COMPONENT_TYPE_CAMERA -> "https://docs.sketchware.io/docs/component-camera.html";
              case COMPONENT_TYPE_FILE_PICKER ->
                      "https://docs.sketchware.io/docs/component-filepicker.html";
-@@ -185,6 +192,10 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
+@@ -185,6 +197,10 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
              case COMPONENT_TYPE_FIREBASE_AUTH_PHONE -> "PhoneAuth";
              case COMPONENT_TYPE_FIREBASE_CLOUD_MESSAGE -> "Cloud Message";
              case COMPONENT_TYPE_FIREBASE_AUTH_GOOGLE_LOGIN -> "Google Login";
@@ -1105,7 +1150,7 @@ index 21c3996..ac6852d 100644
              default -> ComponentsHandler.name(type);
          };
      }
-@@ -221,6 +232,10 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
+@@ -221,6 +237,10 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
              case "FirebasePhoneAuth" -> COMPONENT_TYPE_FIREBASE_AUTH_PHONE;
              case "FirebaseCloudMessage" -> COMPONENT_TYPE_FIREBASE_CLOUD_MESSAGE;
              case "FirebaseGoogleLogin" -> COMPONENT_TYPE_FIREBASE_AUTH_GOOGLE_LOGIN;
@@ -1116,7 +1161,7 @@ index 21c3996..ac6852d 100644
              default -> ComponentsHandler.id(typeName);
          };
      }
-@@ -257,6 +272,10 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
+@@ -257,6 +277,10 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
              case COMPONENT_TYPE_FIREBASE_AUTH_PHONE -> "FirebasePhoneAuth";
              case COMPONENT_TYPE_FIREBASE_CLOUD_MESSAGE -> "FirebaseCloudMessage";
              case COMPONENT_TYPE_FIREBASE_AUTH_GOOGLE_LOGIN -> "FirebaseGoogleLogin";
@@ -1127,7 +1172,7 @@ index 21c3996..ac6852d 100644
              default -> ComponentsHandler.typeName(type);
          };
      }
-@@ -302,6 +321,12 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
+@@ -302,6 +326,12 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
              case COMPONENT_TYPE_FIREBASE_CLOUD_MESSAGE -> R.string.component_description_fb_fcm;
              case COMPONENT_TYPE_FIREBASE_AUTH_GOOGLE_LOGIN ->
                      R.string.component_description_fb_google;
@@ -1140,7 +1185,7 @@ index 21c3996..ac6852d 100644
              default -> 0;
          };
      }
-@@ -338,6 +363,10 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
+@@ -338,6 +368,10 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
              case COMPONENT_TYPE_FIREBASE_AUTH_PHONE -> R.drawable.ic_mtrl_firebase_sms;
              case COMPONENT_TYPE_FIREBASE_CLOUD_MESSAGE -> R.drawable.ic_mtrl_firebase_cloud;
              case COMPONENT_TYPE_FIREBASE_AUTH_GOOGLE_LOGIN -> R.drawable.ic_mtrl_firebase_google;
@@ -1151,7 +1196,7 @@ index 21c3996..ac6852d 100644
              case 36 -> R.drawable.ic_mtrl_sync;
  
              default -> ComponentsHandler.icon(type);
-@@ -376,6 +405,10 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
+@@ -376,6 +410,10 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
              case COMPONENT_TYPE_FIREBASE_AUTH_PHONE -> "FirebasePhoneAuth";
              case COMPONENT_TYPE_FIREBASE_CLOUD_MESSAGE -> "FirebaseCloudMessage";
              case COMPONENT_TYPE_FIREBASE_AUTH_GOOGLE_LOGIN -> "FirebaseGoogleLogin";
@@ -2553,7 +2598,7 @@ index 0a09156..66b5e2e 100644
          enabled.setText(isEnabled ? "ON" : "OFF");
 diff --git a/app/src/main/java/com/besome/sketch/editor/manage/library/supabase/ManageSupabaseActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/library/supabase/ManageSupabaseActivity.java
 new file mode 100644
-index 0000000..d9c2768
+index 0000000..c37b6b3
 --- /dev/null
 +++ b/app/src/main/java/com/besome/sketch/editor/manage/library/supabase/ManageSupabaseActivity.java
 @@ -0,0 +1,268 @@
@@ -2684,7 +2729,7 @@ index 0000000..d9c2768
 +    }
 +
 +    @Override
-+    protected void onDestroy() {
++    public void onDestroy() {
 +        executor.shutdownNow();
 +        super.onDestroy();
 +    }
@@ -9153,7 +9198,7 @@ index 469adfe..a6ea383 100644
              }
          });
 diff --git a/app/src/main/java/pro/sketchware/dialogs/InnerAddComponentBottomSheet.java b/app/src/main/java/pro/sketchware/dialogs/InnerAddComponentBottomSheet.java
-index 4aba4df..b6a8180 100644
+index 4aba4df..4d9c5c9 100644
 --- a/app/src/main/java/pro/sketchware/dialogs/InnerAddComponentBottomSheet.java
 +++ b/app/src/main/java/pro/sketchware/dialogs/InnerAddComponentBottomSheet.java
 @@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
@@ -9173,25 +9218,38 @@ index 4aba4df..b6a8180 100644
  
      public static InnerAddComponentBottomSheet newInstance(String scId, ProjectFileBean projectFileBean, ComponentBean componentBean, OnSaveClickListener onSaveClickListener) {
          InnerAddComponentBottomSheet sheet = new InnerAddComponentBottomSheet();
-@@ -99,6 +102,17 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
+@@ -99,6 +102,30 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
              case ComponentBean.COMPONENT_TYPE_FILE_PICKER:
                  binding.tiInputFilePicker.setVisibility(View.VISIBLE);
                  break;
 +
 +            case ComponentBean.COMPONENT_TYPE_SUPABASE:
-+            case ComponentBean.COMPONENT_TYPE_SUPABASE_DATABASE:
-+            case ComponentBean.COMPONENT_TYPE_SUPABASE_AUTH:
-+            case ComponentBean.COMPONENT_TYPE_SUPABASE_STORAGE:
 +                binding.tiInputSupabaseUrl.setVisibility(View.VISIBLE);
 +                binding.tiInputSupabaseKey.setVisibility(View.VISIBLE);
 +                // Prefill with the values saved in the Library Manager.
 +                binding.edInputSupabaseUrl.setText(SupabaseLibraryHelper.getProjectUrl(scId));
 +                binding.edInputSupabaseKey.setText(SupabaseLibraryHelper.getAnonKey(scId));
 +                break;
++
++            case ComponentBean.COMPONENT_TYPE_SUPABASE_DATABASE:
++                // URL + anon key come from the Library Manager config;
++                // here the user only names the component and its table.
++                binding.tiInputSupabaseTable.setVisibility(View.VISIBLE);
++                binding.edInputSupabaseTable.setText(supabaseDefaultFromParam());
++                break;
++
++            case ComponentBean.COMPONENT_TYPE_SUPABASE_AUTH:
++                // Only the component name; keys come from the Library Manager.
++                break;
++
++            case ComponentBean.COMPONENT_TYPE_SUPABASE_STORAGE:
++                binding.tiInputSupabaseBucket.setVisibility(View.VISIBLE);
++                binding.edInputSupabaseBucket.setText(supabaseDefaultFromParam());
++                break;
          }
  
          binding.title.setText(ComponentBean.getComponentName(getContext(), componentBean.type));
-@@ -112,6 +126,10 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
+@@ -112,6 +139,17 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
          binding.tiInputFilename.setHint(Helper.getResString(R.string.component_file_hint_enter_file_name));
          binding.tiInputFirebasePath.setHint(Helper.getResString(R.string.design_library_firebase_hint_enter_data_location));
          binding.tiInputFilePicker.setHint(Helper.getResString(R.string.component_file_picker_hint_mime_type));
@@ -9199,10 +9257,17 @@ index 4aba4df..b6a8180 100644
 +        binding.tiInputSupabaseKey.setHint(Helper.getResString(R.string.component_supabase_hint_anon_key));
 +        binding.tiInputSupabaseUrl.setHelperText(Helper.getResString(R.string.component_supabase_guide_project_url));
 +        binding.tiInputSupabaseKey.setHelperText(Helper.getResString(R.string.component_supabase_guide_anon_key));
++        binding.tiInputSupabaseTable.setHint(Helper.getResString(R.string.component_supabase_hint_table_name));
++        binding.tiInputSupabaseTable.setHelperText(Helper.getResString(R.string.component_supabase_guide_table_name));
++        binding.tiInputSupabaseBucket.setHint(Helper.getResString(R.string.component_supabase_hint_bucket_name));
++        binding.tiInputSupabaseBucket.setHelperText(Helper.getResString(R.string.component_supabase_guide_bucket_name));
++        if (componentBean.componentId != null && !componentBean.componentId.isEmpty()) {
++            binding.edInput.setText(componentBean.componentId);
++        }
  
          binding.tiInputFirebasePath.setHelperText(Helper.getResString(R.string.design_library_firebase_guide_path_example));
          binding.tiInputFilePicker.setHelperText(Helper.getResString(R.string.component_description_file_picker_guide_mime_type_example));
-@@ -122,6 +140,8 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
+@@ -122,6 +160,8 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
          componentFileNameValidator = new SB(getContext(), binding.tiInputFilename, 1, 20);
          componentFirebasePathValidator = new SB(getContext(), binding.tiInputFirebasePath, 0, 100);
          componentMimeTypeValidator = new SB(getContext(), binding.tiInputFilePicker, 1, 50);
@@ -9211,14 +9276,27 @@ index 4aba4df..b6a8180 100644
  
          binding.btnReadDocs.setOnClickListener(v -> {
              if (!mB.a()) {
-@@ -253,6 +273,27 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
+@@ -191,6 +231,15 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
+                 .show();
+     }
+ 
++    /** Default table/bucket saved in param1 (3rd line), for editing. */
++    private String supabaseDefaultFromParam() {
++        if (componentBean.param1 == null) {
++            return "";
++        }
++        String[] parts = componentBean.param1.split("\n", 3);
++        return parts.length > 2 ? parts[2].trim() : "";
++    }
++
+     private boolean checks() {
+         int componentType = componentBean.type;
+         String componentId = Helper.getText(binding.edInput);
+@@ -253,6 +302,53 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
                  jC.a(scId).a(projectFileBean.getJavaName(), componentType, componentId, Helper.getText(binding.edInputFilePicker));
                  break;
  
-+            case ComponentBean.COMPONENT_TYPE_SUPABASE:
-+            case ComponentBean.COMPONENT_TYPE_SUPABASE_DATABASE:
-+            case ComponentBean.COMPONENT_TYPE_SUPABASE_AUTH:
-+            case ComponentBean.COMPONENT_TYPE_SUPABASE_STORAGE:
++            case ComponentBean.COMPONENT_TYPE_SUPABASE: {
 +                if (!componentSupabaseUrlValidator.b() || !componentSupabaseKeyValidator.b()) {
 +                    return false;
 +                }
@@ -9235,6 +9313,35 @@ index 4aba4df..b6a8180 100644
 +                    SupabaseLibraryHelper.setEnabled(scId, true);
 +                }
 +                break;
++            }
++
++            case ComponentBean.COMPONENT_TYPE_SUPABASE_DATABASE:
++            case ComponentBean.COMPONENT_TYPE_SUPABASE_AUTH:
++            case ComponentBean.COMPONENT_TYPE_SUPABASE_STORAGE: {
++                // param1 = url \n anonKey \n defaultTableOrBucket
++                // (keys saved in the Library Manager; empty block table/bucket
++                // arguments fall back to this default at runtime).
++                String supabaseDefault = "";
++                if (componentType == ComponentBean.COMPONENT_TYPE_SUPABASE_DATABASE) {
++                    supabaseDefault = Helper.getText(binding.edInputSupabaseTable).trim();
++                    if (!supabaseDefault.isEmpty() && !supabaseDefault.matches("[A-Za-z0-9_-]+")) {
++                        bB.b(getContext(), Helper.getResString(R.string.component_supabase_message_invalid_table_name), bB.TOAST_WARNING).show();
++                        return false;
++                    }
++                } else if (componentType == ComponentBean.COMPONENT_TYPE_SUPABASE_STORAGE) {
++                    supabaseDefault = Helper.getText(binding.edInputSupabaseBucket).trim();
++                    if (!supabaseDefault.isEmpty() && !supabaseDefault.matches("[A-Za-z0-9_-]+")) {
++                        bB.b(getContext(), Helper.getResString(R.string.component_supabase_message_invalid_bucket_name), bB.TOAST_WARNING).show();
++                        return false;
++                    }
++                }
++                jC.a(scId).a(projectFileBean.getJavaName(), componentType, componentId,
++                        SupabaseLibraryHelper.getProjectUrl(scId) + "\n"
++                                + SupabaseLibraryHelper.getAnonKey(scId) + "\n"
++                                + supabaseDefault);
++                SupabaseLibraryHelper.setEnabled(scId, true);
++                break;
++            }
 +
              default:
                  jC.a(scId).a(projectFileBean.getJavaName(), componentType, componentId);
@@ -13177,10 +13284,10 @@ index 0010266..4275a24 100644
          app:placeholderText="@string/local_library_manager_dependency_example">
  
 diff --git a/app/src/main/res/layout/logic_add_component_dialog.xml b/app/src/main/res/layout/logic_add_component_dialog.xml
-index 35ca78f..cc0d94f 100644
+index 35ca78f..48b27a5 100644
 --- a/app/src/main/res/layout/logic_add_component_dialog.xml
 +++ b/app/src/main/res/layout/logic_add_component_dialog.xml
-@@ -180,6 +180,50 @@
+@@ -180,6 +180,94 @@
              android:maxLines="1" />
      </com.google.android.material.textfield.TextInputLayout>
  
@@ -13220,6 +13327,50 @@ index 35ca78f..cc0d94f 100644
 +
 +        <EditText
 +            android:id="@+id/ed_input_supabase_key"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:imeOptions="actionDone"
++            android:inputType="text"
++            android:lines="1"
++            android:textSize="16sp" />
++    </com.google.android.material.textfield.TextInputLayout>
++
++    <com.google.android.material.textfield.TextInputLayout
++        android:id="@+id/ti_input_supabase_table"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginLeft="24dp"
++        android:layout_marginTop="16dp"
++        android:layout_marginRight="24dp"
++        android:hint="@string/component_supabase_hint_table_name"
++        android:importantForAutofill="noExcludeDescendants"
++        android:visibility="gone"
++        tools:visibility="visible">
++
++        <EditText
++            android:id="@+id/ed_input_supabase_table"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:imeOptions="actionDone"
++            android:inputType="text"
++            android:lines="1"
++            android:textSize="16sp" />
++    </com.google.android.material.textfield.TextInputLayout>
++
++    <com.google.android.material.textfield.TextInputLayout
++        android:id="@+id/ti_input_supabase_bucket"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginLeft="24dp"
++        android:layout_marginTop="16dp"
++        android:layout_marginRight="24dp"
++        android:hint="@string/component_supabase_hint_bucket_name"
++        android:importantForAutofill="noExcludeDescendants"
++        android:visibility="gone"
++        tools:visibility="visible">
++
++        <EditText
++            android:id="@+id/ed_input_supabase_bucket"
 +            android:layout_width="match_parent"
 +            android:layout_height="match_parent"
 +            android:imeOptions="actionDone"
@@ -15616,10 +15767,10 @@ index b1d64c0..fa39d5d 100644
      <color name="splash_bg_color">@color/md_theme_dark_background</color>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..393cadf
+index 0000000..9336d3f
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3221 @@
+@@ -0,0 +1,3227 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Pro</string>
@@ -18773,9 +18924,15 @@ index 0000000..393cadf
 +    <string name="infinyte_about_description">Desenvolvedor da versão Infinyte — Supabase, aba Strings, verificador de sintaxe ao vivo e tema laranja quente. GitHub: FelypeSousa</string>
 +    <string name="infinyte_about_changelog_title">Versão Infinyte</string>
 +    <string name="infinyte_about_changelog_description">Novidades desta versão:\n• Supabase no Gerenciador de Bibliotecas, nos componentes e nos blocos\n• Aba Strings no editor de projetos\n• Verificador de sintaxe ao vivo no editor de blocos\n• Tema laranja quente, mantendo o design original\n• Idiomas inglês e português totalmente separados\n• Barra de compilação limpa, sem card\n• Componentes Supabase Database, Authentication e Storage com tela de configuração própria\n• Terminal Corretor de erros ao lado do botão de compilar\n• Botão para esconder/mostrar a paleta de widgets e ampliar a prévia do celular</string>
-+    <string name="component_description_supabase_database">O Supabase Database insere, busca, atualiza e exclui linhas nas suas tabelas</string>
-+    <string name="component_description_supabase_auth">O Supabase Authentication cadastra e autentica usuários e gerencia a sessão</string>
-+    <string name="component_description_supabase_storage">O Supabase Storage envia, baixa, lista e exclui arquivos nos buckets</string>
++    <string name="component_description_supabase_database">Lê e grava as linhas de uma tabela do Supabase: buscar com filtros, inserir, atualizar e excluir.</string>
++    <string name="component_description_supabase_auth">Cadastra e autentica usuários com email e senha no Supabase Auth e mantém a sessão deles.</string>
++    <string name="component_description_supabase_storage">Envia, baixa e exclui arquivos de um bucket do Supabase Storage.</string>
++    <string name="component_supabase_hint_table_name">Nome da tabela</string>
++    <string name="component_supabase_guide_table_name">A tabela no schema public, ex. todos</string>
++    <string name="component_supabase_hint_bucket_name">Nome do bucket</string>
++    <string name="component_supabase_guide_bucket_name">Um bucket do Storage, ex. avatars</string>
++    <string name="component_supabase_message_invalid_table_name">Nome de tabela inválido: use só letras, números, _ ou -</string>
++    <string name="component_supabase_message_invalid_bucket_name">Nome de bucket inválido: use só letras, números, _ ou -</string>
 +    <string name="event_on_supabase_database_success">onSupabaseDatabaseSuccess</string>
 +    <string name="event_on_supabase_database_error">onSupabaseDatabaseError</string>
 +    <string name="event_on_supabase_auth_success">onSupabaseAuthSuccess</string>
@@ -19233,7 +19390,7 @@ index 4044a2d..5cfc5d0 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..ab6192b 100644
+index 8d0ca8a..891a593 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1284,6 +1284,7 @@ You must enter the API key to operate the map normally."</string>
@@ -19244,7 +19401,7 @@ index 8d0ca8a..ab6192b 100644
      <string name="design_tab_title_view">View</string>
      <string name="developer_tools_component_add_var">Additional Variables</string>
      <string name="developer_tools_component_build_class">Build Class</string>
-@@ -2288,4 +2289,947 @@ Please try again later"</string>
+@@ -2288,4 +2289,953 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -20124,9 +20281,15 @@ index 8d0ca8a..ab6192b 100644
 +    <string name="infinyte_about_description">Developer of the Infinyte edition — Supabase, Strings tab, live syntax checker and warm orange theme. GitHub: FelypeSousa</string>
 +    <string name="infinyte_about_changelog_title">Infinyte Edition</string>
 +    <string name="infinyte_about_changelog_description">What is new in this edition:\n• Supabase in the Library Manager, components and blocks\n• Strings tab in the project editor\n• Live syntax checker in the block editor\n• Warm orange theme, original design kept\n• Full English / Portuguese language separation\n• Clean compile bar without a card\n• Supabase Database, Authentication and Storage components with their own settings screen\n• Error Fixer terminal next to the compile button\n• Hide/show widget palette button for a bigger phone preview</string>
-+    <string name="component_description_supabase_database">Supabase Database inserts, selects, updates and deletes rows in your tables</string>
-+    <string name="component_description_supabase_auth">Supabase Authentication signs users up and in, and manages the session</string>
-+    <string name="component_description_supabase_storage">Supabase Storage uploads, downloads, lists and deletes files in buckets</string>
++    <string name="component_description_supabase_database">Reads and writes the rows of a Supabase table: select with filters, insert, update and delete.</string>
++    <string name="component_description_supabase_auth">Signs users up and in with email and password in Supabase Auth and keeps their session.</string>
++    <string name="component_description_supabase_storage">Uploads, downloads and deletes files of a Supabase Storage bucket.</string>
++    <string name="component_supabase_hint_table_name">Table name</string>
++    <string name="component_supabase_guide_table_name">The table in the public schema, e.g. todos</string>
++    <string name="component_supabase_hint_bucket_name">Bucket name</string>
++    <string name="component_supabase_guide_bucket_name">A bucket of Storage, e.g. avatars</string>
++    <string name="component_supabase_message_invalid_table_name">Invalid table name: use only letters, numbers, _ or -</string>
++    <string name="component_supabase_message_invalid_bucket_name">Invalid bucket name: use only letters, numbers, _ or -</string>
 +    <string name="event_on_supabase_database_success">onSupabaseDatabaseSuccess</string>
 +    <string name="event_on_supabase_database_error">onSupabaseDatabaseError</string>
 +    <string name="event_on_supabase_auth_success">onSupabaseAuthSuccess</string>
