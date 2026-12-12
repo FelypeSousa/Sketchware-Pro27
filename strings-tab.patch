@@ -858,7 +858,7 @@ index 6628f2db6..cfc8660a3 100644
          final MyprojectsItemBinding binding;
  
 diff --git a/app/src/main/java/com/besome/sketch/beans/ComponentBean.java b/app/src/main/java/com/besome/sketch/beans/ComponentBean.java
-index 21c3996cd..dc5cc2517 100644
+index 21c3996cd..e4b8a272e 100644
 --- a/app/src/main/java/com/besome/sketch/beans/ComponentBean.java
 +++ b/app/src/main/java/com/besome/sketch/beans/ComponentBean.java
 @@ -53,6 +53,7 @@ public class ComponentBean extends CollapsibleBean implements Parcelable {
@@ -917,6 +917,42 @@ index 21c3996cd..dc5cc2517 100644
              case 36 -> R.drawable.ic_mtrl_sync;
  
              default -> ComponentsHandler.icon(type);
+diff --git a/app/src/main/java/com/besome/sketch/beans/ProjectLibraryBean.java b/app/src/main/java/com/besome/sketch/beans/ProjectLibraryBean.java
+index e4b5a23da..bf1ef591b 100644
+--- a/app/src/main/java/com/besome/sketch/beans/ProjectLibraryBean.java
++++ b/app/src/main/java/com/besome/sketch/beans/ProjectLibraryBean.java
+@@ -36,6 +36,7 @@ public class ProjectLibraryBean implements Parcelable {
+     public static final int PROJECT_LIB_TYPE_NATIVE_LIB = 5;
+     public static final int PROJECT_LIB_TYPE_EXCLUDE_BUILTIN_LIBRARIES = 6;
+     public static final int PROJECT_LIB_TYPE_MATERIAL3 = 7;
++    public static final int PROJECT_LIB_TYPE_SUPABASE = 8;
+ 
+     @Expose
+     public String appId;
+@@ -99,6 +100,7 @@ public class ProjectLibraryBean implements Parcelable {
+             case 3 -> R.drawable.ic_mtrl_map;
+             case 4 -> R.drawable.ic_mtrl_box;
+             case 5 -> R.drawable.ic_mtrl_settings_input;
++            case 8 -> R.drawable.ic_mtrl_supabase;
+             default -> 0;
+         };
+     }
+@@ -111,6 +113,7 @@ public class ProjectLibraryBean implements Parcelable {
+             case 3 -> R.string.design_library_description_google_map;
+             case 4 -> R.string.text_subtitle_menu_local_library;
+             case 5 -> R.string.design_drawer_menu_nativelibs_subtitle;
++            case 8 -> R.string.design_library_description_supabase;
+             default -> 0;
+         };
+     }
+@@ -123,6 +126,7 @@ public class ProjectLibraryBean implements Parcelable {
+             case 3 -> R.string.design_library_google_map_title;
+             case 4 -> R.string.text_title_menu_local_library;
+             case 5 -> R.string.design_drawer_menu_nativelibs;
++            case 8 -> R.string.design_library_title_supabase;
+             default -> 0;
+         };
+     }
 diff --git a/app/src/main/java/com/besome/sketch/common/SrcViewerActivity.java b/app/src/main/java/com/besome/sketch/common/SrcViewerActivity.java
 index 95151e765..6f36d9029 100644
 --- a/app/src/main/java/com/besome/sketch/common/SrcViewerActivity.java
@@ -1597,7 +1633,7 @@ index 000000000..ae0ae92fa
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
-index d104bbe8c..d7d0ad3f2 100644
+index d104bbe8c..c1e146e3b 100644
 --- a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 @@ -71,7 +71,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -1701,7 +1737,7 @@ index d104bbe8c..d7d0ad3f2 100644
          o = viewLogicEditor.getBlockPane();
          J = findViewById(R.id.layout_palette);
          K = findViewById(R.id.area_palette);
-@@ -2023,6 +2051,55 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2023,6 +2051,73 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          if (!super.isStoragePermissionGranted()) {
              finish();
          }
@@ -1731,6 +1767,14 @@ index d104bbe8c..d7d0ad3f2 100644
 +        int hash = code.hashCode();
 +        if (hash == lastSyntaxCodeHash) return;
 +        lastSyntaxCodeHash = hash;
++        if (code.trim().isEmpty()) {
++            // No blocks/code yet: show nothing at all.
++            syntaxErrorDetail = null;
++            runOnUiThread(() -> {
++                if (syntaxStatus != null) syntaxStatus.setVisibility(View.GONE);
++            });
++            return;
++        }
 +        syntaxExecutor.execute(() -> {
 +            String error = null;
 +            if (!code.trim().isEmpty()) {
@@ -1745,32 +1789,41 @@ index d104bbe8c..d7d0ad3f2 100644
 +            runOnUiThread(() -> {
 +                if (isFinishing() || syntaxStatus == null) return;
 +                syntaxErrorDetail = result;
++                syntaxStatus.setVisibility(View.VISIBLE);
++                android.graphics.drawable.GradientDrawable chip =
++                        new android.graphics.drawable.GradientDrawable();
++                chip.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
++                chip.setCornerRadius(999f);
 +                if (result == null) {
 +                    syntaxStatus.setText(R.string.infinyte_syntax_ok);
-+                    syntaxStatus.setTextColor(0xFF2E7D32);
++                    syntaxStatus.setTextColor(0xFF1B5E20);
++                    chip.setColor(0xFFDFF2E3);
++                    chip.setStroke(2, 0xFF8FD0A0);
 +                } else {
 +                    syntaxStatus.setText(R.string.infinyte_syntax_error_tap);
-+                    syntaxStatus.setTextColor(0xFFC62828);
++                    syntaxStatus.setTextColor(0xFFB71C1C);
++                    chip.setColor(0xFFFDE7E7);
++                    chip.setStroke(2, 0xFFF1A9A9);
 +                }
++                syntaxStatus.setBackground(chip);
 +            });
 +        });
      }
  
      @Override
 diff --git a/app/src/main/java/com/besome/sketch/editor/component/AddComponentBottomSheet.java b/app/src/main/java/com/besome/sketch/editor/component/AddComponentBottomSheet.java
-index b2e2e0500..776da12a3 100644
+index b2e2e0500..625d8aaed 100644
 --- a/app/src/main/java/com/besome/sketch/editor/component/AddComponentBottomSheet.java
 +++ b/app/src/main/java/com/besome/sketch/editor/component/AddComponentBottomSheet.java
-@@ -93,6 +93,9 @@ public class AddComponentBottomSheet extends BottomSheetDialogFragment {
-         componentList.add(new ComponentBean(ComponentBean.COMPONENT_TYPE_FIREBASE_CLOUD_MESSAGE));
-         componentList.add(new ComponentBean(ComponentBean.COMPONENT_TYPE_FIREBASE_AUTH_GOOGLE_LOGIN));
- 
-+        // Supabase
+@@ -73,6 +73,8 @@ public class AddComponentBottomSheet extends BottomSheetDialogFragment {
+         componentList.add(new ComponentBean(ComponentBean.COMPONENT_TYPE_TEXT_TO_SPEECH));
+         componentList.add(new ComponentBean(ComponentBean.COMPONENT_TYPE_SPEECH_TO_TEXT));
+         componentList.add(new ComponentBean(ComponentBean.COMPONENT_TYPE_REQUEST_NETWORK));
++        // Supabase (right after RequestNetwork so it is easy to find)
 +        componentList.add(new ComponentBean(ComponentBean.COMPONENT_TYPE_SUPABASE));
-+
-         ComponentsHandler.add(componentList);
-     }
- 
+         componentList.add(new ComponentBean(ComponentBean.COMPONENT_TYPE_BLUETOOTH_CONNECT));
+         componentList.add(new ComponentBean(ComponentBean.COMPONENT_TYPE_LOCATION_MANAGER));
+         componentList.add(new ComponentBean(ComponentBean.COMPONENT_TYPE_PROGRESS_DIALOG));
 diff --git a/app/src/main/java/com/besome/sketch/editor/event/AddEventActivity.java b/app/src/main/java/com/besome/sketch/editor/event/AddEventActivity.java
 index ae64b6eef..0bb945061 100644
 --- a/app/src/main/java/com/besome/sketch/editor/event/AddEventActivity.java
@@ -1925,6 +1978,81 @@ index 60dfb28a8..a6e230e5b 100644
                  e.printStackTrace();
                  LogUtil.e("AddFontActivity", "Failed to load font", e);
              });
+diff --git a/app/src/main/java/com/besome/sketch/editor/manage/library/ManageLibraryActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/library/ManageLibraryActivity.java
+index bdef27547..12674e04a 100644
+--- a/app/src/main/java/com/besome/sketch/editor/manage/library/ManageLibraryActivity.java
++++ b/app/src/main/java/com/besome/sketch/editor/manage/library/ManageLibraryActivity.java
+@@ -22,6 +22,7 @@ import com.besome.sketch.editor.manage.library.firebase.ManageFirebaseActivity;
+ import com.besome.sketch.editor.manage.library.googlemap.ManageGoogleMapActivity;
+ import com.besome.sketch.editor.manage.library.material3.Material3LibraryActivity;
+ import com.besome.sketch.editor.manage.library.material3.Material3LibraryItemView;
++import com.besome.sketch.editor.manage.library.supabase.SupabaseLibraryHelper;
+ import com.besome.sketch.lib.base.BaseAppCompatActivity;
+ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+ 
+@@ -56,6 +57,7 @@ public class ManageLibraryActivity extends BaseAppCompatActivity implements View
+     private ProjectLibraryBean compatLibraryBean;
+     private ProjectLibraryBean admobLibraryBean;
+     private ProjectLibraryBean googleMapLibraryBean;
++    private ProjectLibraryBean supabaseLibraryBean;
+ 
+     private String originalFirebaseUseYn = "N";
+     private String originalCompatUseYn = "N";
+@@ -128,6 +130,8 @@ public class ManageLibraryActivity extends BaseAppCompatActivity implements View
+                 case ProjectLibraryBean.PROJECT_LIB_TYPE_ADMOB -> admobLibraryBean = libraryBean;
+                 case ProjectLibraryBean.PROJECT_LIB_TYPE_GOOGLE_MAP ->
+                         googleMapLibraryBean = libraryBean;
++                case ProjectLibraryBean.PROJECT_LIB_TYPE_SUPABASE ->
++                        supabaseLibraryBean = libraryBean;
+             }
+         }
+ 
+@@ -294,11 +298,34 @@ public class ManageLibraryActivity extends BaseAppCompatActivity implements View
+ 
+                     case ProjectLibraryBean.PROJECT_LIB_TYPE_MATERIAL3:
+                         toMaterial3Activity();
++                        break;
++
++                    case ProjectLibraryBean.PROJECT_LIB_TYPE_SUPABASE:
++                        toggleSupabaseLibrary();
++                        break;
+                 }
+             }
+         }
+     }
+ 
++    private void toggleSupabaseLibrary() {
++        boolean enable = !SupabaseLibraryHelper.isEnabled(sc_id);
++        SupabaseLibraryHelper.setEnabled(sc_id, enable);
++        if (supabaseLibraryBean == null) {
++            supabaseLibraryBean = new ProjectLibraryBean(ProjectLibraryBean.PROJECT_LIB_TYPE_SUPABASE);
++        }
++        supabaseLibraryBean.useYn = enable ? ProjectLibraryBean.LIB_USE_Y : ProjectLibraryBean.LIB_USE_N;
++        initializeLibrary(supabaseLibraryBean);
++        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
++        dialog.setIcon(R.drawable.ic_mtrl_supabase);
++        dialog.setTitle(Helper.getResString(R.string.design_library_title_supabase));
++        dialog.setMessage(Helper.getResString(enable
++                ? R.string.design_library_supabase_enabled_message
++                : R.string.design_library_supabase_disabled_message));
++        dialog.setPositiveButton(Helper.getResString(R.string.common_word_ok), null);
++        dialog.show();
++    }
++
+     @Override
+     public void onCreate(Bundle savedInstanceState) {
+         enableEdgeToEdgeNoContrast();
+@@ -374,6 +401,10 @@ public class ManageLibraryActivity extends BaseAppCompatActivity implements View
+         addLibraryItem(compatLibraryBean, basicCategory);
+         addCustomLibraryItem(ProjectLibraryBean.PROJECT_LIB_TYPE_MATERIAL3, basicCategory);
+         addLibraryItem(firebaseLibraryBean, basicCategory);
++        supabaseLibraryBean = new ProjectLibraryBean(ProjectLibraryBean.PROJECT_LIB_TYPE_SUPABASE);
++        supabaseLibraryBean.useYn = SupabaseLibraryHelper.isEnabled(sc_id)
++                ? ProjectLibraryBean.LIB_USE_Y : ProjectLibraryBean.LIB_USE_N;
++        addLibraryItem(supabaseLibraryBean, basicCategory);
+         addLibraryItem(admobLibraryBean, basicCategory);
+         addLibraryItem(googleMapLibraryBean, basicCategory, false);
+ 
 diff --git a/app/src/main/java/com/besome/sketch/editor/manage/library/firebase/FirebaseActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/library/firebase/FirebaseActivity.java
 index 5c310c598..9dee207be 100644
 --- a/app/src/main/java/com/besome/sketch/editor/manage/library/firebase/FirebaseActivity.java
@@ -2045,6 +2173,49 @@ index 0a0915699..66b5e2ec9 100644
          assert projectLibraryBean != null;
          boolean isEnabled = new Material3LibraryManager(projectLibraryBean).isMaterial3Enabled();
          enabled.setText(isEnabled ? "ON" : "OFF");
+diff --git a/app/src/main/java/com/besome/sketch/editor/manage/library/supabase/SupabaseLibraryHelper.java b/app/src/main/java/com/besome/sketch/editor/manage/library/supabase/SupabaseLibraryHelper.java
+new file mode 100644
+index 000000000..1cf39d5ef
+--- /dev/null
++++ b/app/src/main/java/com/besome/sketch/editor/manage/library/supabase/SupabaseLibraryHelper.java
+@@ -0,0 +1,37 @@
++package com.besome.sketch.editor.manage.library.supabase;
++
++import android.os.Environment;
++
++import java.io.File;
++
++import pro.sketchware.utility.FileUtil;
++
++/**
++ * Supabase is implemented with HttpURLConnection + org.json only, so there is
++ * no external library to add to the generated project. This helper only
++ * records, inside the project data folder, whether the user enabled the
++ * Supabase entry in the Library Manager, mirroring the ON/OFF state of the
++ * other libraries (Firebase, AppCompat, ...).
++ */
++public final class SupabaseLibraryHelper {
++
++    private SupabaseLibraryHelper() {
++    }
++
++    private static File getConfigPath(String scId) {
++        return new File(Environment.getExternalStorageDirectory(),
++                ".sketchware" + File.separator + "data" + File.separator + scId
++                        + File.separator + "supabase_library");
++    }
++
++    public static boolean isEnabled(String scId) {
++        if (scId == null) return false;
++        File config = getConfigPath(scId);
++        return config.isFile() && "Y".equals(FileUtil.readFileIfExist(config.getAbsolutePath()).trim());
++    }
++
++    public static void setEnabled(String scId, boolean enabled) {
++        if (scId == null) return;
++        FileUtil.writeFile(getConfigPath(scId).getAbsolutePath(), enabled ? "Y" : "N");
++    }
++}
 diff --git a/app/src/main/java/com/besome/sketch/editor/manage/sound/AddSoundActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/sound/AddSoundActivity.java
 index 0be28c026..b7028019f 100644
 --- a/app/src/main/java/com/besome/sketch/editor/manage/sound/AddSoundActivity.java
@@ -2848,10 +3019,18 @@ index b74805272..272183907 100644
          getSupportActionBar().setDisplayShowTitleEnabled(true);
          toolbar.setNavigationOnClickListener(Helper.getBackPressedClickListener(this));
 diff --git a/app/src/main/java/dev/aldi/sayuti/block/ExtraPaletteBlock.java b/app/src/main/java/dev/aldi/sayuti/block/ExtraPaletteBlock.java
-index 09b619f85..427408863 100644
+index 09b619f85..feb36856c 100644
 --- a/app/src/main/java/dev/aldi/sayuti/block/ExtraPaletteBlock.java
 +++ b/app/src/main/java/dev/aldi/sayuti/block/ExtraPaletteBlock.java
-@@ -191,7 +191,7 @@ public class ExtraPaletteBlock {
+@@ -11,6 +11,7 @@ import com.besome.sketch.beans.ComponentBean;
+ import com.besome.sketch.beans.ProjectFileBean;
+ import com.besome.sketch.beans.ViewBean;
+ import com.besome.sketch.editor.LogicEditorActivity;
++import com.besome.sketch.editor.manage.library.supabase.SupabaseLibraryHelper;
+ 
+ import java.util.ArrayList;
+ import java.util.HashMap;
+@@ -191,7 +192,7 @@ public class ExtraPaletteBlock {
              if (split.length > 1) {
                  logicEditor.a(split[1], "v", split[0], "getVar").setTag(customVariables.get(i));
              } else {
@@ -2860,11 +3039,12 @@ index 09b619f85..427408863 100644
              }
          }
  
-@@ -1109,6 +1109,25 @@ public class ExtraPaletteBlock {
+@@ -1109,6 +1110,26 @@ public class ExtraPaletteBlock {
                      logicEditor.a(" ", "filepickerstartpickfiles");
                      logicEditor.a(" ", "imageCrop");
                  }
-+                if (extraBlocks.isComponentUsed(ComponentBean.COMPONENT_TYPE_SUPABASE)) {
++                if (extraBlocks.isComponentUsed(ComponentBean.COMPONENT_TYPE_SUPABASE)
++                        || SupabaseLibraryHelper.isEnabled(sc_id)) {
 +                    logicEditor.a("Supabase", getTitleBgColor());
 +                    logicEditor.a(" ", "supabaseInitialize");
 +                    logicEditor.a("b", "supabaseIsLoggedIn");
@@ -2886,7 +3066,7 @@ index 09b619f85..427408863 100644
                  if (extraBlocks.isComponentUsed(ComponentBean.COMPONENT_TYPE_REQUEST_NETWORK)) {
                      logicEditor.a("RequestNetwork", getTitleBgColor());
                      logicEditor.a("b", "isConnected");
-@@ -1212,8 +1231,8 @@ public class ExtraPaletteBlock {
+@@ -1212,8 +1233,8 @@ public class ExtraPaletteBlock {
                                      if (spec instanceof String specString) {
                                          logicEditor.a(specString, getTitleBgColor());
                                      } else {
@@ -2897,7 +3077,7 @@ index 09b619f85..427408863 100644
                                      }
                                  } else {
                                      Object name = map.get("name");
-@@ -1227,18 +1246,18 @@ public class ExtraPaletteBlock {
+@@ -1227,18 +1248,18 @@ public class ExtraPaletteBlock {
                                              logicEditor.a("", typeString, "", nameString);
                                          }
                                      } else {
@@ -7756,10 +7936,18 @@ index 469adfeb2..a6ea38373 100644
              }
          });
 diff --git a/app/src/main/java/pro/sketchware/dialogs/InnerAddComponentBottomSheet.java b/app/src/main/java/pro/sketchware/dialogs/InnerAddComponentBottomSheet.java
-index 4aba4dfa3..c690b3a4a 100644
+index 4aba4dfa3..0db02a286 100644
 --- a/app/src/main/java/pro/sketchware/dialogs/InnerAddComponentBottomSheet.java
 +++ b/app/src/main/java/pro/sketchware/dialogs/InnerAddComponentBottomSheet.java
-@@ -46,6 +46,8 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
+@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
+ import com.besome.sketch.beans.ComponentBean;
+ import com.besome.sketch.beans.ProjectFileBean;
+ import com.besome.sketch.beans.ProjectLibraryBean;
++import com.besome.sketch.editor.manage.library.supabase.SupabaseLibraryHelper;
+ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+ 
+@@ -46,6 +47,8 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
      private SB componentFileNameValidator;
      private SB componentFirebasePathValidator;
      private SB componentMimeTypeValidator;
@@ -7768,7 +7956,7 @@ index 4aba4dfa3..c690b3a4a 100644
  
      public static InnerAddComponentBottomSheet newInstance(String scId, ProjectFileBean projectFileBean, ComponentBean componentBean, OnSaveClickListener onSaveClickListener) {
          InnerAddComponentBottomSheet sheet = new InnerAddComponentBottomSheet();
-@@ -99,6 +101,11 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
+@@ -99,6 +102,11 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
              case ComponentBean.COMPONENT_TYPE_FILE_PICKER:
                  binding.tiInputFilePicker.setVisibility(View.VISIBLE);
                  break;
@@ -7780,7 +7968,7 @@ index 4aba4dfa3..c690b3a4a 100644
          }
  
          binding.title.setText(ComponentBean.getComponentName(getContext(), componentBean.type));
-@@ -112,6 +119,10 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
+@@ -112,6 +120,10 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
          binding.tiInputFilename.setHint(Helper.getResString(R.string.component_file_hint_enter_file_name));
          binding.tiInputFirebasePath.setHint(Helper.getResString(R.string.design_library_firebase_hint_enter_data_location));
          binding.tiInputFilePicker.setHint(Helper.getResString(R.string.component_file_picker_hint_mime_type));
@@ -7791,7 +7979,7 @@ index 4aba4dfa3..c690b3a4a 100644
  
          binding.tiInputFirebasePath.setHelperText(Helper.getResString(R.string.design_library_firebase_guide_path_example));
          binding.tiInputFilePicker.setHelperText(Helper.getResString(R.string.component_description_file_picker_guide_mime_type_example));
-@@ -122,6 +133,8 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
+@@ -122,6 +134,8 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
          componentFileNameValidator = new SB(getContext(), binding.tiInputFilename, 1, 20);
          componentFirebasePathValidator = new SB(getContext(), binding.tiInputFirebasePath, 0, 100);
          componentMimeTypeValidator = new SB(getContext(), binding.tiInputFilePicker, 1, 50);
@@ -7800,7 +7988,7 @@ index 4aba4dfa3..c690b3a4a 100644
  
          binding.btnReadDocs.setOnClickListener(v -> {
              if (!mB.a()) {
-@@ -253,6 +266,15 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
+@@ -253,6 +267,17 @@ public class InnerAddComponentBottomSheet extends BottomSheetDialogFragment {
                  jC.a(scId).a(projectFileBean.getJavaName(), componentType, componentId, Helper.getText(binding.edInputFilePicker));
                  break;
  
@@ -7811,6 +7999,8 @@ index 4aba4dfa3..c690b3a4a 100644
 +                jC.a(scId).a(projectFileBean.getJavaName(), componentType, componentId,
 +                        Helper.getText(binding.edInputSupabaseUrl).trim() + "\n"
 +                                + Helper.getText(binding.edInputSupabaseKey).trim());
++                // Keep the Library Manager entry in sync (ON) with the component.
++                SupabaseLibraryHelper.setEnabled(scId, true);
 +                break;
 +
              default:
@@ -10837,24 +11027,30 @@ index 35ca78fac..cc0d94f6b 100644
          android:id="@+id/btn_read_docs"
          style="@style/Widget.Material3Expressive.Button.ElevatedButton"
 diff --git a/app/src/main/res/layout/logic_editor.xml b/app/src/main/res/layout/logic_editor.xml
-index 97d7efa40..a863ac71e 100644
+index 97d7efa40..dd0ffebba 100644
 --- a/app/src/main/res/layout/logic_editor.xml
 +++ b/app/src/main/res/layout/logic_editor.xml
-@@ -19,6 +19,18 @@
+@@ -19,6 +19,24 @@
              app:subtitle="onCreate"
              app:title="Activity" />
  
 +        <TextView
 +            android:id="@+id/syntax_status"
-+            android:layout_width="match_parent"
++            android:layout_width="wrap_content"
 +            android:layout_height="wrap_content"
-+            android:background="?attr/colorSurfaceContainer"
++            android:layout_gravity="start"
++            android:layout_marginStart="12dp"
++            android:layout_marginTop="6dp"
++            android:layout_marginBottom="2dp"
 +            android:clickable="true"
 +            android:focusable="true"
-+            android:paddingHorizontal="16dp"
-+            android:paddingVertical="4dp"
-+            android:textSize="13sp"
-+            tools:text="✓ Syntax OK" />
++            android:paddingHorizontal="12dp"
++            android:paddingVertical="5dp"
++            android:textSize="12.5sp"
++            android:textStyle="bold"
++            android:visibility="gone"
++            tools:text="✓ Syntax OK"
++            tools:visibility="visible" />
 +
          <com.besome.sketch.editor.view.ViewLogicEditor
              android:id="@+id/editor"
@@ -12980,10 +13176,10 @@ index b1d64c0f3..fa39d5df6 100644
      <color name="splash_bg_color">@color/md_theme_dark_background</color>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 000000000..d1a9e96ff
+index 000000000..f618e9551
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3146 @@
+@@ -0,0 +1,3150 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Pro</string>
@@ -16118,6 +16314,10 @@ index 000000000..d1a9e96ff
 +    <string name="infinyte_i18n_your_code_contains_incorrectly_nested_parenthese">Seu código contém parênteses aninhados incorretamente</string>
 +    <string name="infinyte_i18n_your_device_doesn_t_support_the_crop_action">Seu aparelho não suporta a ação de recortar!</string>
 +    <string name="component_description_supabase">O Supabase conecta seu aplicativo à autenticação, banco de dados e armazenamento</string>
++    <string name="design_library_title_supabase">Supabase</string>
++    <string name="design_library_description_supabase">Autenticação, banco de dados e armazenamento com Supabase</string>
++    <string name="design_library_supabase_enabled_message">O Supabase está LIGADO neste projeto. Agora adicione o componente Supabase na aba Componente (ao lado do RequestNetwork) com a URL do projeto e a chave anon, e os blocos dele vão aparecer na paleta de blocos. Nenhuma biblioteca extra é baixada: ele usa só as APIs de rede do Android.</string>
++    <string name="design_library_supabase_disabled_message">O Supabase está DESLIGADO no Gerenciador de Bibliotecas. Componentes e blocos já adicionados continuam funcionando; ligue de novo para mostrar os blocos do Supabase na paleta.</string>
 +    <string name="component_supabase_hint_project_url">URL do projeto Supabase</string>
 +    <string name="component_supabase_hint_anon_key">Chave pública anon do Supabase</string>
 +    <string name="component_supabase_guide_project_url">Exemplo: https://seu-projeto.supabase.co</string>
@@ -16522,7 +16722,7 @@ index 4044a2d12..5cfc5d089 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a14..560246831 100644
+index 8d0ca8a14..4c5b6eb99 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1284,6 +1284,7 @@ You must enter the API key to operate the map normally."</string>
@@ -16533,7 +16733,7 @@ index 8d0ca8a14..560246831 100644
      <string name="design_tab_title_view">View</string>
      <string name="developer_tools_component_add_var">Additional Variables</string>
      <string name="developer_tools_component_build_class">Build Class</string>
-@@ -2288,4 +2289,872 @@ Please try again later"</string>
+@@ -2288,4 +2289,876 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -17394,6 +17594,10 @@ index 8d0ca8a14..560246831 100644
 +    <string name="infinyte_i18n_your_code_contains_incorrectly_nested_parenthese">Your code contains incorrectly nested parentheses</string>
 +    <string name="infinyte_i18n_your_device_doesn_t_support_the_crop_action">Your device doesn\'t support the crop action!</string>
 +    <string name="component_description_supabase">Supabase connects your app to authentication, database and storage</string>
++    <string name="design_library_title_supabase">Supabase</string>
++    <string name="design_library_description_supabase">Authentication, database and storage with Supabase</string>
++    <string name="design_library_supabase_enabled_message">Supabase is ON for this project. Now add the Supabase component in the Component tab (next to RequestNetwork) with your project URL and anon key, and its blocks will appear in the block palette. No extra library is downloaded: it uses only the Android network APIs.</string>
++    <string name="design_library_supabase_disabled_message">Supabase is OFF in the Library Manager. Components and blocks you already added keep working; turn it ON again to show the Supabase blocks in the palette.</string>
 +    <string name="component_supabase_hint_project_url">Supabase project URL</string>
 +    <string name="component_supabase_hint_anon_key">Supabase anon public key</string>
 +    <string name="component_supabase_guide_project_url">Example: https://your-project.supabase.co</string>
