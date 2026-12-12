@@ -27,6 +27,7 @@ jobs:
           repository: Sketchware-Pro/Sketchware-Pro
           ref: 0162502ec9b64732389d3a26fd4630ab46e70dc2
           path: sketchware
+          lfs: true
 
       - name: Apply Strings tab patch
         working-directory: sketchware
