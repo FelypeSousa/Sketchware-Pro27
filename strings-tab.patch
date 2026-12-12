@@ -4364,7 +4364,7 @@ index 1d9b4f2..488606b 100644
          Gx classInfo = bean.getClassInfo();
          if (classInfo.a("TextView")) {
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
-index 50143ae..bc4fbea 100644
+index 50143ae..8faf0ec 100644
 --- a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 @@ -3,6 +3,7 @@ package com.besome.sketch.editor.view;
@@ -4391,7 +4391,7 @@ index 50143ae..bc4fbea 100644
  
  @SuppressLint({"ClickableViewAccessibility", "SetTextI18n"})
  public class ViewEditor extends RelativeLayout implements View.OnClickListener, View.OnTouchListener {
-@@ -90,6 +93,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -90,6 +93,16 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
      private boolean S = true;
      private boolean T = false;
      private LinearLayout paletteGroup;
@@ -4399,10 +4399,16 @@ index 50143ae..bc4fbea 100644
 +    private FrameLayout shapeLayout;
 +    private MaterialButton togglePaletteButton;
 +    private boolean paletteHidden;
++    private View previewZoomBar;
++    private MaterialButton previewZoomInButton;
++    private MaterialButton previewZoomOutButton;
++    private TextView previewZoomText;
++    private int previewZoomPercent = 100;
++    private int previewZoomMaxPercent = 100;
      private String a;
      private LinearLayout aa;
      private String b;
-@@ -498,6 +505,52 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -498,6 +511,87 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
      }
  
@@ -4450,12 +4456,47 @@ index 50143ae..bc4fbea 100644
 +        shapeLayout.setLayoutParams(shapeParams);
 +        togglePaletteButton.setLayoutParams(buttonParams);
 +        togglePaletteButton.bringToFront();
++        if (previewZoomBar != null) previewZoomBar.bringToFront();
++        // Infinyte: recenter/resize the phone preview for the new area.
++        isLayoutChanged = true;
++        requestLayout();
++    }
++
++    /** Infinyte: preview zoom, 50% minimum, maximum is what fits the area. */
++    private void applyPreviewZoom(int percent) {
++        previewZoomPercent = Math.max(50, Math.min(percent, Math.max(100, previewZoomMaxPercent)));
++        getContext().getSharedPreferences("infinyte_design", Context.MODE_PRIVATE)
++                .edit().putInt("preview_zoom_percent", previewZoomPercent).apply();
++        updatePreviewZoomUi();
++        isLayoutChanged = true;
++        requestLayout();
++    }
++
++    private void updatePreviewZoomUi() {
++        updatePreviewZoomUi(Math.min(previewZoomPercent, previewZoomMaxPercent));
++    }
++
++    private void updatePreviewZoomUi(int shownPercent) {
++        if (previewZoomText != null) previewZoomText.setText(shownPercent + "%");
++        if (previewZoomOutButton != null) {
++            previewZoomOutButton.setEnabled(shownPercent > 50);
++            previewZoomOutButton.setAlpha(shownPercent > 50 ? 1f : 0.35f);
++        }
++        if (previewZoomInButton != null) {
++            boolean canZoomIn = shownPercent < previewZoomMaxPercent;
++            previewZoomInButton.setEnabled(canZoomIn);
++            previewZoomInButton.setAlpha(canZoomIn ? 1f : 0.35f);
++        }
++        if (previewZoomBar != null) {
++            previewZoomBar.setVisibility(View.VISIBLE);
++            previewZoomBar.bringToFront();
++        }
 +    }
 +
      private void initialize(Context context) {
          wB.a(context, this, R.layout.view_editor);
  
-@@ -508,7 +561,19 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -508,7 +602,29 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          deleteText = findViewById(R.id.text_delete);
          deleteView = findViewById(R.id.delete_view);
          FrameLayout shape = findViewById(R.id.shape);
@@ -4472,10 +4513,20 @@ index 50143ae..bc4fbea 100644
 +                    .edit().putBoolean("palette_hidden", paletteHidden).apply();
 +            applyPaletteVisibility(true);
 +        });
++        previewZoomBar = findViewById(R.id.layout_preview_zoom);
++        previewZoomInButton = findViewById(R.id.btn_preview_zoom_in);
++        previewZoomOutButton = findViewById(R.id.btn_preview_zoom_out);
++        previewZoomText = findViewById(R.id.txt_preview_zoom);
++        previewZoomPercent = Math.max(50, context
++                .getSharedPreferences("infinyte_design", Context.MODE_PRIVATE)
++                .getInt("preview_zoom_percent", 100));
++        previewZoomInButton.setOnClickListener(v -> applyPreviewZoom(Math.min(previewZoomPercent, previewZoomMaxPercent) + 10));
++        previewZoomOutButton.setOnClickListener(v -> applyPreviewZoom(Math.min(previewZoomPercent, previewZoomMaxPercent) - 10));
++        updatePreviewZoomUi();
  
          addPaletteGroupItems();
  
-@@ -562,7 +627,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -562,7 +678,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          tvToolbar.setPadding((int) (dip * 16f), 0, 0, 0);
          tvToolbar.setGravity(Gravity.CENTER_VERTICAL);
          tvToolbar.setTextSize(15f);
@@ -4484,7 +4535,7 @@ index 50143ae..bc4fbea 100644
          tvToolbar.setTypeface(null, Typeface.BOLD);
          toolbar.addView(tvToolbar);
          shape.addView(toolbar);
-@@ -800,10 +865,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -800,10 +916,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
      private void b(boolean z, boolean isCustomWidget) {
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
@@ -4497,7 +4548,63 @@ index 50143ae..bc4fbea 100644
              setDeleteViewIconAndTextUi(false);
          }
          deleteView.bringToFront();
-@@ -1067,10 +1132,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -872,23 +988,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+         int var5 = (int) (dip * (!isLandscapeMode ? 20.0F : 10.0F));
+         int statusBarHeight = GB.f(getContext());
+         int toolBarHeight = GB.a(getContext());
+-        int var9 = displayWidth - (int) (120.0F * dip);
+-        int var8 = displayHeight - statusBarHeight - toolBarHeight - (int) (dip * 48.0F) - (int) (dip * 48.0F);
+-        if (screenType == 0 && da) {
++        // Infinyte: use the real area left for the preview. The old code
++        // always reserved 120dp for the palette, so with the palette hidden
++        // the phone stayed stuck to the left and never recentered.
++        int var9 = shapeLayout != null && shapeLayout.getWidth() > 0
++                ? shapeLayout.getWidth()
++                : displayWidth - (paletteHidden ? 0 : (int) (120.0F * dip));
++        int var8 = shapeLayout != null && shapeLayout.getHeight() > 0
++                ? shapeLayout.getHeight()
++                : displayHeight - statusBarHeight - toolBarHeight
++                        - (int) (dip * 48.0F) - (int) (dip * 48.0F);
++        if ((shapeLayout == null || shapeLayout.getHeight() <= 0) && screenType == 0 && da) {
+             Log.d("ViewEditor", "hmmm");
+             var8 -= (int) (dip * 56.0F);
+         }
+ 
+-        float var11 = Math.min((float) var9 / (float) displayWidth, (float) var8 / (float) displayHeight);
+-        float var3 = Math.min((float) (var9 - var4 * 2) / (float) displayWidth, (float) (var8 - var5 * 2) / (float) displayHeight);
+-
++        float fitScale = Math.min((float) (var9 - var4 * 2) / (float) displayWidth,
++                (float) (var8 - var5 * 2) / (float) displayHeight);
++        float maxScale = Math.min((float) (var9 - dip * 8) / (float) displayWidth,
++                (float) (var8 - dip * 8) / (float) displayHeight);
++        previewZoomMaxPercent = Math.max(100,
++                (int) Math.floor(maxScale / fitScale * 100f));
++        // Only clamp what is shown; the saved choice returns when the
++        // palette is hidden again and more room is available.
++        int shownPercent = Math.min(previewZoomPercent, previewZoomMaxPercent);
++        float var3 = fitScale * shownPercent / 100f;
++        float var11 = var3;
++        updatePreviewZoomUi(shownPercent);
++
++        int phoneWidth = Math.round(displayWidth * var3);
++        int left = Math.max((int) (dip * 4), (var9 - phoneWidth) / 2);
+         aa.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, displayHeight));
+         aa.setScaleX(var11);
+         aa.setScaleY(var11);
+-        aa.setX(-((int) ((displayWidth - displayWidth * var11) / 2.0F)));
++        aa.setX(left - (int) ((displayWidth - displayWidth * var11) / 2.0F));
+         aa.setY(-((int) ((displayHeight - displayHeight * var11) / 2.0F)));
+-        int var10 = var4 - (int) ((displayWidth - displayWidth * var3) / 2.0F);
+-        int var13 = var5;
++        int var10 = left - (int) ((displayWidth - displayWidth * var3) / 2.0F);
++        // Center vertically too when zoomed out; keep the original top
++        // margin when the phone fills the height.
++        int totalHeight = Math.round(displayHeight * var3); // status + toolbar + pane
++        int var13 = Math.max((int) (dip * 4), (var8 - totalHeight) / 2);
+         if (bgStatus.getVisibility() == View.VISIBLE) {
+             bgStatus.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, statusBarHeight));
+             bgStatus.setScaleX(var3);
+@@ -1067,10 +1206,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
@@ -12134,38 +12241,41 @@ index 60ecbe5..9f9ca25 100644
              parser.getAttributeValue(null, "opacity")?.toFloatOrNull()?.let { opacity ->
 diff --git a/app/src/main/java/pro/sketchware/webview/WebViewAdvancedActivity.java b/app/src/main/java/pro/sketchware/webview/WebViewAdvancedActivity.java
 new file mode 100644
-index 0000000..75b32bd
+index 0000000..aa4fee0
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/webview/WebViewAdvancedActivity.java
-@@ -0,0 +1,437 @@
+@@ -0,0 +1,492 @@
 +package pro.sketchware.webview;
 +
 +import android.os.Bundle;
 +import android.text.InputType;
 +import android.util.TypedValue;
 +import android.view.Gravity;
++import android.view.Menu;
++import android.view.MenuItem;
 +import android.view.View;
 +import android.view.ViewGroup;
 +import android.widget.ArrayAdapter;
-+import android.widget.Button;
 +import android.widget.ImageView;
 +import android.widget.LinearLayout;
 +import android.widget.Spinner;
 +import android.widget.TextView;
 +import android.widget.Toast;
 +
++import androidx.activity.OnBackPressedCallback;
 +import androidx.appcompat.widget.Toolbar;
 +import androidx.core.graphics.Insets;
 +import androidx.core.view.ViewCompat;
 +import androidx.core.view.WindowInsetsCompat;
 +
 +import com.besome.sketch.lib.base.BaseAppCompatActivity;
-+import com.google.android.material.button.MaterialButton;
 +import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 +import com.google.android.material.materialswitch.MaterialSwitch;
 +import com.google.android.material.textfield.TextInputEditText;
 +import com.google.android.material.textfield.TextInputLayout;
 +
++import java.util.ArrayList;
++import java.util.Collections;
 +import java.util.HashMap;
 +import java.util.Map;
 +
@@ -12189,6 +12299,8 @@ index 0000000..75b32bd
 +    private final Map<String, TextInputEditText> fields = new HashMap<>();
 +    private Spinner cacheModeSpinner;
 +    private Spinner mixedContentSpinner;
++    private String initialState = "";
++    private boolean leavingConfirmed;
 +
 +    @Override
 +    public void onCreate(Bundle savedInstanceState) {
@@ -12215,21 +12327,45 @@ index 0000000..75b32bd
 +        getSupportActionBar().setTitle(Helper.getResString(R.string.infinyte_webview_title));
 +        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
 +        getSupportActionBar().setDisplayShowTitleEnabled(true);
-+        toolbar.setNavigationOnClickListener(v -> onBackPressed());
++        toolbar.setNavigationOnClickListener(v -> confirmLeaveIfDirty());
 +
-+        // Keep Reset/Save above the system navigation bar, and let the
-+        // last settings scroll clear of that bottom bar.
-+        View bottomBar = findViewById(R.id.webview_bottom_bar);
++        // Infinyte: save lives in the toolbar (XML icon); no bottom bar
++        // covering the settings or the system navigation buttons.
++        Menu menu = toolbar.getMenu();
++        MenuItem saveItem = menu.add(Menu.NONE, 1, 0,
++                Helper.getResString(R.string.common_word_save));
++        saveItem.setIcon(R.drawable.ic_mtrl_save);
++        saveItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
++        MenuItem resetItem = menu.add(Menu.NONE, 2, 1,
++                Helper.getResString(R.string.infinyte_webview_reset));
++        resetItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
++        toolbar.setOnMenuItemClickListener(item -> {
++            if (mB.a()) return true;
++            if (item.getItemId() == 1) {
++                save();
++                return true;
++            }
++            if (item.getItemId() == 2) {
++                confirmReset();
++                return true;
++            }
++            return false;
++        });
++        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
++            @Override
++            public void handleOnBackPressed() {
++                confirmLeaveIfDirty();
++            }
++        });
++
++        // Let the last settings scroll clear of the navigation bar.
 +        View scroll = findViewById(R.id.scroll_webview_advanced);
-+        int barPaddingBottom = bottomBar.getPaddingBottom();
 +        int scrollPaddingBottom = scroll.getPaddingBottom();
-+        ViewCompat.setOnApplyWindowInsetsListener(bottomBar, (v, windowInsets) -> {
++        ViewCompat.setOnApplyWindowInsetsListener(scroll, (v, windowInsets) -> {
 +            Insets insets = windowInsets.getInsets(
 +                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
 +            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(),
-+                    barPaddingBottom + insets.bottom);
-+            scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(),
-+                    scroll.getPaddingRight(), scrollPaddingBottom + insets.bottom);
++                    scrollPaddingBottom + insets.bottom);
 +            return windowInsets;
 +        });
 +
@@ -12242,16 +12378,41 @@ index 0000000..75b32bd
 +        buildExperienceSection();
 +        addNote(R.string.infinyte_webview_note_events);
 +
-+        MaterialButton btnReset = findViewById(R.id.btn_webview_advanced_reset);
-+        btnReset.setText(Helper.getResString(R.string.infinyte_webview_reset));
-+        btnReset.setOnClickListener(v -> {
-+            if (!mB.a()) confirmReset();
-+        });
-+        Button btnSave = findViewById(R.id.btn_webview_advanced_save);
-+        btnSave.setText(Helper.getResString(R.string.common_word_save));
-+        btnSave.setOnClickListener(v -> {
-+            if (!mB.a()) save();
-+        });
++        initialState = currentState();
++    }
++
++    private String currentState() {
++        StringBuilder state = new StringBuilder();
++        ArrayList<String> switchKeys = new ArrayList<>(switches.keySet());
++        Collections.sort(switchKeys);
++        for (String key : switchKeys) state.append(key).append('=').append(isChecked(key)).append(';');
++        ArrayList<String> fieldKeys = new ArrayList<>(fields.keySet());
++        Collections.sort(fieldKeys);
++        for (String key : fieldKeys) state.append(key).append('=').append(text(key)).append(';');
++        if (cacheModeSpinner != null) state.append("cache=").append(cacheModeSpinner.getSelectedItemPosition()).append(';');
++        if (mixedContentSpinner != null) state.append("mixed=").append(mixedContentSpinner.getSelectedItemPosition()).append(';');
++        return state.toString();
++    }
++
++    private void confirmLeaveIfDirty() {
++        if (leavingConfirmed || initialState.equals(currentState())) {
++            leavingConfirmed = true;
++            finish();
++            return;
++        }
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(Helper.getResString(R.string.infinyte_webview_unsaved_title))
++                .setMessage(Helper.getResString(R.string.infinyte_webview_unsaved_message))
++                .setPositiveButton(Helper.getResString(R.string.common_word_save),
++                        (dialog, which) -> save())
++                .setNegativeButton(
++                        Helper.getResString(R.string.infinyte_webview_leave_without_saving),
++                        (dialog, which) -> {
++                            leavingConfirmed = true;
++                            finish();
++                        })
++                .setNeutralButton(Helper.getResString(R.string.common_word_cancel), null)
++                .show();
 +    }
 +
 +    @Override
@@ -12420,6 +12581,7 @@ index 0000000..75b32bd
 +        config.fileUpload = isChecked("fileUpload");
 +        config.sitePermissions = isChecked("sitePermissions");
 +        WebViewAdvancedHelper.save(scId, xmlName, viewId, config);
++        leavingConfirmed = true;
 +        Toast.makeText(this, Helper.getResString(R.string.infinyte_webview_saved),
 +                Toast.LENGTH_SHORT).show();
 +        finish();
@@ -13337,6 +13499,18 @@ index ff3c65e..ba4b44b 100644
      <corners
          android:topLeftRadius="4dp"
          android:topRightRadius="4dp" />
+diff --git a/app/src/main/res/drawable/bg_preview_zoom.xml b/app/src/main/res/drawable/bg_preview_zoom.xml
+new file mode 100644
+index 0000000..5800abd
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_preview_zoom.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <corners android:radius="20dp" />
++    <solid android:color="?attr/colorPrimaryContainer" />
++</shape>
 diff --git a/app/src/main/res/drawable/bg_round_skyblue_left.xml b/app/src/main/res/drawable/bg_round_skyblue_left.xml
 index 23fc88b..6da0089 100644
 --- a/app/src/main/res/drawable/bg_round_skyblue_left.xml
@@ -13532,6 +13706,30 @@ index 0000000..3296065
 +    <path
 +        android:fillColor="#fff"
 +        android:pathData="M7,2v11h3v9l7,-12h-4l4,-8z" />
++</vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_zoom_in.xml b/app/src/main/res/drawable/ic_mtrl_zoom_in.xml
+new file mode 100644
+index 0000000..4a7866c
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_zoom_in.xml
+@@ -0,0 +1,6 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24">
++    <path android:fillColor="#FF000000"
++        android:pathData="M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
++</vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_zoom_out.xml b/app/src/main/res/drawable/ic_mtrl_zoom_out.xml
+new file mode 100644
+index 0000000..4a1754e
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_zoom_out.xml
+@@ -0,0 +1,6 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24">
++    <path android:fillColor="#FF000000"
++        android:pathData="M19,13H5v-2h14v2z" />
 +</vector>
 diff --git a/app/src/main/res/drawable/layout_rounded_border_lightblue.xml b/app/src/main/res/drawable/layout_rounded_border_lightblue.xml
 index 39d319d..f3ed03b 100644
@@ -17381,7 +17579,7 @@ index 1a2a175..137f851 100644
          <com.google.android.material.textfield.MaterialAutoCompleteTextView
              style="@style/Widget.Material3.AutoCompleteTextView.OutlinedBox"
 diff --git a/app/src/main/res/layout/view_editor.xml b/app/src/main/res/layout/view_editor.xml
-index 0d35360..93cffa5 100644
+index 0d35360..32a0121 100644
 --- a/app/src/main/res/layout/view_editor.xml
 +++ b/app/src/main/res/layout/view_editor.xml
 @@ -2,7 +2,8 @@
@@ -17394,7 +17592,7 @@ index 0d35360..93cffa5 100644
  
      <LinearLayout
          android:id="@+id/layout_palette"
-@@ -97,11 +98,32 @@
+@@ -97,11 +98,88 @@
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
                  android:layout_marginStart="10dp"
@@ -17426,6 +17624,62 @@ index 0d35360..93cffa5 100644
 +        app:iconPadding="0dp"
 +        app:iconSize="22dp"
 +        app:iconTint="?attr/colorPrimary" />
++
++    <LinearLayout
++        android:id="@+id/layout_preview_zoom"
++        android:layout_width="wrap_content"
++        android:layout_height="40dp"
++        android:layout_alignParentBottom="true"
++        android:layout_alignParentEnd="true"
++        android:layout_marginEnd="16dp"
++        android:layout_marginBottom="16dp"
++        android:background="@drawable/bg_preview_zoom"
++        android:elevation="4dp"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingHorizontal="4dp">
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/btn_preview_zoom_out"
++            style="?attr/materialIconButtonStyle"
++            android:layout_width="36dp"
++            android:layout_height="36dp"
++            android:contentDescription="@string/infinyte_preview_zoom_out"
++            android:minWidth="36dp"
++            android:minHeight="36dp"
++            android:padding="0dp"
++            app:icon="@drawable/ic_mtrl_zoom_out"
++            app:iconGravity="textStart"
++            app:iconPadding="0dp"
++            app:iconSize="20dp"
++            app:iconTint="?attr/colorPrimary" />
++
++        <TextView
++            android:id="@+id/txt_preview_zoom"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:minWidth="44dp"
++            android:gravity="center"
++            android:text="100%"
++            android:textColor="?attr/colorOnPrimaryContainer"
++            android:textSize="13sp"
++            android:textStyle="bold" />
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/btn_preview_zoom_in"
++            style="?attr/materialIconButtonStyle"
++            android:layout_width="36dp"
++            android:layout_height="36dp"
++            android:contentDescription="@string/infinyte_preview_zoom_in"
++            android:minWidth="36dp"
++            android:minHeight="36dp"
++            android:padding="0dp"
++            app:icon="@drawable/ic_mtrl_zoom_in"
++            app:iconGravity="textStart"
++            app:iconPadding="0dp"
++            app:iconSize="20dp"
++            app:iconTint="?attr/colorPrimary" />
++    </LinearLayout>
 +
  </RelativeLayout>
 diff --git a/app/src/main/res/layout/view_store_project_preview_comment.xml b/app/src/main/res/layout/view_store_project_preview_comment.xml
@@ -17474,10 +17728,10 @@ index f4a42a2..32373db 100644
              android:id="@+id/string_header_input"
 diff --git a/app/src/main/res/layout/webview_advanced_settings.xml b/app/src/main/res/layout/webview_advanced_settings.xml
 new file mode 100644
-index 0000000..18e3925
+index 0000000..6c64ee3
 --- /dev/null
 +++ b/app/src/main/res/layout/webview_advanced_settings.xml
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,39 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -17505,7 +17759,7 @@ index 0000000..18e3925
 +        android:layout_height="match_parent"
 +        android:clipToPadding="false"
 +        android:fillViewport="true"
-+        android:paddingBottom="96dp"
++        android:paddingBottom="24dp"
 +        app:layout_behavior="@string/appbar_scrolling_view_behavior">
 +
 +        <LinearLayout
@@ -17516,30 +17770,6 @@ index 0000000..18e3925
 +            android:padding="20dp" />
 +    </ScrollView>
 +
-+    <LinearLayout
-+        android:id="@+id/webview_bottom_bar"
-+        android:layout_width="match_parent"
-+        android:layout_height="wrap_content"
-+        android:layout_gravity="bottom"
-+        android:background="?attr/colorSurfaceContainer"
-+        android:orientation="horizontal"
-+        android:padding="16dp">
-+
-+        <com.google.android.material.button.MaterialButton
-+            android:id="@+id/btn_webview_advanced_reset"
-+            style="@style/Widget.Material3.Button.OutlinedButton"
-+            android:layout_width="0dp"
-+            android:layout_height="wrap_content"
-+            android:layout_weight="1" />
-+
-+        <Button
-+            android:id="@+id/btn_webview_advanced_save"
-+            style="@style/Widget.Material3Expressive.Button"
-+            android:layout_width="0dp"
-+            android:layout_height="wrap_content"
-+            android:layout_marginStart="12dp"
-+            android:layout_weight="1" />
-+    </LinearLayout>
 +</androidx.coordinatorlayout.widget.CoordinatorLayout>
 diff --git a/app/src/main/res/layout/widget_layout.xml b/app/src/main/res/layout/widget_layout.xml
 index 69bf96a..73ceb03 100644
@@ -18298,10 +18528,10 @@ index b1d64c0..fa39d5d 100644
      <color name="splash_bg_color">@color/md_theme_dark_background</color>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..398ce7f
+index 0000000..2e8ebee
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3367 @@
+@@ -0,0 +1,3372 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Pro</string>
@@ -21458,7 +21688,7 @@ index 0000000..398ce7f
 +    <string name="infinyte_about_section_title">Versão Infinyte</string>
 +    <string name="infinyte_about_description">Desenvolvedor da versão Infinyte — Supabase, aba Strings, verificador de sintaxe ao vivo e tema laranja quente. GitHub: FelypeSousa</string>
 +    <string name="infinyte_about_changelog_title">Versão Infinyte</string>
-+    <string name="infinyte_about_changelog_description">Novidades desta versão:\n• Supabase no Gerenciador de Bibliotecas, nos componentes e nos blocos\n• Aba Strings no editor de projetos\n• Verificador de sintaxe ao vivo no editor de blocos\n• Tema laranja quente, mantendo o design original\n• Idiomas inglês e português totalmente separados\n• Barra de compilação limpa, sem card\n• Componentes Supabase Database, Authentication e Storage com tela de configuração própria\n• Botão para esconder/mostrar a paleta de widgets e ampliar a prévia do celular\n• Configurações avançadas de WebView + blocos/eventos WebView Advanced: nova opção WebView na aba Evento, cache, modo desktop/escuro, injetar CSS/JS, bloquear palavras de URL, upload de arquivo, permissões do site, download em segundo plano com notificação, barra de progresso, página offline, puxar para atualizar e mais\n• Opção WebView visível abaixo do Moreblock na aba Evento, tela de configuração do Supabase mais limpa, só os blocos essenciais do Supabase na paleta, Sobre só com conteúdo do FelypeSousa\n• Importar Ícone dividido em Novos ícones (48 ícones novos Infinyte) e Padrões</string>
++    <string name="infinyte_about_changelog_description">Novidades desta versão:\n• Supabase no Gerenciador de Bibliotecas, nos componentes e nos blocos\n• Aba Strings no editor de projetos\n• Verificador de sintaxe ao vivo no editor de blocos\n• Tema laranja quente, mantendo o design original\n• Idiomas inglês e português totalmente separados\n• Barra de compilação limpa, sem card\n• Componentes Supabase Database, Authentication e Storage com tela de configuração própria\n• Botão para esconder/mostrar a paleta de widgets e ampliar a prévia do celular\n• Configurações avançadas de WebView + blocos/eventos WebView Advanced: nova opção WebView na aba Evento, cache, modo desktop/escuro, injetar CSS/JS, bloquear palavras de URL, upload de arquivo, permissões do site, download em segundo plano com notificação, barra de progresso, página offline, puxar para atualizar e mais\n• Opção WebView visível abaixo do Moreblock na aba Evento, tela de configuração do Supabase mais limpa, só os blocos essenciais do Supabase na paleta, Sobre só com conteúdo do FelypeSousa\n• Importar Ícone dividido em Novos ícones (48 ícones novos Infinyte) e Padrões\n• Projetos código-fonte (Android Studio): diálogo de criação, pasta de projeto Gradle, editor IDE com menu de arquivos, abas e destaque de sintaxe\n• Prévia centralizada com zoom e configurações do WebView salvas pela barra superior</string>
 +    <string name="component_description_supabase_database">Lê e grava as linhas de uma tabela do Supabase: buscar com filtros, inserir, atualizar e excluir.</string>
 +    <string name="component_description_supabase_auth">Cadastra e autentica usuários com email e senha no Supabase Auth e mantém a sessão deles.</string>
 +    <string name="component_description_supabase_storage">Envia, baixa e exclui arquivos de um bucket do Supabase Storage.</string>
@@ -21504,6 +21734,11 @@ index 0000000..398ce7f
 +    <string name="infinyte_syntax_copied">Erro de sintaxe copiado</string>
 +    <string name="infinyte_hide_palette">Esconder paleta de widgets</string>
 +    <string name="infinyte_show_palette">Mostrar paleta de widgets</string>
++    <string name="infinyte_preview_zoom_in">Aumentar prévia</string>
++    <string name="infinyte_preview_zoom_out">Diminuir prévia</string>
++    <string name="infinyte_webview_unsaved_title">Alterações não salvas</string>
++    <string name="infinyte_webview_unsaved_message">Você alterou configurações do WebView sem salvar. Salvar antes de sair?</string>
++    <string name="infinyte_webview_leave_without_saving">Sair sem salvar</string>
 +    <string name="infinyte_webview_title">WebView — Configurações avançadas</string>
 +    <string name="infinyte_webview_subtitle">Configurações avançadas de %1$s. São aplicadas automaticamente no app gerado.</string>
 +    <string name="infinyte_webview_section_general">Geral</string>
@@ -22061,7 +22296,7 @@ index 4044a2d..5cfc5d0 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..e72e923 100644
+index 8d0ca8a..3d65968 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1284,6 +1284,7 @@ You must enter the API key to operate the map normally."</string>
@@ -22072,7 +22307,7 @@ index 8d0ca8a..e72e923 100644
      <string name="design_tab_title_view">View</string>
      <string name="developer_tools_component_add_var">Additional Variables</string>
      <string name="developer_tools_component_build_class">Build Class</string>
-@@ -2288,4 +2289,1093 @@ Please try again later"</string>
+@@ -2288,4 +2289,1098 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -22955,7 +23190,7 @@ index 8d0ca8a..e72e923 100644
 +    <string name="infinyte_about_section_title">Infinyte Edition</string>
 +    <string name="infinyte_about_description">Developer of the Infinyte edition — Supabase, Strings tab, live syntax checker and warm orange theme. GitHub: FelypeSousa</string>
 +    <string name="infinyte_about_changelog_title">Infinyte Edition</string>
-+    <string name="infinyte_about_changelog_description">What is new in this edition:\n• Supabase in the Library Manager, components and blocks\n• Strings tab in the project editor\n• Live syntax checker in the block editor\n• Warm orange theme, original design kept\n• Full English / Portuguese language separation\n• Clean compile bar without a card\n• Supabase Database, Authentication and Storage components with their own settings screen\n• Hide/show widget palette button for a bigger phone preview\n• WebView advanced settings + WebView Advanced blocks/events: new WebView option in the Event tab, cache, desktop/dark mode, inject CSS/JS, blocked URL words, file upload, site permissions, background downloads with notification, progress bar, offline page, pull-to-refresh and more\n• WebView option visible below Moreblock in the Event tab, cleaner Supabase settings screen, only the essential Supabase blocks in the palette, About with only FelypeSousa content\n• Import Icon split into New icons (48 new Infinyte icons) and Standard tabs</string>
++    <string name="infinyte_about_changelog_description">What is new in this edition:\n• Supabase in the Library Manager, components and blocks\n• Strings tab in the project editor\n• Live syntax checker in the block editor\n• Warm orange theme, original design kept\n• Full English / Portuguese language separation\n• Clean compile bar without a card\n• Supabase Database, Authentication and Storage components with their own settings screen\n• Hide/show widget palette button for a bigger phone preview\n• WebView advanced settings + WebView Advanced blocks/events: new WebView option in the Event tab, cache, desktop/dark mode, inject CSS/JS, blocked URL words, file upload, site permissions, background downloads with notification, progress bar, offline page, pull-to-refresh and more\n• WebView option visible below Moreblock in the Event tab, cleaner Supabase settings screen, only the essential Supabase blocks in the palette, About with only FelypeSousa content\n• Import Icon split into New icons (48 new Infinyte icons) and Standard tabs\n• Source-code projects (Android Studio): create dialog, Gradle project folder, IDE editor with file drawer, tabs and syntax highlighting\n• Preview centered with zoom in/out and WebView settings saved from the toolbar</string>
 +    <string name="component_description_supabase_database">Reads and writes the rows of a Supabase table: select with filters, insert, update and delete.</string>
 +    <string name="component_description_supabase_auth">Signs users up and in with email and password in Supabase Auth and keeps their session.</string>
 +    <string name="component_description_supabase_storage">Uploads, downloads and deletes files of a Supabase Storage bucket.</string>
@@ -23001,6 +23236,11 @@ index 8d0ca8a..e72e923 100644
 +    <string name="infinyte_syntax_copied">Syntax error copied</string>
 +    <string name="infinyte_hide_palette">Hide widget palette</string>
 +    <string name="infinyte_show_palette">Show widget palette</string>
++    <string name="infinyte_preview_zoom_in">Zoom in preview</string>
++    <string name="infinyte_preview_zoom_out">Zoom out preview</string>
++    <string name="infinyte_webview_unsaved_title">Unsaved changes</string>
++    <string name="infinyte_webview_unsaved_message">You changed WebView settings without saving. Save before leaving?</string>
++    <string name="infinyte_webview_leave_without_saving">Leave without saving</string>
 +    <string name="infinyte_webview_title">WebView — Advanced settings</string>
 +    <string name="infinyte_webview_subtitle">Advanced settings for %1$s. They are applied automatically in the generated app.</string>
 +    <string name="infinyte_webview_section_general">General</string>
