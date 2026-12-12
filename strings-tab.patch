@@ -20,18 +20,79 @@
          intent.putExtra("log", log);
          intent.putExtra("packageName", context.getPackageName());
          context.sendBroadcast(intent);
+--- a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
++++ b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
+@@ -243,6 +243,7 @@
+         BottomSheetDialog projectOptionsBSD = new BottomSheetDialog(activity);
+         BottomSheetProjectOptionsBinding binding = BottomSheetProjectOptionsBinding.inflate(LayoutInflater.from(activity));
+         projectOptionsBSD.setContentView(binding.getRoot());
++        showProjectStats(binding, yB.c(projectMap, "sc_id"));
+ 
+         binding.projectSettings.setOnClickListener(v -> {
+             toProjectSettingOrRequestPermission(projectMap, position);
+@@ -280,6 +281,49 @@
+         projectOptionsBSD.show();
+     }
+ 
++    private void showProjectStats(BottomSheetProjectOptionsBinding binding, String scId) {
++        new Thread(() -> {
++            long[] stats = new long[2];
++            countFiles(new File(wq.b(scId)), stats);
++            activity.runOnUiThread(() -> {
++                binding.projectFileCount.setText(String.valueOf(stats[0]));
++                binding.projectSize.setText(formatSize(stats[1]));
++            });
++        }).start();
++    }
++
++    private void countFiles(File file, long[] stats) {
++        if (file == null || !file.exists()) {
++            return;
++        }
++        if (file.isDirectory()) {
++            File[] children = file.listFiles();
++            if (children != null) {
++                for (File child : children) {
++                    countFiles(child, stats);
++                }
++            }
++        } else {
++            stats[0]++;
++            stats[1] += file.length();
++        }
++    }
++
++    private String formatSize(long bytes) {
++        if (bytes < 1024) {
++            return bytes + " B";
++        }
++        double kb = bytes / 1024.0;
++        if (kb < 1024) {
++            return String.format(java.util.Locale.US, "%.1f KB", kb);
++        }
++        double mb = kb / 1024.0;
++        if (mb < 1024) {
++            return String.format(java.util.Locale.US, "%.1f MB", mb);
++        }
++        return String.format(java.util.Locale.US, "%.2f GB", mb / 1024.0);
++    }
++
+     public static class ProjectViewHolder extends RecyclerView.ViewHolder {
+         final MyprojectsItemBinding binding;
+ 
 --- a/app/src/main/java/com/besome/sketch/design/DesignActivity.java
 +++ b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
-@@ -63,7 +63,7 @@
+@@ -63,7 +63,8 @@
  import com.google.android.material.progressindicator.LinearProgressIndicator;
  import com.google.android.material.snackbar.Snackbar;
  import com.google.android.material.tabs.TabLayout;
 -import com.google.firebase.crashlytics.FirebaseCrashlytics;
++import pro.sketchware.utility.CompileErrorIdentifier;
 +import pro.sketchware.utility.SafeCrashlytics;
  import com.topjohnwu.superuser.Shell;
  
  import java.io.File;
-@@ -129,7 +129,7 @@
+@@ -129,7 +130,7 @@
  public class DesignActivity extends BaseAppCompatActivity implements View.OnClickListener {
      public static String sc_id;
      private final Handler handler = new Handler(Looper.getMainLooper());
@@ -40,7 +101,7 @@
      private ImageView xmlLayoutOrientation;
      private boolean B;
      private int currentTabNumber;
-@@ -171,6 +171,7 @@
+@@ -171,6 +172,7 @@
      });
      private rs eventTabAdapter;
      private br componentTabAdapter;
@@ -48,7 +109,38 @@
      private final ActivityResultLauncher<Intent> openImageManager = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
          if (result.getResultCode() == RESULT_OK) {
              refresh();
-@@ -558,7 +559,7 @@
+@@ -318,18 +320,18 @@
+      */
+     private void indicateCompileErrorOccurred(String error) {
+         new CompileErrorSaver(sc_id).writeLogsToFile(error);
+-        Snackbar snackbar = Snackbar.make(coordinatorLayout, "Show compile log", Snackbar.LENGTH_INDEFINITE);
+-        snackbar.setAction(Helper.getResString(R.string.common_word_show), v -> {
+-            if (!mB.a()) {
+-                snackbar.dismiss();
+-                Intent intent = new Intent(getApplicationContext(), CompileLogActivity.class);
+-                intent.putExtra("error", error);
+-                intent.putExtra("sc_id", sc_id);
+-                intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+-                startActivity(intent);
+-            }
+-        });
+-        snackbar.show();
++        runOnUiThread(() -> new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_compile_error)
++                .setMessage(CompileErrorIdentifier.summarize(this, error))
++                .setPositiveButton(R.string.infinyte_view_log, (dialog, which) -> {
++                    Intent intent = new Intent(getApplicationContext(), CompileLogActivity.class);
++                    intent.putExtra("error", error);
++                    intent.putExtra("sc_id", sc_id);
++                    intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
++                    startActivity(intent);
++                })
++                .setNegativeButton(R.string.infinyte_close, null)
++                .show());
+     }
+ 
+     @Override
+@@ -558,7 +560,7 @@
                              eventTabAdapter.refreshEvents();
                          }
                      }
@@ -57,7 +149,7 @@
                      bottomMenu.findItem(7).setVisible(false);
                      if (viewTabAdapter != null) {
                          xmlLayoutOrientation.setImageResource(R.drawable.ic_mtrl_code);
-@@ -567,6 +568,15 @@
+@@ -567,6 +569,15 @@
                              componentTabAdapter.refreshData();
                          }
                      }
@@ -73,7 +165,39 @@
                  }
                  refresh();
                  currentTabNumber = position;
-@@ -1497,12 +1507,13 @@
+@@ -1035,7 +1046,9 @@
+         private final int notificationId = 1;
+         private final MaterialButton btnRun;
+         private final MaterialButton btnOptions;
+-        private final LinearLayout progressContainer;
++        private final View progressContainer;
++        private final TextView progressPercent;
++        private final TextView progressStep;
+         private final TextView progressText;
+         private final LinearProgressIndicator progressBar;
+         public volatile boolean canceled;
+@@ -1049,6 +1062,8 @@
+             btnOptions = activity.btnOptions;
+             progressContainer = activity.findViewById(R.id.progress_container);
+             progressText = activity.findViewById(R.id.progress_text);
++            progressPercent = activity.findViewById(R.id.progress_percent);
++            progressStep = activity.findViewById(R.id.progress_step);
+             progressBar = activity.findViewById(R.id.progress);
+         }
+ 
+@@ -1240,8 +1255,10 @@
+                     updateNotification(progress + " (" + step + " / " + totalSteps + ")");
+                 }
+                 progressText.setText(progress);
+-                var progressInt = (step * 100) / totalSteps;
++                var progressInt = step < 0 ? 0 : (step * 100) / totalSteps;
+                 progressBar.setProgress(progressInt, true);
++                progressPercent.setText(step < 0 ? "" : progressInt + "%");
++                progressStep.setText(step < 0 ? "" : step + " / " + totalSteps);
+                 Log.d("DesignActivity$BuildTask", step + " / " + totalSteps);
+             });
+         }
+@@ -1497,12 +1514,13 @@
              labels = new String[]{
                      Helper.getResString(R.string.design_tab_title_view),
                      Helper.getResString(R.string.design_tab_title_event),
@@ -89,7 +213,7 @@
          }
  
          @Override
-@@ -1518,8 +1529,10 @@
+@@ -1518,8 +1536,10 @@
                  viewTabAdapter = (ViewEditorFragment) fragment;
              } else if (position == 1) {
                  eventTabAdapter = (rs) fragment;
@@ -101,7 +225,7 @@
              }
  
              return fragment;
-@@ -1530,8 +1543,10 @@
+@@ -1530,8 +1550,10 @@
          public Fragment getItem(int position) {
              if (position == 0) {
                  return new ViewEditorFragment();
@@ -155,7 +279,27 @@
      private int b = 99;
 --- a/app/src/main/java/com/besome/sketch/lib/base/BaseAppCompatActivity.java
 +++ b/app/src/main/java/com/besome/sketch/lib/base/BaseAppCompatActivity.java
-@@ -115,7 +115,11 @@
+@@ -28,6 +28,7 @@
+ import a.a.a.lC;
+ import dev.chrisbanes.insetter.Insetter;
+ import pro.sketchware.dialogs.ProgressDialog;
++import pro.sketchware.utility.LocaleManager;
+ 
+ public abstract class BaseAppCompatActivity extends AppCompatActivity {
+ 
+@@ -40,6 +41,11 @@
+     private LoadingDialog lottieDialog;
+     private ArrayList<MA> taskList;
+ 
++    @Override
++    protected void attachBaseContext(Context newBase) {
++        super.attachBaseContext(LocaleManager.wrap(newBase));
++    }
++
+     public void a(MA var1) {
+         taskList.add(var1);
+     }
+@@ -115,7 +121,11 @@
          lottieDialog = new LoadingDialog(this);
          lC.a(getApplicationContext(), false);
          progressDialog = new ProgressDialog(this);
@@ -168,6 +312,28 @@
      }
  
      @Override
+--- a/app/src/main/java/com/besome/sketch/tools/CompileLogActivity.java
++++ b/app/src/main/java/com/besome/sketch/tools/CompileLogActivity.java
+@@ -23,6 +23,7 @@
+ import mod.jbk.diagnostic.CompileErrorSaver;
+ import mod.jbk.util.AddMarginOnApplyWindowInsetsListener;
+ import pro.sketchware.databinding.CompileLogBinding;
++import pro.sketchware.utility.CompileErrorIdentifier;
+ import pro.sketchware.utility.SketchwareUtil;
+ 
+ public class CompileLogActivity extends BaseAppCompatActivity {
+@@ -125,7 +126,10 @@
+         binding.optionsLayout.setVisibility(View.VISIBLE);
+         binding.noContentLayout.setVisibility(View.GONE);
+ 
+-        binding.tvCompileLog.setText(CompileLogHelper.getColoredLogs(this, error));
++        android.text.SpannableStringBuilder logText = new android.text.SpannableStringBuilder();
++        logText.append(CompileErrorIdentifier.summarize(this, error)).append("\n\n");
++        logText.append(CompileLogHelper.getColoredLogs(this, error));
++        binding.tvCompileLog.setText(logText);
+         binding.tvCompileLog.setTextIsSelectable(true);
+     }
+ 
 --- a/app/src/main/java/mod/khaled/logcat/LogReaderActivity.java
 +++ b/app/src/main/java/mod/khaled/logcat/LogReaderActivity.java
 @@ -47,7 +47,7 @@
@@ -198,7 +364,7 @@
  import android.os.Environment;
  import android.provider.Settings;
  import android.util.Log;
-@@ -43,14 +42,12 @@
+@@ -43,16 +42,15 @@
  import mod.hey.studios.project.backup.BackupFactory;
  import mod.hey.studios.project.backup.BackupRestoreManager;
  import mod.hey.studios.util.Helper;
@@ -212,8 +378,32 @@
 -import pro.sketchware.lib.base.BottomSheetDialogView;
  import pro.sketchware.utility.DataResetter;
  import pro.sketchware.utility.FileUtil;
++import pro.sketchware.utility.LocaleManager;
  import pro.sketchware.utility.SketchwareUtil;
-@@ -247,27 +244,7 @@
+ import pro.sketchware.utility.UI;
+ 
+@@ -163,6 +161,20 @@
+ 
+         setContentView(binding.getRoot());
+         setSupportActionBar(binding.toolbar);
++        binding.languageButton.setText(LocaleManager.PORTUGUESE.equals(LocaleManager.getLanguage(this)) ? "PT" : "EN");
++        binding.languageButton.setOnClickListener(v -> {
++            String[] languages = {"English", "Português"};
++            int checked = LocaleManager.PORTUGUESE.equals(LocaleManager.getLanguage(this)) ? 1 : 0;
++            new MaterialAlertDialogBuilder(this)
++                    .setTitle(R.string.infinyte_language)
++                    .setSingleChoiceItems(languages, checked, (dialog, which) -> {
++                        LocaleManager.setLanguage(this,
++                                which == 1 ? LocaleManager.PORTUGUESE : LocaleManager.ENGLISH);
++                        dialog.dismiss();
++                        recreate();
++                    })
++                    .show();
++        });
+ 
+         binding.statusBarOverlapper.setMinimumHeight(UI.getStatusBarHeight(this));
+         UI.addSystemWindowInsetToPadding(binding.appbar, true, false, true, false);
+@@ -247,27 +259,7 @@
                      }
                  }).copyFile(data);
              }
@@ -241,7 +431,7 @@
          binding.bottomNav.setOnItemSelectedListener(item -> {
              int id = item.getItemId();
              if (id == R.id.item_projects) {
-@@ -356,26 +333,6 @@
+@@ -356,26 +348,6 @@
          currentNavItemId = R.id.item_sketchub;
      }
  
@@ -268,7 +458,7 @@
      @Override
      public boolean onOptionsItemSelected(@NonNull MenuItem item) {
          if (drawerToggle.onOptionsItemSelected(item)) {
-@@ -408,7 +365,9 @@
+@@ -408,7 +380,9 @@
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -279,6 +469,317 @@
      }
  
      private void allFilesAccessCheck() {
+--- a/app/src/main/res/layout/bottom_sheet_project_options.xml
++++ b/app/src/main/res/layout/bottom_sheet_project_options.xml
+@@ -15,10 +15,82 @@
+         android:layout_height="wrap_content"
+         android:layout_marginStart="16dp"
+         android:layout_marginBottom="10dp"
+-        android:text="Project Settings"
++        android:text="@string/infinyte_project_settings"
+         android:textAppearance="?attr/textAppearanceTitleLarge" />
+ 
+     <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginHorizontal="16dp"
++        android:layout_marginBottom="8dp"
++        android:orientation="horizontal">
++
++        <com.google.android.material.card.MaterialCardView
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_marginEnd="6dp"
++            android:layout_weight="1"
++            app:cardBackgroundColor="?colorSurfaceContainer"
++            app:cardCornerRadius="16dp"
++            app:cardElevation="0dp">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:gravity="center"
++                android:orientation="vertical"
++                android:paddingVertical="12dp">
++
++                <TextView
++                    android:id="@+id/project_file_count"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:text="@string/infinyte_calculating"
++                    android:textAppearance="?attr/textAppearanceTitleLarge" />
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:text="@string/infinyte_project_files"
++                    android:textAppearance="?attr/textAppearanceBodySmall"
++                    android:textColor="?attr/colorOnSurfaceVariant" />
++            </LinearLayout>
++        </com.google.android.material.card.MaterialCardView>
++
++        <com.google.android.material.card.MaterialCardView
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="6dp"
++            android:layout_weight="1"
++            app:cardBackgroundColor="?colorSurfaceContainer"
++            app:cardCornerRadius="16dp"
++            app:cardElevation="0dp">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:gravity="center"
++                android:orientation="vertical"
++                android:paddingVertical="12dp">
++
++                <TextView
++                    android:id="@+id/project_size"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:text="@string/infinyte_calculating"
++                    android:textAppearance="?attr/textAppearanceTitleLarge" />
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:text="@string/infinyte_project_size"
++                    android:textAppearance="?attr/textAppearanceBodySmall"
++                    android:textColor="?attr/colorOnSurfaceVariant" />
++            </LinearLayout>
++        </com.google.android.material.card.MaterialCardView>
++    </LinearLayout>
++
++    <LinearLayout
+         android:id="@+id/project_settings"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+@@ -40,7 +112,7 @@
+             android:layout_height="wrap_content"
+             android:layout_marginStart="16dp"
+             android:gravity="center_vertical"
+-            android:text="Change project settings"
++            android:text="@string/infinyte_change_project_settings"
+             android:textAppearance="?attr/textAppearanceBodyLarge"
+             app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
+ 
+@@ -68,12 +140,11 @@
+             android:layout_height="wrap_content"
+             android:layout_marginStart="16dp"
+             android:gravity="center_vertical"
+-            android:text="Backup project"
++            android:text="@string/infinyte_backup_project"
+             android:textAppearance="?attr/textAppearanceBodyLarge"
+             app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
+ 
+     </LinearLayout>
+-    9
+ 
+     <LinearLayout
+         android:id="@+id/export_sign"
+@@ -97,7 +168,7 @@
+             android:layout_height="wrap_content"
+             android:layout_marginStart="16dp"
+             android:gravity="center_vertical"
+-            android:text="Export/Sign"
++            android:text="@string/infinyte_export_sign"
+             android:textAppearance="?attr/textAppearanceBodyLarge"
+             app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
+ 
+@@ -125,7 +196,7 @@
+             android:layout_height="wrap_content"
+             android:layout_marginStart="16dp"
+             android:gravity="center_vertical"
+-            android:text="Project configuration"
++            android:text="@string/infinyte_project_configuration"
+             android:textAppearance="?attr/textAppearanceBodyLarge"
+             app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
+ 
+@@ -154,7 +225,7 @@
+             android:layout_height="wrap_content"
+             android:layout_marginStart="16dp"
+             android:gravity="center_vertical"
+-            android:text="Delete project"
++            android:text="@string/infinyte_delete_project"
+             android:textAppearance="?attr/textAppearanceBodyLarge"
+             android:textColor="?attr/colorError"
+             app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
+--- a/app/src/main/res/layout/design.xml
++++ b/app/src/main/res/layout/design.xml
+@@ -60,36 +60,78 @@
+                 android:layout_height="wrap_content"
+                 app:dividerColor="?attr/colorSurfaceContainerHighest" />
+ 
+-            <LinearLayout
++            <com.google.android.material.card.MaterialCardView
+                 android:id="@+id/progress_container"
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+-                android:background="?attr/colorSurfaceContainer"
+-                android:orientation="vertical"
++                android:layout_marginHorizontal="12dp"
++                android:layout_marginVertical="8dp"
+                 android:visibility="gone"
++                app:cardBackgroundColor="?attr/colorSurfaceContainer"
++                app:cardCornerRadius="20dp"
++                app:cardElevation="0dp"
+                 tools:visibility="visible">
+ 
+-                <TextView
+-                    android:id="@+id/progress_text"
+-                    android:layout_width="wrap_content"
++                <LinearLayout
++                    android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
++                    android:orientation="vertical"
+                     android:paddingHorizontal="16dp"
+-                    android:paddingTop="10dp"
+-                    android:paddingBottom="8dp"
+-                    android:singleLine="true"
+-                    android:textAppearance="?attr/textAppearanceBodyMedium"
+-                    tools:text="Building your awesome app..." />
++                    android:paddingVertical="12dp">
+ 
+-                <com.google.android.material.progressindicator.LinearProgressIndicator
+-                    android:id="@+id/progress"
+-                    android:layout_width="match_parent"
+-                    android:layout_height="wrap_content"
+-                    android:layout_marginHorizontal="16dp"
+-                    android:layout_marginBottom="2dp"
+-                    android:indeterminate="false"
+-                    android:progress="0"
+-                    app:trackStopIndicatorSize="0dp" />
+-            </LinearLayout>
++                    <LinearLayout
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:gravity="center_vertical"
++                        android:orientation="horizontal">
++
++                        <TextView
++                            android:layout_width="0dp"
++                            android:layout_height="wrap_content"
++                            android:layout_weight="1"
++                            android:text="@string/infinyte_building_project"
++                            android:textAppearance="?attr/textAppearanceTitleMedium" />
++
++                        <TextView
++                            android:id="@+id/progress_percent"
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:textAppearance="?attr/textAppearanceTitleMedium"
++                            android:textColor="?attr/colorPrimary"
++                            tools:text="45%" />
++                    </LinearLayout>
++
++                    <TextView
++                        android:id="@+id/progress_text"
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:layout_marginTop="2dp"
++                        android:singleLine="true"
++                        android:textAppearance="?attr/textAppearanceBodyMedium"
++                        android:textColor="?attr/colorOnSurfaceVariant"
++                        tools:text="Building your awesome app..." />
++
++                    <com.google.android.material.progressindicator.LinearProgressIndicator
++                        android:id="@+id/progress"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:layout_marginTop="10dp"
++                        android:indeterminate="false"
++                        android:progress="0"
++                        app:trackCornerRadius="6dp"
++                        app:trackStopIndicatorSize="0dp"
++                        app:trackThickness="10dp" />
++
++                    <TextView
++                        android:id="@+id/progress_step"
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:layout_marginTop="6dp"
++                        android:textAppearance="?attr/textAppearanceBodySmall"
++                        android:textColor="?attr/colorOnSurfaceVariant"
++                        tools:text="9 / 20" />
++                </LinearLayout>
++            </com.google.android.material.card.MaterialCardView>
+ 
+             <LinearLayout
+                 android:id="@+id/bottom_bar"
+--- a/app/src/main/res/layout/main.xml
++++ b/app/src/main/res/layout/main.xml
+@@ -34,9 +34,16 @@
+                 app:cardCornerRadius="50dp"
+                 app:layout_scrollFlags="scroll|enterAlways|snap">
+ 
++                <LinearLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:gravity="center_vertical"
++                    android:orientation="horizontal">
++
+                 <com.google.android.material.appbar.MaterialToolbar
+                     android:id="@+id/toolbar"
+-                    android:layout_width="match_parent"
++                    android:layout_width="0dp"
++                    android:layout_weight="1"
+                     android:layout_height="wrap_content"
+                     android:layout_marginHorizontal="4dp"
+                     tools:menu="@menu/projects_fragment_menu">
+@@ -44,9 +51,20 @@
+                     <TextView
+                         android:layout_width="wrap_content"
+                         android:layout_height="wrap_content"
+-                        android:text="Search for projects..."
++                        android:text="@string/infinyte_search_projects"
+                         android:textColor="?attr/colorOnSurfaceVariant" />
+                 </com.google.android.material.appbar.MaterialToolbar>
++
++                <TextView
++                    android:id="@+id/language_button"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginEnd="12dp"
++                    android:background="?attr/selectableItemBackgroundBorderless"
++                    android:padding="8dp"
++                    android:text="EN"
++                    android:textAppearance="?attr/textAppearanceLabelLarge" />
++                </LinearLayout>
+             </com.google.android.material.card.MaterialCardView>
+         </com.google.android.material.appbar.AppBarLayout>
+ 
+@@ -63,7 +81,7 @@
+             android:layout_gravity="end|bottom"
+             android:layout_marginEnd="16dp"
+             android:layout_marginBottom="96dp"
+-            android:text="New project"
++            android:text="@string/infinyte_new_project"
+             app:icon="@drawable/ic_mtrl_add"
+             app:layout_behavior="com.google.android.material.behavior.HideViewOnScrollBehavior"
+             tools:ignore="ContentDescription" />
+--- a/app/src/main/res/layout/myprojects.xml
++++ b/app/src/main/res/layout/myprojects.xml
+@@ -53,7 +53,7 @@
+                             android:layout_width="0dp"
+                             android:layout_height="wrap_content"
+                             android:layout_weight="1"
+-                            android:text="Projects"
++                            android:text="@string/infinyte_projects"
+                             android:textAppearance="?attr/textAppearanceTitleLargeEmphasized" />
+ 
+                         <ImageView
+--- a/app/src/main/res/layout/myprojects_item_special.xml
++++ b/app/src/main/res/layout/myprojects_item_special.xml
+@@ -51,7 +51,7 @@
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="4dp"
+-                android:text="Get your projects in a couple of clicks"
++                android:text="@string/infinyte_restore_projects_desc"
+                 android:textAppearance="?attr/textAppearanceBodySmall"
+                 android:textColor="?attr/colorOnSurfaceVariant" />
+         </LinearLayout>
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1284,6 +1284,7 @@
@@ -289,6 +790,29 @@
      <string name="design_tab_title_view">View</string>
      <string name="developer_tools_component_add_var">Additional Variables</string>
      <string name="developer_tools_component_build_class">Build Class</string>
+@@ -2288,4 +2289,22 @@
+     <string name="attr_already_exist">This attribute already exists</string>
+ 
+ 
++    <string name="infinyte_search_projects">Search for projects...</string>
++    <string name="infinyte_new_project">New project</string>
++    <string name="infinyte_restore_projects_desc">Get your projects in a couple of clicks</string>
++    <string name="infinyte_projects">Projects</string>
++    <string name="infinyte_project_settings">Project Settings</string>
++    <string name="infinyte_change_project_settings">Change project settings</string>
++    <string name="infinyte_backup_project">Backup project</string>
++    <string name="infinyte_export_sign">Export/Sign</string>
++    <string name="infinyte_project_configuration">Project configuration</string>
++    <string name="infinyte_delete_project">Delete project</string>
++    <string name="infinyte_project_files">files</string>
++    <string name="infinyte_project_size">size</string>
++    <string name="infinyte_calculating">...</string>
++    <string name="infinyte_language">Language</string>
++    <string name="infinyte_building_project">Building project</string>
++    <string name="infinyte_compile_error">Compile error identified</string>
++    <string name="infinyte_view_log">View log</string>
++    <string name="infinyte_close">Close</string>
+ </resources>
 --- /dev/null
 +++ b/app/src/main/java/com/besome/sketch/design/StringsTabFragment.java
 @@ -0,0 +1,320 @@
@@ -613,6 +1137,108 @@
 +    }
 +}
 --- /dev/null
++++ b/app/src/main/java/pro/sketchware/utility/CompileErrorIdentifier.java
+@@ -0,0 +1,60 @@
++package pro.sketchware.utility;
++
++import android.content.Context;
++
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/**
++ * Identifies where a compile error most likely is: screen (Activity),
++ * event (onCreate, onClick, ...), component (R.id.*) or resource file,
++ * by scanning the compiler log. Returns a short human summary.
++ */
++public final class CompileErrorIdentifier {
++    private static final Pattern ACTIVITY = Pattern.compile("(\\w+Activity)\\.(?:java|kt)(?::(\\d+))?");
++    private static final Pattern COMPONENT = Pattern.compile("R\\.id\\.(\\w+)");
++    private static final Pattern RESOURCE = Pattern.compile("([\\w-]+\\.xml)");
++    private static final String[] EVENTS = {
++            "onCreate", "onStart", "onResume", "onPause", "onStop", "onDestroy",
++            "onClick", "onLongClick", "onItemClick", "onTextChanged",
++            "onActivityResult", "onBackPressed", "onCreateOptionsMenu"
++    };
++
++    private CompileErrorIdentifier() {
++    }
++
++    public static String summarize(Context context, String error) {
++        boolean pt = LocaleManager.PORTUGUESE.equals(LocaleManager.getLanguage(context));
++        if (error == null || error.isEmpty()) {
++            return pt ? "Erro desconhecido." : "Unknown error.";
++        }
++        StringBuilder sb = new StringBuilder();
++        Matcher activity = ACTIVITY.matcher(error);
++        if (activity.find()) {
++            sb.append(pt ? "Tela: " : "Screen: ").append(activity.group(1));
++            if (activity.group(2) != null) {
++                sb.append(pt ? " (linha " : " (line ").append(activity.group(2)).append(")");
++            }
++            sb.append("\n");
++        }
++        for (String event : EVENTS) {
++            if (error.contains(event)) {
++                sb.append(pt ? "Evento: " : "Event: ").append(event).append("\n");
++                break;
++            }
++        }
++        Matcher component = COMPONENT.matcher(error);
++        if (component.find()) {
++            sb.append(pt ? "Componente: " : "Component: ").append(component.group(1)).append("\n");
++        }
++        Matcher resource = RESOURCE.matcher(error);
++        if (resource.find()) {
++            sb.append(pt ? "Arquivo: " : "File: ").append(resource.group(1)).append("\n");
++        }
++        if (sb.length() == 0) {
++            sb.append(pt ? "Não consegui identificar a tela do erro. Veja o log completo."
++                    : "Could not identify the error screen. See the full log.");
++        }
++        return sb.toString().trim();
++    }
++}
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/utility/LocaleManager.java
+@@ -0,0 +1,36 @@
++package pro.sketchware.utility;
++
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.content.res.Configuration;
++
++import java.util.Locale;
++
++/** App language: English by default, Portuguese optional. */
++public final class LocaleManager {
++    private static final String PREFS = "infinyte_settings";
++    private static final String KEY_LANGUAGE = "app_language";
++    public static final String ENGLISH = "en";
++    public static final String PORTUGUESE = "pt";
++
++    private LocaleManager() {
++    }
++
++    public static String getLanguage(Context context) {
++        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++        return prefs.getString(KEY_LANGUAGE, ENGLISH);
++    }
++
++    public static void setLanguage(Context context, String language) {
++        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
++                .edit().putString(KEY_LANGUAGE, language).apply();
++    }
++
++    public static Context wrap(Context context) {
++        Locale locale = new Locale(getLanguage(context));
++        Locale.setDefault(locale);
++        Configuration config = new Configuration(context.getResources().getConfiguration());
++        config.setLocale(locale);
++        return context.createConfigurationContext(config);
++    }
++}
+--- /dev/null
 +++ b/app/src/main/java/pro/sketchware/utility/SafeCrashlytics.java
 @@ -0,0 +1,36 @@
 +package pro.sketchware.utility;
@@ -713,3 +1339,28 @@
 +        app:icon="@drawable/ic_mtrl_add" />
 +
 +</RelativeLayout>
+--- /dev/null
++++ b/app/src/main/res/values-pt/strings.xml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="infinyte_search_projects">Buscar projeto...</string>
++    <string name="infinyte_new_project">Novo projeto</string>
++    <string name="infinyte_restore_projects_desc">Recupere seus projetos em poucos toques</string>
++    <string name="infinyte_projects">Projetos</string>
++    <string name="infinyte_project_settings">Configurações do projeto</string>
++    <string name="infinyte_change_project_settings">Alterar configurações do projeto</string>
++    <string name="infinyte_backup_project">Fazer backup do projeto</string>
++    <string name="infinyte_export_sign">Exportar/Assinar</string>
++    <string name="infinyte_project_configuration">Configuração do projeto</string>
++    <string name="infinyte_delete_project">Excluir projeto</string>
++    <string name="infinyte_project_files">arquivos</string>
++    <string name="infinyte_project_size">tamanho</string>
++    <string name="infinyte_calculating">...</string>
++    <string name="infinyte_language">Idioma</string>
++    <string name="myprojects_list_menu_title_restore_projects">Restaurar projetos</string>
++    <string name="infinyte_building_project">Compilando o projeto</string>
++    <string name="infinyte_compile_error">Erro de compilação identificado</string>
++    <string name="infinyte_view_log">Ver log</string>
++    <string name="infinyte_close">Fechar</string>
++</resources>
