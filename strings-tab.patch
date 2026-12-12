@@ -9,6 +9,16 @@
          namespace = "pro.sketchware"
          //noinspection ExpiredTargetSdkVersion since we don't target getting Sketchware Pro on Google Play.
          targetSdk = 28
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -72,6 +72,7 @@
+             android:windowSoftInputMode="adjustResize|stateHidden" />
+ 
+         <activity android:name="com.besome.sketch.tools.CompileLogActivity" />
++        <activity android:name="pro.sketchware.activities.studio.StudioActivity" />
+         <activity android:name="com.besome.sketch.tools.CollectErrorActivity" />
+         <activity
+             android:name="com.besome.sketch.tools.NewKeyStoreActivity"
 --- a/app/src/main/assets/debug/SketchLogger.java
 +++ b/app/src/main/assets/debug/SketchLogger.java
 @@ -70,7 +70,7 @@
@@ -431,7 +441,17 @@
          binding.bottomNav.setOnItemSelectedListener(item -> {
              int id = item.getItemId();
              if (id == R.id.item_projects) {
-@@ -356,26 +348,6 @@
+@@ -276,6 +268,9 @@
+             } else if (id == R.id.item_sketchub) {
+                 navigateToSketchubFragment();
+                 return true;
++            } else if (id == R.id.item_studio) {
++                startActivity(new Intent(this, pro.sketchware.activities.studio.StudioActivity.class));
++                return false;
+             }
+             return false;
+         });
+@@ -356,26 +351,6 @@
          currentNavItemId = R.id.item_sketchub;
      }
  
@@ -458,7 +478,7 @@
      @Override
      public boolean onOptionsItemSelected(@NonNull MenuItem item) {
          if (drawerToggle.onOptionsItemSelected(item)) {
-@@ -408,7 +380,9 @@
+@@ -408,7 +383,9 @@
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -607,7 +627,7 @@
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
 --- a/app/src/main/res/layout/design.xml
 +++ b/app/src/main/res/layout/design.xml
-@@ -60,36 +60,78 @@
+@@ -60,36 +60,90 @@
                  android:layout_height="wrap_content"
                  app:dividerColor="?attr/colorSurfaceContainerHighest" />
  
@@ -664,6 +684,16 @@
 +                            android:text="@string/infinyte_building_project"
 +                            android:textAppearance="?attr/textAppearanceTitleMedium" />
 +
++                        <com.google.android.material.progressindicator.CircularProgressIndicator
++                            style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
++                            android:layout_width="28dp"
++                            android:layout_height="28dp"
++                            android:layout_marginEnd="10dp"
++                            android:indeterminate="true"
++                            app:indicatorSize="28dp"
++                            app:waveAmplitude="2dp"
++                            app:wavelength="14dp" />
++
 +                        <TextView
 +                            android:id="@+id/progress_percent"
 +                            android:layout_width="wrap_content"
@@ -685,14 +715,16 @@
 +
 +                    <com.google.android.material.progressindicator.LinearProgressIndicator
 +                        android:id="@+id/progress"
++                        style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
 +                        android:layout_width="match_parent"
 +                        android:layout_height="wrap_content"
 +                        android:layout_marginTop="10dp"
 +                        android:indeterminate="false"
 +                        android:progress="0"
-+                        app:trackCornerRadius="6dp"
 +                        app:trackStopIndicatorSize="0dp"
-+                        app:trackThickness="10dp" />
++                        app:trackThickness="10dp"
++                        app:waveAmplitude="3dp"
++                        app:wavelength="20dp" />
 +
 +                    <TextView
 +                        android:id="@+id/progress_step"
@@ -780,6 +812,20 @@
                  android:textAppearance="?attr/textAppearanceBodySmall"
                  android:textColor="?attr/colorOnSurfaceVariant" />
          </LinearLayout>
+--- a/app/src/main/res/menu/main_menu.xml
++++ b/app/src/main/res/menu/main_menu.xml
+@@ -6,6 +6,11 @@
+         android:title="Projects" />
+ 
+     <item
++        android:id="@+id/item_studio"
++        android:icon="@drawable/ic_mtrl_code"
++        android:title="Studio" />
++
++    <item
+         android:id="@+id/item_sketchub"
+         android:icon="@drawable/sketchub_letter_logo"
+         android:title="Store" />
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1284,6 +1284,7 @@
@@ -1134,6 +1180,608 @@
 +                this.binding = binding;
 +            }
 +        }
++    }
++}
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/studio/StudioActivity.java
+@@ -0,0 +1,599 @@
++package pro.sketchware.activities.studio;
++
++import android.app.ProgressDialog;
++import android.content.Intent;
++import android.net.Uri;
++import android.os.Bundle;
++import android.os.Environment;
++import android.view.View;
++import android.widget.ArrayAdapter;
++import android.widget.EditText;
++import android.widget.LinearLayout;
++import android.widget.ListView;
++import android.widget.ScrollView;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import androidx.activity.result.ActivityResultLauncher;
++import androidx.activity.result.contract.ActivityResultContracts;
++import androidx.core.content.FileProvider;
++
++import com.besome.sketch.lib.base.BaseAppCompatActivity;
++import com.google.android.material.appbar.MaterialToolbar;
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++
++import java.io.BufferedReader;
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.io.OutputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Set;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipInputStream;
++import java.util.zip.ZipOutputStream;
++
++import pro.sketchware.utility.LocaleManager;
++
++/**
++ * Studio mode: Android Studio / Gradle projects in ZIP source format.
++ * Import a ZIP, detect modules and dependencies, download dependencies
++ * from Maven Central / Google Maven, browse and edit files, export ZIP.
++ */
++public class StudioActivity extends BaseAppCompatActivity {
++
++    private File studioRoot;
++    private ListView projectList;
++    private final List<File> projects = new ArrayList<>();
++    private ActivityResultLauncher<String[]> zipPicker;
++
++    private boolean pt() {
++        return LocaleManager.PORTUGUESE.equals(LocaleManager.getLanguage(this));
++    }
++
++    private String t(String en, String ptText) {
++        return pt() ? ptText : en;
++    }
++
++    @Override
++    protected void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        studioRoot = new File(Environment.getExternalStorageDirectory(), ".sketchware/studio");
++        //noinspection ResultOfMethodCallIgnored
++        studioRoot.mkdirs();
++
++        LinearLayout root = new LinearLayout(this);
++        root.setOrientation(LinearLayout.VERTICAL);
++
++        MaterialToolbar toolbar = new MaterialToolbar(this);
++        toolbar.setTitle("Studio");
++        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
++        toolbar.setNavigationOnClickListener(v -> finish());
++        root.addView(toolbar);
++
++        LinearLayout buttons = new LinearLayout(this);
++        buttons.setOrientation(LinearLayout.HORIZONTAL);
++        buttons.setPadding(dp(16), dp(8), dp(16), dp(8));
++
++        MaterialButton importButton = new MaterialButton(this);
++        importButton.setText(t("Import ZIP", "Importar ZIP"));
++        importButton.setOnClickListener(v -> zipPicker.launch(new String[]{"application/zip", "application/octet-stream"}));
++        buttons.addView(importButton, new LinearLayout.LayoutParams(0, -2, 1));
++
++        MaterialButton createButton = new MaterialButton(this);
++        createButton.setText(t("New Gradle project", "Novo projeto Gradle"));
++        createButton.setOnClickListener(v -> createProjectDialog());
++        LinearLayout.LayoutParams createParams = new LinearLayout.LayoutParams(0, -2, 1);
++        createParams.setMarginStart(dp(12));
++        buttons.addView(createButton, createParams);
++        root.addView(buttons);
++
++        TextView hint = new TextView(this);
++        hint.setText(t("Android Studio projects in ZIP source format. Dependencies are detected automatically.",
++                "Projetos Android Studio em ZIP de código-fonte. As dependências são detectadas automaticamente."));
++        hint.setPadding(dp(16), 0, dp(16), dp(8));
++        root.addView(hint);
++
++        projectList = new ListView(this);
++        projectList.setOnItemClickListener((parent, view, position, id) -> showProject(projects.get(position)));
++        root.addView(projectList, new LinearLayout.LayoutParams(-1, 0, 1));
++
++        setContentView(root);
++
++        zipPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
++            if (uri != null) {
++                importZip(uri);
++            }
++        });
++
++        refreshProjects();
++    }
++
++    private int dp(int value) {
++        return (int) (value * getResources().getDisplayMetrics().density);
++    }
++
++    private void refreshProjects() {
++        projects.clear();
++        File[] children = studioRoot.listFiles(File::isDirectory);
++        if (children != null) {
++            Arrays.sort(children, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
++            projects.addAll(Arrays.asList(children));
++        }
++        List<String> names = new ArrayList<>();
++        for (File project : projects) {
++            names.add(project.getName() + "\n" + detectSummary(project));
++        }
++        if (names.isEmpty()) {
++            names.add(t("No Studio projects yet", "Nenhum projeto Studio ainda"));
++        }
++        projectList.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, names));
++    }
++
++    private void importZip(Uri uri) {
++        ProgressDialog dialog = ProgressDialog.show(this, "Studio",
++                t("Importing ZIP...", "Importando ZIP..."), true, false);
++        new Thread(() -> {
++            try {
++                String name = "project-" + System.currentTimeMillis();
++                File destination = new File(studioRoot, name);
++                //noinspection ResultOfMethodCallIgnored
++                destination.mkdirs();
++                try (InputStream input = getContentResolver().openInputStream(uri);
++                     ZipInputStream zip = new ZipInputStream(input)) {
++                    ZipEntry entry;
++                    byte[] buffer = new byte[8192];
++                    while ((entry = zip.getNextEntry()) != null) {
++                        File out = new File(destination, entry.getName());
++                        if (!out.getCanonicalPath().startsWith(destination.getCanonicalPath())) {
++                            continue;
++                        }
++                        if (entry.isDirectory()) {
++                            //noinspection ResultOfMethodCallIgnored
++                            out.mkdirs();
++                        } else {
++                            //noinspection ResultOfMethodCallIgnored
++                            out.getParentFile().mkdirs();
++                            try (FileOutputStream output = new FileOutputStream(out)) {
++                                int read;
++                                while ((read = zip.read(buffer)) > 0) {
++                                    output.write(buffer, 0, read);
++                                }
++                            }
++                        }
++                        zip.closeEntry();
++                    }
++                }
++                File root = unwrapSingleFolder(destination);
++                runOnUiThread(() -> {
++                    dialog.dismiss();
++                    refreshProjects();
++                    showProject(root);
++                });
++            } catch (Exception e) {
++                runOnUiThread(() -> {
++                    dialog.dismiss();
++                    toast(t("Import failed: ", "Falha ao importar: ") + e.getMessage());
++                });
++            }
++        }).start();
++    }
++
++    private File unwrapSingleFolder(File destination) {
++        File[] children = destination.listFiles();
++        if (children != null && children.length == 1 && children[0].isDirectory()
++                && new File(children[0], "settings.gradle").exists()
++                || children != null && children.length == 1 && children[0].isDirectory()
++                && new File(children[0], "settings.gradle.kts").exists()) {
++            return children[0];
++        }
++        return destination;
++    }
++
++    private void createProjectDialog() {
++        EditText input = new EditText(this);
++        input.setHint(t("Project name", "Nome do projeto"));
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(t("New Gradle project", "Novo projeto Gradle"))
++                .setView(input)
++                .setPositiveButton(t("Create", "Criar"), (dialog, which) -> {
++                    String name = input.getText().toString().trim().replaceAll("[^A-Za-z0-9_-]", "");
++                    if (name.isEmpty()) {
++                        name = "MyStudioApp";
++                    }
++                    try {
++                        File project = createTemplate(name);
++                        refreshProjects();
++                        showProject(project);
++                    } catch (Exception e) {
++                        toast(e.getMessage());
++                    }
++                })
++                .setNegativeButton(t("Cancel", "Cancelar"), null)
++                .show();
++    }
++
++    private File createTemplate(String name) throws Exception {
++        File project = new File(studioRoot, name);
++        String pkg = "com.infinyte." + name.toLowerCase().replaceAll("[^a-z0-9]", "");
++        write(new File(project, "settings.gradle"),
++                "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\n"
++                        + "dependencyResolutionManagement { repositories { google(); mavenCentral() } }\n"
++                        + "rootProject.name = \"" + name + "\"\ninclude ':app'\n");
++        write(new File(project, "build.gradle"),
++                "plugins {\n    id 'com.android.application' version '8.5.2' apply false\n}\n");
++        write(new File(project, "app/build.gradle"),
++                "plugins { id 'com.android.application' }\n\nandroid {\n"
++                        + "    namespace '" + pkg + "'\n    compileSdk 34\n\n"
++                        + "    defaultConfig {\n        applicationId '" + pkg + "'\n"
++                        + "        minSdk 24\n        targetSdk 34\n        versionCode 1\n        versionName '1.0'\n    }\n}\n\n"
++                        + "dependencies {\n    implementation 'androidx.appcompat:appcompat:1.7.0'\n"
++                        + "    implementation 'com.google.android.material:material:1.12.0'\n}\n");
++        write(new File(project, "app/src/main/AndroidManifest.xml"),
++                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n"
++                        + "    <application android:label=\"" + name + "\" android:theme=\"@style/Theme.AppCompat.Light.NoActionBar\">\n"
++                        + "        <activity android:name=\".MainActivity\" android:exported=\"true\">\n"
++                        + "            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n"
++                        + "                <category android:name=\"android.intent.category.LAUNCHER\" />\n"
++                        + "            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n");
++        String pkgPath = pkg.replace('.', '/');
++        write(new File(project, "app/src/main/java/" + pkgPath + "/MainActivity.java"),
++                "package " + pkg + ";\n\nimport android.os.Bundle;\nimport android.widget.TextView;\n"
++                        + "import androidx.appcompat.app.AppCompatActivity;\n\n"
++                        + "public class MainActivity extends AppCompatActivity {\n"
++                        + "    @Override protected void onCreate(Bundle savedInstanceState) {\n"
++                        + "        super.onCreate(savedInstanceState);\n"
++                        + "        TextView text = new TextView(this);\n"
++                        + "        text.setText(\"Hello from " + name + "!\");\n"
++                        + "        text.setTextSize(24);\n        setContentView(text);\n    }\n}\n");
++        write(new File(project, ".github/workflows/build.yml"),
++                "name: Build APK\non: [push, workflow_dispatch]\njobs:\n  build:\n    runs-on: ubuntu-latest\n"
++                        + "    steps:\n      - uses: actions/checkout@v4\n"
++                        + "      - uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: '17'\n"
++                        + "      - uses: gradle/actions/setup-gradle@v4\n"
++                        + "      - run: gradle assembleDebug\n"
++                        + "      - uses: actions/upload-artifact@v4\n        with:\n          name: app-debug\n"
++                        + "          path: app/build/outputs/apk/debug/app-debug.apk\n");
++        return project;
++    }
++
++    private void showProject(File project) {
++        List<String> dependencies = detectDependencies(project);
++        String message = detectSummary(project) + "\n\n"
++                + t("Dependencies detected: ", "Dependências detectadas: ") + dependencies.size()
++                + (dependencies.isEmpty() ? "" : "\n\n" + String.join("\n", dependencies));
++        ScrollView scroll = new ScrollView(this);
++        TextView text = new TextView(this);
++        text.setText(message);
++        text.setPadding(dp(20), dp(12), dp(20), dp(12));
++        scroll.addView(text);
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(project.getName())
++                .setView(scroll)
++                .setPositiveButton(t("Download dependencies", "Baixar dependências"),
++                        (dialog, which) -> downloadDependencies(project, dependencies))
++                .setNeutralButton(t("Files", "Arquivos"), (dialog, which) -> browseFiles(project, project))
++                .setNegativeButton(t("Export ZIP", "Exportar ZIP"), (dialog, which) -> exportZip(project))
++                .show();
++    }
++
++    private String detectSummary(File project) {
++        boolean gradle = new File(project, "settings.gradle").exists()
++                || new File(project, "settings.gradle.kts").exists()
++                || new File(project, "build.gradle").exists()
++                || new File(project, "build.gradle.kts").exists();
++        long[] stats = new long[2];
++        countFiles(project, stats);
++        return (gradle ? "Gradle · " : "") + stats[0] + t(" files · ", " arquivos · ")
++                + formatSize(stats[1]);
++    }
++
++    private List<String> detectDependencies(File project) {
++        Set<String> dependencies = new LinkedHashSet<>();
++        List<File> gradleFiles = new ArrayList<>();
++        collectGradleFiles(project, gradleFiles);
++        Pattern coordinate = Pattern.compile(
++                "(?:implementation|api|compileOnly|runtimeOnly|testImplementation|androidTestImplementation|kapt|ksp|classpath)"
++                        + "\\s*\\(?\\s*['\"]([\\w.-]+:[\\w.-]+:[\\w.+\\-]+)['\"]");
++        Pattern catalog = Pattern.compile(
++                "(?:module|group)\\s*=\\s*['\"]([\\w.-]+:[\\w.-]+)['\"].*?version(?:\\.ref)?\\s*=\\s*['\"]([\\w.+\\-]+)['\"]",
++                Pattern.DOTALL);
++        for (File file : gradleFiles) {
++            try {
++                String content = readText(file);
++                Matcher matcher = coordinate.matcher(content);
++                while (matcher.find()) {
++                    dependencies.add(matcher.group(1));
++                }
++                Matcher catalogMatcher = catalog.matcher(content);
++                while (catalogMatcher.find()) {
++                    dependencies.add(catalogMatcher.group(1) + ":" + catalogMatcher.group(2));
++                }
++            } catch (Exception ignored) {
++            }
++        }
++        return new ArrayList<>(dependencies);
++    }
++
++    private void collectGradleFiles(File file, List<File> result) {
++        if (file.isDirectory()) {
++            if (file.getName().equals(".studio-deps") || file.getName().equals("build")) {
++                return;
++            }
++            File[] children = file.listFiles();
++            if (children != null) {
++                for (File child : children) {
++                    collectGradleFiles(child, result);
++                }
++            }
++        } else if (file.getName().endsWith(".gradle") || file.getName().endsWith(".gradle.kts")
++                || file.getName().equals("libs.versions.toml")) {
++            result.add(file);
++        }
++    }
++
++    private void downloadDependencies(File project, List<String> dependencies) {
++        if (dependencies.isEmpty()) {
++            toast(t("No dependencies detected", "Nenhuma dependência detectada"));
++            return;
++        }
++        ProgressDialog dialog = new ProgressDialog(this);
++        dialog.setTitle(t("Downloading dependencies", "Baixando dependências"));
++        dialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
++        dialog.setMax(dependencies.size());
++        dialog.setCancelable(false);
++        dialog.show();
++        new Thread(() -> {
++            File destination = new File(project, ".studio-deps");
++            //noinspection ResultOfMethodCallIgnored
++            destination.mkdirs();
++            int ok = 0;
++            List<String> failed = new ArrayList<>();
++            for (int i = 0; i < dependencies.size(); i++) {
++                String coordinate = dependencies.get(i);
++                int progress = i + 1;
++                runOnUiThread(() -> {
++                    dialog.setProgress(progress);
++                    dialog.setMessage(coordinate);
++                });
++                if (downloadDependency(destination, coordinate)) {
++                    ok++;
++                } else {
++                    failed.add(coordinate);
++                }
++            }
++            int downloaded = ok;
++            runOnUiThread(() -> {
++                dialog.dismiss();
++                String message = downloaded + "/" + dependencies.size()
++                        + t(" dependencies downloaded to .studio-deps", " dependências baixadas em .studio-deps");
++                if (!failed.isEmpty()) {
++                    message += "\n\n" + t("Failed:\n", "Falharam:\n") + String.join("\n", failed);
++                }
++                new MaterialAlertDialogBuilder(this)
++                        .setTitle("Studio")
++                        .setMessage(message)
++                        .setPositiveButton("OK", null)
++                        .show();
++            });
++        }).start();
++    }
++
++    private boolean downloadDependency(File destination, String coordinate) {
++        String[] parts = coordinate.split(":");
++        if (parts.length != 3) {
++            return false;
++        }
++        String groupPath = parts[0].replace('.', '/');
++        String artifact = parts[1];
++        String version = parts[2];
++        String[] repositories = {
++                "https://repo.maven.apache.org/maven2/",
++                "https://dl.google.com/dl/android/maven2/"
++        };
++        String[] extensions = {"aar", "jar"};
++        for (String repository : repositories) {
++            for (String extension : extensions) {
++                String url = repository + groupPath + "/" + artifact + "/" + version
++                        + "/" + artifact + "-" + version + "." + extension;
++                File out = new File(destination, artifact + "-" + version + "." + extension);
++                if (out.exists() && out.length() > 0) {
++                    return true;
++                }
++                try {
++                    HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
++                    connection.setConnectTimeout(15000);
++                    connection.setReadTimeout(60000);
++                    if (connection.getResponseCode() != 200) {
++                        continue;
++                    }
++                    try (InputStream input = connection.getInputStream();
++                         FileOutputStream output = new FileOutputStream(out)) {
++                        byte[] buffer = new byte[8192];
++                        int read;
++                        while ((read = input.read(buffer)) > 0) {
++                            output.write(buffer, 0, read);
++                        }
++                    }
++                    return out.length() > 0;
++                } catch (Exception ignored) {
++                    //noinspection ResultOfMethodCallIgnored
++                    out.delete();
++                }
++            }
++        }
++        return false;
++    }
++
++    private void browseFiles(File project, File folder) {
++        File[] children = folder.listFiles();
++        if (children == null) {
++            return;
++        }
++        Arrays.sort(children, (a, b) -> {
++            if (a.isDirectory() != b.isDirectory()) {
++                return a.isDirectory() ? -1 : 1;
++            }
++            return a.getName().compareToIgnoreCase(b.getName());
++        });
++        List<String> names = new ArrayList<>();
++        for (File child : children) {
++            names.add((child.isDirectory() ? "📁 " : "📄 ") + child.getName());
++        }
++        String title = folder.equals(project) ? project.getName()
++                : project.getName() + "/" + project.toURI().relativize(folder.toURI()).getPath();
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(title)
++                .setItems(names.toArray(new String[0]), (dialog, which) -> {
++                    File selected = children[which];
++                    if (selected.isDirectory()) {
++                        browseFiles(project, selected);
++                    } else {
++                        editFile(selected);
++                    }
++                })
++                .setNegativeButton(t("Close", "Fechar"), null)
++                .show();
++    }
++
++    private void editFile(File file) {
++        try {
++            if (file.length() > 512 * 1024) {
++                toast(t("File too large to edit here", "Arquivo grande demais para editar aqui"));
++                return;
++            }
++            EditText editor = new EditText(this);
++            editor.setText(readText(file));
++            editor.setTextSize(13);
++            editor.setTypeface(android.graphics.Typeface.MONOSPACE);
++            editor.setGravity(android.view.Gravity.TOP);
++            ScrollView scroll = new ScrollView(this);
++            scroll.addView(editor);
++            new MaterialAlertDialogBuilder(this)
++                    .setTitle(file.getName())
++                    .setView(scroll)
++                    .setPositiveButton(t("Save", "Salvar"), (dialog, which) -> {
++                        try {
++                            write(file, editor.getText().toString());
++                            toast(t("Saved", "Salvo"));
++                        } catch (Exception e) {
++                            toast(e.getMessage());
++                        }
++                    })
++                    .setNegativeButton(t("Cancel", "Cancelar"), null)
++                    .show();
++        } catch (Exception e) {
++            toast(e.getMessage());
++        }
++    }
++
++    private void exportZip(File project) {
++        ProgressDialog dialog = ProgressDialog.show(this, "Studio",
++                t("Exporting ZIP...", "Exportando ZIP..."), true, false);
++        new Thread(() -> {
++            try {
++                File zipFile = new File(getExternalFilesDir(null), project.getName() + "-source.zip");
++                try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(zipFile))) {
++                    zipFolder(project, project, zip);
++                }
++                runOnUiThread(() -> {
++                    dialog.dismiss();
++                    Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".provider", zipFile);
++                    Intent intent = new Intent(Intent.ACTION_SEND);
++                    intent.setType("application/zip");
++                    intent.putExtra(Intent.EXTRA_STREAM, uri);
++                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
++                    startActivity(Intent.createChooser(intent, t("Export ZIP", "Exportar ZIP")));
++                });
++            } catch (Exception e) {
++                runOnUiThread(() -> {
++                    dialog.dismiss();
++                    toast(e.getMessage());
++                });
++            }
++        }).start();
++    }
++
++    private void zipFolder(File root, File file, ZipOutputStream zip) throws Exception {
++        if (file.isDirectory()) {
++            File[] children = file.listFiles();
++            if (children != null) {
++                for (File child : children) {
++                    zipFolder(root, child, zip);
++                }
++            }
++        } else {
++            String entryName = root.getName() + "/" + root.toURI().relativize(file.toURI()).getPath();
++            zip.putNextEntry(new ZipEntry(entryName));
++            try (FileInputStream input = new FileInputStream(file)) {
++                byte[] buffer = new byte[8192];
++                int read;
++                while ((read = input.read(buffer)) > 0) {
++                    zip.write(buffer, 0, read);
++                }
++            }
++            zip.closeEntry();
++        }
++    }
++
++    private void countFiles(File file, long[] stats) {
++        if (file.isDirectory()) {
++            File[] children = file.listFiles();
++            if (children != null) {
++                for (File child : children) {
++                    countFiles(child, stats);
++                }
++            }
++        } else {
++            stats[0]++;
++            stats[1] += file.length();
++        }
++    }
++
++    private String formatSize(long bytes) {
++        if (bytes < 1024) {
++            return bytes + " B";
++        }
++        double kb = bytes / 1024.0;
++        if (kb < 1024) {
++            return String.format(java.util.Locale.US, "%.1f KB", kb);
++        }
++        return String.format(java.util.Locale.US, "%.1f MB", kb / 1024.0);
++    }
++
++    private String readText(File file) throws Exception {
++        StringBuilder sb = new StringBuilder();
++        try (BufferedReader reader = new BufferedReader(
++                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
++            char[] buffer = new char[4096];
++            int read;
++            while ((read = reader.read(buffer)) > 0) {
++                sb.append(buffer, 0, read);
++            }
++        }
++        return sb.toString();
++    }
++
++    private void write(File file, String content) throws Exception {
++        //noinspection ResultOfMethodCallIgnored
++        file.getParentFile().mkdirs();
++        try (OutputStream output = new FileOutputStream(file)) {
++            output.write(content.getBytes(StandardCharsets.UTF_8));
++        }
++    }
++
++    private void toast(String message) {
++        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
 +    }
 +}
 --- /dev/null
