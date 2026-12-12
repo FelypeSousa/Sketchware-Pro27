@@ -36,6 +36,16 @@ jobs:
         working-directory: sketchware
         run: git apply ../overlay/strings-tab.patch
 
+      # O Maven Central limita os servidores do GitHub (erro 429); usa o espelho do Google.
+      - name: Usar espelho do Maven Central
+        working-directory: sketchware
+        run: |
+          MIRROR='maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }'
+          sed -i "s|mavenCentral()|$MIRROR|" build.gradle settings.gradle
+          # Maven Central continua como ultima opcao
+          sed -i "/$(echo 'content\/repositories\/snapshots')/a\        mavenCentral()" settings.gradle
+          cat settings.gradle
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -47,7 +57,13 @@ jobs:
 
       - name: Build release APK
         working-directory: sketchware
-        run: ./gradlew assembleRelease --console=plain
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleRelease --console=plain && exit 0
+            echo "Tentativa $i falhou"
+            sleep 90
+          done
+          exit 1
 
       - name: Rename APK
         run: cp sketchware/app/build/outputs/apk/release/app-release.apk Sketchware-Infinyte.apk
