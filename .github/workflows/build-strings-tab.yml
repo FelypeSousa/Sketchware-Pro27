@@ -5,11 +5,14 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/build-strings-tab.yml'
       - 'strings-tab.patch'
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: build-strings-tab
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -46,9 +49,27 @@ jobs:
         working-directory: sketchware
         run: ./gradlew assembleRelease --console=plain
 
-      - name: Upload APK
+      - name: Rename APK
+        run: cp sketchware/app/build/outputs/apk/release/app-release.apk Sketchware-Infinyte.apk
+
+      - name: Upload APK artifact (backup)
         uses: actions/upload-artifact@v4
         with:
           name: SketchwarePro-v7.0.0-strings-tab
-          path: sketchware/app/build/outputs/apk/release/app-release.apk
+          path: Sketchware-Infinyte.apk
           if-no-files-found: error
+
+      - name: Publish APK to GitHub Release (direct download, no ZIP)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="sketchware-infinyte-latest"
+          TITLE="Sketchware Infinyte (latest build #${{ github.run_number }})"
+          NOTES="APK direto do build #${{ github.run_number }} (commit ${{ github.sha }}). Baixe o Sketchware-Infinyte.apk abaixo e instale, sem ZIP."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
+          fi
+          gh release upload "$TAG" Sketchware-Infinyte.apk --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Download direto: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/Sketchware-Infinyte.apk"
