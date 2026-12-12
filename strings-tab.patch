@@ -3219,10 +3219,18 @@ index b350391..f2e6827 100644
                  });
              }
 diff --git a/app/src/main/java/mod/hey/studios/project/custom_blocks/CustomBlocksManager.java b/app/src/main/java/mod/hey/studios/project/custom_blocks/CustomBlocksManager.java
-index d8c9d22..d5e78b1 100644
+index d8c9d22..30c658f 100644
 --- a/app/src/main/java/mod/hey/studios/project/custom_blocks/CustomBlocksManager.java
 +++ b/app/src/main/java/mod/hey/studios/project/custom_blocks/CustomBlocksManager.java
-@@ -114,7 +114,7 @@ public class CustomBlocksManager {
+@@ -22,6 +22,7 @@ import a.a.a.kq;
+ import dev.aldi.sayuti.block.ExtraBlockFile;
+ import mod.hey.studios.editor.manage.block.ExtraBlockInfo;
+ import mod.hey.studios.editor.manage.block.v2.BlockLoader;
++import pro.sketchware.R;
+ import pro.sketchware.utility.FileUtil;
+ import pro.sketchware.utility.SketchwareUtil;
+ 
+@@ -114,7 +115,7 @@ public class CustomBlocksManager {
                          new TypeToken<ArrayList<ExtraBlockInfo>>() {
                          }.getType());
              } catch (Exception e) {
@@ -3231,14 +3239,6 @@ index d8c9d22..d5e78b1 100644
              }
          }
  
-@@ -182,6 +182,7 @@ import pro.sketchware.utility.FileUtil;
- import com.google.gson.Gson;
- import java.io.File;
- import android.os.Environment;
-+import pro.sketchware.R;
- 
- public class CustomBlocksManager {
-     String sc_id;
 diff --git a/app/src/main/java/mod/hey/studios/project/proguard/ManageProguardActivity.java b/app/src/main/java/mod/hey/studios/project/proguard/ManageProguardActivity.java
 index d26307f..21c2965 100644
 --- a/app/src/main/java/mod/hey/studios/project/proguard/ManageProguardActivity.java
