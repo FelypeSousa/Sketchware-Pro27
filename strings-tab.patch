@@ -40745,10 +40745,10 @@ index 7ba91d5..03171d0 100644
 +    </style>
  </resources>
 diff --git a/app/src/main/res/values/themes.xml b/app/src/main/res/values/themes.xml
-index 1c45448..aa11596 100644
+index 1c45448..4a5a64d 100644
 --- a/app/src/main/res/values/themes.xml
 +++ b/app/src/main/res/values/themes.xml
-@@ -14,10 +14,20 @@
+@@ -14,10 +14,19 @@
          <item name="tabStyle">@style/Widget.SketchwarePro.TabLayout</item>
          <item name="alertDialogTheme">@style/ThemeOverlay.SketchwarePro.AlertDialog</item>
          <item name="materialAlertDialogTheme">@style/ThemeOverlay.SketchwarePro.AlertDialog</item>
@@ -40764,14 +40764,13 @@ index 1c45448..aa11596 100644
 +        <item name="colorControlHighlight">#33e65100</item>
 +        <item name="android:statusBarColor">@android:color/white</item>
 +        <item name="toolbarStyle">@style/Widget.SketchwarePro.Toolbar</item>
-+        <item name="materialToolbarStyle">@style/Widget.SketchwarePro.Toolbar</item>
 +        <item name="android:navigationBarColor">@android:color/white</item>
 +        <item name="android:windowLightStatusBar">true</item>
 +        <item name="android:windowLightNavigationBar">true</item>
          <!-- Type styles. -->
          <item name="textAppearanceDisplayLarge">@style/TextAppearance.SketchwarePro.DisplayLarge</item>
          <item name="textAppearanceDisplayMedium">@style/TextAppearance.SketchwarePro.DisplayMedium</item>
-@@ -52,15 +62,14 @@
+@@ -52,15 +61,14 @@
  
      <style name="Theme.SketchwarePro.Starting.Base" parent="Theme.SplashScreen">
          <item name="windowSplashScreenAnimationDuration">850</item>
