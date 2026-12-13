@@ -9093,88 +9093,6 @@ index 74c347c..3f90cba 100644
              }
          }
      }
-diff --git a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
-index 55ea768..5b7a22a 100644
---- a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
-+++ b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
-@@ -1,5 +1,9 @@
- package mod.jbk.build;
- 
-+import pro.sketchware.R;
-+
-+import mod.hey.studios.util.Helper;
-+
- import android.os.Parcel;
- import android.os.Parcelable;
- 
-@@ -579,7 +583,7 @@ public class BuiltInLibraries {
- 
-         if (ProjectBuilder.hasFileChanged(baseAssetsPath + dexsArchiveName, dexsArchivePath)) {
-             for (BuildProgressReceiver receiver : progressReceivers) {
--                receiver.onProgress("Extracting built-in libraries' DEX files...", 4);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_dex), 4);
-             }
-             /* Delete the directory */
-             fileUtil.b(dexsDirectoryPath);
-@@ -590,7 +594,7 @@ public class BuiltInLibraries {
-         }
-         if (ProjectBuilder.hasFileChanged(baseAssetsPath + libsArchiveName, libsArchivePath)) {
-             for (BuildProgressReceiver receiver : progressReceivers) {
--                receiver.onProgress("Extracting built-in libraries' resources...", 5);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_resources), 5);
-             }
-             /* Delete the directory */
-             fileUtil.b(libsDirectoryPath);
-@@ -602,7 +606,7 @@ public class BuiltInLibraries {
-         maybeExtractCoreLambdaStubsJar();
-         if (ProjectBuilder.hasFileChanged(baseAssetsPath + testkeyArchiveName, testkeyArchivePath)) {
-             for (BuildProgressReceiver receiver : progressReceivers) {
--                receiver.onProgress("Extracting built-in signing keys...", 6);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_signing_keys), 6);
-             }
-             /* Delete the directory */
-             fileUtil.b(testkeyDirectoryPath);
-@@ -618,7 +622,7 @@ public class BuiltInLibraries {
-         String androidJarPath = new File(EXTRACTED_COMPILE_ASSETS_PATH, androidJarArchiveName).getAbsolutePath();
-         if (ProjectBuilder.hasFileChanged("libs" + File.separator + androidJarArchiveName, androidJarPath)) {
-             for (BuildProgressReceiver receiver : receivers) {
--                receiver.onProgress("Extracting built-in android.jar...", 7);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_android_jar), 7);
-             }
-             /* Delete android.jar */
-             new oB().c(EXTRACTED_COMPILE_ASSETS_PATH.getAbsolutePath() + File.separator + "android.jar");
-diff --git a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
-index d819b78..e126cd4 100644
---- a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
-+++ b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
-@@ -1,5 +1,9 @@
- package mod.jbk.build.compiler.resource;
- 
-+import pro.sketchware.R;
-+
-+import mod.hey.studios.util.Helper;
-+
- import static com.besome.sketch.Config.VAR_DEFAULT_TARGET_SDK_VERSION;
- 
- import android.content.Context;
-@@ -118,7 +122,7 @@ public class ResourceCompiler {
- 
-             long savedTimeMillis = System.currentTimeMillis();
-             if (progressListener != null) {
--                progressListener.onProgressUpdate("Compiling resources with AAPT2...", 9);
-+                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_compiling_resources_aapt2), 9);
-             }
-             compileBuiltInLibraryResources();
-             LogUtil.d(TAG + ":c", "Compiling built-in library resources took " + (System.currentTimeMillis() - savedTimeMillis) + " ms");
-@@ -145,7 +149,7 @@ public class ResourceCompiler {
-         public void link() throws zy, MissingFileException {
-             String resourcesPath = buildHelper.yq.binDirectoryPath + File.separator + "res";
-             if (progressListener != null)
--                progressListener.onProgressUpdate("Linking resources with AAPT2...", 10);
-+                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_linking_resources_aapt2), 10);
- 
-             ArrayList<String> args = new ArrayList<>();
-             args.add(aapt2.getAbsolutePath());
 diff --git a/app/src/main/java/mod/jbk/editor/manage/library/ExcludeBuiltInLibrariesActivity.java b/app/src/main/java/mod/jbk/editor/manage/library/ExcludeBuiltInLibrariesActivity.java
 index 898cff2..8f8c7eb 100644
 --- a/app/src/main/java/mod/jbk/editor/manage/library/ExcludeBuiltInLibrariesActivity.java
@@ -11619,15 +11537,17 @@ index 0000000..ab22085
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..c033a76
+index 0000000..46d70b5
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,745 @@
+@@ -0,0 +1,1461 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
 +import android.content.SharedPreferences;
 +import android.os.Bundle;
++import android.os.Handler;
++import android.os.Looper;
 +import android.security.keystore.KeyGenParameterSpec;
 +import android.security.keystore.KeyProperties;
 +import android.text.InputType;
@@ -11670,7 +11590,11 @@ index 0000000..c033a76
 +import java.util.ArrayList;
 +import java.util.Date;
 +import java.util.List;
++import java.util.HashMap;
++import java.util.HashSet;
 +import java.util.Locale;
++import java.util.Map;
++import java.util.Set;
 +import java.util.concurrent.ExecutorService;
 +import java.util.concurrent.Executors;
 +import java.util.regex.Matcher;
@@ -11720,15 +11644,65 @@ index 0000000..c033a76
 +    private String appName = "";
 +    private String packageName = "";
 +    private boolean sending;
++    private final List<GenNode> nodes = new ArrayList<>();
++    private String currentNodeId = "";
++    private int nodeSeq;
++    private final Handler progressHandler = new Handler(Looper.getMainLooper());
++    private Progress activeProgress;
++    private int activeProgressIndex = -1;
++    private Runnable progressTicker;
 +
 +    private static class Message {
 +        final boolean user;
 +        final String text;
++        final Progress progress;
 +
 +        Message(boolean user, String text) {
++            this(user, text, null);
++        }
++
++        Message(boolean user, String text, Progress progress) {
 +            this.user = user;
 +            this.text = text;
++            this.progress = progress;
 +        }
++    }
++
++    /** Um passo do progresso ao vivo: grupo + arquivo/etapa + estado. */
++    private static class Step {
++        static final int WAITING = 0;
++        static final int RUNNING = 1;
++        static final int DONE = 2;
++        static final int ERROR = 3;
++        final String group;
++        final String label;
++        int state = WAITING;
++
++        Step(String group, String label) {
++            this.group = group;
++            this.label = label;
++        }
++    }
++
++    private static class Progress {
++        String title;
++        final List<Step> steps = new ArrayList<>();
++        boolean finished;
++
++        Progress(String title) {
++            this.title = title;
++        }
++    }
++
++    /** Nó da árvore de gerações deste projeto (só texto, leve). */
++    private static class GenNode {
++        String id;
++        String parentId;
++        String prompt;
++        String reply = "";
++        String status = "generating";
++        long time;
++        final List<String> files = new ArrayList<>();
 +    }
 +
 +    private static class FileAction {
@@ -11781,6 +11755,7 @@ index 0000000..c033a76
 +        migrateLegacyConfig();
 +        updateModelSelector();
 +
++        loadTree();
 +        loadHistory();
 +        if (messages.isEmpty()) {
 +            addMessage(false, getString(R.string.infinyte_ai_welcome,
@@ -11799,6 +11774,7 @@ index 0000000..c033a76
 +
 +    @Override
 +    public void onDestroy() {
++        stopProgressTicker();
 +        executor.shutdownNow();
 +        super.onDestroy();
 +    }
@@ -11808,6 +11784,10 @@ index 0000000..c033a76
 +    }
 +
 +    private boolean onToolbarItem(MenuItem item) {
++        if (item.getItemId() == R.id.ai_menu_tree) {
++            showGenerationTree();
++            return true;
++        }
 +        if (item.getItemId() == R.id.ai_menu_files) {
 +            showProjectFiles();
 +            return true;
@@ -11822,6 +11802,9 @@ index 0000000..c033a76
 +                    .setMessage(R.string.infinyte_ai_clear_message)
 +                    .setPositiveButton(R.string.common_word_delete, (d, w) -> {
 +                        messages.clear();
++                        nodes.clear();
++                        currentNodeId = "";
++                        saveTree();
 +                        adapter.notifyDataSetChanged();
 +                        saveHistory();
 +                        addMessage(false, getString(R.string.infinyte_ai_welcome,
@@ -11855,6 +11838,7 @@ index 0000000..c033a76
 +        if (prompt.isEmpty()) return;
 +        input.setText("");
 +        addMessage(true, prompt);
++        int promptIndex = messages.size() - 1;
 +
 +        AiProviderStore.Provider provider = AiProviderStore.activeProvider(this);
 +        String model = provider == null ? "" : AiProviderStore.currentModel(this, provider);
@@ -11865,29 +11849,60 @@ index 0000000..c033a76
 +        }
 +        String apiKey = AiProviderStore.loadKey(this, provider);
 +
++        // Nó novo na árvore: filho da geração atual (ramifica se voltou).
++        GenNode node = new GenNode();
++        node.id = "g" + (++nodeSeq);
++        node.parentId = currentNodeId;
++        node.prompt = prompt;
++        node.time = System.currentTimeMillis();
++        nodes.add(node);
++        currentNodeId = node.id;
++        saveTree();
++
 +        sending = true;
 +        sendButton.setEnabled(false);
-+        addMessage(false, getString(R.string.infinyte_ai_thinking));
-+        int thinkingIndex = messages.size() - 1;
++
++        // Progresso ao vivo agrupado, detectando os arquivos do pedido.
++        Progress progress = new Progress(getString(R.string.infinyte_ai_progress_title));
++        progress.steps.addAll(detectPlan(prompt));
++        activeProgress = progress;
++        messages.add(new Message(false, "", progress));
++        activeProgressIndex = messages.size() - 1;
++        adapter.notifyItemInserted(activeProgressIndex);
++        chatView.scrollToPosition(activeProgressIndex);
++        saveHistory();
++        startProgressTicker();
 +
 +        executor.execute(() -> {
-+            String reply;
++            String reply = null;
++            String error = null;
 +            try {
-+                reply = callApi(provider, model, apiKey, prompt);
++                reply = callApi(provider, model, apiKey, prompt, promptIndex);
 +            } catch (Exception e) {
-+                reply = getString(R.string.infinyte_ai_error, String.valueOf(e.getMessage()));
++                error = getString(R.string.infinyte_ai_error, String.valueOf(e.getMessage()));
 +            }
 +            String finalReply = reply;
++            String finalError = error;
 +            runOnUiThread(() -> {
++                stopProgressTicker();
 +                sending = false;
 +                sendButton.setEnabled(true);
-+                if (thinkingIndex < messages.size()) {
-+                    messages.set(thinkingIndex, new Message(false, finalReply));
-+                    adapter.notifyItemChanged(thinkingIndex);
-+                    chatView.scrollToPosition(messages.size() - 1);
-+                    saveHistory();
++                if (finalError != null) {
++                    finishProgress(progress, null, true);
++                    node.status = "error";
++                    node.reply = finalError;
++                    saveTree();
++                    addMessage(false, finalError);
++                    return;
 +                }
 +                List<FileAction> actions = parseActions(finalReply);
++                finishProgress(progress, actions, false);
++                node.status = "done";
++                node.reply = finalReply.length() > 30000
++                        ? finalReply.substring(0, 30000) : finalReply;
++                for (FileAction action : actions) node.files.add(action.path);
++                saveTree();
++                addMessage(false, finalReply);
 +                if (!actions.isEmpty()) {
 +                    confirmActions(actions);
 +                }
@@ -11895,8 +11910,217 @@ index 0000000..c033a76
 +        });
 +    }
 +
++    // ---------- progresso ao vivo ----------
++
++    private void startProgressTicker() {
++        stopProgressTicker();
++        progressTicker = new Runnable() {
++            @Override
++            public void run() {
++                if (activeProgress == null || activeProgress.finished) return;
++                advanceProgress(activeProgress);
++                refreshProgress();
++                progressHandler.postDelayed(this, 1100);
++            }
++        };
++        progressHandler.postDelayed(progressTicker, 350);
++    }
++
++    private void stopProgressTicker() {
++        if (progressTicker != null) {
++            progressHandler.removeCallbacks(progressTicker);
++            progressTicker = null;
++        }
++    }
++
++    /** Avança um passo, mas nunca conclui o último antes da resposta. */
++    private void advanceProgress(Progress progress) {
++        int running = -1;
++        int waiting = -1;
++        for (int i = 0; i < progress.steps.size(); i++) {
++            if (progress.steps.get(i).state == Step.RUNNING) running = i;
++            if (progress.steps.get(i).state == Step.WAITING && waiting < 0) waiting = i;
++        }
++        if (running < 0 && waiting >= 0) {
++            progress.steps.get(waiting).state = Step.RUNNING;
++        } else if (running >= 0 && waiting >= 0) {
++            progress.steps.get(running).state = Step.DONE;
++            progress.steps.get(waiting).state = Step.RUNNING;
++        }
++    }
++
++    private void refreshProgress() {
++        if (activeProgressIndex >= 0 && activeProgressIndex < messages.size()) {
++            adapter.notifyItemChanged(activeProgressIndex);
++            chatView.scrollToPosition(messages.size() - 1);
++        }
++    }
++
++    /**
++     * Fecha o card: se a IA propôs arquivos, os passos viram os arquivos
++     * reais detectados (Telas/Layout/Lógica/Java/Manifest/...).
++     */
++    private void finishProgress(Progress progress, List<FileAction> actions, boolean error) {
++        progress.finished = true;
++        if (error) {
++            progress.title = getString(R.string.infinyte_ai_progress_error);
++            for (Step step : progress.steps) {
++                if (step.state == Step.RUNNING || step.state == Step.WAITING) {
++                    step.state = Step.ERROR;
++                }
++            }
++        } else {
++            progress.title = getString(R.string.infinyte_ai_progress_done);
++            if (actions != null && !actions.isEmpty()) {
++                List<Step> real = new ArrayList<>();
++                real.add(new Step("files", getString(R.string.infinyte_ai_step_analyze)));
++                for (FileAction action : actions) {
++                    real.add(new Step(groupOf(action.path), stepLabel(action)));
++                }
++                progress.steps.clear();
++                progress.steps.addAll(real);
++            }
++            for (Step step : progress.steps) step.state = Step.DONE;
++        }
++        refreshProgress();
++        saveHistory();
++    }
++
++    private String stepLabel(FileAction action) {
++        String name = action.path.substring(action.path.lastIndexOf('/') + 1);
++        if (action.delete) return getString(R.string.infinyte_ai_step_deleting_file, name);
++        String lower = name.toLowerCase(Locale.US);
++        boolean editing = lower.equals("androidmanifest.xml") || lower.endsWith(".java")
++                || lower.endsWith(".kt") || lower.equals("strings.xml")
++                || lower.equals("colors.xml");
++        return getString(editing ? R.string.infinyte_ai_step_editing_file
++                : R.string.infinyte_ai_step_generating_file, name);
++    }
++
++    /** Grupo do arquivo: Telas, Layout, Lógica, Java, Manifest, Recursos... */
++    private String groupOf(String path) {
++        String lower = path.toLowerCase(Locale.US);
++        String name = lower.substring(lower.lastIndexOf('/') + 1);
++        if (name.equals("androidmanifest.xml")) return "manifest";
++        if (name.endsWith(".java") || name.endsWith(".kt")) return "java";
++        if (lower.contains("logic") || name.contains("logic")) return "logic";
++        if (name.startsWith("activity_") || name.startsWith("fragment_")
++                || lower.contains("/layout/")) return "layout";
++        if (name.equals("main.xml") || lower.contains("/view")
++                || name.endsWith("_view.xml")) return "screens";
++        if (name.equals("strings.xml") || name.equals("colors.xml")
++                || name.equals("themes.xml") || name.equals("styles.xml")
++                || lower.contains("drawable") || lower.contains("/res/")
++                || lower.contains("resource")) return "resources";
++        if (lower.contains("component") || name.contains("firebase")
++                || name.contains("supabase")) return "components";
++        if (name.endsWith(".gradle") || lower.contains("librar")
++                || lower.contains("/lib/")) return "libraries";
++        if (name.endsWith(".xml")) return "layout";
++        return "files";
++    }
++
++    private String groupTitle(String group) {
++        switch (group) {
++            case "screens": return getString(R.string.infinyte_ai_group_screens);
++            case "layout": return getString(R.string.infinyte_ai_group_layout);
++            case "logic": return getString(R.string.infinyte_ai_group_logic);
++            case "java": return getString(R.string.infinyte_ai_group_java);
++            case "manifest": return getString(R.string.infinyte_ai_group_manifest);
++            case "resources": return getString(R.string.infinyte_ai_group_resources);
++            case "components": return getString(R.string.infinyte_ai_group_components);
++            case "libraries": return getString(R.string.infinyte_ai_group_libraries);
++            default: return getString(R.string.infinyte_ai_group_files);
++        }
++    }
++
++    /**
++     * Detecta, pelo pedido, quais arquivos a IA provavelmente vai criar
++     * ou editar (main.xml, activity_main.xml, Java, AndroidManifest.xml,
++     * strings.xml...) e monta o plano de passos agrupado.
++     */
++    private List<Step> detectPlan(String prompt) {
++        List<Step> steps = new ArrayList<>();
++        Set<String> seen = new HashSet<>();
++        String lower = prompt.toLowerCase(Locale.US);
++
++        boolean fixing = containsAny(lower, "erro", "error", "corrig", "fix", "bug", "crash");
++        steps.add(new Step("files", getString(fixing
++                ? R.string.infinyte_ai_step_analyze_error
++                : R.string.infinyte_ai_step_analyze)));
++
++        Matcher files = Pattern.compile(
++                "([A-Za-z0-9_.-]+\\.(?:xml|java|kt|json|gradle|properties))").matcher(prompt);
++        while (files.find()) {
++            String name = files.group(1);
++            if (seen.add(name.toLowerCase(Locale.US))) {
++                steps.add(new Step(groupOf(name),
++                        stepLabel(new FileAction(false, name, ""))));
++            }
++        }
++        if (containsAny(lower, "tela", "screen", "página", "pagina", "activity")
++                && seen.add("main.xml")) {
++            steps.add(new Step("screens",
++                    getString(R.string.infinyte_ai_step_generating_file, "main.xml")));
++        }
++        if (containsAny(lower, "layout", "desenho", "design", "visual")
++                && seen.add("activity_main.xml")) {
++            steps.add(new Step("layout", getString(
++                    R.string.infinyte_ai_step_generating_file, "activity_main.xml")));
++        }
++        if (containsAny(lower, "bloco", "block", "lógica", "logica", "logic",
++                "oncreate", "onclick", "evento", "event")) {
++            steps.add(new Step("logic", getString(R.string.infinyte_ai_step_blocks)));
++        }
++        if (containsAny(lower, "java", "código", "codigo", "code", "classe",
++                "class", "método", "metodo") && !hasJavaFile(seen)) {
++            steps.add(new Step("java", getString(R.string.infinyte_ai_step_java_code)));
++        }
++        if (containsAny(lower, "manifest", "permiss", "permission")
++                && seen.add("androidmanifest.xml")) {
++            steps.add(new Step("manifest", getString(
++                    R.string.infinyte_ai_step_editing_file, "AndroidManifest.xml")));
++        }
++        if (containsAny(lower, "string", "texto", "tradu", "text")
++                && seen.add("strings.xml")) {
++            steps.add(new Step("resources", getString(
++                    R.string.infinyte_ai_step_editing_file, "strings.xml")));
++        }
++        if (containsAny(lower, "cor ", "cores", "color", "tema", "theme")
++                && seen.add("colors.xml")) {
++            steps.add(new Step("resources", getString(
++                    R.string.infinyte_ai_step_editing_file, "colors.xml")));
++        }
++        if (containsAny(lower, "componente", "component", "firebase", "supabase")) {
++            steps.add(new Step("components",
++                    getString(R.string.infinyte_ai_group_components)));
++        }
++        if (containsAny(lower, "biblioteca", "library", "depend", "gradle")) {
++            steps.add(new Step("libraries",
++                    getString(R.string.infinyte_ai_group_libraries)));
++        }
++        steps.add(new Step("files", getString(steps.size() > 1
++                ? R.string.infinyte_ai_step_prepare
++                : R.string.infinyte_ai_step_answer)));
++        return steps;
++    }
++
++    private boolean hasJavaFile(Set<String> names) {
++        for (String name : names) {
++            if (name.endsWith(".java") || name.endsWith(".kt")) return true;
++        }
++        return false;
++    }
++
++    private boolean containsAny(String text, String... words) {
++        for (String word : words) {
++            if (text.contains(word)) return true;
++        }
++        return false;
++    }
++
 +    private String callApi(AiProviderStore.Provider provider, String model,
-+                           String apiKey, String prompt) throws Exception {
++                           String apiKey, String prompt, int promptIndex) throws Exception {
 +        String endpoint = AiProviderStore.endpoint(
 +                AiProviderStore.baseUrl(this, provider), "/chat/completions");
 +
@@ -11904,9 +12128,10 @@ index 0000000..c033a76
 +        apiMessages.put(new JSONObject()
 +                .put("role", "system")
 +                .put("content", systemPrompt()));
-+        int start = Math.max(0, messages.size() - 12);
-+        for (int i = start; i < messages.size() - 1; i++) {
++        int start = Math.max(0, promptIndex - 12);
++        for (int i = start; i < promptIndex; i++) {
 +            Message message = messages.get(i);
++            if (message.progress != null) continue;
 +            if (message.text.equals(getString(R.string.infinyte_ai_thinking))) continue;
 +            apiMessages.put(new JSONObject()
 +                    .put("role", message.user ? "user" : "assistant")
@@ -11966,7 +12191,10 @@ index 0000000..c033a76
 +                .append("Paths must start with data/, list/ or mysc/. Only propose file changes ")
 +                .append("when the user asks for a change; the user confirms before anything is applied ")
 +                .append("and a backup is made first. Never invent files that are not listed unless ")
-+                .append("creating a new one is the request.\n\n")
++                .append("creating a new one is the request. When the change needs it, also ")
++                .append("edit the Java/Kotlin code and AndroidManifest.xml (permissions, ")
++                .append("activities) and resources like strings.xml/colors.xml, each as its ")
++                .append("own FILE block, so the user sees every file being generated.\n\n")
 +                .append(projectContext());
 +        return prompt.toString();
 +    }
@@ -12129,12 +12357,35 @@ index 0000000..c033a76
 +    }
 +
 +    private void applyActions(List<FileAction> actions) {
++        // Reaproveita o card: agora mostra cada arquivo sendo aplicado.
++        final Progress progress = activeProgress;
++        final List<Step> applySteps = new ArrayList<>();
++        if (progress != null) {
++            progress.title = getString(R.string.infinyte_ai_progress_applying);
++            progress.finished = false;
++            progress.steps.clear();
++            for (FileAction action : actions) {
++                Step step = new Step(groupOf(action.path), stepLabel(action));
++                applySteps.add(step);
++                progress.steps.add(step);
++            }
++            refreshProgress();
++        }
 +        executor.execute(() -> {
 +            String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
 +            File backupRoot = new File(wq.a(scId), "ai-" + stamp);
 +            int applied = 0;
 +            StringBuilder errors = new StringBuilder();
-+            for (FileAction action : actions) {
++            for (int i = 0; i < actions.size(); i++) {
++                FileAction action = actions.get(i);
++                if (progress != null) {
++                    Step step = applySteps.get(i);
++                    runOnUiThread(() -> {
++                        step.state = Step.RUNNING;
++                        refreshProgress();
++                    });
++                }
++                boolean ok = true;
 +                try {
 +                    File target = resolveActionPath(action.path);
 +                    if (target.exists() && target.isFile()) {
@@ -12154,14 +12405,33 @@ index 0000000..c033a76
 +                    }
 +                    applied++;
 +                } catch (Exception e) {
++                    ok = false;
 +                    errors.append("\n").append(action.path).append(": ").append(e.getMessage());
++                }
++                if (progress != null) {
++                    Step step = applySteps.get(i);
++                    boolean finalOk = ok;
++                    runOnUiThread(() -> {
++                        step.state = finalOk ? Step.DONE : Step.ERROR;
++                        refreshProgress();
++                    });
 +                }
 +            }
 +            int finalApplied = applied;
 +            String finalErrors = errors.toString();
-+            runOnUiThread(() -> addMessage(false, finalErrors.isEmpty()
-+                    ? getString(R.string.infinyte_ai_apply_done, finalApplied, backupRoot.getAbsolutePath())
-+                    : getString(R.string.infinyte_ai_apply_partial, finalApplied) + finalErrors));
++            runOnUiThread(() -> {
++                if (progress != null) {
++                    progress.finished = true;
++                    progress.title = getString(finalErrors.isEmpty()
++                            ? R.string.infinyte_ai_progress_done
++                            : R.string.infinyte_ai_progress_error);
++                    refreshProgress();
++                    saveHistory();
++                }
++                addMessage(false, finalErrors.isEmpty()
++                        ? getString(R.string.infinyte_ai_apply_done, finalApplied, backupRoot.getAbsolutePath())
++                        : getString(R.string.infinyte_ai_apply_partial, finalApplied) + finalErrors);
++            });
 +        });
 +    }
 +
@@ -12175,6 +12445,275 @@ index 0000000..c033a76
 +            while ((read = in.read(buffer)) > 0) {
 +                out.write(buffer, 0, read);
 +            }
++        }
++    }
++
++    // ---------- árvore de gerações (individual por projeto, leve) ----------
++
++    private File treeFile() {
++        return new File(getFilesDir(),
++                "ai_tree_" + scId.replaceAll("[^A-Za-z0-9_-]", "_") + ".json");
++    }
++
++    private void saveTree() {
++        try {
++            JSONArray array = new JSONArray();
++            for (GenNode node : nodes) {
++                JSONArray files = new JSONArray();
++                for (String file : node.files) files.put(file);
++                array.put(new JSONObject()
++                        .put("id", node.id)
++                        .put("parent", node.parentId)
++                        .put("prompt", node.prompt)
++                        .put("reply", node.reply)
++                        .put("status", node.status)
++                        .put("time", node.time)
++                        .put("files", files));
++            }
++            JSONObject root = new JSONObject()
++                    .put("current", currentNodeId)
++                    .put("seq", nodeSeq)
++                    .put("nodes", array);
++            try (FileOutputStream out = new FileOutputStream(treeFile())) {
++                out.write(root.toString().getBytes(StandardCharsets.UTF_8));
++            }
++        } catch (Exception ignored) {
++        }
++    }
++
++    private void loadTree() {
++        try {
++            File file = treeFile();
++            if (!file.exists()) return;
++            JSONObject root = new JSONObject(readAll(new FileInputStream(file)));
++            currentNodeId = root.optString("current", "");
++            nodeSeq = root.optInt("seq", 0);
++            JSONArray array = root.optJSONArray("nodes");
++            if (array == null) return;
++            for (int i = 0; i < array.length(); i++) {
++                JSONObject item = array.getJSONObject(i);
++                GenNode node = new GenNode();
++                node.id = item.optString("id", "");
++                node.parentId = item.optString("parent", "");
++                node.prompt = item.optString("prompt", "");
++                node.reply = item.optString("reply", "");
++                node.status = item.optString("status", "done");
++                if ("generating".equals(node.status)) node.status = "error";
++                node.time = item.optLong("time", 0);
++                JSONArray files = item.optJSONArray("files");
++                if (files != null) {
++                    for (int j = 0; j < files.length(); j++) {
++                        node.files.add(files.optString(j, ""));
++                    }
++                }
++                if (!node.id.isEmpty()) nodes.add(node);
++            }
++        } catch (Exception ignored) {
++        }
++    }
++
++    private GenNode nodeById(String id) {
++        for (GenNode node : nodes) {
++            if (node.id.equals(id)) return node;
++        }
++        return null;
++    }
++
++    private int depthOf(GenNode node) {
++        int depth = 0;
++        GenNode current = node;
++        while (current != null && !current.parentId.isEmpty() && depth < 12) {
++            current = nodeById(current.parentId);
++            depth++;
++        }
++        return depth;
++    }
++
++    /** Caminho da raiz até o nó: é a conversa daquele ramo. */
++    private List<GenNode> pathTo(GenNode node) {
++        List<GenNode> path = new ArrayList<>();
++        GenNode current = node;
++        while (current != null) {
++            path.add(0, current);
++            current = current.parentId.isEmpty() ? null : nodeById(current.parentId);
++        }
++        return path;
++    }
++
++    private void showGenerationTree() {
++        if (nodes.isEmpty()) {
++            new MaterialAlertDialogBuilder(this)
++                    .setTitle(R.string.infinyte_ai_tree_title)
++                    .setMessage(R.string.infinyte_ai_tree_empty)
++                    .setPositiveButton(R.string.common_word_accept, null)
++                    .show();
++            return;
++        }
++        float density = getResources().getDisplayMetrics().density;
++        LinearLayout list = new LinearLayout(this);
++        list.setOrientation(LinearLayout.VERTICAL);
++        int pad = (int) (16 * density);
++        list.setPadding(pad, pad / 2, pad, pad / 2);
++
++        // Ordem da árvore: filhos logo abaixo do pai, indentados.
++        Map<String, List<GenNode>> children = new HashMap<>();
++        List<GenNode> roots = new ArrayList<>();
++        for (GenNode node : nodes) {
++            if (node.parentId.isEmpty() || nodeById(node.parentId) == null) {
++                roots.add(node);
++            } else {
++                List<GenNode> siblings = children.get(node.parentId);
++                if (siblings == null) {
++                    siblings = new ArrayList<>();
++                    children.put(node.parentId, siblings);
++                }
++                siblings.add(node);
++            }
++        }
++        List<GenNode> ordered = new ArrayList<>();
++        for (GenNode root : roots) collectTree(root, children, ordered);
++
++        android.app.AlertDialog[] dialogRef = new android.app.AlertDialog[1];
++        for (GenNode node : ordered) {
++            list.addView(treeRow(node, density, dialogRef));
++        }
++        ScrollView scroll = new ScrollView(this);
++        scroll.addView(list);
++        dialogRef[0] = new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_tree_title)
++                .setView(scroll)
++                .setPositiveButton(R.string.common_word_accept, null)
++                .show();
++    }
++
++    private void collectTree(GenNode node, Map<String, List<GenNode>> children,
++                             List<GenNode> out) {
++        out.add(node);
++        List<GenNode> kids = children.get(node.id);
++        if (kids != null) {
++            for (GenNode kid : kids) collectTree(kid, children, out);
++        }
++    }
++
++    private View treeRow(GenNode node, float density,
++                         android.app.AlertDialog[] dialogRef) {
++        boolean current = node.id.equals(currentNodeId);
++        LinearLayout row = new LinearLayout(this);
++        row.setOrientation(LinearLayout.HORIZONTAL);
++        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        int indent = (int) (depthOf(node) * 20 * density);
++        int pad = (int) (10 * density);
++        row.setPadding(indent + pad, pad, pad, pad);
++        if (current) {
++            android.graphics.drawable.GradientDrawable bg =
++                    new android.graphics.drawable.GradientDrawable();
++            bg.setColor(0xFFFFE3CC);
++            bg.setCornerRadius(16 * density);
++            row.setBackground(bg);
++        }
++
++        TextView dot = new TextView(this);
++        dot.setText(current ? "\u25CF" : "\u25CB");
++        dot.setTextColor(0xFFE65100);
++        dot.setTextSize(16);
++        dot.setPadding(0, 0, (int) (10 * density), 0);
++        row.addView(dot);
++
++        LinearLayout texts = new LinearLayout(this);
++        texts.setOrientation(LinearLayout.VERTICAL);
++        TextView title = new TextView(this);
++        title.setText(shorten(node.prompt.replace("\n", " "), 60));
++        title.setTextSize(15);
++        title.setTextColor(0xFF241A12);
++        if (current) title.setTypeface(null, android.graphics.Typeface.BOLD);
++        texts.addView(title);
++
++        String status = "done".equals(node.status)
++                ? getString(R.string.infinyte_ai_tree_status_done)
++                : "error".equals(node.status)
++                ? getString(R.string.infinyte_ai_tree_status_error)
++                : getString(R.string.infinyte_ai_tree_status_generating);
++        String date = new SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
++                .format(new Date(node.time));
++        StringBuilder meta = new StringBuilder(status).append(" \u00B7 ").append(date);
++        if (!node.files.isEmpty()) {
++            meta.append(" \u00B7 ").append(
++                    getString(R.string.infinyte_ai_tree_files_count, node.files.size()));
++        }
++        if (current) {
++            meta.append(" \u00B7 ").append(getString(R.string.infinyte_ai_tree_current));
++        }
++        TextView subtitle = new TextView(this);
++        subtitle.setText(meta.toString());
++        subtitle.setTextSize(12);
++        subtitle.setTextColor(0xFFE65100);
++        texts.addView(subtitle);
++        row.addView(texts);
++
++        row.setOnClickListener(v -> {
++            if (dialogRef[0] != null) dialogRef[0].dismiss();
++            confirmBranch(node);
++        });
++        row.setOnLongClickListener(v -> {
++            if (dialogRef[0] != null) dialogRef[0].dismiss();
++            confirmDeleteBranch(node);
++            return true;
++        });
++        return row;
++    }
++
++    /** Volta para aquela geração: o próximo pedido vira um ramo novo. */
++    private void confirmBranch(GenNode node) {
++        if (node.id.equals(currentNodeId)) return;
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_tree_title)
++                .setMessage(getString(R.string.infinyte_ai_tree_branch_message)
++                        + "\n\n" + shorten(node.prompt, 120))
++                .setPositiveButton(R.string.infinyte_ai_tree_branch, (d, w) -> {
++                    currentNodeId = node.id;
++                    saveTree();
++                    messages.clear();
++                    messages.add(new Message(false, getString(R.string.infinyte_ai_welcome,
++                            projectName.isEmpty() ? appName : projectName)));
++                    for (GenNode step : pathTo(node)) {
++                        messages.add(new Message(true, step.prompt));
++                        if (!step.reply.isEmpty()) {
++                            messages.add(new Message(false, step.reply));
++                        }
++                    }
++                    adapter.notifyDataSetChanged();
++                    chatView.scrollToPosition(messages.size() - 1);
++                    saveHistory();
++                    Toast.makeText(this, R.string.infinyte_ai_tree_branched,
++                            Toast.LENGTH_SHORT).show();
++                })
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show();
++    }
++
++    private void confirmDeleteBranch(GenNode node) {
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_tree_delete)
++                .setMessage(getString(R.string.infinyte_ai_tree_delete_message)
++                        + "\n\n" + shorten(node.prompt, 120))
++                .setPositiveButton(R.string.common_word_delete, (d, w) -> {
++                    Set<String> remove = new HashSet<>();
++                    collectIds(node, remove);
++                    nodes.removeIf(n -> remove.contains(n.id));
++                    if (remove.contains(currentNodeId)) {
++                        currentNodeId = node.parentId;
++                    }
++                    saveTree();
++                    showGenerationTree();
++                })
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show();
++    }
++
++    private void collectIds(GenNode node, Set<String> out) {
++        out.add(node.id);
++        for (GenNode other : nodes) {
++            if (other.parentId.equals(node.id)) collectIds(other, out);
 +        }
 +    }
 +
@@ -12287,9 +12826,22 @@ index 0000000..c033a76
 +            int start = Math.max(0, messages.size() - 100);
 +            for (int i = start; i < messages.size(); i++) {
 +                Message message = messages.get(i);
-+                array.put(new JSONObject()
++                JSONObject item = new JSONObject()
 +                        .put("user", message.user)
-+                        .put("text", message.text));
++                        .put("text", message.text);
++                if (message.progress != null) {
++                    JSONArray steps = new JSONArray();
++                    for (Step step : message.progress.steps) {
++                        steps.put(new JSONObject()
++                                .put("group", step.group)
++                                .put("label", step.label)
++                                .put("state", step.state));
++                    }
++                    item.put("progress_title", message.progress.title);
++                    item.put("progress_finished", message.progress.finished);
++                    item.put("progress_steps", steps);
++                }
++                array.put(item);
 +            }
 +            try (FileOutputStream out = new FileOutputStream(historyFile())) {
 +                out.write(array.toString().getBytes(StandardCharsets.UTF_8));
@@ -12305,7 +12857,24 @@ index 0000000..c033a76
 +            JSONArray array = new JSONArray(readAll(new FileInputStream(file)));
 +            for (int i = 0; i < array.length(); i++) {
 +                JSONObject item = array.getJSONObject(i);
-+                messages.add(new Message(item.optBoolean("user"), item.optString("text", "")));
++                JSONArray steps = item.optJSONArray("progress_steps");
++                if (steps != null) {
++                    Progress progress = new Progress(item.optString("progress_title", ""));
++                    progress.finished = true;
++                    for (int j = 0; j < steps.length(); j++) {
++                        JSONObject stepJson = steps.getJSONObject(j);
++                        Step step = new Step(stepJson.optString("group", "files"),
++                                stepJson.optString("label", ""));
++                        int state = stepJson.optInt("state", Step.DONE);
++                        step.state = state == Step.RUNNING || state == Step.WAITING
++                                ? Step.ERROR : state;
++                        progress.steps.add(step);
++                    }
++                    messages.add(new Message(false, "", progress));
++                } else {
++                    messages.add(new Message(item.optBoolean("user"),
++                            item.optString("text", "")));
++                }
 +            }
 +            adapter.notifyDataSetChanged();
 +            if (!messages.isEmpty()) {
@@ -12336,21 +12905,80 @@ index 0000000..c033a76
 +    private class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.ViewHolder> {
 +        @Override
 +        public int getItemViewType(int position) {
-+            return messages.get(position).user ? 1 : 0;
++            Message message = messages.get(position);
++            if (message.progress != null) return 2;
++            return message.user ? 1 : 0;
 +        }
 +
 +        @NonNull
 +        @Override
 +        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
++            int layout = viewType == 2 ? R.layout.item_ai_progress
++                    : viewType == 1 ? R.layout.item_ai_message_user
++                    : R.layout.item_ai_message_assistant;
 +            View item = LayoutInflater.from(parent.getContext()).inflate(
-+                    viewType == 1 ? R.layout.item_ai_message_user
-+                            : R.layout.item_ai_message_assistant, parent, false);
++                    layout, parent, false);
 +            return new ViewHolder(item);
 +        }
 +
 +        @Override
 +        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-+            holder.text.setText(messages.get(position).text);
++            Message message = messages.get(position);
++            if (message.progress != null) {
++                bindProgress(holder, message.progress);
++            } else if (holder.text != null) {
++                holder.text.setText(message.text);
++            }
++        }
++
++        private void bindProgress(ViewHolder holder, Progress progress) {
++            float density = getResources().getDisplayMetrics().density;
++            holder.progressTitle.setText(progress.title);
++            holder.progressBar.setVisibility(progress.finished ? View.GONE : View.VISIBLE);
++            holder.progressSteps.removeAllViews();
++            String lastGroup = null;
++            for (Step step : progress.steps) {
++                if (!step.group.equals(lastGroup)) {
++                    lastGroup = step.group;
++                    TextView header = new TextView(AiGenerationActivity.this);
++                    header.setText(groupTitle(step.group));
++                    header.setTextSize(13);
++                    header.setTypeface(null, android.graphics.Typeface.BOLD);
++                    header.setTextColor(0xFFE65100);
++                    header.setPadding(0, (int) (8 * density), 0, (int) (2 * density));
++                    holder.progressSteps.addView(header);
++                }
++                TextView row = new TextView(AiGenerationActivity.this);
++                String icon;
++                int color;
++                switch (step.state) {
++                    case Step.DONE:
++                        icon = "\u2713 ";
++                        color = 0xFFE65100;
++                        break;
++                    case Step.RUNNING:
++                        icon = "\u23F3 ";
++                        color = 0xFFE65100;
++                        break;
++                    case Step.ERROR:
++                        icon = "\u2717 ";
++                        color = 0xFFC62828;
++                        break;
++                    default:
++                        icon = "\u25CB ";
++                        color = 0xFF9E9E9E;
++                        break;
++                }
++                row.setText(icon + step.label);
++                row.setTextSize(14);
++                row.setTextColor(step.state == Step.WAITING ? color : 0xFF241A12);
++                if (step.state == Step.RUNNING) {
++                    row.setTypeface(null, android.graphics.Typeface.BOLD);
++                }
++                row.setPadding((int) (6 * density), (int) (2 * density), 0,
++                        (int) (2 * density));
++                holder.progressSteps.addView(row);
++            }
 +        }
 +
 +        @Override
@@ -12360,10 +12988,16 @@ index 0000000..c033a76
 +
 +        class ViewHolder extends RecyclerView.ViewHolder {
 +            final TextView text;
++            final TextView progressTitle;
++            final View progressBar;
++            final LinearLayout progressSteps;
 +
 +            ViewHolder(@NonNull View itemView) {
 +                super(itemView);
 +                text = itemView.findViewById(R.id.ai_message_text);
++                progressTitle = itemView.findViewById(R.id.ai_progress_title);
++                progressBar = itemView.findViewById(R.id.ai_progress_bar);
++                progressSteps = itemView.findViewById(R.id.ai_progress_steps);
 +            }
 +        }
 +    }
@@ -19159,6 +19793,23 @@ index 0000000..3167157
 +      android:fillColor="@android:color/white"
 +      android:pathData="M400,760Q385,635 320,570Q255,505 130,490Q255,475 320,410Q385,345 400,220Q415,345 480,410Q545,475 670,490Q545,505 480,570Q415,635 400,760ZM720,420Q712,355 678,321Q644,287 580,280Q644,273 678,239Q712,205 720,140Q728,205 762,239Q796,273 860,280Q796,287 762,321Q728,355 720,420ZM720,820Q712,755 678,721Q644,687 580,680Q644,673 678,639Q712,605 720,540Q728,605 762,639Q796,673 860,680Q796,687 762,721Q728,755 720,820Z"/>
 +</vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_ai_tree.xml b/app/src/main/res/drawable/ic_mtrl_ai_tree.xml
+new file mode 100644
+index 0000000..721a114
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_ai_tree.xml
+@@ -0,0 +1,11 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal"
++    android:autoMirrored="true">
++  <path
++      android:fillColor="@android:color/white"
++      android:pathData="M12,2a2.5,2.5 0 1,0 0,5a2.5,2.5 0 1,0 0,-5zM5,17a2.5,2.5 0 1,0 0,5a2.5,2.5 0 1,0 0,-5zM19,17a2.5,2.5 0 1,0 0,5a2.5,2.5 0 1,0 0,-5zM11,7h2v3h5v7h-2v-5H8v5H6v-7h5z"/>
++</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_chip_close_circle.xml b/app/src/main/res/drawable/ic_mtrl_chip_close_circle.xml
 index ee81b3d..5c4a784 100644
 --- a/app/src/main/res/drawable/ic_mtrl_chip_close_circle.xml
@@ -22425,6 +23076,72 @@ index 0000000..06714c6
 +        </LinearLayout>
 +    </LinearLayout>
 +</com.google.android.material.card.MaterialCardView>
+diff --git a/app/src/main/res/layout/item_ai_progress.xml b/app/src/main/res/layout/item_ai_progress.xml
+new file mode 100644
+index 0000000..e01b675
+--- /dev/null
++++ b/app/src/main/res/layout/item_ai_progress.xml
+@@ -0,0 +1,60 @@
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:gravity="start"
++    android:orientation="horizontal"
++    android:paddingVertical="4dp">
++
++    <ImageView
++        android:layout_width="32dp"
++        android:layout_height="32dp"
++        android:layout_marginEnd="8dp"
++        android:contentDescription="@null"
++        android:src="@drawable/ic_mtrl_ai"
++        app:tint="?attr/colorPrimary" />
++
++    <com.google.android.material.card.MaterialCardView
++        android:layout_width="0dp"
++        android:layout_height="wrap_content"
++        android:layout_marginEnd="24dp"
++        android:layout_weight="1"
++        app:cardBackgroundColor="?attr/colorSurface"
++        app:cardCornerRadius="20dp"
++        app:cardElevation="0dp"
++        app:strokeColor="?attr/colorPrimaryContainer"
++        app:strokeWidth="1dp">
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:orientation="vertical"
++            android:paddingHorizontal="16dp"
++            android:paddingVertical="12dp">
++
++            <TextView
++                android:id="@+id/ai_progress_title"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:textAppearance="?attr/textAppearanceTitleSmall"
++                android:textColor="?attr/colorPrimary" />
++
++            <com.google.android.material.progressindicator.LinearProgressIndicator
++                android:id="@+id/ai_progress_bar"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:indeterminate="true"
++                app:indicatorColor="?attr/colorPrimary"
++                app:trackColor="?attr/colorPrimaryContainer"
++                app:trackCornerRadius="3dp" />
++
++            <LinearLayout
++                android:id="@+id/ai_progress_steps"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </com.google.android.material.card.MaterialCardView>
++</LinearLayout>
 diff --git a/app/src/main/res/layout/item_ai_provider.xml b/app/src/main/res/layout/item_ai_provider.xml
 new file mode 100644
 index 0000000..7abd49e
@@ -24784,12 +25501,17 @@ index b7f92b4..70e3570 100644
                  android:id="@+id/inject_code"
 diff --git a/app/src/main/res/menu/ai_generation_menu.xml b/app/src/main/res/menu/ai_generation_menu.xml
 new file mode 100644
-index 0000000..19e92c1
+index 0000000..686d633
 --- /dev/null
 +++ b/app/src/main/res/menu/ai_generation_menu.xml
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,22 @@
 +<menu xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto">
++    <item
++        android:id="@+id/ai_menu_tree"
++        android:icon="@drawable/ic_mtrl_ai_tree"
++        android:title="@string/infinyte_ai_tree_title"
++        app:showAsAction="always" />
 +    <item
 +        android:id="@+id/ai_menu_files"
 +        android:icon="@drawable/ic_mtrl_folder"
@@ -30296,10 +31018,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..d95e8b5
+index 0000000..4112426
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3445 @@
+@@ -0,0 +1,3479 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -33744,6 +34466,40 @@ index 0000000..d95e8b5
 +    <string name="infinyte_i18n_create">Criar</string>
 +    <string name="infinyte_i18n_import_from_collection">Importar da coleção</string>
 +    <string name="infinyte_splash_subtitle">Forje seus aplicativos, bloco a bloco</string>
++    <string name="infinyte_ai_tree_title">Árvore de gerações</string>
++    <string name="infinyte_ai_tree_empty">Nenhuma geração ainda. Peça algo ao agente e cada pedido vira um nó aqui.</string>
++    <string name="infinyte_ai_tree_current">Geração atual</string>
++    <string name="infinyte_ai_tree_branch">Continuar daqui</string>
++    <string name="infinyte_ai_tree_branch_message">O chat volta para esta geração e seu próximo pedido cria um novo ramo. Nada é apagado.</string>
++    <string name="infinyte_ai_tree_branched">Continuando daquela geração. Seu próximo pedido cria um novo ramo.</string>
++    <string name="infinyte_ai_tree_delete">Excluir este ramo</string>
++    <string name="infinyte_ai_tree_delete_message">Excluir esta geração e tudo que foi gerado a partir dela? Os arquivos do projeto não são alterados.</string>
++    <string name="infinyte_ai_tree_status_generating">Gerando</string>
++    <string name="infinyte_ai_tree_status_done">Concluído</string>
++    <string name="infinyte_ai_tree_status_error">Erro</string>
++    <string name="infinyte_ai_tree_files_count">%1$d arquivo(s)</string>
++    <string name="infinyte_ai_progress_title">Gerando...</string>
++    <string name="infinyte_ai_progress_applying">Aplicando alterações...</string>
++    <string name="infinyte_ai_progress_done">Geração concluída</string>
++    <string name="infinyte_ai_progress_error">Geração parou com erro</string>
++    <string name="infinyte_ai_group_screens">Telas</string>
++    <string name="infinyte_ai_group_layout">Layout</string>
++    <string name="infinyte_ai_group_logic">Lógica</string>
++    <string name="infinyte_ai_group_java">Java</string>
++    <string name="infinyte_ai_group_manifest">Manifest</string>
++    <string name="infinyte_ai_group_resources">Recursos</string>
++    <string name="infinyte_ai_group_components">Componentes</string>
++    <string name="infinyte_ai_group_libraries">Bibliotecas</string>
++    <string name="infinyte_ai_group_files">Arquivos</string>
++    <string name="infinyte_ai_step_analyze">Analisando arquivos do projeto</string>
++    <string name="infinyte_ai_step_analyze_error">Analisando o erro</string>
++    <string name="infinyte_ai_step_generating_file">Gerando %1$s</string>
++    <string name="infinyte_ai_step_editing_file">Editando %1$s</string>
++    <string name="infinyte_ai_step_deleting_file">Removendo %1$s</string>
++    <string name="infinyte_ai_step_blocks">Gerando blocos</string>
++    <string name="infinyte_ai_step_java_code">Editando código Java</string>
++    <string name="infinyte_ai_step_answer">Gerando a resposta</string>
++    <string name="infinyte_ai_step_prepare">Preparando as alterações</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -34164,7 +34920,7 @@ index 4044a2d..32dad7f 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..f340b1c 100644
+index 8d0ca8a..04c67f8 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -34200,7 +34956,7 @@ index 8d0ca8a..f340b1c 100644
      <string name="about_team_title">The team</string>
      <string name="about_specialthanks_title">Special Thanks</string>
      <string name="about_changelog_title">Changelog</string>
-@@ -2288,4 +2289,1171 @@ Please try again later"</string>
+@@ -2288,4 +2289,1205 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -35371,6 +36127,40 @@ index 8d0ca8a..f340b1c 100644
 +    <string name="infinyte_i18n_create">Create</string>
 +    <string name="infinyte_i18n_import_from_collection">Import From Collection</string>
 +    <string name="infinyte_splash_subtitle">Forge your apps, block by block</string>
++    <string name="infinyte_ai_tree_title">Generation tree</string>
++    <string name="infinyte_ai_tree_empty">No generations yet. Ask the agent for something and each request becomes a node here.</string>
++    <string name="infinyte_ai_tree_current">Current generation</string>
++    <string name="infinyte_ai_tree_branch">Continue from here</string>
++    <string name="infinyte_ai_tree_branch_message">The chat goes back to this generation and your next request creates a new branch. Nothing is deleted.</string>
++    <string name="infinyte_ai_tree_branched">Continuing from that generation. Your next request creates a new branch.</string>
++    <string name="infinyte_ai_tree_delete">Delete this branch</string>
++    <string name="infinyte_ai_tree_delete_message">Delete this generation and everything generated from it? Project files are not changed.</string>
++    <string name="infinyte_ai_tree_status_generating">Generating</string>
++    <string name="infinyte_ai_tree_status_done">Done</string>
++    <string name="infinyte_ai_tree_status_error">Error</string>
++    <string name="infinyte_ai_tree_files_count">%1$d file(s)</string>
++    <string name="infinyte_ai_progress_title">Generating...</string>
++    <string name="infinyte_ai_progress_applying">Applying changes...</string>
++    <string name="infinyte_ai_progress_done">Generation finished</string>
++    <string name="infinyte_ai_progress_error">Generation stopped with an error</string>
++    <string name="infinyte_ai_group_screens">Screens</string>
++    <string name="infinyte_ai_group_layout">Layout</string>
++    <string name="infinyte_ai_group_logic">Logic</string>
++    <string name="infinyte_ai_group_java">Java</string>
++    <string name="infinyte_ai_group_manifest">Manifest</string>
++    <string name="infinyte_ai_group_resources">Resources</string>
++    <string name="infinyte_ai_group_components">Components</string>
++    <string name="infinyte_ai_group_libraries">Libraries</string>
++    <string name="infinyte_ai_group_files">Files</string>
++    <string name="infinyte_ai_step_analyze">Analyzing project files</string>
++    <string name="infinyte_ai_step_analyze_error">Analyzing the error</string>
++    <string name="infinyte_ai_step_generating_file">Generating %1$s</string>
++    <string name="infinyte_ai_step_editing_file">Editing %1$s</string>
++    <string name="infinyte_ai_step_deleting_file">Deleting %1$s</string>
++    <string name="infinyte_ai_step_blocks">Generating blocks</string>
++    <string name="infinyte_ai_step_java_code">Editing Java code</string>
++    <string name="infinyte_ai_step_answer">Generating the answer</string>
++    <string name="infinyte_ai_step_prepare">Preparing the changes</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..9be2eab 100644
@@ -35987,3 +36777,85 @@ index a7fe3ad..175843a 100644
 +com.infinyte.sketchware:string/picker_color_title_delete_all_custom_color = 0x7f0e071b
 +com.infinyte.sketchware:string/picker_color_title_delete_custom_color = 0x7f0e071c
 +com.infinyte.sketchware:string/root_spec_common_when = 0x7f0e082a
+diff --git a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
+index 55ea768..5b7a22a 100644
+--- a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
++++ b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
+@@ -1,5 +1,9 @@
+ package mod.jbk.build;
+ 
++import pro.sketchware.R;
++
++import mod.hey.studios.util.Helper;
++
+ import android.os.Parcel;
+ import android.os.Parcelable;
+ 
+@@ -579,7 +583,7 @@ public class BuiltInLibraries {
+ 
+         if (ProjectBuilder.hasFileChanged(baseAssetsPath + dexsArchiveName, dexsArchivePath)) {
+             for (BuildProgressReceiver receiver : progressReceivers) {
+-                receiver.onProgress("Extracting built-in libraries' DEX files...", 4);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_dex), 4);
+             }
+             /* Delete the directory */
+             fileUtil.b(dexsDirectoryPath);
+@@ -590,7 +594,7 @@ public class BuiltInLibraries {
+         }
+         if (ProjectBuilder.hasFileChanged(baseAssetsPath + libsArchiveName, libsArchivePath)) {
+             for (BuildProgressReceiver receiver : progressReceivers) {
+-                receiver.onProgress("Extracting built-in libraries' resources...", 5);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_resources), 5);
+             }
+             /* Delete the directory */
+             fileUtil.b(libsDirectoryPath);
+@@ -602,7 +606,7 @@ public class BuiltInLibraries {
+         maybeExtractCoreLambdaStubsJar();
+         if (ProjectBuilder.hasFileChanged(baseAssetsPath + testkeyArchiveName, testkeyArchivePath)) {
+             for (BuildProgressReceiver receiver : progressReceivers) {
+-                receiver.onProgress("Extracting built-in signing keys...", 6);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_signing_keys), 6);
+             }
+             /* Delete the directory */
+             fileUtil.b(testkeyDirectoryPath);
+@@ -618,7 +622,7 @@ public class BuiltInLibraries {
+         String androidJarPath = new File(EXTRACTED_COMPILE_ASSETS_PATH, androidJarArchiveName).getAbsolutePath();
+         if (ProjectBuilder.hasFileChanged("libs" + File.separator + androidJarArchiveName, androidJarPath)) {
+             for (BuildProgressReceiver receiver : receivers) {
+-                receiver.onProgress("Extracting built-in android.jar...", 7);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_android_jar), 7);
+             }
+             /* Delete android.jar */
+             new oB().c(EXTRACTED_COMPILE_ASSETS_PATH.getAbsolutePath() + File.separator + "android.jar");
+diff --git a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
+index d819b78..e126cd4 100644
+--- a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
++++ b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
+@@ -1,5 +1,9 @@
+ package mod.jbk.build.compiler.resource;
+ 
++import pro.sketchware.R;
++
++import mod.hey.studios.util.Helper;
++
+ import static com.besome.sketch.Config.VAR_DEFAULT_TARGET_SDK_VERSION;
+ 
+ import android.content.Context;
+@@ -118,7 +122,7 @@ public class ResourceCompiler {
+ 
+             long savedTimeMillis = System.currentTimeMillis();
+             if (progressListener != null) {
+-                progressListener.onProgressUpdate("Compiling resources with AAPT2...", 9);
++                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_compiling_resources_aapt2), 9);
+             }
+             compileBuiltInLibraryResources();
+             LogUtil.d(TAG + ":c", "Compiling built-in library resources took " + (System.currentTimeMillis() - savedTimeMillis) + " ms");
+@@ -145,7 +149,7 @@ public class ResourceCompiler {
+         public void link() throws zy, MissingFileException {
+             String resourcesPath = buildHelper.yq.binDirectoryPath + File.separator + "res";
+             if (progressListener != null)
+-                progressListener.onProgressUpdate("Linking resources with AAPT2...", 10);
++                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_linking_resources_aapt2), 10);
+ 
+             ArrayList<String> args = new ArrayList<>();
+             args.add(aapt2.getAbsolutePath());
