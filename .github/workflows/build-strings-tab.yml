@@ -3,9 +3,7 @@ name: Build Sketchware Pro (Strings tab)
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - 'strings-tab.patch'
+    branches: [maiin]
 
 permissions:
   contents: write
