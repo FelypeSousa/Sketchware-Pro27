@@ -10258,7 +10258,7 @@ index 4383716..2e87df9 100644
  
          dialog.setOnShowListener(dialogInterface -> {
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa..919dede 100644
+index 3a4d2aa..01288d5 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -8,7 +8,6 @@ import android.graphics.Color;
@@ -10277,7 +10277,7 @@ index 3a4d2aa..919dede 100644
  import androidx.drawerlayout.widget.DrawerLayout;
  import androidx.fragment.app.Fragment;
  import androidx.fragment.app.FragmentManager;
-@@ -43,16 +41,15 @@ import a.a.a.GB;
+@@ -43,22 +41,23 @@ import a.a.a.GB;
  import mod.hey.studios.project.backup.BackupFactory;
  import mod.hey.studios.project.backup.BackupRestoreManager;
  import mod.hey.studios.util.Helper;
@@ -10285,6 +10285,7 @@ index 3a4d2aa..919dede 100644
  import mod.tyron.backup.SingleCopyTask;
  import pro.sketchware.R;
  import pro.sketchware.activities.about.AboutActivity;
++import pro.sketchware.activities.main.fragments.ai.AiFragment;
  import pro.sketchware.activities.main.fragments.projects.ProjectsFragment;
  import pro.sketchware.activities.main.fragments.projects_store.ProjectsStoreFragment;
  import pro.sketchware.databinding.MainBinding;
@@ -10295,7 +10296,42 @@ index 3a4d2aa..919dede 100644
  import pro.sketchware.utility.SketchwareUtil;
  import pro.sketchware.utility.UI;
  
-@@ -155,7 +152,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+ public class MainActivity extends BasePermissionAppCompatActivity {
+     private static final String PROJECTS_FRAGMENT_TAG = "projects_fragment";
+     private static final String PROJECTS_STORE_FRAGMENT_TAG = "projects_store_fragment";
++    private static final String AI_FRAGMENT_TAG = "ai_fragment";
+     private ActionBarDrawerToggle drawerToggle;
+     private DB u;
+     private Snackbar storageAccessDenied;
+@@ -72,6 +71,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+     };
+     private ProjectsFragment projectsFragment;
+     private ProjectsStoreFragment projectsStoreFragment;
++    private AiFragment aiFragment;
+     private Fragment activeFragment;
+     @IdRes
+     private int currentNavItemId = R.id.item_projects;
+@@ -93,6 +93,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+             if (activeFragment instanceof ProjectsFragment) {
+                 projectsFragment.refreshProjectsList();
+             }
++            if (activeFragment instanceof AiFragment) {
++                aiFragment.refreshProjects();
++            }
+         }
+     }
+ 
+@@ -115,6 +118,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+         if (activeFragment instanceof ProjectsFragment) {
+             projectsFragment.refreshProjectsList();
+         }
++        if (activeFragment instanceof AiFragment) {
++            aiFragment.refreshProjects();
++        }
+     }
+ 
+     @Override
+@@ -155,7 +161,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
      @Override
      public void onCreate(Bundle savedInstanceState) {
@@ -10303,7 +10339,7 @@ index 3a4d2aa..919dede 100644
          super.onCreate(savedInstanceState);
          enableEdgeToEdgeNoContrast();
  
-@@ -163,6 +159,20 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -163,6 +168,20 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          setContentView(binding.getRoot());
          setSupportActionBar(binding.toolbar);
@@ -10324,7 +10360,7 @@ index 3a4d2aa..919dede 100644
  
          binding.statusBarOverlapper.setMinimumHeight(UI.getStatusBarHeight(this));
          UI.addSystemWindowInsetToPadding(binding.appbar, true, false, true, false);
-@@ -229,10 +239,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -229,10 +248,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
                              if (BackupFactory.zipContainsFile(path, "local_libs")) {
                                  new MaterialAlertDialogBuilder(MainActivity.this)
@@ -10338,7 +10374,7 @@ index 3a4d2aa..919dede 100644
                                          .setNeutralButton(R.string.common_word_cancel, null)
                                          .show();
                              } else {
-@@ -242,32 +252,12 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -242,37 +261,20 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                              // Clear intent so it doesn't duplicate
                              getIntent().setData(null);
                          } else {
@@ -10372,7 +10408,67 @@ index 3a4d2aa..919dede 100644
          binding.bottomNav.setOnItemSelectedListener(item -> {
              int id = item.getItemId();
              if (id == R.id.item_projects) {
-@@ -356,26 +346,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+                 navigateToProjectsFragment();
+                 return true;
++            } else if (id == R.id.item_ai) {
++                navigateToAiFragment();
++                return true;
+             } else if (id == R.id.item_sketchub) {
+                 navigateToSketchubFragment();
+                 return true;
+@@ -283,10 +285,13 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+         if (savedInstanceState != null) {
+             projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
+             projectsStoreFragment = (ProjectsStoreFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG);
++            aiFragment = (AiFragment) getSupportFragmentManager().findFragmentByTag(AI_FRAGMENT_TAG);
+             currentNavItemId = savedInstanceState.getInt("selected_tab_id");
+             Fragment current = getFragmentForNavId(currentNavItemId);
+             if (current instanceof ProjectsFragment) {
+                 navigateToProjectsFragment();
++            } else if (current instanceof AiFragment) {
++                navigateToAiFragment();
+             } else if (current instanceof ProjectsStoreFragment) {
+                 navigateToSketchubFragment();
+             }
+@@ -300,6 +305,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+     private Fragment getFragmentForNavId(int navItemId) {
+         if (navItemId == R.id.item_projects) {
+             return projectsFragment;
++        } else if (navItemId == R.id.item_ai) {
++            return aiFragment;
+         } else if (navItemId == R.id.item_sketchub) {
+             return projectsStoreFragment;
+         }
+@@ -334,6 +341,28 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+         currentNavItemId = R.id.item_projects;
+     }
+ 
++    private void navigateToAiFragment() {
++        if (aiFragment == null) {
++            aiFragment = new AiFragment();
++        }
++
++        boolean shouldShow = true;
++        FragmentManager fm = getSupportFragmentManager();
++        FragmentTransaction transaction = fm.beginTransaction();
++
++        binding.createNewProject.hide();
++        if (activeFragment != null) transaction.hide(activeFragment);
++        if (fm.findFragmentByTag(AI_FRAGMENT_TAG) == null) {
++            shouldShow = false;
++            transaction.add(binding.container.getId(), aiFragment, AI_FRAGMENT_TAG);
++        }
++        if (shouldShow) transaction.show(aiFragment);
++        transaction.commit();
++
++        activeFragment = aiFragment;
++        currentNavItemId = R.id.item_ai;
++    }
++
+     private void navigateToSketchubFragment() {
+         if (projectsStoreFragment == null) {
+             projectsStoreFragment = new ProjectsStoreFragment();
+@@ -356,26 +385,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          currentNavItemId = R.id.item_sketchub;
      }
  
@@ -10399,7 +10495,7 @@ index 3a4d2aa..919dede 100644
      @Override
      public boolean onOptionsItemSelected(@NonNull MenuItem item) {
          if (drawerToggle.onOptionsItemSelected(item)) {
-@@ -408,7 +378,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -408,7 +417,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -10410,7 +10506,7 @@ index 3a4d2aa..919dede 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +391,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +430,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -10474,6 +10570,266 @@ index 0000000..1f739c3
 +    public void onDestroy() {
 +        handler.removeCallbacks(openProjects);
 +        super.onDestroy();
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
+new file mode 100644
+index 0000000..d6c3ed6
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
+@@ -0,0 +1,254 @@
++package pro.sketchware.activities.main.fragments.ai;
++
++import android.content.Intent;
++import android.net.Uri;
++import android.os.Bundle;
++import android.provider.Settings;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.ImageView;
++import android.widget.TextView;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.core.content.FileProvider;
++import androidx.recyclerview.widget.RecyclerView;
++import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
++
++import com.besome.sketch.design.DesignActivity;
++import com.google.android.material.transition.MaterialFadeThrough;
++
++import java.io.File;
++import java.text.DateFormat;
++import java.util.ArrayList;
++import java.util.Date;
++import java.util.HashMap;
++import java.util.List;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++
++import a.a.a.DA;
++import a.a.a.lC;
++import a.a.a.mB;
++import a.a.a.wq;
++import a.a.a.yB;
++import mod.hey.studios.project.ProjectTracker;
++import pro.sketchware.R;
++import pro.sketchware.activities.main.activities.MainActivity;
++import pro.sketchware.utility.LocaleManager;
++
++/**
++ * Aba IA da navegação principal: mostra todos os projetos criados
++ * em uma grade de cards (ícone, nome, pacote e data).
++ * Tocar em um card abre o projeto no editor.
++ */
++public class AiFragment extends DA {
++    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
++    private final List<HashMap<String, Object>> projectsList = new ArrayList<>();
++    private SwipeRefreshLayout swipeRefresh;
++    private RecyclerView projectsGrid;
++    private View emptyView;
++    private TextView countView;
++    private AiProjectsAdapter adapter;
++
++    @Override
++    public void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        setEnterTransition(new MaterialFadeThrough());
++        setReturnTransition(new MaterialFadeThrough());
++        setExitTransition(new MaterialFadeThrough());
++        setReenterTransition(new MaterialFadeThrough());
++    }
++
++    @Override
++    public void b(int requestCode) {
++    }
++
++    @Override
++    public void c(int requestCode) {
++        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
++        intent.setData(Uri.parse("package:" + requireContext().getPackageName()));
++        startActivity(intent);
++    }
++
++    @Override
++    public void d() {
++        if (getActivity() instanceof MainActivity) {
++            ((MainActivity) getActivity()).s();
++        }
++    }
++
++    @Override
++    public void e() {
++        if (getActivity() instanceof MainActivity) {
++            ((MainActivity) getActivity()).s();
++        }
++    }
++
++    @Nullable
++    @Override
++    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup parent, Bundle savedInstanceState) {
++        return inflater.inflate(R.layout.fragment_ai, parent, false);
++    }
++
++    @Override
++    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
++        swipeRefresh = view.findViewById(R.id.ai_swipe_refresh);
++        projectsGrid = view.findViewById(R.id.ai_projects);
++        emptyView = view.findViewById(R.id.ai_empty);
++        countView = view.findViewById(R.id.ai_count);
++
++        adapter = new AiProjectsAdapter();
++        projectsGrid.setAdapter(adapter);
++        projectsGrid.setHasFixedSize(true);
++
++        swipeRefresh.setOnRefreshListener(this::refreshProjects);
++        projectsGrid.post(this::refreshProjects);
++    }
++
++    @Override
++    public void onDestroyView() {
++        super.onDestroyView();
++        swipeRefresh = null;
++        projectsGrid = null;
++        emptyView = null;
++        countView = null;
++        adapter = null;
++    }
++
++    @Override
++    public void onHiddenChanged(boolean hidden) {
++        super.onHiddenChanged(hidden);
++        if (!hidden) {
++            refreshProjects();
++        }
++    }
++
++    @Override
++    public void onResume() {
++        super.onResume();
++        if (!isHidden()) {
++            refreshProjects();
++        }
++    }
++
++    public void refreshProjects() {
++        if (!isAdded() || swipeRefresh == null) return;
++
++        if (!c()) {
++            if (swipeRefresh.isRefreshing()) swipeRefresh.setRefreshing(false);
++            if (getActivity() instanceof MainActivity) {
++                ((MainActivity) requireActivity()).s();
++            }
++            return;
++        }
++
++        executorService.execute(() -> {
++            List<HashMap<String, Object>> loaded = lC.a();
++            // Mais recentes primeiro (data da pasta do projeto)
++            loaded.sort((a, b) -> Long.compare(projectDate(b), projectDate(a)));
++
++            if (!isAdded()) return;
++            requireActivity().runOnUiThread(() -> {
++                if (swipeRefresh == null || adapter == null) return;
++                if (swipeRefresh.isRefreshing()) swipeRefresh.setRefreshing(false);
++                projectsList.clear();
++                projectsList.addAll(loaded);
++                adapter.notifyDataSetChanged();
++                countView.setText(String.valueOf(projectsList.size()));
++                boolean empty = projectsList.isEmpty();
++                emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
++                projectsGrid.setVisibility(empty ? View.GONE : View.VISIBLE);
++            });
++        });
++    }
++
++    private long projectDate(HashMap<String, Object> project) {
++        File folder = new File(wq.e(), yB.c(project, "sc_id"));
++        long modified = folder.lastModified();
++        return modified > 0 ? modified : 0;
++    }
++
++    private void openProject(String scId) {
++        Intent intent = new Intent(requireContext(), DesignActivity.class);
++        ProjectTracker.setScId(scId);
++        intent.putExtra("sc_id", scId);
++        intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
++        requireActivity().startActivity(intent);
++    }
++
++    private class AiProjectsAdapter extends RecyclerView.Adapter<AiProjectsAdapter.ViewHolder> {
++
++        @NonNull
++        @Override
++        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
++            View item = LayoutInflater.from(parent.getContext())
++                    .inflate(R.layout.item_ai_project, parent, false);
++            return new ViewHolder(item);
++        }
++
++        @Override
++        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
++            HashMap<String, Object> project = projectsList.get(position);
++            String scId = yB.c(project, "sc_id");
++
++            holder.icon.setImageResource(R.drawable.default_icon);
++            if (yB.a(project, "custom_icon")) {
++                File iconFile = new File(new File(wq.e(), scId), "icon.png");
++                if (iconFile.exists()) {
++                    Uri uri = FileProvider.getUriForFile(requireContext(),
++                            requireContext().getPackageName() + ".provider", iconFile);
++                    holder.icon.setImageURI(uri);
++                }
++            }
++
++            String name = yB.c(project, "my_app_name");
++            if (name.isEmpty()) name = yB.c(project, "my_ws_name");
++            holder.name.setText(name);
++            holder.packageName.setText(yB.c(project, "my_sc_pkg_name"));
++
++            String version = yB.c(project, "sc_ver_name");
++            holder.version.setText(version.isEmpty() ? "1.0" : version);
++
++            long date = projectDate(project);
++            if (date > 0) {
++                java.util.Locale locale = LocaleManager.PORTUGUESE.equals(
++                        LocaleManager.getLanguage(requireContext()))
++                        ? new java.util.Locale("pt", "BR") : java.util.Locale.ENGLISH;
++                holder.date.setText(DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
++                        .format(new Date(date)));
++            } else {
++                holder.date.setText("");
++            }
++
++            holder.itemView.setOnClickListener(v -> {
++                if (!mB.a()) {
++                    openProject(scId);
++                }
++            });
++        }
++
++        @Override
++        public int getItemCount() {
++            return projectsList.size();
++        }
++
++        class ViewHolder extends RecyclerView.ViewHolder {
++            final ImageView icon;
++            final TextView name;
++            final TextView packageName;
++            final TextView date;
++            final TextView version;
++
++            ViewHolder(@NonNull View itemView) {
++                super(itemView);
++                icon = itemView.findViewById(R.id.ai_project_icon);
++                name = itemView.findViewById(R.id.ai_project_name);
++                packageName = itemView.findViewById(R.id.ai_project_package);
++                date = itemView.findViewById(R.id.ai_project_date);
++                version = itemView.findViewById(R.id.ai_project_version);
++            }
++        }
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
@@ -17223,6 +17579,23 @@ index 83990ce..6a9af3d 100644
 -      android:fillColor="#666666"/>
 +      android:fillColor="#FFE65100"/>
  </vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_ai.xml b/app/src/main/res/drawable/ic_mtrl_ai.xml
+new file mode 100644
+index 0000000..3167157
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_ai.xml
+@@ -0,0 +1,11 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="960"
++    android:viewportHeight="960"
++    android:tint="?attr/colorControlNormal"
++    android:autoMirrored="true">
++  <path
++      android:fillColor="@android:color/white"
++      android:pathData="M400,760Q385,635 320,570Q255,505 130,490Q255,475 320,410Q385,345 400,220Q415,345 480,410Q545,475 670,490Q545,505 480,570Q415,635 400,760ZM720,420Q712,355 678,321Q644,287 580,280Q644,273 678,239Q712,205 720,140Q728,205 762,239Q796,273 860,280Q796,287 762,321Q728,355 720,420ZM720,820Q712,755 678,721Q644,687 580,680Q644,673 678,639Q712,605 720,540Q728,605 762,639Q796,673 860,680Q796,687 762,721Q728,755 720,820Z"/>
++</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_chip_close_circle.xml b/app/src/main/res/drawable/ic_mtrl_chip_close_circle.xml
 index ee81b3d..5c4a784 100644
 --- a/app/src/main/res/drawable/ic_mtrl_chip_close_circle.xml
@@ -19243,6 +19616,149 @@ index 4ef165e..caaea74 100644
          android:src="@drawable/ic_mtrl_add_circle"
          android:visibility="gone"
          tools:visibility="visible" />
+diff --git a/app/src/main/res/layout/fragment_ai.xml b/app/src/main/res/layout/fragment_ai.xml
+new file mode 100644
+index 0000000..41015ff
+--- /dev/null
++++ b/app/src/main/res/layout/fragment_ai.xml
+@@ -0,0 +1,137 @@
++<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    xmlns:tools="http://schemas.android.com/tools"
++    android:id="@+id/ai_swipe_refresh"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:orientation="vertical">
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:paddingHorizontal="20dp"
++            android:paddingTop="16dp"
++            android:paddingBottom="8dp">
++
++            <com.google.android.material.card.MaterialCardView
++                android:layout_width="48dp"
++                android:layout_height="48dp"
++                app:cardBackgroundColor="?attr/colorPrimaryContainer"
++                app:cardCornerRadius="16dp"
++                app:cardElevation="0dp"
++                app:strokeWidth="0dp">
++
++                <ImageView
++                    android:layout_width="28dp"
++                    android:layout_height="28dp"
++                    android:layout_gravity="center"
++                    android:contentDescription="@null"
++                    android:src="@drawable/ic_mtrl_ai"
++                    app:tint="?attr/colorPrimary" />
++            </com.google.android.material.card.MaterialCardView>
++
++            <LinearLayout
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="14dp"
++                android:layout_weight="1"
++                android:orientation="vertical">
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:text="@string/infinyte_ai_title"
++                    android:textAppearance="?attr/textAppearanceTitleLargeEmphasized"
++                    android:textColor="?attr/colorPrimary" />
++
++                <TextView
++                    android:id="@+id/ai_subtitle"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:text="@string/infinyte_ai_subtitle"
++                    android:textAppearance="?attr/textAppearanceBodyMedium"
++                    android:textColor="?attr/colorOnSurfaceVariant" />
++            </LinearLayout>
++
++            <com.google.android.material.card.MaterialCardView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                app:cardBackgroundColor="?attr/colorPrimary"
++                app:cardCornerRadius="50dp"
++                app:cardElevation="0dp"
++                app:strokeWidth="0dp">
++
++                <TextView
++                    android:id="@+id/ai_count"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:paddingHorizontal="12dp"
++                    android:paddingVertical="6dp"
++                    android:textAppearance="?attr/textAppearanceLabelLarge"
++                    android:textColor="?attr/colorOnPrimary"
++                    tools:text="0" />
++            </com.google.android.material.card.MaterialCardView>
++        </LinearLayout>
++
++        <FrameLayout
++            android:layout_width="match_parent"
++            android:layout_height="0dp"
++            android:layout_weight="1">
++
++            <androidx.recyclerview.widget.RecyclerView
++                android:id="@+id/ai_projects"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:clipToPadding="false"
++                android:paddingHorizontal="10dp"
++                android:paddingTop="8dp"
++                android:paddingBottom="96dp"
++                app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
++                app:spanCount="2"
++                tools:listitem="@layout/item_ai_project" />
++
++            <LinearLayout
++                android:id="@+id/ai_empty"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:gravity="center"
++                android:orientation="vertical"
++                android:paddingHorizontal="40dp"
++                android:paddingBottom="96dp"
++                android:visibility="gone"
++                tools:visibility="visible">
++
++                <ImageView
++                    android:layout_width="72dp"
++                    android:layout_height="72dp"
++                    android:contentDescription="@null"
++                    android:src="@drawable/ic_mtrl_ai"
++                    app:tint="?attr/colorPrimary" />
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="16dp"
++                    android:gravity="center"
++                    android:text="@string/infinyte_ai_empty"
++                    android:textAppearance="?attr/textAppearanceTitleMedium"
++                    android:textColor="?attr/colorOnSurface" />
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="6dp"
++                    android:gravity="center"
++                    android:text="@string/infinyte_ai_empty_desc"
++                    android:textAppearance="?attr/textAppearanceBodyMedium"
++                    android:textColor="?attr/colorOnSurfaceVariant" />
++            </LinearLayout>
++        </FrameLayout>
++    </LinearLayout>
++</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 diff --git a/app/src/main/res/layout/fragment_beta_changes.xml b/app/src/main/res/layout/fragment_beta_changes.xml
 index 84de96d..5f774ae 100644
 --- a/app/src/main/res/layout/fragment_beta_changes.xml
@@ -19735,6 +20251,99 @@ index 6d2f661..aecf627 100644
          android:textColor="?colorControlNormal"
          android:textSize="11sp" />
  
+diff --git a/app/src/main/res/layout/item_ai_project.xml b/app/src/main/res/layout/item_ai_project.xml
+new file mode 100644
+index 0000000..45d65ed
+--- /dev/null
++++ b/app/src/main/res/layout/item_ai_project.xml
+@@ -0,0 +1,87 @@
++<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    xmlns:tools="http://schemas.android.com/tools"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:layout_margin="6dp"
++    android:clickable="true"
++    android:focusable="true"
++    android:foreground="?attr/selectableItemBackground"
++    app:cardBackgroundColor="?attr/colorSurface"
++    app:cardCornerRadius="20dp"
++    app:cardElevation="2dp"
++    app:strokeColor="?attr/colorPrimaryContainer"
++    app:strokeWidth="1dp">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:orientation="vertical"
++        android:padding="16dp">
++
++        <com.google.android.material.card.MaterialCardView
++            android:layout_width="64dp"
++            android:layout_height="64dp"
++            app:cardCornerRadius="18dp"
++            app:cardElevation="0dp"
++            app:strokeWidth="0dp">
++
++            <ImageView
++                android:id="@+id/ai_project_icon"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:contentDescription="@null"
++                android:scaleType="centerCrop"
++                android:src="@drawable/sketch_app_icon" />
++        </com.google.android.material.card.MaterialCardView>
++
++        <TextView
++            android:id="@+id/ai_project_name"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="14dp"
++            android:ellipsize="end"
++            android:maxLines="1"
++            android:textAppearance="?attr/textAppearanceTitleMediumEmphasized"
++            android:textColor="?attr/colorOnSurface"
++            tools:text="Meu Projeto" />
++
++        <TextView
++            android:id="@+id/ai_project_package"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="3dp"
++            android:ellipsize="end"
++            android:maxLines="1"
++            android:textAppearance="?attr/textAppearanceBodySmall"
++            android:textColor="?attr/colorOnSurfaceVariant"
++            tools:text="com.meu.projeto" />
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="12dp"
++            android:gravity="center_vertical"
++            android:orientation="horizontal">
++
++            <TextView
++                android:id="@+id/ai_project_date"
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_weight="1"
++                android:ellipsize="end"
++                android:maxLines="1"
++                android:textAppearance="?attr/textAppearanceLabelMedium"
++                android:textColor="?attr/colorPrimary"
++                tools:text="13/12/2026" />
++
++            <TextView
++                android:id="@+id/ai_project_version"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:textAppearance="?attr/textAppearanceLabelMedium"
++                android:textColor="?attr/colorOnSurfaceVariant"
++                tools:text="1.0" />
++        </LinearLayout>
++    </LinearLayout>
++</com.google.android.material.card.MaterialCardView>
 diff --git a/app/src/main/res/layout/library_downloader_dialog.xml b/app/src/main/res/layout/library_downloader_dialog.xml
 index 0010266..4275a24 100644
 --- a/app/src/main/res/layout/library_downloader_dialog.xml
@@ -22192,16 +22801,21 @@ index d2a2bea..db3125c 100644
      </item>
  
 diff --git a/app/src/main/res/menu/main_menu.xml b/app/src/main/res/menu/main_menu.xml
-index ca756c2..f6d53d3 100644
+index ca756c2..f4b825d 100644
 --- a/app/src/main/res/menu/main_menu.xml
 +++ b/app/src/main/res/menu/main_menu.xml
-@@ -3,11 +3,12 @@
+@@ -3,11 +3,17 @@
      <item
          android:id="@+id/item_projects"
          android:icon="@drawable/ic_mtrl_list"
 -        android:title="Projects" />
 +        android:title="@string/infinyte_projects" />
 +
++
++    <item
++        android:id="@+id/item_ai"
++        android:icon="@drawable/ic_mtrl_ai"
++        android:title="@string/infinyte_ai" />
  
      <item
          android:id="@+id/item_sketchub"
@@ -27496,10 +28110,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..7f1feaa
+index 0000000..ea72c66
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3373 @@
+@@ -0,0 +1,3378 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -29826,6 +30440,11 @@ index 0000000..7f1feaa
 +    <string name="infinyte_view_log">Ver log</string>
 +    <string name="infinyte_close">Fechar</string>
 +    <string name="infinyte_store">Loja</string>
++    <string name="infinyte_ai">IA</string>
++    <string name="infinyte_ai_title">IA</string>
++    <string name="infinyte_ai_subtitle">Seus projetos criados</string>
++    <string name="infinyte_ai_empty">Nenhum projeto ainda</string>
++    <string name="infinyte_ai_empty_desc">Crie um projeto e ele aparece aqui, lindamente.</string>
 +    <!-- Infinyte i18n: hardcoded texts migrated to resources (EN default / PT) -->
 +    <string name="infinyte_i18n_a_directory_important_for_building_is_missing">"Um diretório importante para a compilação está faltando. "</string>
 +    <string name="infinyte_i18n_a_file_needed_for_building_is_missing">"Um arquivo necessário para a compilação está faltando. "</string>
@@ -31292,7 +31911,7 @@ index 4044a2d..32dad7f 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..60657a8 100644
+index 8d0ca8a..9ac2cdd 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -31328,7 +31947,7 @@ index 8d0ca8a..60657a8 100644
      <string name="about_team_title">The team</string>
      <string name="about_specialthanks_title">Special Thanks</string>
      <string name="about_changelog_title">Changelog</string>
-@@ -2288,4 +2289,1099 @@ Please try again later"</string>
+@@ -2288,4 +2289,1104 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -31381,6 +32000,11 @@ index 8d0ca8a..60657a8 100644
 +    <string name="infinyte_view_log">View log</string>
 +    <string name="infinyte_close">Close</string>
 +    <string name="infinyte_store">Store</string>
++    <string name="infinyte_ai">AI</string>
++    <string name="infinyte_ai_title">AI</string>
++    <string name="infinyte_ai_subtitle">Your created projects</string>
++    <string name="infinyte_ai_empty">No projects yet</string>
++    <string name="infinyte_ai_empty_desc">Create a project and it will show up here, beautifully.</string>
 +    <!-- Infinyte i18n: hardcoded texts migrated to resources (EN default / PT) -->
 +    <string name="infinyte_i18n_a_directory_important_for_building_is_missing">"A directory important for building is missing. "</string>
 +    <string name="infinyte_i18n_a_file_needed_for_building_is_missing">"A file needed for building is missing. "</string>
