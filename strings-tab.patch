@@ -33,12 +33,18 @@ index c13ebca..89f46df 100644
          additionalParameters.addAll("--stable-ids", "${rootDir}/public-stable-ids.txt")
      }
  
-@@ -123,6 +131,8 @@ dependencies {
+@@ -123,6 +131,14 @@ dependencies {
      implementation "com.github.Iyxan23:zipalign-java:1.2.2"
  
      implementation "com.google.code.gson:gson:2.13.1"
 +    implementation "com.google.zxing:core:3.5.3"
-+    implementation "com.unity3d.ads:unity-ads:4.12.5"
++    implementation("com.unity3d.ads:unity-ads:4.12.5") {
++        // Unity brings protobuf-javalite (via protobuf-kotlin-lite), whose
++        // classes duplicate the full protobuf-java already used by bundletool
++        // (build #45 checkReleaseDuplicateClasses). Keep protobuf-kotlin-lite;
++        // the full protobuf-java provides the lite classes it references.
++        exclude group: "com.google.protobuf", module: "protobuf-javalite"
++    }
      implementation "com.madgag:scpkix-jdk15on:1.47.0.2"
  
      implementation 'io.noties.markwon:core:4.6.2'
