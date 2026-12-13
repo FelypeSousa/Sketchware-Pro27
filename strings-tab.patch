@@ -9144,6 +9144,88 @@ index 74c347c..3f90cba 100644
              }
          }
      }
+diff --git a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
+index 55ea768..5b7a22a 100644
+--- a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
++++ b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
+@@ -1,5 +1,9 @@
+ package mod.jbk.build;
+ 
++import pro.sketchware.R;
++
++import mod.hey.studios.util.Helper;
++
+ import android.os.Parcel;
+ import android.os.Parcelable;
+ 
+@@ -579,7 +583,7 @@ public class BuiltInLibraries {
+ 
+         if (ProjectBuilder.hasFileChanged(baseAssetsPath + dexsArchiveName, dexsArchivePath)) {
+             for (BuildProgressReceiver receiver : progressReceivers) {
+-                receiver.onProgress("Extracting built-in libraries' DEX files...", 4);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_dex), 4);
+             }
+             /* Delete the directory */
+             fileUtil.b(dexsDirectoryPath);
+@@ -590,7 +594,7 @@ public class BuiltInLibraries {
+         }
+         if (ProjectBuilder.hasFileChanged(baseAssetsPath + libsArchiveName, libsArchivePath)) {
+             for (BuildProgressReceiver receiver : progressReceivers) {
+-                receiver.onProgress("Extracting built-in libraries' resources...", 5);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_resources), 5);
+             }
+             /* Delete the directory */
+             fileUtil.b(libsDirectoryPath);
+@@ -602,7 +606,7 @@ public class BuiltInLibraries {
+         maybeExtractCoreLambdaStubsJar();
+         if (ProjectBuilder.hasFileChanged(baseAssetsPath + testkeyArchiveName, testkeyArchivePath)) {
+             for (BuildProgressReceiver receiver : progressReceivers) {
+-                receiver.onProgress("Extracting built-in signing keys...", 6);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_signing_keys), 6);
+             }
+             /* Delete the directory */
+             fileUtil.b(testkeyDirectoryPath);
+@@ -618,7 +622,7 @@ public class BuiltInLibraries {
+         String androidJarPath = new File(EXTRACTED_COMPILE_ASSETS_PATH, androidJarArchiveName).getAbsolutePath();
+         if (ProjectBuilder.hasFileChanged("libs" + File.separator + androidJarArchiveName, androidJarPath)) {
+             for (BuildProgressReceiver receiver : receivers) {
+-                receiver.onProgress("Extracting built-in android.jar...", 7);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_android_jar), 7);
+             }
+             /* Delete android.jar */
+             new oB().c(EXTRACTED_COMPILE_ASSETS_PATH.getAbsolutePath() + File.separator + "android.jar");
+diff --git a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
+index d819b78..e126cd4 100644
+--- a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
++++ b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
+@@ -1,5 +1,9 @@
+ package mod.jbk.build.compiler.resource;
+ 
++import pro.sketchware.R;
++
++import mod.hey.studios.util.Helper;
++
+ import static com.besome.sketch.Config.VAR_DEFAULT_TARGET_SDK_VERSION;
+ 
+ import android.content.Context;
+@@ -118,7 +122,7 @@ public class ResourceCompiler {
+ 
+             long savedTimeMillis = System.currentTimeMillis();
+             if (progressListener != null) {
+-                progressListener.onProgressUpdate("Compiling resources with AAPT2...", 9);
++                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_compiling_resources_aapt2), 9);
+             }
+             compileBuiltInLibraryResources();
+             LogUtil.d(TAG + ":c", "Compiling built-in library resources took " + (System.currentTimeMillis() - savedTimeMillis) + " ms");
+@@ -145,7 +149,7 @@ public class ResourceCompiler {
+         public void link() throws zy, MissingFileException {
+             String resourcesPath = buildHelper.yq.binDirectoryPath + File.separator + "res";
+             if (progressListener != null)
+-                progressListener.onProgressUpdate("Linking resources with AAPT2...", 10);
++                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_linking_resources_aapt2), 10);
+ 
+             ArrayList<String> args = new ArrayList<>();
+             args.add(aapt2.getAbsolutePath());
 diff --git a/app/src/main/java/mod/jbk/editor/manage/library/ExcludeBuiltInLibrariesActivity.java b/app/src/main/java/mod/jbk/editor/manage/library/ExcludeBuiltInLibrariesActivity.java
 index 898cff2..8f8c7eb 100644
 --- a/app/src/main/java/mod/jbk/editor/manage/library/ExcludeBuiltInLibrariesActivity.java
@@ -10834,10 +10916,10 @@ index 0000000..2985605
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java b/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java
 new file mode 100644
-index 0000000..1345595
+index 0000000..e9c6070
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java
-@@ -0,0 +1,342 @@
+@@ -0,0 +1,369 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -10870,8 +10952,9 @@ index 0000000..1345595
 + * Cada projeto fica numa pasta separada e enumerada pelo número
 + * (sc_id) dentro de /storage/emulated/0/.sketchware_forge/<id>/,
 + * com a estrutura de código-fonte (app/src/main/..., Gradle,
-+ * AndroidManifest.xml) e o backup em ZIP (backup.zip) na mesma
-+ * pasta. Ao mesmo tempo o projeto é registrado como projeto
++ * AndroidManifest.xml). O backup em ZIP fica em
++ * /storage/emulated/0/.sketchware_forge/Backups Fontes/<id>.zip,
++ * enumerado pelo número do projeto. Ao mesmo tempo o projeto é registrado como projeto
 + * normal do Sketchware Forge, então compila no mesmo motor de
 + * compilação (editor/DesignActivity) e aparece nas abas
 + * Projetos e IA.
@@ -10879,7 +10962,9 @@ index 0000000..1345595
 +public class AiSourceProject {
 +
 +    public static final String MARKER = ".sketchware_forge_project.json";
++    /** Nome antigo do backup dentro da pasta do projeto (legado). */
 +    public static final String BACKUP_ZIP = "backup.zip";
++    public static final String BACKUPS_DIR = "Backups Fontes";
 +
 +    public static File rootDir() {
 +        return new File(Environment.getExternalStorageDirectory(), ".sketchware_forge");
@@ -10887,6 +10972,16 @@ index 0000000..1345595
 +
 +    public static File projectDir(String scId) {
 +        return new File(rootDir(), scId);
++    }
++
++    /** Pasta de backups ZIP: .sketchware_forge/Backups Fontes/ */
++    public static File backupsDir() {
++        return new File(rootDir(), BACKUPS_DIR);
++    }
++
++    /** Backup ZIP enumerado pelo número do projeto. */
++    public static File backupZipFile(String scId) {
++        return new File(backupsDir(), scId + ".zip");
 +    }
 +
 +    public static boolean isAiSourceProject(String scId) {
@@ -11021,7 +11116,8 @@ index 0000000..1345595
 +                "# " + projectName + "\n\n"
 +                        + "Projeto em formato código-fonte criado pela IA no Sketchware Forge.\n"
 +                        + "Pasta do projeto: `.sketchware_forge/" + scId + "/`\n"
-+                        + "Backup: `backup.zip` nesta pasta.\n\n"
++                        + "Backup ZIP: `.sketchware_forge/Backups Fontes/"
++                        + scId + ".zip`.\n\n"
 +                        + "Compila no mesmo motor do Sketchware Forge (aba IA > projeto > "
 +                        + "Compilar) e também pode ser aberto como projeto Gradle comum.\n");
 +        JSONObject marker = new JSONObject();
@@ -11115,22 +11211,35 @@ index 0000000..1345595
 +        return newScId;
 +    }
 +
-+    /** (Re)gera o backup ZIP do código-fonte na pasta do projeto. */
++    /**
++     * (Re)gera o backup ZIP do código-fonte em
++     * .sketchware_forge/Backups Fontes/<número>.zip, criando a
++     * pasta se faltar. Remove o backup.zip legado da pasta do
++     * projeto, se existir.
++     */
 +    public static File zipBackup(String scId) throws Exception {
 +        File dir = projectDir(scId);
 +        if (!dir.isDirectory() && !dir.mkdirs()) {
 +            throw new Exception(dir.getAbsolutePath());
 +        }
-+        File zip = new File(dir, BACKUP_ZIP);
-+        File tmp = new File(dir, BACKUP_ZIP + ".tmp");
++        File backups = backupsDir();
++        if (!backups.isDirectory() && !backups.mkdirs()) {
++            throw new Exception(backups.getAbsolutePath());
++        }
++        File zip = backupZipFile(scId);
++        File tmp = new File(backups, scId + ".zip.tmp");
++        File legacy = new File(dir, BACKUP_ZIP);
 +        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(tmp))) {
-+            zipDir(dir, dir, zip, tmp, out);
++            zipDir(dir, dir, legacy, tmp, out);
 +        }
 +        if (zip.exists() && !zip.delete()) {
 +            throw new Exception(zip.getAbsolutePath());
 +        }
 +        if (!tmp.renameTo(zip)) {
 +            throw new Exception(zip.getAbsolutePath());
++        }
++        if (legacy.exists()) {
++            legacy.delete();
 +        }
 +        return zip;
 +    }
@@ -12445,10 +12554,10 @@ index 0000000..33e4ba7
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..d27d10f
+index 0000000..e5e1bec
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,1816 @@
+@@ -0,0 +1,1891 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -12479,6 +12588,10 @@ index 0000000..d27d10f
 +
 +import com.besome.sketch.lib.base.BaseAppCompatActivity;
 +import com.google.android.material.appbar.MaterialToolbar;
++import com.google.android.material.bottomsheet.BottomSheetBehavior;
++import com.google.android.material.bottomsheet.BottomSheetDialog;
++import com.google.android.material.card.MaterialCardView;
++import com.google.android.material.radiobutton.MaterialRadioButton;
 +import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 +import com.google.android.material.textfield.TextInputEditText;
 +import com.google.android.material.textfield.TextInputLayout;
@@ -13042,7 +13155,7 @@ index 0000000..d27d10f
 +        }
 +    }
 +
-+    /** Backup ZIP do código-fonte em .sketchware_forge/<número>/backup.zip. */
++    /** Backup ZIP em .sketchware_forge/Backups Fontes/<número>.zip. */
 +    private void backupSourceZip() {
 +        executor.execute(() -> {
 +            try {
@@ -14015,6 +14128,7 @@ index 0000000..d27d10f
 +                : provider.name + " · " + model);
 +    }
 +
++    /** Meia tela com todos os modelos selecionados do provedor: escolhe um só. */
 +    private void showModelSelector() {
 +        AiProviderStore.Provider provider = AiProviderStore.activeProvider(this);
 +        if (provider == null) {
@@ -14029,20 +14143,90 @@ index 0000000..d27d10f
 +            startActivity(new Intent(this, AiProvidersActivity.class));
 +            return;
 +        }
-+        String[] items = models.toArray(new String[0]);
-+        int checked = models.indexOf(AiProviderStore.currentModel(this, provider));
-+        new MaterialAlertDialogBuilder(this)
-+                .setTitle(getString(R.string.infinyte_ai_choose_model)
-+                        + " · " + provider.name)
-+                .setSingleChoiceItems(items, checked, (dialog, which) -> {
-+                    AiProviderStore.setCurrentModel(this, provider, items[which]);
++        String current = AiProviderStore.currentModel(this, provider);
++
++        View sheet = LayoutInflater.from(this).inflate(
++                R.layout.layout_ai_model_sheet, null);
++        TextView title = sheet.findViewById(R.id.ai_model_sheet_title);
++        title.setText(getString(R.string.infinyte_ai_choose_model)
++                + " \u00B7 " + provider.name);
++        TextView subtitle = sheet.findViewById(R.id.ai_model_sheet_subtitle);
++        subtitle.setText(getString(R.string.infinyte_ai_model_sheet_subtitle)
++                + " (" + models.size() + ")");
++
++        BottomSheetDialog dialog = new BottomSheetDialog(this);
++        dialog.setContentView(sheet);
++
++        RecyclerView list = sheet.findViewById(R.id.ai_model_sheet_list);
++        list.setLayoutManager(new LinearLayoutManager(this));
++        list.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
++            @NonNull
++            @Override
++            public RecyclerView.ViewHolder onCreateViewHolder(
++                    @NonNull ViewGroup parent, int viewType) {
++                View item = LayoutInflater.from(parent.getContext()).inflate(
++                        R.layout.item_ai_model_choice, parent, false);
++                return new RecyclerView.ViewHolder(item) {
++                };
++            }
++
++            @Override
++            public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder,
++                                         int position) {
++                String model = models.get(position);
++                boolean selected = model.equals(current);
++                MaterialCardView card = holder.itemView.findViewById(
++                        R.id.ai_model_choice_card);
++                card.setStrokeColor(selected ? 0xFFE65100 : 0xFFFFD6B3);
++                card.setStrokeWidth(selected
++                        ? (int) (2 * getResources().getDisplayMetrics().density)
++                        : (int) getResources().getDisplayMetrics().density);
++                card.setCardBackgroundColor(selected ? 0xFFFFF1E6 : 0xFFFFFFFF);
++                MaterialRadioButton radio = holder.itemView.findViewById(
++                        R.id.ai_model_choice_radio);
++                radio.setChecked(selected);
++                TextView name = holder.itemView.findViewById(
++                        R.id.ai_model_choice_name);
++                name.setText(model);
++                name.setTypeface(null, selected
++                        ? android.graphics.Typeface.BOLD
++                        : android.graphics.Typeface.NORMAL);
++                holder.itemView.findViewById(R.id.ai_model_choice_current)
++                        .setVisibility(selected ? View.VISIBLE : View.GONE);
++                holder.itemView.findViewById(R.id.ai_model_choice_check)
++                        .setVisibility(selected ? View.VISIBLE : View.GONE);
++                holder.itemView.setOnClickListener(v -> {
++                    AiProviderStore.setCurrentModel(
++                            AiGenerationActivity.this, provider, model);
 +                    updateModelSelector();
++                    Toast.makeText(AiGenerationActivity.this,
++                            getString(R.string.infinyte_ai_model_selected, model),
++                            Toast.LENGTH_SHORT).show();
 +                    dialog.dismiss();
-+                })
-+                .setPositiveButton(R.string.infinyte_ai_open_config, (dialog, which) ->
-+                        startActivity(new Intent(this, AiProvidersActivity.class)))
-+                .setNegativeButton(R.string.common_word_cancel, null)
-+                .show();
++                });
++            }
++
++            @Override
++            public int getItemCount() {
++                return models.size();
++            }
++        });
++        int currentIndex = models.indexOf(current);
++        if (currentIndex > 0) list.scrollToPosition(currentIndex);
++
++        sheet.findViewById(R.id.ai_model_sheet_config).setOnClickListener(v -> {
++            dialog.dismiss();
++            startActivity(new Intent(this, AiProvidersActivity.class));
++        });
++
++        dialog.setOnShowListener(shown -> {
++            BottomSheetBehavior<View> behavior = dialog.getBehavior();
++            behavior.setFitToContents(false);
++            behavior.setHalfExpandedRatio(0.5f);
++            behavior.setSkipCollapsed(false);
++            behavior.setState(BottomSheetBehavior.STATE_HALF_EXPANDED);
++        });
++        dialog.show();
 +    }
 +
 +    private SecretKey secretKey() throws Exception {
@@ -18538,6 +18722,18 @@ index a38919b..f120cbe 100644
          android:startColor="#ffffffff" />
  </shape>
 \ No newline at end of file
+diff --git a/app/src/main/res/drawable/bg_ai_sheet_handle.xml b/app/src/main/res/drawable/bg_ai_sheet_handle.xml
+new file mode 100644
+index 0000000..8d25cab
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_ai_sheet_handle.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <corners android:radius="3dp" />
++    <solid android:color="?attr/colorPrimary" />
++</shape>
 diff --git a/app/src/main/res/drawable/bg_ai_state_off.xml b/app/src/main/res/drawable/bg_ai_state_off.xml
 new file mode 100644
 index 0000000..1ce51ea
@@ -21181,20 +21377,29 @@ index 0000000..ce6ad45
 +</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_send.xml b/app/src/main/res/drawable/ic_mtrl_send.xml
 new file mode 100644
-index 0000000..d091659
+index 0000000..ff265dc
 --- /dev/null
 +++ b/app/src/main/res/drawable/ic_mtrl_send.xml
-@@ -0,0 +1,11 @@
+@@ -0,0 +1,20 @@
 +<vector xmlns:android="http://schemas.android.com/apk/res/android"
-+    android:width="24dp"
-+    android:height="24dp"
-+    android:viewportWidth="960"
-+    android:viewportHeight="960"
-+    android:tint="?attr/colorControlNormal"
++    android:width="26dp"
++    android:height="26dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
 +    android:autoMirrored="true">
++  <!-- Avião de papel em dois tons de laranja, com faísca na asa -->
 +  <path
-+      android:fillColor="@android:color/white"
-+      android:pathData="M120,840L120,560L520,480L120,400L120,120L840,480L120,840ZM200,720L680,480L200,240L200,340L420,480L200,620L200,720Z"/>
++      android:fillColor="#FB8C00"
++      android:pathData="M2.01,3L23,12L17,12L2,10z"/>
++  <path
++      android:fillColor="#E65100"
++      android:pathData="M2,14L17,12L23,12L2.01,21z"/>
++  <path
++      android:fillColor="#C75100"
++      android:pathData="M7,14.2L17,12L9.5,16z"/>
++  <path
++      android:fillColor="#FFFFFF"
++      android:pathData="M5,2.8c0.3,1.4 0.8,1.9 2.2,2.2c-1.4,0.3 -1.9,0.8 -2.2,2.2c-0.3,-1.4 -0.8,-1.9 -2.2,-2.2c1.4,-0.3 1.9,-0.8 2.2,-2.2z"/>
 +</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_supabase.xml b/app/src/main/res/drawable/ic_mtrl_supabase.xml
 new file mode 100644
@@ -21562,10 +21767,10 @@ index 8e05695..4b7b3b9 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
 new file mode 100644
-index 0000000..280bb35
+index 0000000..18391d9
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_generation.xml
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,135 @@
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -21691,11 +21896,14 @@ index 0000000..280bb35
 +            android:insetTop="0dp"
 +            android:insetRight="0dp"
 +            android:insetBottom="0dp"
++            app:backgroundTint="?attr/colorPrimaryContainer"
 +            app:cornerRadius="28dp"
 +            app:icon="@drawable/ic_mtrl_send"
 +            app:iconGravity="textStart"
 +            app:iconPadding="0dp"
-+            app:iconTint="?attr/colorOnPrimary" />
++            app:iconSize="26dp"
++            app:strokeColor="?attr/colorPrimary"
++            app:strokeWidth="1dp" />
 +    </LinearLayout>
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/activity_ai_provider_config.xml b/app/src/main/res/layout/activity_ai_provider_config.xml
@@ -24418,6 +24626,76 @@ index 0000000..06714c6
 +        </LinearLayout>
 +    </LinearLayout>
 +</com.google.android.material.card.MaterialCardView>
+diff --git a/app/src/main/res/layout/item_ai_model_choice.xml b/app/src/main/res/layout/item_ai_model_choice.xml
+new file mode 100644
+index 0000000..7045373
+--- /dev/null
++++ b/app/src/main/res/layout/item_ai_model_choice.xml
+@@ -0,0 +1,64 @@
++<?xml version="1.0" encoding="utf-8"?>
++<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:id="@+id/ai_model_choice_card"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:layout_marginBottom="8dp"
++    app:cardBackgroundColor="?attr/colorSurface"
++    app:cardCornerRadius="18dp"
++    app:cardElevation="0dp"
++    app:strokeColor="?attr/colorPrimaryContainer"
++    app:strokeWidth="1dp">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingHorizontal="10dp"
++        android:paddingVertical="10dp">
++
++        <com.google.android.material.radiobutton.MaterialRadioButton
++            android:id="@+id/ai_model_choice_radio"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:clickable="false"
++            android:focusable="false" />
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <TextView
++                android:id="@+id/ai_model_choice_name"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:ellipsize="middle"
++                android:maxLines="1"
++                android:textAppearance="?attr/textAppearanceBodyLarge"
++                android:textColor="?attr/colorOnSurface" />
++
++            <TextView
++                android:id="@+id/ai_model_choice_current"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="@string/infinyte_ai_current_model"
++                android:textAppearance="?attr/textAppearanceLabelMedium"
++                android:textColor="?attr/colorPrimary"
++                android:textStyle="bold"
++                android:visibility="gone" />
++        </LinearLayout>
++
++        <ImageView
++            android:id="@+id/ai_model_choice_check"
++            android:layout_width="24dp"
++            android:layout_height="24dp"
++            android:contentDescription="@string/infinyte_ai_current_model"
++            android:src="@drawable/ic_mtrl_check"
++            android:visibility="gone"
++            app:tint="?attr/colorPrimary" />
++    </LinearLayout>
++</com.google.android.material.card.MaterialCardView>
 diff --git a/app/src/main/res/layout/item_ai_progress.xml b/app/src/main/res/layout/item_ai_progress.xml
 new file mode 100644
 index 0000000..e01b675
@@ -24566,6 +24844,92 @@ index 0000000..7abd49e
 +            android:textStyle="bold" />
 +    </LinearLayout>
 +</com.google.android.material.card.MaterialCardView>
+diff --git a/app/src/main/res/layout/layout_ai_model_sheet.xml b/app/src/main/res/layout/layout_ai_model_sheet.xml
+new file mode 100644
+index 0000000..681c363
+--- /dev/null
++++ b/app/src/main/res/layout/layout_ai_model_sheet.xml
+@@ -0,0 +1,80 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:background="?attr/colorSurface"
++    android:orientation="vertical"
++    android:paddingHorizontal="16dp"
++    android:paddingTop="10dp"
++    android:paddingBottom="16dp">
++
++    <View
++        android:layout_width="44dp"
++        android:layout_height="5dp"
++        android:layout_gravity="center_horizontal"
++        android:background="@drawable/bg_ai_sheet_handle" />
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="14dp"
++        android:gravity="center_vertical"
++        android:orientation="horizontal">
++
++        <ImageView
++            android:layout_width="40dp"
++            android:layout_height="40dp"
++            android:background="?attr/colorPrimaryContainer"
++            android:contentDescription="@string/infinyte_ai_choose_model"
++            android:padding="9dp"
++            android:src="@drawable/ic_mtrl_ai"
++            app:tint="?attr/colorPrimary" />
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="12dp"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <TextView
++                android:id="@+id/ai_model_sheet_title"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="@string/infinyte_ai_choose_model"
++                android:textAppearance="?attr/textAppearanceTitleLarge"
++                android:textColor="?attr/colorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:id="@+id/ai_model_sheet_subtitle"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="@string/infinyte_ai_model_sheet_subtitle"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?attr/colorOnSurfaceVariant" />
++        </LinearLayout>
++    </LinearLayout>
++
++    <androidx.recyclerview.widget.RecyclerView
++        android:id="@+id/ai_model_sheet_list"
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_marginTop="14dp"
++        android:layout_weight="1"
++        android:clipToPadding="false"
++        android:paddingBottom="4dp"
++        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
++
++    <com.google.android.material.button.MaterialButton
++        android:id="@+id/ai_model_sheet_config"
++        style="@style/Widget.Material3.Button.TonalButton"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="10dp"
++        android:text="@string/infinyte_ai_open_config"
++        app:cornerRadius="20dp"
++        app:icon="@drawable/ic_mtrl_ai"
++        app:iconTint="?attr/colorPrimary" />
++</LinearLayout>
 diff --git a/app/src/main/res/layout/library_downloader_dialog.xml b/app/src/main/res/layout/library_downloader_dialog.xml
 index 0010266..4275a24 100644
 --- a/app/src/main/res/layout/library_downloader_dialog.xml
@@ -32387,10 +32751,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..ca764d2
+index 0000000..aa33e08
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3516 @@
+@@ -0,0 +1,3518 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -35887,7 +36251,7 @@ index 0000000..ca764d2
 +    <string name="infinyte_ai_project_name_hint">Nome do projeto</string>
 +    <string name="infinyte_ai_project_package_hint">Nome do pacote</string>
 +    <string name="infinyte_ai_project_fields_invalid">Preencha o nome do projeto e um pacote válido, tipo com.my.newproject.</string>
-+    <string name="infinyte_ai_project_created">Projeto criado em %1$s (código-fonte + backup.zip).</string>
++    <string name="infinyte_ai_project_created">Projeto criado em %1$s (código-fonte + backup ZIP em Backups Fontes).</string>
 +    <string name="infinyte_ai_project_create_failed">Não foi possível criar o projeto: %1$s</string>
 +    <string name="infinyte_ai_compile">Compilar (motor Sketchware)</string>
 +    <string name="infinyte_ai_backup_zip">Backup ZIP do código-fonte</string>
@@ -35902,6 +36266,8 @@ index 0000000..ca764d2
 +    <string name="infinyte_ai_compile_install">Instalar APK</string>
 +    <string name="infinyte_ai_compile_share">Compartilhar APK</string>
 +    <string name="infinyte_ai_compile_already">Já tem uma compilação rodando.</string>
++    <string name="infinyte_ai_model_sheet_subtitle">Escolha um modelo para trabalhar neste chat</string>
++    <string name="infinyte_ai_model_selected">Modelo selecionado: %1$s</string>
 +    <string name="infinyte_copy_project">Copiar projeto</string>
 +    <string name="infinyte_project_copy_name">%1$s cópia</string>
 +    <string name="infinyte_project_copied">Projeto copiado: %1$s</string>
@@ -36326,7 +36692,7 @@ index 4044a2d..32dad7f 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..557afbe 100644
+index 8d0ca8a..00aabf9 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -36362,7 +36728,7 @@ index 8d0ca8a..557afbe 100644
      <string name="about_team_title">The team</string>
      <string name="about_specialthanks_title">Special Thanks</string>
      <string name="about_changelog_title">Changelog</string>
-@@ -2288,4 +2289,1242 @@ Please try again later"</string>
+@@ -2288,4 +2289,1244 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -37585,7 +37951,7 @@ index 8d0ca8a..557afbe 100644
 +    <string name="infinyte_ai_project_name_hint">Project name</string>
 +    <string name="infinyte_ai_project_package_hint">Package name</string>
 +    <string name="infinyte_ai_project_fields_invalid">Fill in the project name and a valid package name, like com.my.newproject.</string>
-+    <string name="infinyte_ai_project_created">Project created in %1$s (source code + backup.zip).</string>
++    <string name="infinyte_ai_project_created">Project created in %1$s (source code + ZIP backup in Backups Fontes).</string>
 +    <string name="infinyte_ai_project_create_failed">Could not create the project: %1$s</string>
 +    <string name="infinyte_ai_compile">Compile (Sketchware engine)</string>
 +    <string name="infinyte_ai_backup_zip">Source backup ZIP</string>
@@ -37600,6 +37966,8 @@ index 8d0ca8a..557afbe 100644
 +    <string name="infinyte_ai_compile_install">Install APK</string>
 +    <string name="infinyte_ai_compile_share">Share APK</string>
 +    <string name="infinyte_ai_compile_already">A build is already running.</string>
++    <string name="infinyte_ai_model_sheet_subtitle">Choose one model to work with in this chat</string>
++    <string name="infinyte_ai_model_selected">Model selected: %1$s</string>
 +    <string name="infinyte_copy_project">Copy project</string>
 +    <string name="infinyte_project_copy_name">%1$s copy</string>
 +    <string name="infinyte_project_copied">Project copied: %1$s</string>
@@ -38220,85 +38588,3 @@ index a7fe3ad..175843a 100644
 +com.infinyte.sketchware:string/picker_color_title_delete_all_custom_color = 0x7f0e071b
 +com.infinyte.sketchware:string/picker_color_title_delete_custom_color = 0x7f0e071c
 +com.infinyte.sketchware:string/root_spec_common_when = 0x7f0e082a
-diff --git a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
-index 55ea768..5b7a22a 100644
---- a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
-+++ b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
-@@ -1,5 +1,9 @@
- package mod.jbk.build;
- 
-+import pro.sketchware.R;
-+
-+import mod.hey.studios.util.Helper;
-+
- import android.os.Parcel;
- import android.os.Parcelable;
- 
-@@ -579,7 +583,7 @@ public class BuiltInLibraries {
- 
-         if (ProjectBuilder.hasFileChanged(baseAssetsPath + dexsArchiveName, dexsArchivePath)) {
-             for (BuildProgressReceiver receiver : progressReceivers) {
--                receiver.onProgress("Extracting built-in libraries' DEX files...", 4);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_dex), 4);
-             }
-             /* Delete the directory */
-             fileUtil.b(dexsDirectoryPath);
-@@ -590,7 +594,7 @@ public class BuiltInLibraries {
-         }
-         if (ProjectBuilder.hasFileChanged(baseAssetsPath + libsArchiveName, libsArchivePath)) {
-             for (BuildProgressReceiver receiver : progressReceivers) {
--                receiver.onProgress("Extracting built-in libraries' resources...", 5);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_resources), 5);
-             }
-             /* Delete the directory */
-             fileUtil.b(libsDirectoryPath);
-@@ -602,7 +606,7 @@ public class BuiltInLibraries {
-         maybeExtractCoreLambdaStubsJar();
-         if (ProjectBuilder.hasFileChanged(baseAssetsPath + testkeyArchiveName, testkeyArchivePath)) {
-             for (BuildProgressReceiver receiver : progressReceivers) {
--                receiver.onProgress("Extracting built-in signing keys...", 6);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_signing_keys), 6);
-             }
-             /* Delete the directory */
-             fileUtil.b(testkeyDirectoryPath);
-@@ -618,7 +622,7 @@ public class BuiltInLibraries {
-         String androidJarPath = new File(EXTRACTED_COMPILE_ASSETS_PATH, androidJarArchiveName).getAbsolutePath();
-         if (ProjectBuilder.hasFileChanged("libs" + File.separator + androidJarArchiveName, androidJarPath)) {
-             for (BuildProgressReceiver receiver : receivers) {
--                receiver.onProgress("Extracting built-in android.jar...", 7);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_android_jar), 7);
-             }
-             /* Delete android.jar */
-             new oB().c(EXTRACTED_COMPILE_ASSETS_PATH.getAbsolutePath() + File.separator + "android.jar");
-diff --git a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
-index d819b78..e126cd4 100644
---- a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
-+++ b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
-@@ -1,5 +1,9 @@
- package mod.jbk.build.compiler.resource;
- 
-+import pro.sketchware.R;
-+
-+import mod.hey.studios.util.Helper;
-+
- import static com.besome.sketch.Config.VAR_DEFAULT_TARGET_SDK_VERSION;
- 
- import android.content.Context;
-@@ -118,7 +122,7 @@ public class ResourceCompiler {
- 
-             long savedTimeMillis = System.currentTimeMillis();
-             if (progressListener != null) {
--                progressListener.onProgressUpdate("Compiling resources with AAPT2...", 9);
-+                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_compiling_resources_aapt2), 9);
-             }
-             compileBuiltInLibraryResources();
-             LogUtil.d(TAG + ":c", "Compiling built-in library resources took " + (System.currentTimeMillis() - savedTimeMillis) + " ms");
-@@ -145,7 +149,7 @@ public class ResourceCompiler {
-         public void link() throws zy, MissingFileException {
-             String resourcesPath = buildHelper.yq.binDirectoryPath + File.separator + "res";
-             if (progressListener != null)
--                progressListener.onProgressUpdate("Linking resources with AAPT2...", 10);
-+                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_linking_resources_aapt2), 10);
- 
-             ArrayList<String> args = new ArrayList<>();
-             args.add(aapt2.getAbsolutePath());
