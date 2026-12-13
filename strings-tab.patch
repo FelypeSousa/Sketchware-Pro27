@@ -34,7 +34,7 @@ index c13ebca..d4bdd2b 100644
      }
  
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043..e096af0 100644
+index e8c8043..590a06b 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -85,7 +85,7 @@
@@ -59,13 +59,24 @@ index e8c8043..e096af0 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
  
-@@ -209,6 +215,12 @@
+@@ -209,6 +215,23 @@
          <activity
              android:name="com.besome.sketch.editor.manage.library.firebase.ManageFirebaseActivity"
              android:configChanges="orientation|screenSize" />
 +        <activity
 +            android:name="com.besome.sketch.editor.manage.library.supabase.ManageSupabaseActivity"
 +            android:configChanges="orientation|screenSize" />
++        <activity
++            android:name="pro.sketchware.activities.ai.AiProvidersActivity"
++            android:configChanges="orientation|screenSize" />
++        <activity
++            android:name="pro.sketchware.activities.ai.AiProviderConfigActivity"
++            android:configChanges="orientation|screenSize"
++            android:windowSoftInputMode="adjustResize" />
++        <activity
++            android:name="pro.sketchware.activities.main.fragments.ai.AiGenerationActivity"
++            android:configChanges="orientation|screenSize"
++            android:windowSoftInputMode="adjustResize" />
 +        <activity
 +            android:name="pro.sketchware.webview.WebViewAdvancedActivity"
 +            android:configChanges="orientation|screenSize" />
@@ -7091,10 +7102,18 @@ index 8388c24..9fd20a0 100644
                              listMap.remove(position);
                              applyChange();
 diff --git a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
-index 3bb3e09..847d8d0 100644
+index 3bb3e09..8c729e4 100644
 --- a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
 +++ b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
-@@ -93,25 +93,25 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -42,6 +42,7 @@ import mod.hey.studios.code.SrcCodeEditor;
+ import mod.hey.studios.util.Helper;
+ import mod.khaled.logcat.LogReaderActivity;
+ import pro.sketchware.R;
++import pro.sketchware.activities.ai.AiProvidersActivity;
+ import pro.sketchware.activities.editor.component.ManageCustomComponentActivity;
+ import pro.sketchware.activities.settings.SettingsActivity;
+ import pro.sketchware.databinding.ActivityAppSettingsBinding;
+@@ -93,25 +94,26 @@ public class AppSettings extends BaseAppCompatActivity {
          var preferences = new ArrayList<LibraryCategoryView>();
  
          LibraryCategoryView managersCategory = new LibraryCategoryView(this);
@@ -7120,6 +7139,7 @@ index 3bb3e09..847d8d0 100644
          preferences.add(generalCategory);
  
 -        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_settings_applications, "App settings", "Change general app settings", new ActivityLauncher(new Intent(getApplicationContext(), ConfigActivity.class))), true);
++        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_ai, SketchwareUtil.getString(R.string.infinyte_ai_settings_title), SketchwareUtil.getString(R.string.infinyte_ai_settings_desc), new ActivityLauncher(new Intent(getApplicationContext(), AiProvidersActivity.class))), true);
 +        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_settings_applications, SketchwareUtil.getString(R.string.infinyte_i18n_app_settings_b1e79a), SketchwareUtil.getString(R.string.infinyte_i18n_change_general_app_settings), new ActivityLauncher(new Intent(getApplicationContext(), ConfigActivity.class))), true);
          generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_palette, Helper.getResString(R.string.settings_appearance), Helper.getResString(R.string.settings_appearance_description), openSettingsActivity(SettingsActivity.SETTINGS_APPEARANCE_FRAGMENT)), true);
 -        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_folder, "Open working directory", "Open Sketchware Pro's directory and edit files in it", v -> openWorkingDirectory()), true);
@@ -7131,7 +7151,7 @@ index 3bb3e09..847d8d0 100644
  
          preferences.forEach(content::addView);
      }
-@@ -138,7 +138,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -138,7 +140,7 @@ public class AppSettings extends BaseAppCompatActivity {
          FilePickerOptions options = new FilePickerOptions();
          options.setSelectionMode(SelectionMode.BOTH);
          options.setMultipleSelection(true);
@@ -7140,7 +7160,7 @@ index 3bb3e09..847d8d0 100644
          options.setInitialDirectory(getFilesDir().getParentFile().getAbsolutePath());
  
          FilePickerCallback callback = new FilePickerCallback() {
-@@ -147,11 +147,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -147,11 +149,11 @@ public class AppSettings extends BaseAppCompatActivity {
                  boolean isDirectory = files.get(0).isDirectory();
                  if (files.size() > 1 || isDirectory) {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -7156,7 +7176,7 @@ index 3bb3e09..847d8d0 100644
                                          .setPositiveButton(R.string.common_word_delete, (deleteConfirmationDialog, pressedButton) -> {
                                              for (File file : files) {
                                                  FileUtil.deleteFile(file.getAbsolutePath());
-@@ -165,8 +165,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -165,8 +167,8 @@ public class AppSettings extends BaseAppCompatActivity {
                              .show();
                  } else {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -7167,7 +7187,7 @@ index 3bb3e09..847d8d0 100644
                                  switch (which) {
                                      case 0 -> {
                                          Intent intent = new Intent(getApplicationContext(), SrcCodeEditor.class);
-@@ -176,8 +176,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -176,8 +178,8 @@ public class AppSettings extends BaseAppCompatActivity {
                                          startActivity(intent);
                                      }
                                      case 1 -> new MaterialAlertDialogBuilder(AppSettings.this)
@@ -7178,7 +7198,7 @@ index 3bb3e09..847d8d0 100644
                                              .setPositiveButton(R.string.common_word_delete, (deleteDialog, pressedButton) ->
                                                      FileUtil.deleteFile(files.get(0).getAbsolutePath()))
                                              .setNegativeButton(R.string.common_word_cancel, null)
-@@ -196,7 +196,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -196,7 +198,7 @@ public class AppSettings extends BaseAppCompatActivity {
      private void signApkFileDialog() {
          boolean[] isAPKSelected = {false};
          MaterialAlertDialogBuilder apkPathDialog = new MaterialAlertDialogBuilder(this);
@@ -7187,7 +7207,7 @@ index 3bb3e09..847d8d0 100644
  
          DialogSelectApkToSignBinding binding = DialogSelectApkToSignBinding.inflate(getLayoutInflater());
          View testkey_root = binding.getRoot();
-@@ -216,9 +216,9 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -216,9 +218,9 @@ public class AppSettings extends BaseAppCompatActivity {
              dialog.show(getSupportFragmentManager(), "file_picker");
          });
  
@@ -7199,7 +7219,7 @@ index 3bb3e09..847d8d0 100644
                  shakeView(binding.selectFile);
                  return;
              }
-@@ -230,11 +230,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -230,11 +232,11 @@ public class AppSettings extends BaseAppCompatActivity {
              if (new File(output_apk_path).exists()) {
                  MaterialAlertDialogBuilder confirmOverwrite = new MaterialAlertDialogBuilder(this);
                  confirmOverwrite.setIcon(R.drawable.color_save_as_new_96);
@@ -7214,7 +7234,7 @@ index 3bb3e09..847d8d0 100644
                      v.dismiss();
                      signApkFileWithDialog(input_apk_path, output_apk_path, true,
                              null, null, null, null);
-@@ -263,7 +263,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -263,7 +265,7 @@ public class AppSettings extends BaseAppCompatActivity {
          scroll_view.addView(tv_log);
          layout_quiz.addView(scroll_view);
  
@@ -7223,7 +7243,7 @@ index 3bb3e09..847d8d0 100644
  
          AlertDialog building_dialog = new MaterialAlertDialogBuilder(this)
                  .setView(building_root)
-@@ -288,11 +288,10 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -288,11 +290,10 @@ public class AppSettings extends BaseAppCompatActivity {
                  runOnUiThread(() -> {
                      if (ApkSigner.LogCallback.errorCount.get() == 0) {
                          building_dialog.dismiss();
@@ -9795,6 +9815,780 @@ index 6f89bce..369fa39 100644
          public String getTitle() {
              return title;
          }
+diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
+new file mode 100644
+index 0000000..9e8d10d
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
+@@ -0,0 +1,352 @@
++package pro.sketchware.activities.ai;
++
++import android.os.Bundle;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import androidx.annotation.NonNull;
++import androidx.recyclerview.widget.LinearLayoutManager;
++import androidx.recyclerview.widget.RecyclerView;
++
++import com.besome.sketch.lib.base.BaseAppCompatActivity;
++import com.google.android.material.appbar.MaterialToolbar;
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.checkbox.MaterialCheckBox;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++import com.google.android.material.progressindicator.LinearProgressIndicator;
++import com.google.android.material.tabs.TabLayout;
++import com.google.android.material.textfield.TextInputEditText;
++
++import java.util.ArrayList;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Set;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++
++import pro.sketchware.R;
++
++/**
++ * Ativação de um provedor de IA.
++ *
++ * Antes de conectar: só a configuração (URL base + chave + testar).
++ * Depois que a conexão dá certo, a tela se divide em abas
++ * Configuração | Modelos, e a aba Modelos lista todos os modelos
++ * da API para selecionar um, vários ou todos de uma vez.
++ */
++public class AiProviderConfigActivity extends BaseAppCompatActivity {
++
++    private final ExecutorService executor = Executors.newSingleThreadExecutor();
++    private AiProviderStore.Provider provider;
++    private TabLayout tabs;
++    private View configPage;
++    private View modelsPage;
++    private TextView status;
++    private TextView state;
++    private TextInputEditText baseUrlField;
++    private TextInputEditText keyField;
++    private LinearProgressIndicator progress;
++    private MaterialButton testButton;
++    private MaterialButton useButton;
++    private MaterialButton removeButton;
++    private TextView modelsCount;
++    private ModelsAdapter modelsAdapter;
++    private final List<String> models = new ArrayList<>();
++    private final Set<String> selected = new LinkedHashSet<>();
++    private boolean testing;
++
++    @Override
++    public void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        setContentView(R.layout.activity_ai_provider_config);
++
++        provider = AiProviderStore.byId(
++                getIntent().getStringExtra("provider_id") == null
++                        ? "custom" : getIntent().getStringExtra("provider_id"));
++        String displayName = "custom".equals(provider.id)
++                ? getString(R.string.infinyte_ai_provider_custom) : provider.name;
++
++        MaterialToolbar toolbar = findViewById(R.id.ai_provider_toolbar);
++        toolbar.setTitle(displayName);
++        toolbar.setSubtitle(R.string.infinyte_ai_settings_title);
++        toolbar.setNavigationOnClickListener(v -> finish());
++
++        tabs = findViewById(R.id.ai_provider_tabs);
++        configPage = findViewById(R.id.ai_provider_config_page);
++        modelsPage = findViewById(R.id.ai_provider_models_page);
++        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
++            @Override
++            public void onTabSelected(TabLayout.Tab tab) {
++                boolean showModels = tab.getPosition() == 1;
++                configPage.setVisibility(showModels ? View.GONE : View.VISIBLE);
++                modelsPage.setVisibility(showModels ? View.VISIBLE : View.GONE);
++            }
++
++            @Override
++            public void onTabUnselected(TabLayout.Tab tab) {
++            }
++
++            @Override
++            public void onTabReselected(TabLayout.Tab tab) {
++            }
++        });
++
++        ((TextView) findViewById(R.id.ai_provider_initial))
++                .setText(provider.name.substring(0, 1));
++        ((TextView) findViewById(R.id.ai_provider_name)).setText(displayName);
++        status = findViewById(R.id.ai_provider_status);
++        state = findViewById(R.id.ai_provider_state);
++        baseUrlField = findViewById(R.id.ai_provider_base_url);
++        keyField = findViewById(R.id.ai_provider_key);
++        progress = findViewById(R.id.ai_provider_progress);
++        testButton = findViewById(R.id.ai_provider_test);
++        useButton = findViewById(R.id.ai_provider_use);
++        removeButton = findViewById(R.id.ai_provider_remove);
++        modelsCount = findViewById(R.id.ai_models_count);
++
++        baseUrlField.setText(AiProviderStore.baseUrl(this, provider));
++        if (AiProviderStore.hasKey(this, provider)) {
++            keyField.setHint(R.string.infinyte_ai_key_saved_hint);
++        }
++        if (!provider.keyRequired) {
++            keyField.setHint(R.string.infinyte_ai_key_optional_hint);
++        }
++
++        RecyclerView modelsList = findViewById(R.id.ai_models_list);
++        modelsList.setLayoutManager(new LinearLayoutManager(this));
++        modelsAdapter = new ModelsAdapter();
++        modelsList.setAdapter(modelsAdapter);
++
++        testButton.setOnClickListener(v -> testConnection());
++        useButton.setOnClickListener(v -> {
++            AiProviderStore.setActiveProvider(this, provider);
++            Toast.makeText(this, getString(R.string.infinyte_ai_provider_now_active,
++                    displayName), Toast.LENGTH_SHORT).show();
++            refreshState();
++        });
++        removeButton.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_remove_key)
++                .setMessage(R.string.infinyte_ai_remove_key_message)
++                .setPositiveButton(R.string.common_word_delete, (d, w) -> {
++                    AiProviderStore.removeKey(this, provider);
++                    keyField.setText("");
++                    keyField.setHint(R.string.infinyte_ai_api_key);
++                    models.clear();
++                    selected.clear();
++                    modelsAdapter.notifyDataSetChanged();
++                    refreshState();
++                })
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show());
++        findViewById(R.id.ai_models_select_all).setOnClickListener(v -> {
++            selected.clear();
++            selected.addAll(models);
++            saveSelection();
++            modelsAdapter.notifyDataSetChanged();
++        });
++        findViewById(R.id.ai_models_select_none).setOnClickListener(v -> {
++            selected.clear();
++            saveSelection();
++            modelsAdapter.notifyDataSetChanged();
++        });
++
++        models.addAll(AiProviderStore.allModels(this, provider));
++        selected.addAll(AiProviderStore.selectedModels(this, provider));
++        refreshState();
++    }
++
++    @Override
++    public void onDestroy() {
++        executor.shutdownNow();
++        super.onDestroy();
++    }
++
++    private void refreshState() {
++        boolean enabled = AiProviderStore.isEnabled(this, provider);
++        boolean active = provider.id.equals(AiProviderStore.activeProviderId(this)) && enabled;
++        state.setText(enabled ? R.string.infinyte_ai_on : R.string.infinyte_ai_off);
++        state.setBackgroundResource(enabled
++                ? R.drawable.bg_ai_state_on : R.drawable.bg_ai_state_off);
++        state.setTextColor(enabled
++                ? getColor(android.R.color.white)
++                : resolveAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
++        if (active) {
++            String model = AiProviderStore.currentModel(this, provider);
++            status.setText(model.isEmpty()
++                    ? getString(R.string.infinyte_ai_provider_connected)
++                    : getString(R.string.infinyte_ai_provider_active_model, model));
++        } else if (enabled) {
++            status.setText(R.string.infinyte_ai_provider_connected);
++        } else {
++            status.setText(R.string.infinyte_ai_provider_not_connected);
++        }
++        tabs.setVisibility(enabled ? View.VISIBLE : View.GONE);
++        if (!enabled) {
++            configPage.setVisibility(View.VISIBLE);
++            modelsPage.setVisibility(View.GONE);
++            if (tabs.getSelectedTabPosition() != 0) {
++                TabLayout.Tab tab = tabs.getTabAt(0);
++                if (tab != null) tab.select();
++            }
++        }
++        useButton.setVisibility(enabled && !active ? View.VISIBLE : View.GONE);
++        removeButton.setVisibility(
++                AiProviderStore.hasKey(this, provider) || enabled ? View.VISIBLE : View.GONE);
++        updateModelsCount();
++    }
++
++    private int resolveAttr(int attr) {
++        android.util.TypedValue value = new android.util.TypedValue();
++        getTheme().resolveAttribute(attr, value, true);
++        return value.data;
++    }
++
++    private void updateModelsCount() {
++        modelsCount.setText(getString(R.string.infinyte_ai_models_count,
++                selected.size(), models.size()));
++    }
++
++    private void saveSelection() {
++        AiProviderStore.setSelectedModels(this, provider, new ArrayList<>(selected));
++        updateModelsCount();
++    }
++
++    private String textOf(TextInputEditText field) {
++        return field.getText() == null ? "" : field.getText().toString().trim();
++    }
++
++    private void testConnection() {
++        if (testing) return;
++        String baseUrl = textOf(baseUrlField);
++        if (baseUrl.isEmpty()) {
++            Toast.makeText(this, R.string.infinyte_ai_base_url_required,
++                    Toast.LENGTH_LONG).show();
++            return;
++        }
++        String typedKey = textOf(keyField);
++        String apiKey = typedKey.isEmpty()
++                ? AiProviderStore.loadKey(this, provider) : typedKey;
++        if (provider.keyRequired && apiKey.isEmpty()) {
++            Toast.makeText(this, R.string.infinyte_ai_key_required,
++                    Toast.LENGTH_LONG).show();
++            return;
++        }
++
++        testing = true;
++        progress.setVisibility(View.VISIBLE);
++        testButton.setEnabled(false);
++        executor.execute(() -> {
++            List<String> fetched = null;
++            String error = null;
++            try {
++                fetched = AiProviderStore.fetchModels(baseUrl, apiKey);
++            } catch (Exception e) {
++                error = String.valueOf(e.getMessage());
++            }
++            List<String> finalFetched = fetched;
++            String finalError = error;
++            runOnUiThread(() -> {
++                testing = false;
++                progress.setVisibility(View.GONE);
++                testButton.setEnabled(true);
++                if (finalError != null) {
++                    AiProviderStore.setEnabled(this, provider, false);
++                    refreshState();
++                    new MaterialAlertDialogBuilder(this)
++                            .setTitle(R.string.infinyte_ai_connection_failed)
++                            .setMessage(finalError)
++                            .setPositiveButton(R.string.common_word_accept, null)
++                            .show();
++                    return;
++                }
++                // Sucesso: salva tudo, liga o provedor e abre as abas.
++                AiProviderStore.setBaseUrl(this, provider, baseUrl);
++                if (!typedKey.isEmpty()
++                        && !AiProviderStore.saveKey(this, provider, typedKey)) {
++                    Toast.makeText(this, R.string.infinyte_ai_key_error,
++                            Toast.LENGTH_LONG).show();
++                }
++                keyField.setText("");
++                keyField.setHint(R.string.infinyte_ai_key_saved_hint);
++                AiProviderStore.setEnabled(this, provider, true);
++                AiProviderStore.setActiveProvider(this, provider);
++                models.clear();
++                models.addAll(finalFetched);
++                AiProviderStore.setAllModels(this, provider, models);
++                selected.retainAll(models);
++                if (selected.isEmpty() && !models.isEmpty()) {
++                    selected.add(models.get(0));
++                }
++                saveSelection();
++                modelsAdapter.notifyDataSetChanged();
++                refreshState();
++                Toast.makeText(this, getString(R.string.infinyte_ai_connection_success,
++                        models.size()), Toast.LENGTH_LONG).show();
++                TabLayout.Tab modelsTab = tabs.getTabAt(1);
++                if (modelsTab != null) modelsTab.select();
++            });
++        });
++    }
++
++    private class ModelsAdapter extends RecyclerView.Adapter<ModelsAdapter.ViewHolder> {
++        @NonNull
++        @Override
++        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
++            View item = LayoutInflater.from(parent.getContext())
++                    .inflate(R.layout.item_ai_model, parent, false);
++            return new ViewHolder(item);
++        }
++
++        @Override
++        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
++            String model = models.get(position);
++            holder.name.setText(model);
++            holder.check.setOnCheckedChangeListener(null);
++            holder.check.setChecked(selected.contains(model));
++            holder.current.setVisibility(model.equals(
++                    AiProviderStore.currentModel(AiProviderConfigActivity.this, provider))
++                    ? View.VISIBLE : View.GONE);
++            holder.check.setOnCheckedChangeListener((button, checked) -> {
++                if (checked) {
++                    selected.add(model);
++                } else {
++                    selected.remove(model);
++                }
++                saveSelection();
++                notifyDataSetChanged();
++            });
++            holder.itemView.setOnClickListener(v -> {
++                // Tocar no modelo: seleciona e vira o modelo atual do chat.
++                selected.add(model);
++                saveSelection();
++                AiProviderStore.setCurrentModel(AiProviderConfigActivity.this, provider, model);
++                notifyDataSetChanged();
++                refreshState();
++                Toast.makeText(AiProviderConfigActivity.this,
++                        getString(R.string.infinyte_ai_model_now_current, model),
++                        Toast.LENGTH_SHORT).show();
++            });
++        }
++
++        @Override
++        public int getItemCount() {
++            return models.size();
++        }
++
++        class ViewHolder extends RecyclerView.ViewHolder {
++            final MaterialCheckBox check;
++            final TextView name;
++            final TextView current;
++
++            ViewHolder(@NonNull View itemView) {
++                super(itemView);
++                check = itemView.findViewById(R.id.ai_model_check);
++                name = itemView.findViewById(R.id.ai_model_name);
++                current = itemView.findViewById(R.id.ai_model_current);
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java
+new file mode 100644
+index 0000000..61f0a7e
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java
+@@ -0,0 +1,292 @@
++package pro.sketchware.activities.ai;
++
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.security.keystore.KeyGenParameterSpec;
++import android.security.keystore.KeyProperties;
++import android.util.Base64;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.io.BufferedReader;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++import java.security.KeyStore;
++import java.util.ArrayList;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Set;
++
++import javax.crypto.Cipher;
++import javax.crypto.KeyGenerator;
++import javax.crypto.SecretKey;
++import javax.crypto.spec.GCMParameterSpec;
++
++/**
++ * Provedores de IA do Sketchware Forge.
++ *
++ * Cada provedor tem URL base editável, chave própria do usuário
++ * criptografada com o AndroidKeyStore, estado ON/OFF (só fica ON
++ * depois de testar a conexão com sucesso), lista de modelos vinda
++ * da API (GET /models), modelos selecionados e modelo atual.
++ * Todos falam o formato compatível com OpenAI.
++ */
++public class AiProviderStore {
++
++    public static final String PREFS = "ai_providers_config";
++    private static final String KEY_ALIAS = "sketchware_forge_ai_key";
++
++    public static class Provider {
++        public final String id;
++        public final String name;
++        public final String defaultBaseUrl;
++        public final boolean keyRequired;
++
++        Provider(String id, String name, String defaultBaseUrl, boolean keyRequired) {
++            this.id = id;
++            this.name = name;
++            this.defaultBaseUrl = defaultBaseUrl;
++            this.keyRequired = keyRequired;
++        }
++    }
++
++    public static final Provider[] PROVIDERS = {
++            new Provider("openai", "OpenAI", "https://api.openai.com/v1", true),
++            new Provider("anthropic", "Anthropic", "https://api.anthropic.com/v1", true),
++            new Provider("gemini", "Google Gemini",
++                    "https://generativelanguage.googleapis.com/v1beta/openai", true),
++            new Provider("qwen", "Alibaba / Qwen",
++                    "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", true),
++            new Provider("deepseek", "DeepSeek", "https://api.deepseek.com", true),
++            new Provider("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", true),
++            new Provider("groq", "Groq", "https://api.groq.com/openai/v1", true),
++            new Provider("mistral", "Mistral", "https://api.mistral.ai/v1", true),
++            new Provider("xai", "xAI", "https://api.x.ai/v1", true),
++            new Provider("ollama", "Ollama / Local", "http://localhost:11434/v1", false),
++            new Provider("custom", "Custom", "", true),
++    };
++
++    public static Provider byId(String id) {
++        for (Provider provider : PROVIDERS) {
++            if (provider.id.equals(id)) return provider;
++        }
++        return PROVIDERS[PROVIDERS.length - 1];
++    }
++
++    private static SharedPreferences prefs(Context context) {
++        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++    }
++
++    public static String baseUrl(Context context, Provider provider) {
++        return prefs(context).getString("base_url_" + provider.id, provider.defaultBaseUrl);
++    }
++
++    public static void setBaseUrl(Context context, Provider provider, String baseUrl) {
++        prefs(context).edit().putString("base_url_" + provider.id, baseUrl.trim()).apply();
++    }
++
++    public static boolean isEnabled(Context context, Provider provider) {
++        return prefs(context).getBoolean("enabled_" + provider.id, false);
++    }
++
++    public static void setEnabled(Context context, Provider provider, boolean enabled) {
++        prefs(context).edit().putBoolean("enabled_" + provider.id, enabled).apply();
++    }
++
++    public static String activeProviderId(Context context) {
++        return prefs(context).getString("active_provider", "");
++    }
++
++    public static void setActiveProvider(Context context, Provider provider) {
++        prefs(context).edit().putString("active_provider", provider.id).apply();
++    }
++
++    public static Provider activeProvider(Context context) {
++        String id = activeProviderId(context);
++        if (id.isEmpty()) return null;
++        Provider provider = byId(id);
++        return isEnabled(context, provider) ? provider : null;
++    }
++
++    public static String currentModel(Context context, Provider provider) {
++        String model = prefs(context).getString("model_" + provider.id, "");
++        if (!model.isEmpty()) return model;
++        List<String> selected = selectedModels(context, provider);
++        return selected.isEmpty() ? "" : selected.get(0);
++    }
++
++    public static void setCurrentModel(Context context, Provider provider, String model) {
++        prefs(context).edit().putString("model_" + provider.id, model).apply();
++    }
++
++    public static List<String> allModels(Context context, Provider provider) {
++        return readList(context, "all_models_" + provider.id);
++    }
++
++    public static void setAllModels(Context context, Provider provider, List<String> models) {
++        writeList(context, "all_models_" + provider.id, models);
++    }
++
++    public static List<String> selectedModels(Context context, Provider provider) {
++        return readList(context, "selected_models_" + provider.id);
++    }
++
++    public static void setSelectedModels(Context context, Provider provider, List<String> models) {
++        writeList(context, "selected_models_" + provider.id, models);
++        String current = prefs(context).getString("model_" + provider.id, "");
++        if (!models.contains(current)) {
++            setCurrentModel(context, provider, models.isEmpty() ? "" : models.get(0));
++        }
++    }
++
++    private static List<String> readList(Context context, String key) {
++        List<String> result = new ArrayList<>();
++        try {
++            JSONArray array = new JSONArray(prefs(context).getString(key, "[]"));
++            for (int i = 0; i < array.length(); i++) {
++                result.add(array.optString(i, ""));
++            }
++        } catch (Exception ignored) {
++        }
++        result.removeIf(String::isEmpty);
++        return result;
++    }
++
++    private static void writeList(Context context, String key, List<String> values) {
++        JSONArray array = new JSONArray();
++        Set<String> seen = new LinkedHashSet<>();
++        for (String value : values) {
++            if (value != null && !value.isEmpty() && seen.add(value)) {
++                array.put(value);
++            }
++        }
++        prefs(context).edit().putString(key, array.toString()).apply();
++    }
++
++    // ---------- chave criptografada por provedor ----------
++
++    public static boolean hasKey(Context context, Provider provider) {
++        return !loadKey(context, provider).isEmpty();
++    }
++
++    public static boolean saveKey(Context context, Provider provider, String apiKey) {
++        try {
++            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
++            cipher.init(Cipher.ENCRYPT_MODE, secretKey());
++            byte[] encrypted = cipher.doFinal(apiKey.getBytes(StandardCharsets.UTF_8));
++            prefs(context).edit()
++                    .putString("key_iv_" + provider.id,
++                            Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
++                    .putString("key_data_" + provider.id,
++                            Base64.encodeToString(encrypted, Base64.NO_WRAP))
++                    .apply();
++            return true;
++        } catch (Exception e) {
++            return false;
++        }
++    }
++
++    public static String loadKey(Context context, Provider provider) {
++        try {
++            SharedPreferences prefs = prefs(context);
++            String iv = prefs.getString("key_iv_" + provider.id, "");
++            String data = prefs.getString("key_data_" + provider.id, "");
++            if (iv.isEmpty() || data.isEmpty()) return "";
++            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
++            cipher.init(Cipher.DECRYPT_MODE, secretKey(),
++                    new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
++            return new String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)),
++                    StandardCharsets.UTF_8);
++        } catch (Exception e) {
++            return "";
++        }
++    }
++
++    public static void removeKey(Context context, Provider provider) {
++        prefs(context).edit()
++                .remove("key_iv_" + provider.id)
++                .remove("key_data_" + provider.id)
++                .putBoolean("enabled_" + provider.id, false)
++                .apply();
++        if (provider.id.equals(activeProviderId(context))) {
++            prefs(context).edit().remove("active_provider").apply();
++        }
++    }
++
++    private static SecretKey secretKey() throws Exception {
++        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
++        store.load(null);
++        if (store.containsAlias(KEY_ALIAS)) {
++            return ((KeyStore.SecretKeyEntry) store.getEntry(KEY_ALIAS, null)).getSecretKey();
++        }
++        KeyGenerator generator = KeyGenerator.getInstance(
++                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
++        generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,
++                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
++                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
++                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
++                .build());
++        return generator.generateKey();
++    }
++
++    // ---------- API ----------
++
++    public static String endpoint(String baseUrl, String path) {
++        String base = baseUrl.trim().replaceAll("/+$", "");
++        if (base.endsWith("/chat/completions")) {
++            base = base.substring(0, base.length() - "/chat/completions".length());
++        }
++        return base + path;
++    }
++
++    /** GET /models — testa a conexão e devolve todos os modelos da API. */
++    public static List<String> fetchModels(String baseUrl, String apiKey) throws Exception {
++        HttpURLConnection connection = (HttpURLConnection)
++                new URL(endpoint(baseUrl, "/models")).openConnection();
++        connection.setRequestMethod("GET");
++        connection.setConnectTimeout(30000);
++        connection.setReadTimeout(60000);
++        if (apiKey != null && !apiKey.isEmpty()) {
++            connection.setRequestProperty("Authorization", "Bearer " + apiKey);
++            connection.setRequestProperty("x-api-key", apiKey);
++        }
++        int code = connection.getResponseCode();
++        String response = readAll(code >= 200 && code < 300
++                ? connection.getInputStream() : connection.getErrorStream());
++        if (code < 200 || code >= 300) {
++            throw new Exception("HTTP " + code + ": " + shorten(response, 300));
++        }
++        List<String> models = new ArrayList<>();
++        JSONArray data = new JSONObject(response).optJSONArray("data");
++        if (data != null) {
++            for (int i = 0; i < data.length(); i++) {
++                String id = data.getJSONObject(i).optString("id", "");
++                if (!id.isEmpty()) models.add(id);
++            }
++        }
++        models.sort(String.CASE_INSENSITIVE_ORDER);
++        return models;
++    }
++
++    public static String readAll(InputStream stream) throws Exception {
++        if (stream == null) return "";
++        StringBuilder builder = new StringBuilder();
++        try (BufferedReader reader = new BufferedReader(
++                new InputStreamReader(stream, StandardCharsets.UTF_8))) {
++            char[] buffer = new char[4096];
++            int read;
++            while ((read = reader.read(buffer)) > 0) {
++                builder.append(buffer, 0, read);
++            }
++        }
++        return builder.toString();
++    }
++
++    public static String shorten(String text, int max) {
++        return text.length() <= max ? text : text.substring(0, max) + "...";
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java b/app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java
+new file mode 100644
+index 0000000..bc60cf8
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java
+@@ -0,0 +1,112 @@
++package pro.sketchware.activities.ai;
++
++import android.content.Intent;
++import android.os.Bundle;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.TextView;
++
++import androidx.annotation.NonNull;
++import androidx.recyclerview.widget.LinearLayoutManager;
++import androidx.recyclerview.widget.RecyclerView;
++
++import com.besome.sketch.lib.base.BaseAppCompatActivity;
++import com.google.android.material.appbar.MaterialToolbar;
++
++import pro.sketchware.R;
++
++/** Configuração da IA: todos os provedores, OFF até ativar. */
++public class AiProvidersActivity extends BaseAppCompatActivity {
++
++    private ProvidersAdapter adapter;
++
++    @Override
++    public void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        setContentView(R.layout.activity_ai_providers);
++
++        MaterialToolbar toolbar = findViewById(R.id.ai_providers_toolbar);
++        toolbar.setNavigationOnClickListener(v -> finish());
++
++        RecyclerView list = findViewById(R.id.ai_providers_list);
++        list.setLayoutManager(new LinearLayoutManager(this));
++        adapter = new ProvidersAdapter();
++        list.setAdapter(adapter);
++    }
++
++    private int resolveAttr(int attr) {
++        android.util.TypedValue value = new android.util.TypedValue();
++        getTheme().resolveAttribute(attr, value, true);
++        return value.data;
++    }
++
++    @Override
++    public void onResume() {
++        super.onResume();
++        if (adapter != null) adapter.notifyDataSetChanged();
++    }
++
++    private class ProvidersAdapter extends RecyclerView.Adapter<ProvidersAdapter.ViewHolder> {
++        @NonNull
++        @Override
++        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
++            View item = LayoutInflater.from(parent.getContext())
++                    .inflate(R.layout.item_ai_provider, parent, false);
++            return new ViewHolder(item);
++        }
++
++        @Override
++        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
++            AiProviderStore.Provider provider = AiProviderStore.PROVIDERS[position];
++            boolean enabled = AiProviderStore.isEnabled(AiProvidersActivity.this, provider);
++            boolean active = provider.id.equals(
++                    AiProviderStore.activeProviderId(AiProvidersActivity.this)) && enabled;
++            String model = AiProviderStore.currentModel(AiProvidersActivity.this, provider);
++
++            holder.initial.setText(provider.name.substring(0, 1));
++            holder.name.setText("custom".equals(provider.id)
++                    ? getString(R.string.infinyte_ai_provider_custom) : provider.name);
++            if (active && !model.isEmpty()) {
++                holder.desc.setText(getString(R.string.infinyte_ai_provider_active_model, model));
++            } else if (enabled) {
++                holder.desc.setText(R.string.infinyte_ai_provider_connected);
++            } else {
++                holder.desc.setText(R.string.infinyte_ai_provider_tap_activate);
++            }
++            holder.state.setText(enabled
++                    ? R.string.infinyte_ai_on : R.string.infinyte_ai_off);
++            holder.state.setBackgroundResource(enabled
++                    ? R.drawable.bg_ai_state_on : R.drawable.bg_ai_state_off);
++            holder.state.setTextColor(enabled
++                    ? getColor(android.R.color.white)
++                    : resolveAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
++            holder.itemView.setOnClickListener(v -> {
++                Intent intent = new Intent(AiProvidersActivity.this,
++                        AiProviderConfigActivity.class);
++                intent.putExtra("provider_id", provider.id);
++                startActivity(intent);
++            });
++        }
++
++        @Override
++        public int getItemCount() {
++            return AiProviderStore.PROVIDERS.length;
++        }
++
++        class ViewHolder extends RecyclerView.ViewHolder {
++            final TextView initial;
++            final TextView name;
++            final TextView desc;
++            final TextView state;
++
++            ViewHolder(@NonNull View itemView) {
++                super(itemView);
++                initial = itemView.findViewById(R.id.ai_provider_initial);
++                name = itemView.findViewById(R.id.ai_provider_name);
++                desc = itemView.findViewById(R.id.ai_provider_desc);
++                state = itemView.findViewById(R.id.ai_provider_state);
++            }
++        }
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/appcompat/ManageAppCompatActivity.java b/app/src/main/java/pro/sketchware/activities/appcompat/ManageAppCompatActivity.java
 index 19c2cbc..7b3f89a 100644
 --- a/app/src/main/java/pro/sketchware/activities/appcompat/ManageAppCompatActivity.java
@@ -10574,10 +11368,10 @@ index 0000000..1f739c3
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
 new file mode 100644
-index 0000000..d6c3ed6
+index 0000000..ab22085
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
-@@ -0,0 +1,254 @@
+@@ -0,0 +1,245 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -10587,8 +11381,6 @@ index 0000000..d6c3ed6
 +import android.view.LayoutInflater;
 +import android.view.View;
 +import android.view.ViewGroup;
-+import android.widget.ImageView;
-+import android.widget.TextView;
 +
 +import androidx.annotation.NonNull;
 +import androidx.annotation.Nullable;
@@ -10596,41 +11388,44 @@ index 0000000..d6c3ed6
 +import androidx.recyclerview.widget.RecyclerView;
 +import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 +
-+import com.besome.sketch.design.DesignActivity;
++import com.besome.sketch.adapters.ProjectsAdapter;
++import com.besome.sketch.editor.manage.library.ProjectComparator;
 +import com.google.android.material.transition.MaterialFadeThrough;
 +
 +import java.io.File;
-+import java.text.DateFormat;
 +import java.util.ArrayList;
-+import java.util.Date;
 +import java.util.HashMap;
 +import java.util.List;
 +import java.util.concurrent.ExecutorService;
 +import java.util.concurrent.Executors;
 +
 +import a.a.a.DA;
++import a.a.a.DB;
 +import a.a.a.lC;
 +import a.a.a.mB;
 +import a.a.a.wq;
 +import a.a.a.yB;
-+import mod.hey.studios.project.ProjectTracker;
 +import pro.sketchware.R;
 +import pro.sketchware.activities.main.activities.MainActivity;
-+import pro.sketchware.utility.LocaleManager;
++import pro.sketchware.databinding.MyprojectsItemBinding;
 +
 +/**
-+ * Aba IA da navegação principal: mostra todos os projetos criados
-+ * em uma grade de cards (ícone, nome, pacote e data).
-+ * Tocar em um card abre o projeto no editor.
++ * Aba IA da navegação principal.
++ *
++ * A lista é exatamente a mesma da aba Projetos: mesmo item
++ * (myprojects_item), mesmo fundo agrupado, mesma ordenação e os
++ * mesmos dados (ícone, nome, versão, pacote e id). A única
++ * diferença é o destino do toque: abre a tela IA Generation
++ * daquele projeto, com o agente individual dele.
 + */
 +public class AiFragment extends DA {
 +    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
 +    private final List<HashMap<String, Object>> projectsList = new ArrayList<>();
 +    private SwipeRefreshLayout swipeRefresh;
-+    private RecyclerView projectsGrid;
++    private RecyclerView projectsListView;
 +    private View emptyView;
-+    private TextView countView;
 +    private AiProjectsAdapter adapter;
++    private DB preference;
 +
 +    @Override
 +    public void onCreate(Bundle savedInstanceState) {
@@ -10674,26 +11469,25 @@ index 0000000..d6c3ed6
 +
 +    @Override
 +    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
++        preference = new DB(requireContext(), "project");
 +        swipeRefresh = view.findViewById(R.id.ai_swipe_refresh);
-+        projectsGrid = view.findViewById(R.id.ai_projects);
++        projectsListView = view.findViewById(R.id.ai_projects);
 +        emptyView = view.findViewById(R.id.ai_empty);
-+        countView = view.findViewById(R.id.ai_count);
 +
 +        adapter = new AiProjectsAdapter();
-+        projectsGrid.setAdapter(adapter);
-+        projectsGrid.setHasFixedSize(true);
++        projectsListView.setAdapter(adapter);
++        projectsListView.setHasFixedSize(true);
 +
 +        swipeRefresh.setOnRefreshListener(this::refreshProjects);
-+        projectsGrid.post(this::refreshProjects);
++        projectsListView.post(this::refreshProjects);
 +    }
 +
 +    @Override
 +    public void onDestroyView() {
 +        super.onDestroyView();
 +        swipeRefresh = null;
-+        projectsGrid = null;
++        projectsListView = null;
 +        emptyView = null;
-+        countView = null;
 +        adapter = null;
 +    }
 +
@@ -10726,8 +11520,8 @@ index 0000000..d6c3ed6
 +
 +        executorService.execute(() -> {
 +            List<HashMap<String, Object>> loaded = lC.a();
-+            // Mais recentes primeiro (data da pasta do projeto)
-+            loaded.sort((a, b) -> Long.compare(projectDate(b), projectDate(a)));
++            // Mesma ordenação escolhida na aba Projetos
++            loaded.sort(new ProjectComparator(preference.d("sortBy")));
 +
 +            if (!isAdded()) return;
 +            requireActivity().runOnUiThread(() -> {
@@ -10736,76 +11530,75 @@ index 0000000..d6c3ed6
 +                projectsList.clear();
 +                projectsList.addAll(loaded);
 +                adapter.notifyDataSetChanged();
-+                countView.setText(String.valueOf(projectsList.size()));
 +                boolean empty = projectsList.isEmpty();
 +                emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
-+                projectsGrid.setVisibility(empty ? View.GONE : View.VISIBLE);
++                projectsListView.setVisibility(empty ? View.GONE : View.VISIBLE);
 +            });
 +        });
 +    }
 +
-+    private long projectDate(HashMap<String, Object> project) {
-+        File folder = new File(wq.e(), yB.c(project, "sc_id"));
-+        long modified = folder.lastModified();
-+        return modified > 0 ? modified : 0;
-+    }
-+
-+    private void openProject(String scId) {
-+        Intent intent = new Intent(requireContext(), DesignActivity.class);
-+        ProjectTracker.setScId(scId);
-+        intent.putExtra("sc_id", scId);
++    private void openAiGeneration(HashMap<String, Object> project) {
++        Intent intent = new Intent(requireContext(), AiGenerationActivity.class);
++        intent.putExtra("sc_id", yB.c(project, "sc_id"));
++        intent.putExtra("project_name", yB.c(project, "my_app_name"));
++        intent.putExtra("app_name", yB.c(project, "my_ws_name"));
++        intent.putExtra("package_name", yB.c(project, "my_sc_pkg_name"));
 +        intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
 +        requireActivity().startActivity(intent);
 +    }
 +
++    /**
++     * Mesmo visual do ProjectsAdapter: mesmo layout de item, mesmo
++     * fundo agrupado (topo/meio/fim) e mesmos textos. Só muda o
++     * clique, que abre a IA Generation do projeto.
++     */
 +    private class AiProjectsAdapter extends RecyclerView.Adapter<AiProjectsAdapter.ViewHolder> {
 +
 +        @NonNull
 +        @Override
 +        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-+            View item = LayoutInflater.from(parent.getContext())
-+                    .inflate(R.layout.item_ai_project, parent, false);
-+            return new ViewHolder(item);
++            MyprojectsItemBinding binding = MyprojectsItemBinding.inflate(
++                    LayoutInflater.from(parent.getContext()), parent, false);
++            return new ViewHolder(binding);
 +        }
 +
 +        @Override
 +        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
++            holder.itemView.setBackgroundResource(
++                    ProjectsAdapter.getShapedBackgroundForList(projectsList, position));
 +            HashMap<String, Object> project = projectsList.get(position);
 +            String scId = yB.c(project, "sc_id");
 +
-+            holder.icon.setImageResource(R.drawable.default_icon);
++            holder.binding.imgIcon.setImageResource(R.drawable.default_icon);
 +            if (yB.a(project, "custom_icon")) {
-+                File iconFile = new File(new File(wq.e(), scId), "icon.png");
++                File iconFile = new File(wq.e() + File.separator + scId, "icon.png");
 +                if (iconFile.exists()) {
 +                    Uri uri = FileProvider.getUriForFile(requireContext(),
 +                            requireContext().getPackageName() + ".provider", iconFile);
-+                    holder.icon.setImageURI(uri);
++                    holder.binding.imgIcon.setImageURI(uri);
 +                }
 +            }
 +
-+            String name = yB.c(project, "my_app_name");
-+            if (name.isEmpty()) name = yB.c(project, "my_ws_name");
-+            holder.name.setText(name);
-+            holder.packageName.setText(yB.c(project, "my_sc_pkg_name"));
++            String version = " - " + yB.c(project, "sc_ver_name")
++                    + " (" + yB.c(project, "sc_ver_code") + ")";
++            holder.binding.appName.setText(yB.c(project, "my_ws_name") + version);
++            holder.binding.projectName.setText(yB.c(project, "my_app_name"));
++            holder.binding.packageName.setText(yB.c(project, "my_sc_pkg_name"));
++            holder.binding.tvPublished.setVisibility(View.VISIBLE);
++            holder.binding.tvPublished.setText(scId);
++            holder.itemView.setTag("custom");
 +
-+            String version = yB.c(project, "sc_ver_name");
-+            holder.version.setText(version.isEmpty() ? "1.0" : version);
-+
-+            long date = projectDate(project);
-+            if (date > 0) {
-+                java.util.Locale locale = LocaleManager.PORTUGUESE.equals(
-+                        LocaleManager.getLanguage(requireContext()))
-+                        ? new java.util.Locale("pt", "BR") : java.util.Locale.ENGLISH;
-+                holder.date.setText(DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
-+                        .format(new Date(date)));
-+            } else {
-+                holder.date.setText("");
-+            }
-+
-+            holder.itemView.setOnClickListener(v -> {
++            View.OnClickListener open = v -> {
 +                if (!mB.a()) {
-+                    openProject(scId);
++                    openAiGeneration(project);
 +                }
++            };
++            holder.binding.getRoot().setOnClickListener(open);
++            holder.binding.expand.setOnClickListener(open);
++            holder.binding.imgIcon.setOnClickListener(open);
++            holder.binding.getRoot().setOnLongClickListener(v -> {
++                openAiGeneration(project);
++                return true;
 +            });
 +        }
 +
@@ -10815,19 +11608,762 @@ index 0000000..d6c3ed6
 +        }
 +
 +        class ViewHolder extends RecyclerView.ViewHolder {
-+            final ImageView icon;
-+            final TextView name;
-+            final TextView packageName;
-+            final TextView date;
-+            final TextView version;
++            final MyprojectsItemBinding binding;
++
++            ViewHolder(MyprojectsItemBinding binding) {
++                super(binding.getRoot());
++                this.binding = binding;
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
+new file mode 100644
+index 0000000..c033a76
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
+@@ -0,0 +1,745 @@
++package pro.sketchware.activities.main.fragments.ai;
++
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.os.Bundle;
++import android.security.keystore.KeyGenParameterSpec;
++import android.security.keystore.KeyProperties;
++import android.text.InputType;
++import android.util.Base64;
++import android.view.LayoutInflater;
++import android.view.MenuItem;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.EditText;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import androidx.annotation.NonNull;
++import androidx.recyclerview.widget.LinearLayoutManager;
++import androidx.recyclerview.widget.RecyclerView;
++
++import com.besome.sketch.lib.base.BaseAppCompatActivity;
++import com.google.android.material.appbar.MaterialToolbar;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++import com.google.android.material.textfield.TextInputEditText;
++import com.google.android.material.textfield.TextInputLayout;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.io.BufferedReader;
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.io.OutputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++import java.security.KeyStore;
++import java.text.SimpleDateFormat;
++import java.util.ArrayList;
++import java.util.Date;
++import java.util.List;
++import java.util.Locale;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++import javax.crypto.Cipher;
++import javax.crypto.KeyGenerator;
++import javax.crypto.SecretKey;
++import javax.crypto.spec.GCMParameterSpec;
++
++import a.a.a.wq;
++import pro.sketchware.activities.ai.AiProviderStore;
++import pro.sketchware.activities.ai.AiProvidersActivity;
++import pro.sketchware.R;
++
++/**
++ * IA Generation: agente individual de um projeto.
++ *
++ * Cada projeto tem seu próprio chat. O agente enxerga os arquivos
++ * do projeto (data/, list/ e mysc/), pode propor criar, modificar
++ * ou remover arquivos, e nada é aplicado sem o usuário confirmar;
++ * antes de aplicar, os arquivos atuais são copiados para backup.
++ *
++ * A chave de API é do próprio usuário (BYOK), de qualquer serviço
++ * compatível com o formato OpenAI (URL base + modelo + chave), e
++ * fica criptografada com o AndroidKeyStore neste aparelho.
++ */
++public class AiGenerationActivity extends BaseAppCompatActivity {
++
++    private static final String PREFS = "ai_generation_config";
++    private static final String KEY_ALIAS = "sketchware_forge_ai_key";
++    private static final String DEFAULT_BASE_URL = "https://api.openai.com/v1";
++    private static final String DEFAULT_MODEL = "gpt-4o-mini";
++    private static final int MAX_CONTEXT_CHARS = 60000;
++    private static final int MAX_FILE_CHARS = 20000;
++    private static final int MAX_LISTED_FILES = 300;
++
++    private final ExecutorService executor = Executors.newSingleThreadExecutor();
++    private final List<Message> messages = new ArrayList<>();
++    private ChatAdapter adapter;
++    private RecyclerView chatView;
++    private TextInputEditText input;
++    private View sendButton;
++    private com.google.android.material.button.MaterialButton modelSelector;
++    private String scId = "";
++    private String projectName = "";
++    private String appName = "";
++    private String packageName = "";
++    private boolean sending;
++
++    private static class Message {
++        final boolean user;
++        final String text;
++
++        Message(boolean user, String text) {
++            this.user = user;
++            this.text = text;
++        }
++    }
++
++    private static class FileAction {
++        final boolean delete;
++        final String path;
++        final String content;
++
++        FileAction(boolean delete, String path, String content) {
++            this.delete = delete;
++            this.path = path;
++            this.content = content;
++        }
++    }
++
++    @Override
++    public void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        setContentView(R.layout.activity_ai_generation);
++
++        scId = value(getIntent().getStringExtra("sc_id"));
++        projectName = value(getIntent().getStringExtra("project_name"));
++        appName = value(getIntent().getStringExtra("app_name"));
++        packageName = value(getIntent().getStringExtra("package_name"));
++
++        MaterialToolbar toolbar = findViewById(R.id.ai_toolbar);
++        toolbar.setTitle(R.string.infinyte_ai_generation_title);
++        toolbar.setSubtitle(projectName.isEmpty() ? appName : projectName);
++        toolbar.setNavigationOnClickListener(v -> finish());
++        toolbar.inflateMenu(R.menu.ai_generation_menu);
++        toolbar.setOnMenuItemClickListener(this::onToolbarItem);
++
++        chatView = findViewById(R.id.ai_chat);
++        chatView.setLayoutManager(new LinearLayoutManager(this));
++        adapter = new ChatAdapter();
++        chatView.setAdapter(adapter);
++
++        input = findViewById(R.id.ai_input);
++        sendButton = findViewById(R.id.ai_send);
++        sendButton.setOnClickListener(v -> sendCurrentInput());
++
++        findViewById(R.id.ai_shortcut_create).setOnClickListener(v ->
++                prefill(getString(R.string.infinyte_ai_prompt_create)));
++        findViewById(R.id.ai_shortcut_fix).setOnClickListener(v ->
++                prefill(getString(R.string.infinyte_ai_prompt_fix)));
++        findViewById(R.id.ai_shortcut_continue).setOnClickListener(v ->
++                prefill(getString(R.string.infinyte_ai_prompt_continue)));
++
++        modelSelector = findViewById(R.id.ai_model_selector);
++        modelSelector.setOnClickListener(v -> showModelSelector());
++        migrateLegacyConfig();
++        updateModelSelector();
++
++        loadHistory();
++        if (messages.isEmpty()) {
++            addMessage(false, getString(R.string.infinyte_ai_welcome,
++                    projectName.isEmpty() ? appName : projectName));
++            if (AiProviderStore.activeProvider(this) == null) {
++                addMessage(false, getString(R.string.infinyte_ai_no_provider));
++            }
++        }
++    }
++
++    @Override
++    public void onResume() {
++        super.onResume();
++        updateModelSelector();
++    }
++
++    @Override
++    public void onDestroy() {
++        executor.shutdownNow();
++        super.onDestroy();
++    }
++
++    private String value(String text) {
++        return text == null ? "" : text;
++    }
++
++    private boolean onToolbarItem(MenuItem item) {
++        if (item.getItemId() == R.id.ai_menu_files) {
++            showProjectFiles();
++            return true;
++        }
++        if (item.getItemId() == R.id.ai_menu_key) {
++            startActivity(new Intent(this, AiProvidersActivity.class));
++            return true;
++        }
++        if (item.getItemId() == R.id.ai_menu_clear) {
++            new MaterialAlertDialogBuilder(this)
++                    .setTitle(R.string.infinyte_ai_clear_title)
++                    .setMessage(R.string.infinyte_ai_clear_message)
++                    .setPositiveButton(R.string.common_word_delete, (d, w) -> {
++                        messages.clear();
++                        adapter.notifyDataSetChanged();
++                        saveHistory();
++                        addMessage(false, getString(R.string.infinyte_ai_welcome,
++                                projectName.isEmpty() ? appName : projectName));
++                    })
++                    .setNegativeButton(R.string.common_word_cancel, null)
++                    .show();
++            return true;
++        }
++        return false;
++    }
++
++    private void prefill(String prompt) {
++        input.setText(prompt);
++        input.setSelection(prompt.length());
++        input.requestFocus();
++    }
++
++    private void addMessage(boolean user, String text) {
++        messages.add(new Message(user, text));
++        adapter.notifyItemInserted(messages.size() - 1);
++        chatView.scrollToPosition(messages.size() - 1);
++        saveHistory();
++    }
++
++    // ---------- envio / API ----------
++
++    private void sendCurrentInput() {
++        if (sending) return;
++        String prompt = value(input.getText() == null ? "" : input.getText().toString()).trim();
++        if (prompt.isEmpty()) return;
++        input.setText("");
++        addMessage(true, prompt);
++
++        AiProviderStore.Provider provider = AiProviderStore.activeProvider(this);
++        String model = provider == null ? "" : AiProviderStore.currentModel(this, provider);
++        if (provider == null || model.isEmpty()) {
++            addMessage(false, getString(R.string.infinyte_ai_no_provider));
++            startActivity(new Intent(this, AiProvidersActivity.class));
++            return;
++        }
++        String apiKey = AiProviderStore.loadKey(this, provider);
++
++        sending = true;
++        sendButton.setEnabled(false);
++        addMessage(false, getString(R.string.infinyte_ai_thinking));
++        int thinkingIndex = messages.size() - 1;
++
++        executor.execute(() -> {
++            String reply;
++            try {
++                reply = callApi(provider, model, apiKey, prompt);
++            } catch (Exception e) {
++                reply = getString(R.string.infinyte_ai_error, String.valueOf(e.getMessage()));
++            }
++            String finalReply = reply;
++            runOnUiThread(() -> {
++                sending = false;
++                sendButton.setEnabled(true);
++                if (thinkingIndex < messages.size()) {
++                    messages.set(thinkingIndex, new Message(false, finalReply));
++                    adapter.notifyItemChanged(thinkingIndex);
++                    chatView.scrollToPosition(messages.size() - 1);
++                    saveHistory();
++                }
++                List<FileAction> actions = parseActions(finalReply);
++                if (!actions.isEmpty()) {
++                    confirmActions(actions);
++                }
++            });
++        });
++    }
++
++    private String callApi(AiProviderStore.Provider provider, String model,
++                           String apiKey, String prompt) throws Exception {
++        String endpoint = AiProviderStore.endpoint(
++                AiProviderStore.baseUrl(this, provider), "/chat/completions");
++
++        JSONArray apiMessages = new JSONArray();
++        apiMessages.put(new JSONObject()
++                .put("role", "system")
++                .put("content", systemPrompt()));
++        int start = Math.max(0, messages.size() - 12);
++        for (int i = start; i < messages.size() - 1; i++) {
++            Message message = messages.get(i);
++            if (message.text.equals(getString(R.string.infinyte_ai_thinking))) continue;
++            apiMessages.put(new JSONObject()
++                    .put("role", message.user ? "user" : "assistant")
++                    .put("content", message.text));
++        }
++        apiMessages.put(new JSONObject().put("role", "user").put("content", prompt));
++
++        JSONObject body = new JSONObject()
++                .put("model", model)
++                .put("messages", apiMessages);
++
++        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
++        connection.setRequestMethod("POST");
++        connection.setConnectTimeout(30000);
++        connection.setReadTimeout(120000);
++        connection.setDoOutput(true);
++        connection.setRequestProperty("Content-Type", "application/json");
++        if (!apiKey.isEmpty()) {
++            connection.setRequestProperty("Authorization", "Bearer " + apiKey);
++            connection.setRequestProperty("x-api-key", apiKey);
++        }
++        try (OutputStream out = connection.getOutputStream()) {
++            out.write(body.toString().getBytes(StandardCharsets.UTF_8));
++        }
++
++        int code = connection.getResponseCode();
++        InputStream stream = code >= 200 && code < 300
++                ? connection.getInputStream() : connection.getErrorStream();
++        String response = readAll(stream);
++        if (code < 200 || code >= 300) {
++            throw new Exception("HTTP " + code + ": " + shorten(response, 300));
++        }
++        JSONObject json = new JSONObject(response);
++        JSONArray choices = json.optJSONArray("choices");
++        if (choices == null || choices.length() == 0) {
++            throw new Exception(shorten(response, 300));
++        }
++        String content = choices.getJSONObject(0).optJSONObject("message") == null
++                ? "" : choices.getJSONObject(0).getJSONObject("message").optString("content", "");
++        if (content.trim().isEmpty()) {
++            throw new Exception(shorten(response, 300));
++        }
++        return content.trim();
++    }
++
++    private String systemPrompt() {
++        StringBuilder prompt = new StringBuilder();
++        prompt.append("You are the individual AI agent of one Sketchware Forge project. ")
++                .append("Help the user continue the project, create new features and fix errors. ")
++                .append("Answer in the user's language. Be direct and practical.\n")
++                .append("Project: ").append(projectName)
++                .append(" (").append(appName).append(", ").append(packageName)
++                .append(", id ").append(scId).append(")\n\n")
++                .append("You can read the project files listed below. To create or modify a file, ")
++                .append("output exactly:\n<<<FILE:relative/path>>>\nfull new content\n<<<END>>>\n")
++                .append("To delete a file, output exactly: <<<DELETE:relative/path>>>\n")
++                .append("Paths must start with data/, list/ or mysc/. Only propose file changes ")
++                .append("when the user asks for a change; the user confirms before anything is applied ")
++                .append("and a backup is made first. Never invent files that are not listed unless ")
++                .append("creating a new one is the request.\n\n")
++                .append(projectContext());
++        return prompt.toString();
++    }
++
++    // ---------- arquivos do projeto ----------
++
++    private File[] projectRoots() {
++        return new File[]{
++                new File(wq.b(scId)),
++                new File(wq.c(scId)),
++                new File(wq.d(scId))
++        };
++    }
++
++    private String[] rootNames() {
++        return new String[]{"data", "list", "mysc"};
++    }
++
++    private List<File> listProjectFiles() {
++        List<File> files = new ArrayList<>();
++        for (File root : projectRoots()) {
++            collectFiles(root, files);
++        }
++        return files;
++    }
++
++    private void collectFiles(File file, List<File> out) {
++        if (file == null || !file.exists() || out.size() >= MAX_LISTED_FILES) return;
++        if (file.isDirectory()) {
++            File[] children = file.listFiles();
++            if (children != null) {
++                for (File child : children) collectFiles(child, out);
++            }
++        } else {
++            out.add(file);
++        }
++    }
++
++    private String relativePath(File file) {
++        File[] roots = projectRoots();
++        String[] names = rootNames();
++        String path = file.getAbsolutePath();
++        for (int i = 0; i < roots.length; i++) {
++            String root = roots[i].getAbsolutePath();
++            if (path.startsWith(root)) {
++                return names[i] + path.substring(root.length()).replace(File.separator, "/");
++            }
++        }
++        return file.getName();
++    }
++
++    private String projectContext() {
++        StringBuilder context = new StringBuilder("Project files:\n");
++        List<File> files = listProjectFiles();
++        for (File file : files) {
++            context.append("- ").append(relativePath(file))
++                    .append(" (").append(file.length()).append(" bytes)\n");
++        }
++        context.append("\nFile contents (text files, truncated):\n");
++        int total = 0;
++        for (File file : files) {
++            if (total >= MAX_CONTEXT_CHARS) break;
++            if (!isTextFile(file) || file.length() > MAX_FILE_CHARS) continue;
++            try {
++                String content = readAll(new FileInputStream(file));
++                if (content.length() > MAX_FILE_CHARS) {
++                    content = content.substring(0, MAX_FILE_CHARS);
++                }
++                total += content.length();
++                context.append("\n--- ").append(relativePath(file)).append(" ---\n")
++                        .append(content).append("\n");
++            } catch (Exception ignored) {
++            }
++        }
++        return context.toString();
++    }
++
++    private boolean isTextFile(File file) {
++        String name = file.getName().toLowerCase(Locale.US);
++        return name.endsWith(".txt") || name.endsWith(".json") || name.endsWith(".xml")
++                || name.endsWith(".java") || name.endsWith(".kt") || name.endsWith(".properties")
++                || name.endsWith(".gradle") || name.endsWith(".md") || !name.contains(".");
++    }
++
++    private void showProjectFiles() {
++        executor.execute(() -> {
++            List<File> files = listProjectFiles();
++            StringBuilder list = new StringBuilder();
++            for (File file : files) {
++                list.append(relativePath(file))
++                        .append("  (").append(file.length()).append(" B)\n");
++            }
++            String text = files.isEmpty()
++                    ? getString(R.string.infinyte_ai_files_empty) : list.toString();
++            runOnUiThread(() -> {
++                TextView view = new TextView(this);
++                view.setText(text);
++                view.setTextIsSelectable(true);
++                int pad = (int) (20 * getResources().getDisplayMetrics().density);
++                view.setPadding(pad, pad, pad, pad);
++                ScrollView scroll = new ScrollView(this);
++                scroll.addView(view);
++                new MaterialAlertDialogBuilder(this)
++                        .setTitle(R.string.infinyte_ai_files_title)
++                        .setView(scroll)
++                        .setPositiveButton(R.string.common_word_accept, null)
++                        .show();
++            });
++        });
++    }
++
++    private List<FileAction> parseActions(String reply) {
++        List<FileAction> actions = new ArrayList<>();
++        Matcher files = Pattern.compile(
++                "<<<FILE:([^>]+)>>>(.*?)<<<END>>>", Pattern.DOTALL).matcher(reply);
++        while (files.find()) {
++            String content = files.group(2);
++            if (content.startsWith("\n")) content = content.substring(1);
++            actions.add(new FileAction(false, files.group(1).trim(), content));
++        }
++        Matcher deletes = Pattern.compile("<<<DELETE:([^>]+)>>>").matcher(reply);
++        while (deletes.find()) {
++            actions.add(new FileAction(true, deletes.group(1).trim(), ""));
++        }
++        return actions;
++    }
++
++    private File resolveActionPath(String relative) throws Exception {
++        String[] names = rootNames();
++        File[] roots = projectRoots();
++        for (int i = 0; i < names.length; i++) {
++            if (relative.startsWith(names[i] + "/")) {
++                File target = new File(roots[i], relative.substring(names[i].length() + 1));
++                String rootPath = roots[i].getCanonicalPath();
++                String targetPath = target.getCanonicalPath();
++                if (targetPath.startsWith(rootPath + File.separator)) {
++                    return target;
++                }
++                throw new Exception(relative);
++            }
++        }
++        throw new Exception(relative);
++    }
++
++    private void confirmActions(List<FileAction> actions) {
++        StringBuilder summary = new StringBuilder();
++        for (FileAction action : actions) {
++            summary.append(action.delete
++                    ? getString(R.string.infinyte_ai_action_delete)
++                    : getString(R.string.infinyte_ai_action_write))
++                    .append("  ").append(action.path).append("\n");
++        }
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_apply_title)
++                .setMessage(getString(R.string.infinyte_ai_apply_message) + "\n\n" + summary)
++                .setPositiveButton(R.string.infinyte_ai_apply, (d, w) -> applyActions(actions))
++                .setNegativeButton(R.string.common_word_cancel, (d, w) ->
++                        addMessage(false, getString(R.string.infinyte_ai_apply_cancelled)))
++                .show();
++    }
++
++    private void applyActions(List<FileAction> actions) {
++        executor.execute(() -> {
++            String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
++            File backupRoot = new File(wq.a(scId), "ai-" + stamp);
++            int applied = 0;
++            StringBuilder errors = new StringBuilder();
++            for (FileAction action : actions) {
++                try {
++                    File target = resolveActionPath(action.path);
++                    if (target.exists() && target.isFile()) {
++                        File backup = new File(backupRoot, action.path);
++                        copyFile(target, backup);
++                    }
++                    if (action.delete) {
++                        if (target.exists() && !target.delete()) {
++                            throw new Exception(action.path);
++                        }
++                    } else {
++                        File parent = target.getParentFile();
++                        if (parent != null && !parent.exists()) parent.mkdirs();
++                        try (FileOutputStream out = new FileOutputStream(target)) {
++                            out.write(action.content.getBytes(StandardCharsets.UTF_8));
++                        }
++                    }
++                    applied++;
++                } catch (Exception e) {
++                    errors.append("\n").append(action.path).append(": ").append(e.getMessage());
++                }
++            }
++            int finalApplied = applied;
++            String finalErrors = errors.toString();
++            runOnUiThread(() -> addMessage(false, finalErrors.isEmpty()
++                    ? getString(R.string.infinyte_ai_apply_done, finalApplied, backupRoot.getAbsolutePath())
++                    : getString(R.string.infinyte_ai_apply_partial, finalApplied) + finalErrors));
++        });
++    }
++
++    private void copyFile(File from, File to) throws Exception {
++        File parent = to.getParentFile();
++        if (parent != null && !parent.exists()) parent.mkdirs();
++        try (InputStream in = new FileInputStream(from);
++             OutputStream out = new FileOutputStream(to)) {
++            byte[] buffer = new byte[8192];
++            int read;
++            while ((read = in.read(buffer)) > 0) {
++                out.write(buffer, 0, read);
++            }
++        }
++    }
++
++    // ---------- configuração / chave criptografada ----------
++
++    /** Config antiga (chave única) vira provedor Personalizado ativo. */
++    private void migrateLegacyConfig() {
++        if (AiProviderStore.activeProvider(this) != null) return;
++        String legacyKey = loadApiKey();
++        if (legacyKey.isEmpty()) return;
++        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
++        AiProviderStore.Provider custom = AiProviderStore.byId("custom");
++        AiProviderStore.setBaseUrl(this, custom,
++                prefs.getString("base_url", DEFAULT_BASE_URL));
++        AiProviderStore.saveKey(this, custom, legacyKey);
++        String model = prefs.getString("model", DEFAULT_MODEL);
++        AiProviderStore.setAllModels(this, custom,
++                java.util.Collections.singletonList(model));
++        AiProviderStore.setSelectedModels(this, custom,
++                java.util.Collections.singletonList(model));
++        AiProviderStore.setCurrentModel(this, custom, model);
++        AiProviderStore.setEnabled(this, custom, true);
++        AiProviderStore.setActiveProvider(this, custom);
++    }
++
++    private void updateModelSelector() {
++        if (modelSelector == null) return;
++        AiProviderStore.Provider provider = AiProviderStore.activeProvider(this);
++        if (provider == null) {
++            modelSelector.setText(R.string.infinyte_ai_choose_model);
++            return;
++        }
++        String model = AiProviderStore.currentModel(this, provider);
++        modelSelector.setText(model.isEmpty()
++                ? getString(R.string.infinyte_ai_choose_model)
++                : provider.name + " · " + model);
++    }
++
++    private void showModelSelector() {
++        AiProviderStore.Provider provider = AiProviderStore.activeProvider(this);
++        if (provider == null) {
++            startActivity(new Intent(this, AiProvidersActivity.class));
++            return;
++        }
++        java.util.List<String> models = AiProviderStore.selectedModels(this, provider);
++        if (models.isEmpty()) {
++            models = AiProviderStore.allModels(this, provider);
++        }
++        if (models.isEmpty()) {
++            startActivity(new Intent(this, AiProvidersActivity.class));
++            return;
++        }
++        String[] items = models.toArray(new String[0]);
++        int checked = models.indexOf(AiProviderStore.currentModel(this, provider));
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(getString(R.string.infinyte_ai_choose_model)
++                        + " · " + provider.name)
++                .setSingleChoiceItems(items, checked, (dialog, which) -> {
++                    AiProviderStore.setCurrentModel(this, provider, items[which]);
++                    updateModelSelector();
++                    dialog.dismiss();
++                })
++                .setPositiveButton(R.string.infinyte_ai_open_config, (dialog, which) ->
++                        startActivity(new Intent(this, AiProvidersActivity.class)))
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show();
++    }
++
++    private SecretKey secretKey() throws Exception {
++        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
++        store.load(null);
++        if (store.containsAlias(KEY_ALIAS)) {
++            return ((KeyStore.SecretKeyEntry) store.getEntry(KEY_ALIAS, null)).getSecretKey();
++        }
++        KeyGenerator generator = KeyGenerator.getInstance(
++                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
++        generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,
++                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
++                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
++                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
++                .build());
++        return generator.generateKey();
++    }
++
++    private String loadApiKey() {
++        try {
++            SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
++            String iv = prefs.getString("key_iv", "");
++            String data = prefs.getString("key_data", "");
++            if (iv.isEmpty() || data.isEmpty()) return "";
++            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
++            cipher.init(Cipher.DECRYPT_MODE, secretKey(),
++                    new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
++            return new String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)),
++                    StandardCharsets.UTF_8);
++        } catch (Exception e) {
++            return "";
++        }
++    }
++
++    // ---------- histórico por projeto ----------
++
++    private File historyFile() {
++        return new File(getFilesDir(), "ai_chat_" + scId.replaceAll("[^A-Za-z0-9_-]", "_") + ".json");
++    }
++
++    private void saveHistory() {
++        try {
++            JSONArray array = new JSONArray();
++            int start = Math.max(0, messages.size() - 100);
++            for (int i = start; i < messages.size(); i++) {
++                Message message = messages.get(i);
++                array.put(new JSONObject()
++                        .put("user", message.user)
++                        .put("text", message.text));
++            }
++            try (FileOutputStream out = new FileOutputStream(historyFile())) {
++                out.write(array.toString().getBytes(StandardCharsets.UTF_8));
++            }
++        } catch (Exception ignored) {
++        }
++    }
++
++    private void loadHistory() {
++        try {
++            File file = historyFile();
++            if (!file.exists()) return;
++            JSONArray array = new JSONArray(readAll(new FileInputStream(file)));
++            for (int i = 0; i < array.length(); i++) {
++                JSONObject item = array.getJSONObject(i);
++                messages.add(new Message(item.optBoolean("user"), item.optString("text", "")));
++            }
++            adapter.notifyDataSetChanged();
++            if (!messages.isEmpty()) {
++                chatView.scrollToPosition(messages.size() - 1);
++            }
++        } catch (Exception ignored) {
++        }
++    }
++
++    private String readAll(InputStream stream) throws Exception {
++        if (stream == null) return "";
++        StringBuilder builder = new StringBuilder();
++        try (BufferedReader reader = new BufferedReader(
++                new InputStreamReader(stream, StandardCharsets.UTF_8))) {
++            char[] buffer = new char[4096];
++            int read;
++            while ((read = reader.read(buffer)) > 0) {
++                builder.append(buffer, 0, read);
++            }
++        }
++        return builder.toString();
++    }
++
++    private String shorten(String text, int max) {
++        return text.length() <= max ? text : text.substring(0, max) + "...";
++    }
++
++    private class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.ViewHolder> {
++        @Override
++        public int getItemViewType(int position) {
++            return messages.get(position).user ? 1 : 0;
++        }
++
++        @NonNull
++        @Override
++        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
++            View item = LayoutInflater.from(parent.getContext()).inflate(
++                    viewType == 1 ? R.layout.item_ai_message_user
++                            : R.layout.item_ai_message_assistant, parent, false);
++            return new ViewHolder(item);
++        }
++
++        @Override
++        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
++            holder.text.setText(messages.get(position).text);
++        }
++
++        @Override
++        public int getItemCount() {
++            return messages.size();
++        }
++
++        class ViewHolder extends RecyclerView.ViewHolder {
++            final TextView text;
 +
 +            ViewHolder(@NonNull View itemView) {
 +                super(itemView);
-+                icon = itemView.findViewById(R.id.ai_project_icon);
-+                name = itemView.findViewById(R.id.ai_project_name);
-+                packageName = itemView.findViewById(R.id.ai_project_package);
-+                date = itemView.findViewById(R.id.ai_project_date);
-+                version = itemView.findViewById(R.id.ai_project_version);
++                text = itemView.findViewById(R.id.ai_message_text);
 +            }
 +        }
 +    }
@@ -15093,6 +16629,33 @@ index a38919b..f120cbe 100644
          android:startColor="#ffffffff" />
  </shape>
 \ No newline at end of file
+diff --git a/app/src/main/res/drawable/bg_ai_state_off.xml b/app/src/main/res/drawable/bg_ai_state_off.xml
+new file mode 100644
+index 0000000..1ce51ea
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_ai_state_off.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <corners android:radius="20dp" />
++    <solid android:color="?attr/colorSurfaceContainer" />
++    <stroke
++        android:width="1dp"
++        android:color="?attr/colorOutlineVariant" />
++</shape>
+diff --git a/app/src/main/res/drawable/bg_ai_state_on.xml b/app/src/main/res/drawable/bg_ai_state_on.xml
+new file mode 100644
+index 0000000..4b1c8a7
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_ai_state_on.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <corners android:radius="20dp" />
++    <solid android:color="?attr/colorPrimary" />
++</shape>
 diff --git a/app/src/main/res/drawable/bg_filled_bottom_corner.xml b/app/src/main/res/drawable/bg_filled_bottom_corner.xml
 index 7a83150..0e091a5 100644
 --- a/app/src/main/res/drawable/bg_filled_bottom_corner.xml
@@ -17674,6 +19237,23 @@ index 0000000..ce6ad45
 +        android:strokeLineCap="round"
 +        android:strokeLineJoin="round" />
 +</vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_send.xml b/app/src/main/res/drawable/ic_mtrl_send.xml
+new file mode 100644
+index 0000000..d091659
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_send.xml
+@@ -0,0 +1,11 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="960"
++    android:viewportHeight="960"
++    android:tint="?attr/colorControlNormal"
++    android:autoMirrored="true">
++  <path
++      android:fillColor="@android:color/white"
++      android:pathData="M120,840L120,560L520,480L120,400L120,120L840,480L120,840ZM200,720L680,480L200,240L200,340L420,480L200,620L200,720Z"/>
++</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_supabase.xml b/app/src/main/res/drawable/ic_mtrl_supabase.xml
 new file mode 100644
 index 0000000..5de2280
@@ -18038,6 +19618,487 @@ index 8e05695..4b7b3b9 100644
  
  </androidx.coordinatorlayout.widget.CoordinatorLayout>
 \ No newline at end of file
+diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
+new file mode 100644
+index 0000000..d655b44
+--- /dev/null
++++ b/app/src/main/res/layout/activity_ai_generation.xml
+@@ -0,0 +1,121 @@
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    xmlns:tools="http://schemas.android.com/tools"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:background="?attr/colorSurface"
++    android:orientation="vertical">
++
++    <com.google.android.material.appbar.MaterialToolbar
++        android:id="@+id/ai_toolbar"
++        android:layout_width="match_parent"
++        android:layout_height="?attr/actionBarSize"
++        android:background="?attr/colorSurface"
++        app:navigationIcon="@drawable/ic_back_ios_24"
++        app:title="@string/infinyte_ai_generation_title"
++        app:titleTextColor="?attr/colorPrimary" />
++
++    <HorizontalScrollView
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:paddingHorizontal="12dp"
++        android:paddingVertical="8dp"
++        android:scrollbars="none">
++
++        <LinearLayout
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:orientation="horizontal">
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_model_selector"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginEnd="8dp"
++                android:text="@string/infinyte_ai_choose_model"
++                app:cornerRadius="20dp"
++                app:icon="@drawable/ic_mtrl_ai"
++                app:iconTint="?attr/colorOnPrimary" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_shortcut_create"
++                style="@style/Widget.Material3.Button.TonalButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginEnd="8dp"
++                android:text="@string/infinyte_ai_shortcut_create" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_shortcut_fix"
++                style="@style/Widget.Material3.Button.TonalButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginEnd="8dp"
++                android:text="@string/infinyte_ai_shortcut_fix" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_shortcut_continue"
++                style="@style/Widget.Material3.Button.TonalButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="@string/infinyte_ai_shortcut_continue" />
++        </LinearLayout>
++    </HorizontalScrollView>
++
++    <androidx.recyclerview.widget.RecyclerView
++        android:id="@+id/ai_chat"
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:clipToPadding="false"
++        android:paddingHorizontal="12dp"
++        android:paddingTop="8dp"
++        android:paddingBottom="12dp"
++        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
++        tools:listitem="@layout/item_ai_message_assistant" />
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:gravity="bottom"
++        android:orientation="horizontal"
++        android:paddingHorizontal="12dp"
++        android:paddingTop="6dp"
++        android:paddingBottom="12dp">
++
++        <com.google.android.material.textfield.TextInputLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_weight="1"
++            app:boxCornerRadiusBottomEnd="24dp"
++            app:boxCornerRadiusBottomStart="24dp"
++            app:boxCornerRadiusTopEnd="24dp"
++            app:boxCornerRadiusTopStart="24dp">
++
++            <com.google.android.material.textfield.TextInputEditText
++                android:id="@+id/ai_input"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:hint="@string/infinyte_ai_input_hint"
++                android:inputType="textMultiLine|textCapSentences"
++                android:maxLines="5"
++                android:minLines="1" />
++        </com.google.android.material.textfield.TextInputLayout>
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/ai_send"
++            android:layout_width="56dp"
++            android:layout_height="56dp"
++            android:layout_marginStart="8dp"
++            android:contentDescription="@string/infinyte_ai_send"
++            android:insetLeft="0dp"
++            android:insetTop="0dp"
++            android:insetRight="0dp"
++            android:insetBottom="0dp"
++            app:cornerRadius="28dp"
++            app:icon="@drawable/ic_mtrl_send"
++            app:iconGravity="textStart"
++            app:iconPadding="0dp"
++            app:iconTint="?attr/colorOnPrimary" />
++    </LinearLayout>
++</LinearLayout>
+diff --git a/app/src/main/res/layout/activity_ai_provider_config.xml b/app/src/main/res/layout/activity_ai_provider_config.xml
+new file mode 100644
+index 0000000..184f784
+--- /dev/null
++++ b/app/src/main/res/layout/activity_ai_provider_config.xml
+@@ -0,0 +1,263 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    xmlns:tools="http://schemas.android.com/tools"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:background="?attr/colorSurface"
++    android:orientation="vertical">
++
++    <com.google.android.material.appbar.MaterialToolbar
++        android:id="@+id/ai_provider_toolbar"
++        android:layout_width="match_parent"
++        android:layout_height="?attr/actionBarSize"
++        android:background="?attr/colorSurface"
++        app:navigationIcon="@drawable/ic_back_ios_24"
++        app:titleTextColor="?attr/colorPrimary" />
++
++    <com.google.android.material.tabs.TabLayout
++        android:id="@+id/ai_provider_tabs"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="?attr/colorSurface"
++        android:visibility="gone"
++        app:tabIndicatorColor="?attr/colorPrimary"
++        app:tabSelectedTextColor="?attr/colorPrimary"
++        app:tabTextColor="?attr/colorOnSurfaceVariant">
++
++        <com.google.android.material.tabs.TabItem
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:text="@string/infinyte_ai_tab_config" />
++
++        <com.google.android.material.tabs.TabItem
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:text="@string/infinyte_ai_tab_models" />
++    </com.google.android.material.tabs.TabLayout>
++
++    <FrameLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1">
++
++        <ScrollView
++            android:id="@+id/ai_provider_config_page"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:fillViewport="true">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:orientation="vertical"
++                android:padding="16dp">
++
++                <LinearLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:gravity="center_vertical"
++                    android:orientation="horizontal">
++
++                    <com.google.android.material.card.MaterialCardView
++                        android:layout_width="52dp"
++                        android:layout_height="52dp"
++                        app:cardBackgroundColor="?attr/colorPrimaryContainer"
++                        app:cardCornerRadius="16dp"
++                        app:cardElevation="0dp">
++
++                        <TextView
++                            android:id="@+id/ai_provider_initial"
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:layout_gravity="center"
++                            android:textAppearance="?attr/textAppearanceTitleLarge"
++                            android:textColor="?attr/colorPrimary"
++                            android:textStyle="bold" />
++                    </com.google.android.material.card.MaterialCardView>
++
++                    <LinearLayout
++                        android:layout_width="0dp"
++                        android:layout_height="wrap_content"
++                        android:layout_marginStart="12dp"
++                        android:layout_weight="1"
++                        android:orientation="vertical">
++
++                        <TextView
++                            android:id="@+id/ai_provider_name"
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:textAppearance="?attr/textAppearanceTitleLarge"
++                            android:textColor="?attr/colorOnSurface"
++                            android:textStyle="bold" />
++
++                        <TextView
++                            android:id="@+id/ai_provider_status"
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:textAppearance="?attr/textAppearanceBodyMedium"
++                            android:textColor="?attr/colorOnSurfaceVariant" />
++                    </LinearLayout>
++
++                    <TextView
++                        android:id="@+id/ai_provider_state"
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:background="@drawable/bg_ai_state_off"
++                        android:paddingHorizontal="12dp"
++                        android:paddingVertical="5dp"
++                        android:text="@string/infinyte_ai_off"
++                        android:textAppearance="?attr/textAppearanceLabelLarge"
++                        android:textColor="?attr/colorOnSurfaceVariant"
++                        android:textStyle="bold" />
++                </LinearLayout>
++
++                <TextView
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="16dp"
++                    android:text="@string/infinyte_ai_provider_help"
++                    android:textAppearance="?attr/textAppearanceBodyMedium"
++                    android:textColor="?attr/colorOnSurfaceVariant" />
++
++                <com.google.android.material.textfield.TextInputLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="20dp"
++                    android:hint="@string/infinyte_ai_base_url"
++                    app:boxCornerRadiusBottomEnd="16dp"
++                    app:boxCornerRadiusBottomStart="16dp"
++                    app:boxCornerRadiusTopEnd="16dp"
++                    app:boxCornerRadiusTopStart="16dp">
++
++                    <com.google.android.material.textfield.TextInputEditText
++                        android:id="@+id/ai_provider_base_url"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:inputType="textUri"
++                        android:singleLine="true" />
++                </com.google.android.material.textfield.TextInputLayout>
++
++                <com.google.android.material.textfield.TextInputLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="14dp"
++                    android:hint="@string/infinyte_ai_api_key"
++                    app:boxCornerRadiusBottomEnd="16dp"
++                    app:boxCornerRadiusBottomStart="16dp"
++                    app:boxCornerRadiusTopEnd="16dp"
++                    app:boxCornerRadiusTopStart="16dp"
++                    app:endIconMode="password_toggle">
++
++                    <com.google.android.material.textfield.TextInputEditText
++                        android:id="@+id/ai_provider_key"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:inputType="textPassword"
++                        android:singleLine="true" />
++                </com.google.android.material.textfield.TextInputLayout>
++
++                <com.google.android.material.progressindicator.LinearProgressIndicator
++                    android:id="@+id/ai_provider_progress"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="18dp"
++                    android:indeterminate="true"
++                    android:visibility="gone"
++                    app:trackCornerRadius="4dp" />
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/ai_provider_test"
++                    android:layout_width="match_parent"
++                    android:layout_height="56dp"
++                    android:layout_marginTop="18dp"
++                    android:text="@string/infinyte_ai_test_connection"
++                    android:textStyle="bold"
++                    app:cornerRadius="28dp"
++                    app:icon="@drawable/ic_mtrl_ai"
++                    app:iconTint="?attr/colorOnPrimary" />
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/ai_provider_use"
++                    style="@style/Widget.Material3.Button.TonalButton"
++                    android:layout_width="match_parent"
++                    android:layout_height="52dp"
++                    android:layout_marginTop="10dp"
++                    android:text="@string/infinyte_ai_use_provider"
++                    android:visibility="gone"
++                    app:cornerRadius="26dp" />
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/ai_provider_remove"
++                    style="@style/Widget.Material3.Button.TextButton"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="6dp"
++                    android:text="@string/infinyte_ai_remove_key"
++                    android:visibility="gone" />
++            </LinearLayout>
++        </ScrollView>
++
++        <LinearLayout
++            android:id="@+id/ai_provider_models_page"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:orientation="vertical"
++            android:visibility="gone">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:gravity="center_vertical"
++                android:orientation="horizontal"
++                android:paddingHorizontal="16dp"
++                android:paddingTop="12dp">
++
++                <TextView
++                    android:id="@+id/ai_models_count"
++                    android:layout_width="0dp"
++                    android:layout_height="wrap_content"
++                    android:layout_weight="1"
++                    android:textAppearance="?attr/textAppearanceTitleMedium"
++                    android:textColor="?attr/colorPrimary"
++                    android:textStyle="bold" />
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/ai_models_select_all"
++                    style="@style/Widget.Material3.Button.TonalButton"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:text="@string/infinyte_ai_select_all"
++                    app:cornerRadius="20dp" />
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/ai_models_select_none"
++                    style="@style/Widget.Material3.Button.TextButton"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:text="@string/infinyte_ai_select_none" />
++            </LinearLayout>
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:paddingHorizontal="16dp"
++                android:paddingTop="4dp"
++                android:text="@string/infinyte_ai_models_help"
++                android:textAppearance="?attr/textAppearanceBodySmall"
++                android:textColor="?attr/colorOnSurfaceVariant" />
++
++            <androidx.recyclerview.widget.RecyclerView
++                android:id="@+id/ai_models_list"
++                android:layout_width="match_parent"
++                android:layout_height="0dp"
++                android:layout_weight="1"
++                android:clipToPadding="false"
++                android:paddingHorizontal="16dp"
++                android:paddingTop="10dp"
++                android:paddingBottom="16dp"
++                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
++                tools:listitem="@layout/item_ai_model" />
++        </LinearLayout>
++    </FrameLayout>
++</LinearLayout>
+diff --git a/app/src/main/res/layout/activity_ai_providers.xml b/app/src/main/res/layout/activity_ai_providers.xml
+new file mode 100644
+index 0000000..c2847c5
+--- /dev/null
++++ b/app/src/main/res/layout/activity_ai_providers.xml
+@@ -0,0 +1,79 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    xmlns:tools="http://schemas.android.com/tools"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:background="?attr/colorSurface"
++    android:orientation="vertical">
++
++    <com.google.android.material.appbar.MaterialToolbar
++        android:id="@+id/ai_providers_toolbar"
++        android:layout_width="match_parent"
++        android:layout_height="?attr/actionBarSize"
++        android:background="?attr/colorSurface"
++        app:navigationIcon="@drawable/ic_back_ios_24"
++        app:title="@string/infinyte_ai_settings_title"
++        app:titleTextColor="?attr/colorPrimary" />
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingHorizontal="16dp"
++        android:paddingTop="8dp"
++        android:paddingBottom="4dp">
++
++        <com.google.android.material.card.MaterialCardView
++            android:layout_width="52dp"
++            android:layout_height="52dp"
++            app:cardBackgroundColor="?attr/colorPrimaryContainer"
++            app:cardCornerRadius="16dp"
++            app:cardElevation="0dp">
++
++            <ImageView
++                android:layout_width="28dp"
++                android:layout_height="28dp"
++                android:layout_gravity="center"
++                android:contentDescription="@string/infinyte_ai_settings_title"
++                android:src="@drawable/ic_mtrl_ai"
++                app:tint="?attr/colorPrimary" />
++        </com.google.android.material.card.MaterialCardView>
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="12dp"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="@string/infinyte_ai_providers_title"
++                android:textAppearance="?attr/textAppearanceTitleLarge"
++                android:textColor="?attr/colorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="@string/infinyte_ai_providers_subtitle"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?attr/colorOnSurfaceVariant" />
++        </LinearLayout>
++    </LinearLayout>
++
++    <androidx.recyclerview.widget.RecyclerView
++        android:id="@+id/ai_providers_list"
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:clipToPadding="false"
++        android:paddingHorizontal="16dp"
++        android:paddingTop="12dp"
++        android:paddingBottom="16dp"
++        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
++        tools:listitem="@layout/item_ai_provider" />
++</LinearLayout>
 diff --git a/app/src/main/res/layout/activity_blocks_manager.xml b/app/src/main/res/layout/activity_blocks_manager.xml
 index 037326e..c605b18 100644
 --- a/app/src/main/res/layout/activity_blocks_manager.xml
@@ -19618,146 +21679,127 @@ index 4ef165e..caaea74 100644
          tools:visibility="visible" />
 diff --git a/app/src/main/res/layout/fragment_ai.xml b/app/src/main/res/layout/fragment_ai.xml
 new file mode 100644
-index 0000000..41015ff
+index 0000000..730510d
 --- /dev/null
 +++ b/app/src/main/res/layout/fragment_ai.xml
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,118 @@
 +<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
 +    android:id="@+id/ai_swipe_refresh"
 +    android:layout_width="match_parent"
-+    android:layout_height="match_parent">
++    android:layout_height="match_parent"
++    android:transitionGroup="true">
 +
-+    <LinearLayout
++    <RelativeLayout
 +        android:layout_width="match_parent"
 +        android:layout_height="match_parent"
-+        android:orientation="vertical">
++        android:gravity="center">
 +
-+        <LinearLayout
++        <androidx.core.widget.NestedScrollView
++            android:id="@+id/ai_nested_scroll"
 +            android:layout_width="match_parent"
-+            android:layout_height="wrap_content"
-+            android:gravity="center_vertical"
-+            android:orientation="horizontal"
-+            android:paddingHorizontal="20dp"
-+            android:paddingTop="16dp"
-+            android:paddingBottom="8dp">
-+
-+            <com.google.android.material.card.MaterialCardView
-+                android:layout_width="48dp"
-+                android:layout_height="48dp"
-+                app:cardBackgroundColor="?attr/colorPrimaryContainer"
-+                app:cardCornerRadius="16dp"
-+                app:cardElevation="0dp"
-+                app:strokeWidth="0dp">
-+
-+                <ImageView
-+                    android:layout_width="28dp"
-+                    android:layout_height="28dp"
-+                    android:layout_gravity="center"
-+                    android:contentDescription="@null"
-+                    android:src="@drawable/ic_mtrl_ai"
-+                    app:tint="?attr/colorPrimary" />
-+            </com.google.android.material.card.MaterialCardView>
++            android:layout_height="match_parent"
++            android:fadingEdgeLength="30dp"
++            android:fillViewport="true"
++            android:requiresFadingEdge="vertical">
 +
 +            <LinearLayout
-+                android:layout_width="0dp"
-+                android:layout_height="wrap_content"
-+                android:layout_marginStart="14dp"
-+                android:layout_weight="1"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
 +                android:orientation="vertical">
 +
-+                <TextView
-+                    android:layout_width="wrap_content"
++                <LinearLayout
++                    android:id="@+id/ai_title_container"
++                    android:layout_width="match_parent"
 +                    android:layout_height="wrap_content"
-+                    android:text="@string/infinyte_ai_title"
-+                    android:textAppearance="?attr/textAppearanceTitleLargeEmphasized"
-+                    android:textColor="?attr/colorPrimary" />
++                    android:layout_marginVertical="12dp"
++                    android:layout_marginStart="16dp"
++                    android:layout_marginEnd="16dp"
++                    android:gravity="center_vertical"
++                    android:orientation="horizontal">
++
++                    <TextView
++                        android:layout_width="0dp"
++                        android:layout_height="wrap_content"
++                        android:layout_weight="1"
++                        android:text="@string/infinyte_ai_title"
++                        android:textAppearance="?attr/textAppearanceTitleLargeEmphasized" />
++
++                    <ImageView
++                        android:layout_width="@dimen/mtrl_min_touch_target_size"
++                        android:layout_height="@dimen/mtrl_min_touch_target_size"
++                        android:contentDescription="@null"
++                        android:scaleType="centerInside"
++                        app:srcCompat="@drawable/ic_mtrl_ai" />
++                </LinearLayout>
 +
 +                <TextView
-+                    android:id="@+id/ai_subtitle"
-+                    android:layout_width="wrap_content"
++                    android:layout_width="match_parent"
 +                    android:layout_height="wrap_content"
++                    android:layout_marginHorizontal="16dp"
++                    android:layout_marginBottom="12dp"
 +                    android:text="@string/infinyte_ai_subtitle"
 +                    android:textAppearance="?attr/textAppearanceBodyMedium"
 +                    android:textColor="?attr/colorOnSurfaceVariant" />
++
++                <FrameLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="match_parent">
++
++                    <androidx.recyclerview.widget.RecyclerView
++                        android:id="@+id/ai_projects"
++                        android:layout_width="match_parent"
++                        android:layout_height="match_parent"
++                        android:clipToPadding="false"
++                        android:nestedScrollingEnabled="true"
++                        android:paddingBottom="96dp"
++                        android:splitMotionEvents="false"
++                        android:transitionGroup="true"
++                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
++                        tools:listitem="@layout/myprojects_item" />
++
++                    <LinearLayout
++                        android:id="@+id/ai_empty"
++                        android:layout_width="match_parent"
++                        android:layout_height="match_parent"
++                        android:gravity="center"
++                        android:orientation="vertical"
++                        android:paddingHorizontal="40dp"
++                        android:paddingBottom="96dp"
++                        android:visibility="gone"
++                        tools:visibility="visible">
++
++                        <ImageView
++                            android:layout_width="72dp"
++                            android:layout_height="72dp"
++                            android:contentDescription="@null"
++                            android:src="@drawable/ic_mtrl_ai"
++                            app:tint="?attr/colorPrimary" />
++
++                        <TextView
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:layout_marginTop="16dp"
++                            android:gravity="center"
++                            android:text="@string/infinyte_ai_empty"
++                            android:textAppearance="?attr/textAppearanceTitleMedium"
++                            android:textColor="?attr/colorOnSurface" />
++
++                        <TextView
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:layout_marginTop="6dp"
++                            android:gravity="center"
++                            android:text="@string/infinyte_ai_empty_desc"
++                            android:textAppearance="?attr/textAppearanceBodyMedium"
++                            android:textColor="?attr/colorOnSurfaceVariant" />
++                    </LinearLayout>
++                </FrameLayout>
 +            </LinearLayout>
++        </androidx.core.widget.NestedScrollView>
 +
-+            <com.google.android.material.card.MaterialCardView
-+                android:layout_width="wrap_content"
-+                android:layout_height="wrap_content"
-+                app:cardBackgroundColor="?attr/colorPrimary"
-+                app:cardCornerRadius="50dp"
-+                app:cardElevation="0dp"
-+                app:strokeWidth="0dp">
-+
-+                <TextView
-+                    android:id="@+id/ai_count"
-+                    android:layout_width="wrap_content"
-+                    android:layout_height="wrap_content"
-+                    android:paddingHorizontal="12dp"
-+                    android:paddingVertical="6dp"
-+                    android:textAppearance="?attr/textAppearanceLabelLarge"
-+                    android:textColor="?attr/colorOnPrimary"
-+                    tools:text="0" />
-+            </com.google.android.material.card.MaterialCardView>
-+        </LinearLayout>
-+
-+        <FrameLayout
-+            android:layout_width="match_parent"
-+            android:layout_height="0dp"
-+            android:layout_weight="1">
-+
-+            <androidx.recyclerview.widget.RecyclerView
-+                android:id="@+id/ai_projects"
-+                android:layout_width="match_parent"
-+                android:layout_height="match_parent"
-+                android:clipToPadding="false"
-+                android:paddingHorizontal="10dp"
-+                android:paddingTop="8dp"
-+                android:paddingBottom="96dp"
-+                app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
-+                app:spanCount="2"
-+                tools:listitem="@layout/item_ai_project" />
-+
-+            <LinearLayout
-+                android:id="@+id/ai_empty"
-+                android:layout_width="match_parent"
-+                android:layout_height="match_parent"
-+                android:gravity="center"
-+                android:orientation="vertical"
-+                android:paddingHorizontal="40dp"
-+                android:paddingBottom="96dp"
-+                android:visibility="gone"
-+                tools:visibility="visible">
-+
-+                <ImageView
-+                    android:layout_width="72dp"
-+                    android:layout_height="72dp"
-+                    android:contentDescription="@null"
-+                    android:src="@drawable/ic_mtrl_ai"
-+                    app:tint="?attr/colorPrimary" />
-+
-+                <TextView
-+                    android:layout_width="wrap_content"
-+                    android:layout_height="wrap_content"
-+                    android:layout_marginTop="16dp"
-+                    android:gravity="center"
-+                    android:text="@string/infinyte_ai_empty"
-+                    android:textAppearance="?attr/textAppearanceTitleMedium"
-+                    android:textColor="?attr/colorOnSurface" />
-+
-+                <TextView
-+                    android:layout_width="wrap_content"
-+                    android:layout_height="wrap_content"
-+                    android:layout_marginTop="6dp"
-+                    android:gravity="center"
-+                    android:text="@string/infinyte_ai_empty_desc"
-+                    android:textAppearance="?attr/textAppearanceBodyMedium"
-+                    android:textColor="?attr/colorOnSurfaceVariant" />
-+            </LinearLayout>
-+        </FrameLayout>
-+    </LinearLayout>
++    </RelativeLayout>
 +</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 diff --git a/app/src/main/res/layout/fragment_beta_changes.xml b/app/src/main/res/layout/fragment_beta_changes.xml
 index 84de96d..5f774ae 100644
@@ -20251,97 +22293,218 @@ index 6d2f661..aecf627 100644
          android:textColor="?colorControlNormal"
          android:textSize="11sp" />
  
-diff --git a/app/src/main/res/layout/item_ai_project.xml b/app/src/main/res/layout/item_ai_project.xml
+diff --git a/app/src/main/res/layout/item_ai_message_assistant.xml b/app/src/main/res/layout/item_ai_message_assistant.xml
 new file mode 100644
-index 0000000..45d65ed
+index 0000000..16d9101
 --- /dev/null
-+++ b/app/src/main/res/layout/item_ai_project.xml
-@@ -0,0 +1,87 @@
-+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
++++ b/app/src/main/res/layout/item_ai_message_assistant.xml
+@@ -0,0 +1,36 @@
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
-+    xmlns:tools="http://schemas.android.com/tools"
 +    android:layout_width="match_parent"
 +    android:layout_height="wrap_content"
-+    android:layout_margin="6dp"
-+    android:clickable="true"
-+    android:focusable="true"
-+    android:foreground="?attr/selectableItemBackground"
++    android:gravity="start"
++    android:orientation="horizontal"
++    android:paddingVertical="4dp">
++
++    <ImageView
++        android:layout_width="32dp"
++        android:layout_height="32dp"
++        android:layout_marginEnd="8dp"
++        android:contentDescription="@null"
++        android:src="@drawable/ic_mtrl_ai"
++        app:tint="?attr/colorPrimary" />
++
++    <com.google.android.material.card.MaterialCardView
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_marginEnd="56dp"
++        app:cardBackgroundColor="?attr/colorPrimaryContainer"
++        app:cardCornerRadius="20dp"
++        app:cardElevation="0dp"
++        app:strokeWidth="0dp">
++
++        <TextView
++            android:id="@+id/ai_message_text"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:paddingHorizontal="16dp"
++            android:paddingVertical="12dp"
++            android:textAppearance="?attr/textAppearanceBodyMedium"
++            android:textColor="?attr/colorOnPrimaryContainer"
++            android:textIsSelectable="true" />
++    </com.google.android.material.card.MaterialCardView>
++</LinearLayout>
+diff --git a/app/src/main/res/layout/item_ai_message_user.xml b/app/src/main/res/layout/item_ai_message_user.xml
+new file mode 100644
+index 0000000..94fa82b
+--- /dev/null
++++ b/app/src/main/res/layout/item_ai_message_user.xml
+@@ -0,0 +1,28 @@
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:gravity="end"
++    android:orientation="horizontal"
++    android:paddingVertical="4dp">
++
++    <com.google.android.material.card.MaterialCardView
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_marginStart="56dp"
++        app:cardBackgroundColor="?attr/colorPrimary"
++        app:cardCornerRadius="20dp"
++        app:cardElevation="0dp"
++        app:strokeWidth="0dp">
++
++        <TextView
++            android:id="@+id/ai_message_text"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:paddingHorizontal="16dp"
++            android:paddingVertical="12dp"
++            android:textAppearance="?attr/textAppearanceBodyMedium"
++            android:textColor="?attr/colorOnPrimary"
++            android:textIsSelectable="true" />
++    </com.google.android.material.card.MaterialCardView>
++</LinearLayout>
+diff --git a/app/src/main/res/layout/item_ai_model.xml b/app/src/main/res/layout/item_ai_model.xml
+new file mode 100644
+index 0000000..06714c6
+--- /dev/null
++++ b/app/src/main/res/layout/item_ai_model.xml
+@@ -0,0 +1,50 @@
++<?xml version="1.0" encoding="utf-8"?>
++<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:layout_marginBottom="8dp"
 +    app:cardBackgroundColor="?attr/colorSurface"
-+    app:cardCornerRadius="20dp"
-+    app:cardElevation="2dp"
++    app:cardCornerRadius="16dp"
++    app:cardElevation="0dp"
 +    app:strokeColor="?attr/colorPrimaryContainer"
 +    app:strokeWidth="1dp">
 +
 +    <LinearLayout
 +        android:layout_width="match_parent"
 +        android:layout_height="wrap_content"
-+        android:orientation="vertical"
-+        android:padding="16dp">
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingHorizontal="10dp"
++        android:paddingVertical="8dp">
 +
-+        <com.google.android.material.card.MaterialCardView
-+            android:layout_width="64dp"
-+            android:layout_height="64dp"
-+            app:cardCornerRadius="18dp"
-+            app:cardElevation="0dp"
-+            app:strokeWidth="0dp">
-+
-+            <ImageView
-+                android:id="@+id/ai_project_icon"
-+                android:layout_width="match_parent"
-+                android:layout_height="match_parent"
-+                android:contentDescription="@null"
-+                android:scaleType="centerCrop"
-+                android:src="@drawable/sketch_app_icon" />
-+        </com.google.android.material.card.MaterialCardView>
-+
-+        <TextView
-+            android:id="@+id/ai_project_name"
-+            android:layout_width="match_parent"
-+            android:layout_height="wrap_content"
-+            android:layout_marginTop="14dp"
-+            android:ellipsize="end"
-+            android:maxLines="1"
-+            android:textAppearance="?attr/textAppearanceTitleMediumEmphasized"
-+            android:textColor="?attr/colorOnSurface"
-+            tools:text="Meu Projeto" />
-+
-+        <TextView
-+            android:id="@+id/ai_project_package"
-+            android:layout_width="match_parent"
-+            android:layout_height="wrap_content"
-+            android:layout_marginTop="3dp"
-+            android:ellipsize="end"
-+            android:maxLines="1"
-+            android:textAppearance="?attr/textAppearanceBodySmall"
-+            android:textColor="?attr/colorOnSurfaceVariant"
-+            tools:text="com.meu.projeto" />
++        <com.google.android.material.checkbox.MaterialCheckBox
++            android:id="@+id/ai_model_check"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content" />
 +
 +        <LinearLayout
-+            android:layout_width="match_parent"
++            android:layout_width="0dp"
 +            android:layout_height="wrap_content"
-+            android:layout_marginTop="12dp"
-+            android:gravity="center_vertical"
-+            android:orientation="horizontal">
++            android:layout_weight="1"
++            android:orientation="vertical">
 +
 +            <TextView
-+                android:id="@+id/ai_project_date"
-+                android:layout_width="0dp"
-+                android:layout_height="wrap_content"
-+                android:layout_weight="1"
-+                android:ellipsize="end"
-+                android:maxLines="1"
-+                android:textAppearance="?attr/textAppearanceLabelMedium"
-+                android:textColor="?attr/colorPrimary"
-+                tools:text="13/12/2026" />
-+
-+            <TextView
-+                android:id="@+id/ai_project_version"
++                android:id="@+id/ai_model_name"
 +                android:layout_width="wrap_content"
 +                android:layout_height="wrap_content"
++                android:textAppearance="?attr/textAppearanceBodyLarge"
++                android:textColor="?attr/colorOnSurface" />
++
++            <TextView
++                android:id="@+id/ai_model_current"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="@string/infinyte_ai_current_model"
 +                android:textAppearance="?attr/textAppearanceLabelMedium"
-+                android:textColor="?attr/colorOnSurfaceVariant"
-+                tools:text="1.0" />
++                android:textColor="?attr/colorPrimary"
++                android:textStyle="bold"
++                android:visibility="gone" />
 +        </LinearLayout>
++    </LinearLayout>
++</com.google.android.material.card.MaterialCardView>
+diff --git a/app/src/main/res/layout/item_ai_provider.xml b/app/src/main/res/layout/item_ai_provider.xml
+new file mode 100644
+index 0000000..7abd49e
+--- /dev/null
++++ b/app/src/main/res/layout/item_ai_provider.xml
+@@ -0,0 +1,76 @@
++<?xml version="1.0" encoding="utf-8"?>
++<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:layout_marginBottom="10dp"
++    app:cardBackgroundColor="?attr/colorSurface"
++    app:cardCornerRadius="20dp"
++    app:cardElevation="0dp"
++    app:strokeColor="?attr/colorPrimaryContainer"
++    app:strokeWidth="1dp">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:padding="14dp">
++
++        <com.google.android.material.card.MaterialCardView
++            android:layout_width="48dp"
++            android:layout_height="48dp"
++            app:cardBackgroundColor="?attr/colorPrimaryContainer"
++            app:cardCornerRadius="14dp"
++            app:cardElevation="0dp">
++
++            <TextView
++                android:id="@+id/ai_provider_initial"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_gravity="center"
++                android:textAppearance="?attr/textAppearanceTitleLarge"
++                android:textColor="?attr/colorPrimary"
++                android:textStyle="bold"
++                tools:text="O"
++                xmlns:tools="http://schemas.android.com/tools" />
++        </com.google.android.material.card.MaterialCardView>
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="12dp"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <TextView
++                android:id="@+id/ai_provider_name"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?attr/colorOnSurface"
++                android:textStyle="bold" />
++
++            <TextView
++                android:id="@+id/ai_provider_desc"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:maxLines="1"
++                android:textAppearance="?attr/textAppearanceBodySmall"
++                android:textColor="?attr/colorOnSurfaceVariant" />
++        </LinearLayout>
++
++        <TextView
++            android:id="@+id/ai_provider_state"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:background="@drawable/bg_ai_state_off"
++            android:paddingHorizontal="12dp"
++            android:paddingVertical="5dp"
++            android:text="@string/infinyte_ai_off"
++            android:textAppearance="?attr/textAppearanceLabelLarge"
++            android:textColor="?attr/colorOnSurfaceVariant"
++            android:textStyle="bold" />
 +    </LinearLayout>
 +</com.google.android.material.card.MaterialCardView>
 diff --git a/app/src/main/res/layout/library_downloader_dialog.xml b/app/src/main/res/layout/library_downloader_dialog.xml
@@ -22619,6 +24782,29 @@ index b7f92b4..70e3570 100644
  
              <com.google.android.material.textfield.TextInputEditText
                  android:id="@+id/inject_code"
+diff --git a/app/src/main/res/menu/ai_generation_menu.xml b/app/src/main/res/menu/ai_generation_menu.xml
+new file mode 100644
+index 0000000..19e92c1
+--- /dev/null
++++ b/app/src/main/res/menu/ai_generation_menu.xml
+@@ -0,0 +1,17 @@
++<menu xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto">
++    <item
++        android:id="@+id/ai_menu_files"
++        android:icon="@drawable/ic_mtrl_folder"
++        android:title="@string/infinyte_ai_files_title"
++        app:showAsAction="always" />
++    <item
++        android:id="@+id/ai_menu_key"
++        android:icon="@drawable/ic_mtrl_key"
++        android:title="@string/infinyte_ai_config_title"
++        app:showAsAction="always" />
++    <item
++        android:id="@+id/ai_menu_clear"
++        android:title="@string/infinyte_ai_clear_title"
++        app:showAsAction="never" />
++</menu>
 diff --git a/app/src/main/res/menu/block_selector_menu.xml b/app/src/main/res/menu/block_selector_menu.xml
 index 5207e08..f7bc567 100644
 --- a/app/src/main/res/menu/block_selector_menu.xml
@@ -28110,10 +30296,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..ea72c66
+index 0000000..d95e8b5
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3378 @@
+@@ -0,0 +1,3445 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -30442,9 +32628,76 @@ index 0000000..ea72c66
 +    <string name="infinyte_store">Loja</string>
 +    <string name="infinyte_ai">IA</string>
 +    <string name="infinyte_ai_title">IA</string>
-+    <string name="infinyte_ai_subtitle">Seus projetos criados</string>
++    <string name="infinyte_ai_subtitle">Toque em um projeto para abrir a IA Generation dele</string>
 +    <string name="infinyte_ai_empty">Nenhum projeto ainda</string>
 +    <string name="infinyte_ai_empty_desc">Crie um projeto e ele aparece aqui, lindamente.</string>
++    <string name="infinyte_ai_generation_title">IA Generation</string>
++    <string name="infinyte_ai_shortcut_create">Criar recurso</string>
++    <string name="infinyte_ai_shortcut_fix">Corrigir erro</string>
++    <string name="infinyte_ai_shortcut_continue">Continuar projeto</string>
++    <string name="infinyte_ai_prompt_create">Crie um novo recurso neste projeto: </string>
++    <string name="infinyte_ai_prompt_fix">Encontre e corrija este erro no projeto: </string>
++    <string name="infinyte_ai_prompt_continue">Continue este projeto de onde ele parou. Primeiro me diga o que já existe e o que falta.</string>
++    <string name="infinyte_ai_input_hint">Peça algo ao agente deste projeto...</string>
++    <string name="infinyte_ai_send">Enviar</string>
++    <string name="infinyte_ai_welcome">Oi! Eu sou o agente individual do projeto %1$s. Consigo ver todos os arquivos dele e te ajudar a continuar, criar novos recursos e corrigir erros. O que você quer fazer?</string>
++    <string name="infinyte_ai_no_key">Para falar comigo, adicione sua própria chave de API (ícone de chave no topo). Ela fica criptografada neste aparelho e só é enviada ao serviço que você escolher.</string>
++    <string name="infinyte_ai_key_ready">Chave de API salva. Agora pode me pedir qualquer coisa sobre este projeto.</string>
++    <string name="infinyte_ai_thinking">Pensando...</string>
++    <string name="infinyte_ai_error">Algo deu errado: %1$s</string>
++    <string name="infinyte_ai_files_title">Arquivos do projeto</string>
++    <string name="infinyte_ai_files_empty">Nenhum arquivo encontrado neste projeto ainda.</string>
++    <string name="infinyte_ai_config_title">Chave de IA</string>
++    <string name="infinyte_ai_config_message">Use sua própria chave de API de qualquer serviço compatível com OpenAI. A chave fica criptografada neste aparelho.</string>
++    <string name="infinyte_ai_base_url">URL base</string>
++    <string name="infinyte_ai_model">Modelo</string>
++    <string name="infinyte_ai_api_key">Chave de API</string>
++    <string name="infinyte_ai_key_saved_hint">Chave já salva - digite para trocar</string>
++    <string name="infinyte_ai_config_saved">Salvo</string>
++    <string name="infinyte_ai_key_error">Não foi possível criptografar a chave neste aparelho.</string>
++    <string name="infinyte_ai_clear_title">Limpar conversa</string>
++    <string name="infinyte_ai_clear_message">Apagar o histórico de conversa do agente deste projeto?</string>
++    <string name="infinyte_ai_action_write">Criar/modificar:</string>
++    <string name="infinyte_ai_action_delete">Remover:</string>
++    <string name="infinyte_ai_apply_title">Aplicar alterações?</string>
++    <string name="infinyte_ai_apply_message">O agente quer alterar estes arquivos do projeto. Um backup é feito antes de aplicar.</string>
++    <string name="infinyte_ai_apply">Aplicar</string>
++    <string name="infinyte_ai_apply_cancelled">Beleza, nada foi alterado no projeto.</string>
++    <string name="infinyte_ai_apply_done">Pronto: %1$d arquivo(s) alterado(s). Backup salvo em %2$s</string>
++    <string name="infinyte_ai_apply_partial">Apliquei %1$d arquivo(s), com erros:</string>
++    <string name="infinyte_ai_settings_title">Configuração da IA</string>
++    <string name="infinyte_ai_settings_desc">Provedores, chaves de API e modelos do agente de IA</string>
++    <string name="infinyte_ai_providers_title">Provedores de IA</string>
++    <string name="infinyte_ai_providers_subtitle">Toque em um provedor para ativar com sua própria chave</string>
++    <string name="infinyte_ai_provider_custom">Personalizado</string>
++    <string name="infinyte_ai_on">ON</string>
++    <string name="infinyte_ai_off">OFF</string>
++    <string name="infinyte_ai_provider_tap_activate">Toque para ativar</string>
++    <string name="infinyte_ai_provider_connected">Conectado</string>
++    <string name="infinyte_ai_provider_not_connected">Ainda não conectado</string>
++    <string name="infinyte_ai_provider_active_model">Ativo · %1$s</string>
++    <string name="infinyte_ai_provider_help">Cole sua própria chave de API e teste a conexão. A chave fica criptografada neste aparelho e só é enviada para este provedor. Depois de conectar, escolha os modelos na aba Modelos.</string>
++    <string name="infinyte_ai_key_optional_hint">Chave de API (opcional no local)</string>
++    <string name="infinyte_ai_test_connection">Testar conexão</string>
++    <string name="infinyte_ai_use_provider">Usar este provedor no chat</string>
++    <string name="infinyte_ai_provider_now_active">%1$s agora é o provedor ativo</string>
++    <string name="infinyte_ai_remove_key">Remover chave e desconectar</string>
++    <string name="infinyte_ai_remove_key_message">A chave salva deste provedor será apagada deste aparelho e ele ficará OFF.</string>
++    <string name="infinyte_ai_tab_config">Configuração</string>
++    <string name="infinyte_ai_tab_models">Modelos</string>
++    <string name="infinyte_ai_models_count">%1$d de %2$d selecionados</string>
++    <string name="infinyte_ai_select_all">Selecionar todos</string>
++    <string name="infinyte_ai_select_none">Nenhum</string>
++    <string name="infinyte_ai_models_help">Marque os modelos que você quer no chat, ou toque em um para virar o modelo atual.</string>
++    <string name="infinyte_ai_current_model">Modelo atual no chat</string>
++    <string name="infinyte_ai_model_now_current">Modelo atual: %1$s</string>
++    <string name="infinyte_ai_base_url_required">Preencha a URL base primeiro.</string>
++    <string name="infinyte_ai_key_required">Cole sua chave de API primeiro.</string>
++    <string name="infinyte_ai_connection_failed">A conexão falhou</string>
++    <string name="infinyte_ai_connection_success">Conectado! %1$d modelo(s) encontrado(s). Escolha os seus na aba Modelos.</string>
++    <string name="infinyte_ai_choose_model">Escolher modelo</string>
++    <string name="infinyte_ai_no_provider">Nenhum provedor de IA está ativo ainda. Abra a Configuração da IA, ative um provedor e escolha um modelo.</string>
++    <string name="infinyte_ai_open_config">Abrir Configuração da IA</string>
 +    <!-- Infinyte i18n: hardcoded texts migrated to resources (EN default / PT) -->
 +    <string name="infinyte_i18n_a_directory_important_for_building_is_missing">"Um diretório importante para a compilação está faltando. "</string>
 +    <string name="infinyte_i18n_a_file_needed_for_building_is_missing">"Um arquivo necessário para a compilação está faltando. "</string>
@@ -31911,7 +34164,7 @@ index 4044a2d..32dad7f 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..9ac2cdd 100644
+index 8d0ca8a..f340b1c 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -31947,7 +34200,7 @@ index 8d0ca8a..9ac2cdd 100644
      <string name="about_team_title">The team</string>
      <string name="about_specialthanks_title">Special Thanks</string>
      <string name="about_changelog_title">Changelog</string>
-@@ -2288,4 +2289,1104 @@ Please try again later"</string>
+@@ -2288,4 +2289,1171 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -32002,9 +34255,76 @@ index 8d0ca8a..9ac2cdd 100644
 +    <string name="infinyte_store">Store</string>
 +    <string name="infinyte_ai">AI</string>
 +    <string name="infinyte_ai_title">AI</string>
-+    <string name="infinyte_ai_subtitle">Your created projects</string>
++    <string name="infinyte_ai_subtitle">Tap a project to open its AI Generation</string>
 +    <string name="infinyte_ai_empty">No projects yet</string>
 +    <string name="infinyte_ai_empty_desc">Create a project and it will show up here, beautifully.</string>
++    <string name="infinyte_ai_generation_title">AI Generation</string>
++    <string name="infinyte_ai_shortcut_create">Create feature</string>
++    <string name="infinyte_ai_shortcut_fix">Fix error</string>
++    <string name="infinyte_ai_shortcut_continue">Continue project</string>
++    <string name="infinyte_ai_prompt_create">Create a new feature in this project: </string>
++    <string name="infinyte_ai_prompt_fix">Find and fix this error in the project: </string>
++    <string name="infinyte_ai_prompt_continue">Continue this project from where it stopped. First tell me what already exists and what is missing.</string>
++    <string name="infinyte_ai_input_hint">Ask the agent for this project...</string>
++    <string name="infinyte_ai_send">Send</string>
++    <string name="infinyte_ai_welcome">Hi! I am the individual agent of %1$s. I can see all files of this project and help you continue it, create new features and fix errors. What do you want to do?</string>
++    <string name="infinyte_ai_no_key">To talk to me, add your own API key (the key icon at the top). It stays encrypted on this device and is only sent to the service you choose.</string>
++    <string name="infinyte_ai_key_ready">API key saved. Now ask me anything about this project.</string>
++    <string name="infinyte_ai_thinking">Thinking...</string>
++    <string name="infinyte_ai_error">Something went wrong: %1$s</string>
++    <string name="infinyte_ai_files_title">Project files</string>
++    <string name="infinyte_ai_files_empty">No files found for this project yet.</string>
++    <string name="infinyte_ai_config_title">AI key</string>
++    <string name="infinyte_ai_config_message">Use your own API key from any OpenAI-compatible service. The key is encrypted on this device.</string>
++    <string name="infinyte_ai_base_url">Base URL</string>
++    <string name="infinyte_ai_model">Model</string>
++    <string name="infinyte_ai_api_key">API key</string>
++    <string name="infinyte_ai_key_saved_hint">Key already saved - type to replace</string>
++    <string name="infinyte_ai_config_saved">Saved</string>
++    <string name="infinyte_ai_key_error">Could not encrypt the key on this device.</string>
++    <string name="infinyte_ai_clear_title">Clear chat</string>
++    <string name="infinyte_ai_clear_message">Delete the conversation history of this project agent?</string>
++    <string name="infinyte_ai_action_write">Create/modify:</string>
++    <string name="infinyte_ai_action_delete">Delete:</string>
++    <string name="infinyte_ai_apply_title">Apply changes?</string>
++    <string name="infinyte_ai_apply_message">The agent wants to change these project files. A backup is made before applying.</string>
++    <string name="infinyte_ai_apply">Apply</string>
++    <string name="infinyte_ai_apply_cancelled">OK, nothing was changed in the project.</string>
++    <string name="infinyte_ai_apply_done">Done: %1$d file(s) changed. Backup saved in %2$s</string>
++    <string name="infinyte_ai_apply_partial">Applied %1$d file(s), with errors:</string>
++    <string name="infinyte_ai_settings_title">AI configuration</string>
++    <string name="infinyte_ai_settings_desc">Providers, API keys and models of the AI agent</string>
++    <string name="infinyte_ai_providers_title">AI providers</string>
++    <string name="infinyte_ai_providers_subtitle">Tap a provider to activate it with your own API key</string>
++    <string name="infinyte_ai_provider_custom">Custom</string>
++    <string name="infinyte_ai_on">ON</string>
++    <string name="infinyte_ai_off">OFF</string>
++    <string name="infinyte_ai_provider_tap_activate">Tap to activate</string>
++    <string name="infinyte_ai_provider_connected">Connected</string>
++    <string name="infinyte_ai_provider_not_connected">Not connected yet</string>
++    <string name="infinyte_ai_provider_active_model">Active · %1$s</string>
++    <string name="infinyte_ai_provider_help">Paste your own API key and test the connection. The key stays encrypted on this device and is only sent to this provider. After connecting, choose the models in the Models tab.</string>
++    <string name="infinyte_ai_key_optional_hint">API key (optional for local)</string>
++    <string name="infinyte_ai_test_connection">Test connection</string>
++    <string name="infinyte_ai_use_provider">Use this provider in the chat</string>
++    <string name="infinyte_ai_provider_now_active">%1$s is now the active provider</string>
++    <string name="infinyte_ai_remove_key">Remove key and disconnect</string>
++    <string name="infinyte_ai_remove_key_message">The saved key of this provider will be deleted from this device and it will turn OFF.</string>
++    <string name="infinyte_ai_tab_config">Configuration</string>
++    <string name="infinyte_ai_tab_models">Models</string>
++    <string name="infinyte_ai_models_count">%1$d of %2$d selected</string>
++    <string name="infinyte_ai_select_all">Select all</string>
++    <string name="infinyte_ai_select_none">None</string>
++    <string name="infinyte_ai_models_help">Check the models you want in the chat, or tap one to make it the current model.</string>
++    <string name="infinyte_ai_current_model">Current model in the chat</string>
++    <string name="infinyte_ai_model_now_current">Current model: %1$s</string>
++    <string name="infinyte_ai_base_url_required">Fill in the base URL first.</string>
++    <string name="infinyte_ai_key_required">Paste your API key first.</string>
++    <string name="infinyte_ai_connection_failed">Connection failed</string>
++    <string name="infinyte_ai_connection_success">Connected! %1$d model(s) found. Choose yours in the Models tab.</string>
++    <string name="infinyte_ai_choose_model">Choose model</string>
++    <string name="infinyte_ai_no_provider">No AI provider is active yet. Open AI configuration, activate a provider and choose a model.</string>
++    <string name="infinyte_ai_open_config">Open AI configuration</string>
 +    <!-- Infinyte i18n: hardcoded texts migrated to resources (EN default / PT) -->
 +    <string name="infinyte_i18n_a_directory_important_for_building_is_missing">"A directory important for building is missing. "</string>
 +    <string name="infinyte_i18n_a_file_needed_for_building_is_missing">"A file needed for building is missing. "</string>
