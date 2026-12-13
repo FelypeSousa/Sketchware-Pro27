@@ -3774,7 +3774,7 @@ index aef0d3b..9faeff5 100644
              srcCodeBeans.add(new SrcCodeBean("RequestNetworkController.java",
                      Lx.j(Lx.g(packageName), false)));
 diff --git a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
-index 6628f2d..e5b02d8 100644
+index 6628f2d..5093895 100644
 --- a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
 +++ b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
 @@ -33,6 +33,7 @@ import mod.hey.studios.project.ProjectSettingsDialog;
@@ -3820,7 +3820,7 @@ index 6628f2d..e5b02d8 100644
          binding.projectDelete.setOnClickListener(v -> {
              projectOptionsBSD.dismiss();
              MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(activity);
-@@ -280,6 +295,110 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -280,6 +295,111 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          projectOptionsBSD.show();
      }
  
@@ -3841,7 +3841,7 @@ index 6628f2d..e5b02d8 100644
 +                            R.string.infinyte_project_copied,
 +                            copyName + " (" + newScId + ")"),
 +                            android.widget.Toast.LENGTH_LONG).show();
-+                    projectsFragment.refreshProjectsList();
++                    projectsFragment.refreshProjectsListShowingAtTop(newScId);
 +                });
 +            } catch (Exception e) {
 +                activity.runOnUiThread(() -> {
@@ -3871,7 +3871,8 @@ index 6628f2d..e5b02d8 100644
 +                            R.string.infinyte_project_cloned,
 +                            cloneName + " (" + result.replace("|", " \u00B7 ") + ")"),
 +                            android.widget.Toast.LENGTH_LONG).show();
-+                    projectsFragment.refreshProjectsList();
++                    projectsFragment.refreshProjectsListShowingAtTop(
++                            result.split("\\|")[0]);
 +                });
 +            } catch (Exception e) {
 +                activity.runOnUiThread(() -> {
@@ -12621,10 +12622,10 @@ index 0000000..2985605
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java b/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java
 new file mode 100644
-index 0000000..1a2bca4
+index 0000000..3eb6b98
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java
-@@ -0,0 +1,449 @@
+@@ -0,0 +1,458 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -12921,7 +12922,6 @@ index 0000000..1a2bca4
 +        data.put("sc_id", newScId);
 +        data.put("my_ws_name", copyName);
 +        data.put("my_sc_reg_dt", new nB().a("yyyyMMddHHmmss"));
-+        lC.a(newScId, data);
 +        wq.a(context, newScId);
 +
 +        copyDir(new File(wq.b(oldScId)), new File(wq.b(newScId)));
@@ -12929,6 +12929,16 @@ index 0000000..1a2bca4
 +        copyDir(new File(wq.d(oldScId)), new File(wq.d(newScId)));
 +        copyDir(new File(wq.e() + File.separator + oldScId),
 +                new File(wq.e() + File.separator + newScId));
++
++        // O registro ("project") fica dentro da pasta de dados copiada
++        // acima, então gravar ANTES fazia a cópia sobrescrever o
++        // registro novo com o sc_id antigo — e a lista descartava o
++        // clone/cópia porque o sc_id não batia com o nome da pasta.
++        // Grava o registro novo por último, depois de copiar tudo.
++        lC.a(newScId, data);
++        if (lC.b(newScId) == null) {
++            throw new Exception(newScId);
++        }
 +
 +        if (isAiSourceProject(oldScId)) {
 +            copyDir(projectDir(oldScId), projectDir(newScId));
@@ -13851,10 +13861,10 @@ index 0000000..1f739c3
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
 new file mode 100644
-index 0000000..3647209
+index 0000000..b127f60
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
-@@ -0,0 +1,520 @@
+@@ -0,0 +1,544 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -13924,6 +13934,8 @@ index 0000000..3647209
 +    private View emptyView;
 +    private AiProjectsAdapter adapter;
 +    private DB preference;
++    /** Projeto recém-clonado/copiado: vai para o topo na próxima atualização. */
++    private String pendingTopScId;
 +
 +    /** Mesmo caminho da aba Projetos para abrir as configurações. */
 +    public final ActivityResultLauncher<Intent> openProjectSettings =
@@ -14073,7 +14085,7 @@ index 0000000..3647209
 +                    Toast.makeText(requireContext(), getString(
 +                            R.string.infinyte_project_copied, copyName + " (" + newScId + ")"),
 +                            Toast.LENGTH_LONG).show();
-+                    refreshProjects();
++                    refreshProjectsShowingAtTop(newScId);
 +                });
 +            } catch (Exception e) {
 +                if (!isAdded()) return;
@@ -14105,7 +14117,7 @@ index 0000000..3647209
 +                            R.string.infinyte_project_cloned,
 +                            cloneName + " (" + result.replace("|", " \u00B7 ") + ")"),
 +                            Toast.LENGTH_LONG).show();
-+                    refreshProjects();
++                    refreshProjectsShowingAtTop(result.split("\\|")[0]);
 +                });
 +            } catch (Exception e) {
 +                if (!isAdded()) return;
@@ -14146,6 +14158,12 @@ index 0000000..3647209
 +        }
 +    }
 +
++    /** Atualiza a lista e coloca o projeto indicado no topo, rolando até ele. */
++    public void refreshProjectsShowingAtTop(String scId) {
++        pendingTopScId = scId;
++        refreshProjects();
++    }
++
 +    public void refreshProjects() {
 +        if (!isAdded() || swipeRefresh == null) return;
 +
@@ -14162,6 +14180,19 @@ index 0000000..3647209
 +            // Mesma ordenação escolhida na aba Projetos
 +            loaded.sort(new ProjectComparator(preference.d("sortBy")));
 +
++            // Clone/cópia recém-criado aparece no topo da lista,
++            // independente da ordenação escolhida.
++            String topScId = pendingTopScId;
++            pendingTopScId = null;
++            if (topScId != null) {
++                for (int i = 0; i < loaded.size(); i++) {
++                    if (topScId.equals(String.valueOf(loaded.get(i).get("sc_id")))) {
++                        loaded.add(0, loaded.remove(i));
++                        break;
++                    }
++                }
++            }
++
 +            if (!isAdded()) return;
 +            requireActivity().runOnUiThread(() -> {
 +                if (swipeRefresh == null || adapter == null) return;
@@ -14169,6 +14200,9 @@ index 0000000..3647209
 +                projectsList.clear();
 +                projectsList.addAll(loaded);
 +                adapter.notifyDataSetChanged();
++                if (topScId != null) {
++                    projectsListView.scrollToPosition(0);
++                }
 +                boolean empty = projectsList.isEmpty();
 +                emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
 +                projectsListView.setVisibility(empty ? View.GONE : View.VISIBLE);
@@ -16457,10 +16491,19 @@ index 0000000..fe8f35d
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
-index 54c7f67..6f086cd 100644
+index 54c7f67..3a9b7b8 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
-@@ -206,6 +206,11 @@ public class ProjectsFragment extends DA {
+@@ -70,6 +70,8 @@ public class ProjectsFragment extends DA {
+         }
+     });
+     private DB preference;
++    /** Projeto recém-clonado/copiado: vai para o topo na próxima atualização. */
++    private String pendingTopScId;
+     private SearchView projectsSearchView;
+     private MenuProvider menuProvider;
+ 
+@@ -206,9 +208,20 @@ public class ProjectsFragment extends DA {
              requireActivity().removeMenuProvider(menuProvider);
          } else {
              requireActivity().addMenuProvider(menuProvider);
@@ -16472,7 +16515,58 @@ index 54c7f67..6f086cd 100644
          }
      }
  
-@@ -269,7 +274,7 @@ public class ProjectsFragment extends DA {
++    /** Atualiza a lista e coloca o projeto indicado no topo, rolando até ele. */
++    public void refreshProjectsListShowingAtTop(String scId) {
++        pendingTopScId = scId;
++        refreshProjectsList();
++    }
++
+     public void refreshProjectsList() {
+         // Check if the fragment is still attached to the activity
+         if (!isAdded()) return;
+@@ -224,9 +237,21 @@ public class ProjectsFragment extends DA {
+             List<HashMap<String, Object>> loadedProjects = lC.a();
+             loadedProjects.sort(new ProjectComparator(preference.d("sortBy")));
+ 
+-            DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(new ProjectDiffCallback(projectsList, loadedProjects));
++            // Clone/cópia recém-criado aparece no topo da lista,
++            // independente da ordenação escolhida.
++            String topScId = pendingTopScId;
++            pendingTopScId = null;
++            if (topScId != null) {
++                for (int i = 0; i < loadedProjects.size(); i++) {
++                    if (topScId.equals(String.valueOf(loadedProjects.get(i).get("sc_id")))) {
++                        loadedProjects.add(0, loadedProjects.remove(i));
++                        break;
++                    }
++                }
++            }
+ 
+             requireActivity().runOnUiThread(() -> {
++                if (binding == null) return;
+                 if (binding.swipeRefresh.isRefreshing()) binding.swipeRefresh.setRefreshing(false);
+                 if (binding.loadingContainer.getVisibility() == View.VISIBLE) {
+                     binding.loadingContainer.setVisibility(View.GONE);
+@@ -234,9 +259,15 @@ public class ProjectsFragment extends DA {
+                 }
+                 projectsList.clear();
+                 projectsList.addAll(loadedProjects);
+-                diffResult.dispatchUpdatesTo(projectsAdapter);
+-                if (projectsSearchView != null)
+-                    projectsAdapter.filterData(projectsSearchView.getQuery().toString());
++                // Sempre sincroniza o adapter (antes só sincronizava se a
++                // busca existisse, e o projeto novo não aparecia).
++                String query = projectsSearchView != null
++                        ? projectsSearchView.getQuery().toString() : "";
++                projectsAdapter.filterData(topScId != null ? "" : query);
++                if (topScId != null) {
++                    binding.nestedScroll.scrollTo(0, 0);
++                    binding.myprojects.scrollToPosition(0);
++                }
+             });
+         });
+     }
+@@ -269,7 +300,7 @@ public class ProjectsFragment extends DA {
  
      private void showProjectSortingDialog() {
          MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireActivity());
@@ -16481,7 +16575,7 @@ index 54c7f67..6f086cd 100644
  
          SortProjectDialogBinding dialogBinding = SortProjectDialogBinding.inflate(LayoutInflater.from(requireActivity()));
          RadioButton sortByName = dialogBinding.sortByName;
-@@ -290,7 +295,7 @@ public class ProjectsFragment extends DA {
+@@ -290,7 +321,7 @@ public class ProjectsFragment extends DA {
          }
  
          dialog.setView(dialogBinding.getRoot());
@@ -16490,7 +16584,7 @@ index 54c7f67..6f086cd 100644
              int sortValue = 0;
              if (sortByName.isChecked()) {
                  sortValue |= ProjectComparator.SORT_BY_NAME;
-@@ -308,7 +313,7 @@ public class ProjectsFragment extends DA {
+@@ -308,7 +339,7 @@ public class ProjectsFragment extends DA {
              v.dismiss();
              refreshProjectsList();
          });
@@ -19571,7 +19665,7 @@ index f615368..ccaccbb 100644
          dialogBinding.delete.setOnClickListener(v -> {
 diff --git a/app/src/main/res/color/forge_icon_tint.xml b/app/src/main/res/color/forge_icon_tint.xml
 new file mode 100644
-index 0000000..4f01c93
+index 0000000..2da8cbb
 --- /dev/null
 +++ b/app/src/main/res/color/forge_icon_tint.xml
 @@ -0,0 +1,6 @@
@@ -19579,7 +19673,7 @@ index 0000000..4f01c93
 +<selector xmlns:android="http://schemas.android.com/apk/res/android">
 +    <item android:color="#ffc75100" android:state_checked="true" />
 +    <item android:color="#ffc75100" android:state_selected="true" />
-+    <item android:color="#fff57c00" />
++    <item android:color="#ff767c88" />
 +</selector>
 diff --git a/app/src/main/res/drawable-nodpi/splash_branding.png b/app/src/main/res/drawable-nodpi/splash_branding.png
 new file mode 100644
@@ -20790,16 +20884,36 @@ index 7a83150..0e091a5 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/drawable/bg_forge_badge.xml b/app/src/main/res/drawable/bg_forge_badge.xml
 new file mode 100644
-index 0000000..0104fa3
+index 0000000..e366b42
 --- /dev/null
 +++ b/app/src/main/res/drawable/bg_forge_badge.xml
 @@ -0,0 +1,10 @@
 +<?xml version="1.0" encoding="utf-8"?>
-+<!-- Selo do projeto: laranja claro, borda fina laranja, bem arredondado -->
++<!-- Selo do projeto: cinza claro, borda fina, bem arredondado -->
 +<shape xmlns:android="http://schemas.android.com/apk/res/android"
 +    android:shape="rectangle">
-+    <solid android:color="?attr/colorPrimaryContainer" />
++    <solid android:color="?attr/colorSecondaryContainer" />
 +    <corners android:radius="999dp" />
++    <stroke
++        android:width="1dp"
++        android:color="?attr/colorOutlineVariant" />
++</shape>
+diff --git a/app/src/main/res/drawable/bg_forge_bottom_sheet.xml b/app/src/main/res/drawable/bg_forge_bottom_sheet.xml
+new file mode 100644
+index 0000000..d52cc8b
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_forge_bottom_sheet.xml
+@@ -0,0 +1,14 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Bottom sheet: branco outline, bordas de cima bem arredondadas -->
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="?attr/colorSurface" />
++    <corners
++        android:bottomLeftRadius="0dp"
++        android:bottomRightRadius="0dp"
++        android:topLeftRadius="32dp"
++        android:topRightRadius="32dp" />
 +    <stroke
 +        android:width="1dp"
 +        android:color="?attr/colorOutlineVariant" />
@@ -23886,6 +24000,28 @@ index 373f64e..9c0dff0 100644
 -</ripple>
 \ No newline at end of file
 +</ripple>
+diff --git a/app/src/main/res/drawable/rounded_bottom_sheet.xml b/app/src/main/res/drawable/rounded_bottom_sheet.xml
+index f2a0934..b2d8975 100644
+--- a/app/src/main/res/drawable/rounded_bottom_sheet.xml
++++ b/app/src/main/res/drawable/rounded_bottom_sheet.xml
+@@ -1,9 +1,13 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+-<shape xmlns:android="http://schemas.android.com/apk/res/android">
+-    <solid android:color="?colorSurfaceContainerLow" />
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="?attr/colorSurface" />
+     <corners
+         android:bottomLeftRadius="0dp"
+         android:bottomRightRadius="0dp"
+-        android:topLeftRadius="16dp"
+-        android:topRightRadius="16dp" />
++        android:topLeftRadius="32dp"
++        android:topRightRadius="32dp" />
++    <stroke
++        android:width="1dp"
++        android:color="?attr/colorOutlineVariant" />
+ </shape>
 diff --git a/app/src/main/res/drawable/sound_progress_bar_horizontal.xml b/app/src/main/res/drawable/sound_progress_bar_horizontal.xml
 index 51d5e59..9ccbc7d 100644
 --- a/app/src/main/res/drawable/sound_progress_bar_horizontal.xml
@@ -27104,7 +27240,7 @@ index 0000000..7abd49e
 +</com.google.android.material.card.MaterialCardView>
 diff --git a/app/src/main/res/layout/layout_ai_model_sheet.xml b/app/src/main/res/layout/layout_ai_model_sheet.xml
 new file mode 100644
-index 0000000..681c363
+index 0000000..7307d2c
 --- /dev/null
 +++ b/app/src/main/res/layout/layout_ai_model_sheet.xml
 @@ -0,0 +1,80 @@
@@ -27113,7 +27249,7 @@ index 0000000..681c363
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    android:layout_width="match_parent"
 +    android:layout_height="match_parent"
-+    android:background="?attr/colorSurface"
++    android:background="@drawable/bg_forge_bottom_sheet"
 +    android:orientation="vertical"
 +    android:paddingHorizontal="16dp"
 +    android:paddingTop="10dp"
@@ -27361,7 +27497,7 @@ index 78621d0..21dd8f8 100644
      </com.google.android.material.card.MaterialCardView>
  
 diff --git a/app/src/main/res/layout/main.xml b/app/src/main/res/layout/main.xml
-index 9d80b41..27e416e 100644
+index 9d80b41..be87edc 100644
 --- a/app/src/main/res/layout/main.xml
 +++ b/app/src/main/res/layout/main.xml
 @@ -30,13 +30,22 @@
@@ -27418,7 +27554,7 @@ index 9d80b41..27e416e 100644
 -            android:text="New project"
 +            android:text="@string/infinyte_new_project"
 +            android:textColor="?attr/colorOnPrimary"
-+            app:backgroundTint="?attr/colorPrimary"
++            app:backgroundTint="?attr/colorTertiary"
              app:icon="@drawable/ic_mtrl_add"
 +            app:iconTint="?attr/colorOnPrimary"
              app:layout_behavior="com.google.android.material.behavior.HideViewOnScrollBehavior"
@@ -28700,7 +28836,7 @@ index d7dc026..1aba257 100644
  
                          <ImageView
 diff --git a/app/src/main/res/layout/myprojects_item.xml b/app/src/main/res/layout/myprojects_item.xml
-index 6e2abef..c1fdba7 100644
+index 6e2abef..09af82a 100644
 --- a/app/src/main/res/layout/myprojects_item.xml
 +++ b/app/src/main/res/layout/myprojects_item.xml
 @@ -4,7 +4,7 @@
@@ -28731,7 +28867,7 @@ index 6e2abef..c1fdba7 100644
 +                android:paddingHorizontal="8dp"
 +                android:paddingVertical="2dp"
 +                android:text="@string/infinyte_badge_native"
-+                android:textColor="?attr/colorPrimary"
++                android:textColor="?attr/colorOnSurfaceVariant"
 +                android:textSize="10sp"
 +                android:textStyle="bold" />
 +
@@ -28744,7 +28880,7 @@ index 6e2abef..c1fdba7 100644
 +                android:paddingHorizontal="8dp"
 +                android:paddingVertical="2dp"
 +                android:text="@string/infinyte_badge_android_studio"
-+                android:textColor="?attr/colorPrimary"
++                android:textColor="?attr/colorOnSurfaceVariant"
 +                android:textSize="10sp"
 +                android:textStyle="bold"
 +                android:visibility="gone"
@@ -28754,7 +28890,7 @@ index 6e2abef..c1fdba7 100644
  
      <ImageView
 diff --git a/app/src/main/res/layout/myprojects_item_special.xml b/app/src/main/res/layout/myprojects_item_special.xml
-index acbeaba..b53c724 100644
+index acbeaba..82c663f 100644
 --- a/app/src/main/res/layout/myprojects_item_special.xml
 +++ b/app/src/main/res/layout/myprojects_item_special.xml
 @@ -6,8 +6,10 @@
@@ -28775,7 +28911,7 @@ index acbeaba..b53c724 100644
              android:layout_height="wrap_content"
              android:layout_marginStart="12dp"
 -            app:cardBackgroundColor="?attr/colorSurface">
-+            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
++            app:cardBackgroundColor="?attr/colorPrimaryContainer"
 +            app:strokeColor="?attr/colorOutlineVariant"
 +            app:strokeWidth="1dp">
  
@@ -35035,7 +35171,7 @@ index e06c7a5..636e396 100644
      </style>
  </resources>
 diff --git a/app/src/main/res/values-night/colors.xml b/app/src/main/res/values-night/colors.xml
-index b1d64c0..ca53965 100644
+index b1d64c0..cbed732 100644
 --- a/app/src/main/res/values-night/colors.xml
 +++ b/app/src/main/res/values-night/colors.xml
 @@ -1,32 +1,32 @@
@@ -35045,26 +35181,26 @@ index b1d64c0..ca53965 100644
  
 -    <color name="color_text_onSurface">#E2E2E5</color>
 -    <color name="color_text_onSurfaceVariant">#C1C7CE</color>
-+    <color name="color_text_onSurface">#241A12</color>
-+    <color name="color_text_onSurfaceVariant">#55443A</color>
++    <color name="color_text_onSurface">#17191D</color>
++    <color name="color_text_onSurfaceVariant">#767C88</color>
  
      <!--  input layout  -->
 -    <color name="inputLayoutBackgroundColor">#2e2e2e</color>
 -    <color name="inputLayoutStrokeColor">#505050</color>
 +    <color name="inputLayoutBackgroundColor">#FFFFFF</color>
-+    <color name="inputLayoutStrokeColor">#FFB37A</color>
++    <color name="inputLayoutStrokeColor">#C9CED8</color>
  
      <!--  main layouts  -->
 -    <color name="backgroundColor">#1C1C1C</color>
 -    <color name="backgroundOpenColor">#252729</color>
 -    <color name="dialogBackgroundColor">#2E2E2E</color>
-+    <color name="backgroundColor">#FFFFFF</color>
-+    <color name="backgroundOpenColor">#F7F2EC</color>
++    <color name="backgroundColor">#F2F3F7</color>
++    <color name="backgroundOpenColor">#F2F3F7</color>
 +    <color name="dialogBackgroundColor">#FFFFFF</color>
  
      <!--  views  -->
 -    <color name="cardStrokeColor">#2E2E2E</color>
-+    <color name="cardStrokeColor">#E7DED2</color>
++    <color name="cardStrokeColor">#E2E5EC</color>
  
 -    <color name="view_property_background_color">#292929</color>
 -    <color name="view_property_tab_active">#525252</color>
@@ -35077,7 +35213,7 @@ index b1d64c0..ca53965 100644
 +    <color name="view_property_tab_active">#ffc75100</color>
 +    <color name="view_property_tab_deactive">#30c75100</color>
 +    <color name="view_property_tab_active_text">#ffffffff</color>
-+    <color name="view_property_tab_deactive_text">#ff241a12</color>
++    <color name="view_property_tab_deactive_text">#ff17191d</color>
 +    <color name="view_property_grid_background">#30c75100</color>
 +    <color name="view_property_spinner_filter">#ffe65100</color>
  
@@ -38787,7 +38923,7 @@ index 684c725..636e396 100644
      </style>
  </resources>
 diff --git a/app/src/main/res/values/colors.xml b/app/src/main/res/values/colors.xml
-index ac5ee99..7ba0b98 100644
+index ac5ee99..04ced93 100644
 --- a/app/src/main/res/values/colors.xml
 +++ b/app/src/main/res/values/colors.xml
 @@ -1,47 +1,47 @@
@@ -38816,7 +38952,7 @@ index ac5ee99..7ba0b98 100644
 -    <color name="color_primary">#ff008dcd</color>
 -    <color name="color_primary_dark">#ff0084c2</color>
 -    <color name="color_secondary">#ff57beee</color>
-+    <color name="color_chk_white_normal">#ffffead9</color>
++    <color name="color_chk_white_normal">#ffeff1f5</color>
 +    <color name="color_control_highlight">#20c75100</color>
 +    <color name="color_control_normal">#fff57c00</color>
 +    <color name="color_primary">#ffc75100</color>
@@ -38826,7 +38962,7 @@ index ac5ee99..7ba0b98 100644
 -    <color name="design_menu_text_color">#ff000000</color>
 -    <color name="design_tab_background">#ff008dcd</color>
 -    <color name="design_tab_indicator_color">#ffffc107</color>
-+    <color name="design_menu_text_color">#ff241a12</color>
++    <color name="design_menu_text_color">#ff17191d</color>
 +    <color name="design_tab_background">#ffc75100</color>
 +    <color name="design_tab_indicator_color">#ffffffff</color>
      <color name="design_tab_selected_text_color">#ffffffff</color>
@@ -38836,9 +38972,9 @@ index ac5ee99..7ba0b98 100644
 -    <color name="lighter_grey">#ffeeeeee</color>
 -    <color name="list_selected_background">#20008dcd</color>
 +    <color name="design_tab_text_color">#ffffd9be</color>
-+    <color name="grey">#ffe65100</color>
-+    <color name="light_grey">#ffe7ded2</color>
-+    <color name="lighter_grey">#ffffead9</color>
++    <color name="grey">#ff767c88</color>
++    <color name="light_grey">#ffe2e5ec</color>
++    <color name="lighter_grey">#ffeff1f5</color>
 +    <color name="list_selected_background">#20c75100</color>
      <color name="main_tab_background">#ffffffff</color>
 -    <color name="main_tab_indicator_color">#ff71bce9</color>
@@ -38847,10 +38983,10 @@ index ac5ee99..7ba0b98 100644
 -    <color name="sc_item_bg">#fffff9ac</color>
 -    <color name="scolor_black_01">#ff1d2129</color>
 +    <color name="main_tab_indicator_color">#fff57c00</color>
-+    <color name="main_tab_selected_text_color">#ffb84a00</color>
-+    <color name="main_tab_text_color">#fff57c00</color>
-+    <color name="sc_item_bg">#ffffead9</color>
-+    <color name="scolor_black_01">#ff241a12</color>
++    <color name="main_tab_selected_text_color">#ffc75100</color>
++    <color name="main_tab_text_color">#ff767c88</color>
++    <color name="sc_item_bg">#ffffffff</color>
++    <color name="scolor_black_01">#ff17191d</color>
      <color name="scolor_black_02">#ff757575</color>
      <color name="scolor_blue_01">#ff09a7ec</color>
      <color name="scolor_dark_yellow_01">#ffff8700</color>
@@ -38858,11 +38994,11 @@ index ac5ee99..7ba0b98 100644
      <color name="scolor_green_02">#ff74f37c</color>
      <color name="scolor_green_normal">#ff26a59a</color>
 -    <color name="scolor_light_grey">#ffd4d4d4</color>
-+    <color name="scolor_light_grey">#ffdcc9b8</color>
++    <color name="scolor_light_grey">#ffd8dce4</color>
      <color name="scolor_red_01">#ffde0000</color>
      <color name="scolor_red_02">#ffff7c79</color>
 -    <color name="scolor_sl_01">#ff1d2129</color>
-+    <color name="scolor_sl_01">#ff241a12</color>
++    <color name="scolor_sl_01">#ff17191d</color>
      <color name="scolor_sl_02">#ffffb055</color>
      <color name="scolor_sl_03">#ffde0000</color>
      <color name="scolor_sl_04">#ff008dcd</color>
@@ -38874,24 +39010,25 @@ index ac5ee99..7ba0b98 100644
 -    <color name="color_text_onSurface">#1A1C1E</color>
 -    <color name="color_text_onSurfaceVariant">#41474D</color>
 +    <color name="colorBottomBarSW">#ffc75100</color>
-+    <color name="color_text_onSurface">#241A12</color>
-+    <color name="color_text_onSurfaceVariant">#E65100</color>
++    <color name="color_text_onSurface">#17191D</color>
++    <color name="color_text_onSurfaceVariant">#767C88</color>
  
      <!--  input layout  -->
 -    <color name="inputLayoutBackgroundColor">#BFFAFAFA</color>
 -    <color name="inputLayoutStrokeColor">#D3D3D3</color>
 +    <color name="inputLayoutBackgroundColor">#FFFFFF</color>
-+    <color name="inputLayoutStrokeColor">#FFB37A</color>
++    <color name="inputLayoutStrokeColor">#C9CED8</color>
  
      <!--  main layouts  -->
-     <color name="backgroundColor">#FFFFFF</color>
+-    <color name="backgroundColor">#FFFFFF</color>
 -    <color name="backgroundOpenColor">#F5F5F5</color>
-+    <color name="backgroundOpenColor">#F7F2EC</color>
++    <color name="backgroundColor">#F2F3F7</color>
++    <color name="backgroundOpenColor">#F2F3F7</color>
      <color name="dialogBackgroundColor">#FFFFFF</color>
  
      <!--  views  -->
 -    <color name="cardStrokeColor">#D1D1D1</color>
-+    <color name="cardStrokeColor">#E7DED2</color>
++    <color name="cardStrokeColor">#E2E5EC</color>
  
 -    <color name="view_property_background_color">#ffffff</color>
 -    <color name="view_property_tab_active">#ff0084c2</color>
@@ -38914,19 +39051,20 @@ index ac5ee99..7ba0b98 100644
  </resources>
 \ No newline at end of file
 diff --git a/app/src/main/res/values/m3_colors.xml b/app/src/main/res/values/m3_colors.xml
-index 4044a2d..38bb950 100644
+index 4044a2d..586bfb4 100644
 --- a/app/src/main/res/values/m3_colors.xml
 +++ b/app/src/main/res/values/m3_colors.xml
 @@ -1,78 +1,78 @@
  <resources>
-     <!-- Scheme: Bright -->
+-    <!-- Scheme: Bright -->
 -    <!-- Seed: #008dcd -->
++    <!-- Cinza claro + branco outline, laranja nos destaques (referencia roxa trocada por laranja) -->
 +    <!-- Seed: #c75100 (laranja quente) -->
  
 -    <color name="md_theme_light_background">#fff6f9ff</color>
 -    <color name="md_theme_light_on_background">#ff141c23</color>
-+    <color name="md_theme_light_background">#fff7f2ec</color>
-+    <color name="md_theme_light_on_background">#ff26221f</color>
++    <color name="md_theme_light_background">#fff2f3f7</color>
++    <color name="md_theme_light_on_background">#ff17191d</color>
      <color name="md_theme_light_error">#ffba1a1a</color>
      <color name="md_theme_light_on_error">#ffffffff</color>
      <color name="md_theme_light_error_container">#ffffdad6</color>
@@ -38937,15 +39075,15 @@ index 4044a2d..38bb950 100644
 -    <color name="md_theme_light_primary">#ff006493</color>
 +    <color name="md_theme_light_inverse_on_surface">#ffffffff</color>
 +    <color name="md_theme_light_inverse_primary">#ffffb37a</color>
-+    <color name="md_theme_light_inverse_surface">#ff4a2100</color>
++    <color name="md_theme_light_inverse_surface">#ff2b2f36</color>
 +    <color name="md_theme_light_primary">#ffc75100</color>
      <color name="md_theme_light_on_primary">#ffffffff</color>
 -    <color name="md_theme_light_primary_container">#ffcae6ff</color>
 -    <color name="md_theme_light_on_primary_container">#ff001e30</color>
 -    <color name="md_theme_light_secondary">#ff4d5f7c</color>
-+    <color name="md_theme_light_primary_container">#ffffe3cc</color>
-+    <color name="md_theme_light_on_primary_container">#ff4a2100</color>
-+    <color name="md_theme_light_secondary">#ff6b6259</color>
++    <color name="md_theme_light_primary_container">#ffffe7d6</color>
++    <color name="md_theme_light_on_primary_container">#ff7a2e00</color>
++    <color name="md_theme_light_secondary">#ff767c88</color>
      <color name="md_theme_light_on_secondary">#ffffffff</color>
 -    <color name="md_theme_light_secondary_container">#ffd5e3ff</color>
 -    <color name="md_theme_light_on_secondary_container">#ff071c36</color>
@@ -38955,27 +39093,26 @@ index 4044a2d..38bb950 100644
 -    <color name="md_theme_light_surface_container_high">#ffe1e9f3</color>
 -    <color name="md_theme_light_surface_container_highest">#ffdbe3ed</color>
 -    <color name="md_theme_light_surface_container_low">#ffecf4fe</color>
--    <color name="md_theme_light_surface_container_lowest">#ffffffff</color>
++    <color name="md_theme_light_secondary_container">#ffe9ecf1</color>
++    <color name="md_theme_light_on_secondary_container">#ff2b2f36</color>
++    <color name="md_theme_light_surface">#ffffffff</color>
++    <color name="md_theme_light_surface_bright">#ffffffff</color>
++    <color name="md_theme_light_surface_container">#ffeff1f5</color>
++    <color name="md_theme_light_surface_container_high">#ffe9ecf1</color>
++    <color name="md_theme_light_surface_container_highest">#ffdfe3ea</color>
++    <color name="md_theme_light_surface_container_low">#fff7f8fa</color>
+     <color name="md_theme_light_surface_container_lowest">#ffffffff</color>
 -    <color name="md_theme_light_surface_dim">#ffd3dbe4</color>
 -    <color name="md_theme_light_surface_tint">#ff006493</color>
 -    <color name="md_theme_light_surface_variant">#ffd9e4f0</color>
 -    <color name="md_theme_light_on_surface">#ff141c23</color>
 -    <color name="md_theme_light_on_surface_variant">#ff3d4852</color>
 -    <color name="md_theme_light_tertiary">#ff535b8b</color>
-+    <color name="md_theme_light_secondary_container">#ffede6dd</color>
-+    <color name="md_theme_light_on_secondary_container">#ff3a342e</color>
-+    <color name="md_theme_light_surface">#fffdfaf6</color>
-+    <color name="md_theme_light_surface_bright">#fffdfaf6</color>
-+    <color name="md_theme_light_surface_container">#fff1e7db</color>
-+    <color name="md_theme_light_surface_container_high">#ffeadbc9</color>
-+    <color name="md_theme_light_surface_container_highest">#ffe2cfb8</color>
-+    <color name="md_theme_light_surface_container_low">#fff7f0e7</color>
-+    <color name="md_theme_light_surface_container_lowest">#fffdfaf6</color>
-+    <color name="md_theme_light_surface_dim">#fff1e7db</color>
++    <color name="md_theme_light_surface_dim">#ffe9ecf1</color>
 +    <color name="md_theme_light_surface_tint">#ffc75100</color>
-+    <color name="md_theme_light_surface_variant">#fff0e6da</color>
-+    <color name="md_theme_light_on_surface">#ff26221f</color>
-+    <color name="md_theme_light_on_surface_variant">#ff6b6259</color>
++    <color name="md_theme_light_surface_variant">#ffe7eaf0</color>
++    <color name="md_theme_light_on_surface">#ff17191d</color>
++    <color name="md_theme_light_on_surface_variant">#ff767c88</color>
 +    <color name="md_theme_light_tertiary">#ffe65100</color>
      <color name="md_theme_light_on_tertiary">#ffffffff</color>
 -    <color name="md_theme_light_tertiary_container">#ffdee1ff</color>
@@ -38984,8 +39121,8 @@ index 4044a2d..38bb950 100644
 -    <color name="md_theme_light_outline_variant">#ffb1c0ce</color>
 +    <color name="md_theme_light_tertiary_container">#ffffdcc2</color>
 +    <color name="md_theme_light_on_tertiary_container">#ff4a2100</color>
-+    <color name="md_theme_light_outline">#ffd8cfc4</color>
-+    <color name="md_theme_light_outline_variant">#ffe7ded2</color>
++    <color name="md_theme_light_outline">#ffc9ced8</color>
++    <color name="md_theme_light_outline_variant">#ffe2e5ec</color>
      <color name="md_theme_light_scrim">#ff000000</color>
  
 -    <color name="md_theme_dark_background">#ff0c141b</color>
@@ -39023,41 +39160,41 @@ index 4044a2d..38bb950 100644
 -    <color name="md_theme_dark_on_tertiary_container">#ffdee1ff</color>
 -    <color name="md_theme_dark_outline">#ff87929d</color>
 -    <color name="md_theme_dark_outline_variant">#ff3f4d5c</color>
-+    <color name="md_theme_dark_background">#fff7f2ec</color>
-+    <color name="md_theme_dark_on_background">#ff26221f</color>
++    <color name="md_theme_dark_background">#fff2f3f7</color>
++    <color name="md_theme_dark_on_background">#ff17191d</color>
 +    <color name="md_theme_dark_error">#ffba1a1a</color>
 +    <color name="md_theme_dark_on_error">#ffffffff</color>
 +    <color name="md_theme_dark_error_container">#ffffdad6</color>
 +    <color name="md_theme_dark_on_error_container">#ff410002</color>
 +    <color name="md_theme_dark_inverse_on_surface">#ffffffff</color>
 +    <color name="md_theme_dark_inverse_primary">#ffffb37a</color>
-+    <color name="md_theme_dark_inverse_surface">#ff4a2100</color>
++    <color name="md_theme_dark_inverse_surface">#ff2b2f36</color>
 +    <color name="md_theme_dark_primary">#ffc75100</color>
 +    <color name="md_theme_dark_on_primary">#ffffffff</color>
-+    <color name="md_theme_dark_primary_container">#ffffe3cc</color>
-+    <color name="md_theme_dark_on_primary_container">#ff4a2100</color>
-+    <color name="md_theme_dark_secondary">#ff6b6259</color>
++    <color name="md_theme_dark_primary_container">#ffffe7d6</color>
++    <color name="md_theme_dark_on_primary_container">#ff7a2e00</color>
++    <color name="md_theme_dark_secondary">#ff767c88</color>
 +    <color name="md_theme_dark_on_secondary">#ffffffff</color>
-+    <color name="md_theme_dark_secondary_container">#ffede6dd</color>
-+    <color name="md_theme_dark_on_secondary_container">#ff3a342e</color>
-+    <color name="md_theme_dark_surface">#fffdfaf6</color>
-+    <color name="md_theme_dark_surface_bright">#fffdfaf6</color>
-+    <color name="md_theme_dark_surface_container">#fff1e7db</color>
-+    <color name="md_theme_dark_surface_container_high">#ffeadbc9</color>
-+    <color name="md_theme_dark_surface_container_highest">#ffe2cfb8</color>
-+    <color name="md_theme_dark_surface_container_low">#fff7f0e7</color>
-+    <color name="md_theme_dark_surface_container_lowest">#fffdfaf6</color>
-+    <color name="md_theme_dark_surface_dim">#fff1e7db</color>
++    <color name="md_theme_dark_secondary_container">#ffe9ecf1</color>
++    <color name="md_theme_dark_on_secondary_container">#ff2b2f36</color>
++    <color name="md_theme_dark_surface">#ffffffff</color>
++    <color name="md_theme_dark_surface_bright">#ffffffff</color>
++    <color name="md_theme_dark_surface_container">#ffeff1f5</color>
++    <color name="md_theme_dark_surface_container_high">#ffe9ecf1</color>
++    <color name="md_theme_dark_surface_container_highest">#ffdfe3ea</color>
++    <color name="md_theme_dark_surface_container_low">#fff7f8fa</color>
++    <color name="md_theme_dark_surface_container_lowest">#ffffffff</color>
++    <color name="md_theme_dark_surface_dim">#ffe9ecf1</color>
 +    <color name="md_theme_dark_surface_tint">#ffc75100</color>
-+    <color name="md_theme_dark_surface_variant">#fff0e6da</color>
-+    <color name="md_theme_dark_on_surface">#ff26221f</color>
-+    <color name="md_theme_dark_on_surface_variant">#ff6b6259</color>
++    <color name="md_theme_dark_surface_variant">#ffe7eaf0</color>
++    <color name="md_theme_dark_on_surface">#ff17191d</color>
++    <color name="md_theme_dark_on_surface_variant">#ff767c88</color>
 +    <color name="md_theme_dark_tertiary">#ffe65100</color>
 +    <color name="md_theme_dark_on_tertiary">#ffffffff</color>
 +    <color name="md_theme_dark_tertiary_container">#ffffdcc2</color>
 +    <color name="md_theme_dark_on_tertiary_container">#ff4a2100</color>
-+    <color name="md_theme_dark_outline">#ffd8cfc4</color>
-+    <color name="md_theme_dark_outline_variant">#ffe7ded2</color>
++    <color name="md_theme_dark_outline">#ffc9ced8</color>
++    <color name="md_theme_dark_outline_variant">#ffe2e5ec</color>
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
@@ -40360,7 +40497,7 @@ index 8d0ca8a..771d0b2 100644
 +    <string name="infinyte_ai_autofix_stopped">Automatic fix stopped.</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
-index 1fafaf4..9be2eab 100644
+index 1fafaf4..ed58599 100644
 --- a/app/src/main/res/values/styles.xml
 +++ b/app/src/main/res/values/styles.xml
 @@ -29,7 +29,7 @@
@@ -40372,29 +40509,50 @@ index 1fafaf4..9be2eab 100644
          <item name="android:textSize">14sp</item>
          <item name="android:textColorHighlight">#ffeeeeee</item>
      </style>
+@@ -71,8 +71,8 @@
+     <style name="BottomSheetCardStyle" parent="">
+         <item name="cornerFamilyTopLeft">rounded</item>
+         <item name="cornerFamilyTopRight">rounded</item>
+-        <item name="cornerSizeTopLeft">20dp</item>
+-        <item name="cornerSizeTopRight">20dp</item>
++        <item name="cornerSizeTopLeft">32dp</item>
++        <item name="cornerSizeTopRight">32dp</item>
+         <item name="cornerSizeBottomLeft">0dp</item>
+         <item name="cornerSizeBottomRight">0dp</item>
+     </style>
 diff --git a/app/src/main/res/values/styles_new.xml b/app/src/main/res/values/styles_new.xml
-index 7ba91d5..c19fb73 100644
+index 7ba91d5..43f8005 100644
 --- a/app/src/main/res/values/styles_new.xml
 +++ b/app/src/main/res/values/styles_new.xml
-@@ -12,6 +12,8 @@
+@@ -11,10 +11,17 @@
+     -->
  
      <style name="Widget.SketchwarePro.BottomNavigationView" parent="Widget.Material3.BottomNavigationView">
-         <item name="android:background">?attr/colorSurfaceContainer</item>
+-        <item name="android:background">?attr/colorSurfaceContainer</item>
++        <item name="android:background">?attr/colorSurface</item>
 +        <item name="itemIconTint">@color/forge_icon_tint</item>
 +        <item name="itemTextColor">@color/forge_icon_tint</item>
++        <item name="itemActiveIndicatorStyle">@style/Widget.SketchwarePro.BottomNavigationView.ActiveIndicator</item>
          <item name="elevation">0dp</item>
      </style>
  
-@@ -33,6 +35,8 @@
++    <style name="Widget.SketchwarePro.BottomNavigationView.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
++        <item name="android:color">?attr/colorPrimaryContainer</item>
++    </style>
++
+     <style name="Widget.SketchwarePro.CollapsingToolbar" parent="Widget.Material3Expressive.CollapsingToolbar.Large">
+         <item name="collapsedTitleTextAppearance">
+             @style/TextAppearance.SketchwarePro.CollapsingToolbar.Collapsed
+@@ -33,6 +40,8 @@
      </style>
  
      <style name="Widget.SketchwarePro.NavigationView.Main" parent="Widget.Material3.NavigationView">
-+        <item name="android:background">?attr/colorSurfaceContainerLow</item>
++        <item name="android:background">?attr/android:colorBackground</item>
 +        <item name="itemBackground">@drawable/bg_forge_outline_drawer_item</item>
          <item name="dividerInsetEnd">@dimen/main_drawer_horizontal_padding</item>
          <item name="dividerInsetStart">@dimen/main_drawer_horizontal_padding</item>
          <item name="itemHorizontalPadding">@dimen/main_drawer_horizontal_padding</item>
-@@ -40,6 +44,7 @@
+@@ -40,6 +49,7 @@
          <item name="itemShapeInsetEnd">@dimen/main_drawer_shape_horizontal_inset</item>
          <item name="itemShapeInsetStart">@dimen/main_drawer_shape_horizontal_inset</item>
          <item name="itemTextAppearance">?attr/textAppearanceBodyMedium</item>
@@ -40402,17 +40560,17 @@ index 7ba91d5..c19fb73 100644
          <item name="subheaderInsetEnd">@dimen/main_drawer_horizontal_padding</item>
          <item name="subheaderInsetStart">@dimen/main_drawer_horizontal_padding</item>
      </style>
-@@ -68,6 +73,9 @@
+@@ -68,6 +78,9 @@
  
      <style name="Widget.SketchwarePro.TabLayout" parent="Widget.Material3.TabLayout">
          <item name="tabIndicator">@drawable/view_tab_indicator</item>
 +        <item name="tabIconTint">@color/forge_icon_tint</item>
-+        <item name="tabTextColor">#fff57c00</item>
++        <item name="tabTextColor">#ff767c88</item>
 +        <item name="tabSelectedTextColor">#ffc75100</item>
      </style>
  
      <style name="ThemeOverlay.SketchwarePro.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
-@@ -78,10 +86,13 @@
+@@ -78,10 +91,13 @@
      <style name="Widget.SketchwarePro.BottomSheet.Modal" parent="Widget.Material3.BottomSheet">
          <item name="android:elevation">0dp</item>
          <item name="backgroundTint">?attr/colorSurface</item>
@@ -40427,22 +40585,28 @@ index 7ba91d5..c19fb73 100644
          <item name="android:windowAnimationStyle">@style/MaterialAlertDialog.Material3.Animation
          </item>
          <item name="android:windowSoftInputMode">adjustResize</item>
-@@ -106,6 +117,7 @@
+@@ -106,9 +122,12 @@
          <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.ExtraLarge</item>
      </style>
  
 +
      <style name="Widget.SketchwarePro.CardView" parent="Widget.Material3.CardView.Filled">
          <item name="cardCornerRadius">18dp</item>
-         <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
-@@ -137,4 +149,16 @@
+-        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
++        <item name="cardBackgroundColor">?attr/colorSurface</item>
++        <item name="strokeColor">?attr/colorOutlineVariant</item>
++        <item name="strokeWidth">1dp</item>
+     </style>
+ 
+     <style name="Widget.SketchwarePro.Chip" parent="Widget.Material3.Chip.Input.Icon.Elevated">
+@@ -137,4 +156,16 @@
      <style name="ThemeOverlay.SketchwarePro.Chip.ProjectPreview" parent="">
          <item name="chipStyle">@style/Widget.SketchwarePro.Chip.ProjectPreview</item>
      </style>
 +    <style name="ShapeAppearanceOverlay.SketchwarePro.BottomSheet.Outline" parent="">
 +        <item name="cornerFamily">rounded</item>
-+        <item name="cornerSizeTopLeft">28dp</item>
-+        <item name="cornerSizeTopRight">28dp</item>
++        <item name="cornerSizeTopLeft">32dp</item>
++        <item name="cornerSizeTopRight">32dp</item>
 +        <item name="cornerSizeBottomLeft">0dp</item>
 +        <item name="cornerSizeBottomRight">0dp</item>
 +    </style>
@@ -40453,7 +40617,7 @@ index 7ba91d5..c19fb73 100644
 +    </style>
  </resources>
 diff --git a/app/src/main/res/values/themes.xml b/app/src/main/res/values/themes.xml
-index 1c45448..2c2a8f7 100644
+index 1c45448..c3e9617 100644
 --- a/app/src/main/res/values/themes.xml
 +++ b/app/src/main/res/values/themes.xml
 @@ -14,10 +14,18 @@
@@ -40466,11 +40630,11 @@ index 1c45448..2c2a8f7 100644
 +        <item name="android:popupMenuStyle">@style/Widget.SketchwarePro.PopupMenu</item>
          <item name="materialCardViewStyle">?attr/materialCardViewFilledStyle</item>
          <item name="materialCardViewFilledStyle">@style/Widget.SketchwarePro.CardView</item>
-+        <!-- Branco e laranja, todos os ícones laranja -->
-+        <item name="colorControlNormal">@color/color_secondary</item>
++        <!-- Cinza claro + branco outline; laranja so nos destaques/selecionado -->
++        <item name="colorControlNormal">#ff767c88</item>
 +        <item name="colorControlActivated">@color/color_primary</item>
 +        <item name="colorControlHighlight">#33e65100</item>
-+        <item name="android:statusBarColor">@android:color/white</item>
++        <item name="android:statusBarColor">@color/md_theme_light_background</item>
 +        <item name="android:navigationBarColor">@android:color/white</item>
 +        <item name="android:windowLightStatusBar">true</item>
 +        <item name="android:windowLightNavigationBar">true</item>
