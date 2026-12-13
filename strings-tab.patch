@@ -24108,7 +24108,7 @@ index 8e05695..4b7b3b9 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
 new file mode 100644
-index 0000000..18391d9
+index 0000000..827e264
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_generation.xml
 @@ -0,0 +1,135 @@
@@ -24117,7 +24117,7 @@ index 0000000..18391d9
 +    xmlns:tools="http://schemas.android.com/tools"
 +    android:layout_width="match_parent"
 +    android:layout_height="match_parent"
-+    android:background="?attr/colorSurface"
++    android:background="?attr/android:colorBackground"
 +    android:orientation="vertical">
 +
 +    <com.google.android.material.appbar.MaterialToolbar
@@ -24249,7 +24249,7 @@ index 0000000..18391d9
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/activity_ai_provider_config.xml b/app/src/main/res/layout/activity_ai_provider_config.xml
 new file mode 100644
-index 0000000..9542f77
+index 0000000..e1aa8dd
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_provider_config.xml
 @@ -0,0 +1,274 @@
@@ -24259,7 +24259,7 @@ index 0000000..9542f77
 +    xmlns:tools="http://schemas.android.com/tools"
 +    android:layout_width="match_parent"
 +    android:layout_height="match_parent"
-+    android:background="?attr/colorSurface"
++    android:background="?attr/android:colorBackground"
 +    android:orientation="vertical">
 +
 +    <com.google.android.material.appbar.MaterialToolbar
@@ -24529,7 +24529,7 @@ index 0000000..9542f77
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/activity_ai_providers.xml b/app/src/main/res/layout/activity_ai_providers.xml
 new file mode 100644
-index 0000000..c2847c5
+index 0000000..907c136
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_providers.xml
 @@ -0,0 +1,79 @@
@@ -24539,7 +24539,7 @@ index 0000000..c2847c5
 +    xmlns:tools="http://schemas.android.com/tools"
 +    android:layout_width="match_parent"
 +    android:layout_height="match_parent"
-+    android:background="?attr/colorSurface"
++    android:background="?attr/android:colorBackground"
 +    android:orientation="vertical">
 +
 +    <com.google.android.material.appbar.MaterialToolbar
@@ -25568,10 +25568,36 @@ index 72c2c0d..222d824 100644
          <EditText
              android:id="@+id/input_value"
 diff --git a/app/src/main/res/layout/design.xml b/app/src/main/res/layout/design.xml
-index 56d1aa9..7295782 100644
+index 56d1aa9..5133eb4 100644
 --- a/app/src/main/res/layout/design.xml
 +++ b/app/src/main/res/layout/design.xml
-@@ -77,18 +77,21 @@
+@@ -19,6 +19,7 @@
+             <com.google.android.material.appbar.AppBarLayout
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
++                android:background="?attr/colorSurface"
+                 android:fitsSystemWindows="true">
+ 
+                 <androidx.appcompat.widget.Toolbar
+@@ -35,7 +36,7 @@
+                     android:id="@+id/tab_layout"
+                     android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
+-                    android:background="@android:color/transparent" />
++                    android:background="?attr/colorSurface" />
+ 
+                 <com.google.android.material.divider.MaterialDivider
+                     android:layout_width="match_parent"
+@@ -64,7 +65,7 @@
+                 android:id="@+id/progress_container"
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+-                android:background="?attr/colorSurfaceContainer"
++                android:background="?attr/colorSurface"
+                 android:orientation="vertical"
+                 android:visibility="gone"
+                 tools:visibility="visible">
+@@ -77,25 +78,28 @@
                      android:paddingTop="10dp"
                      android:paddingBottom="8dp"
                      android:singleLine="true"
@@ -25597,7 +25623,15 @@ index 56d1aa9..7295782 100644
              </LinearLayout>
  
              <LinearLayout
-@@ -146,6 +149,7 @@
+                 android:id="@+id/bottom_bar"
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+-                android:background="?attr/colorSurfaceContainer"
++                android:background="?attr/colorSurface"
+                 android:gravity="center_vertical"
+                 android:orientation="horizontal"
+                 android:paddingVertical="4dp">
+@@ -146,6 +150,7 @@
                      </LinearLayout>
                  </com.google.android.material.card.MaterialCardView>
  
@@ -25605,7 +25639,7 @@ index 56d1aa9..7295782 100644
                  <com.google.android.material.button.MaterialSplitButton
                      android:layout_width="wrap_content"
                      android:layout_height="wrap_content"
-@@ -158,7 +162,7 @@
+@@ -158,7 +163,7 @@
                          style="?attr/materialSplitButtonLeadingFilledStyle"
                          android:layout_width="wrap_content"
                          android:layout_height="wrap_content"
@@ -28040,7 +28074,7 @@ index 2a6a9d3..6669c6e 100644
                          android:id="@+id/dynamic_colors_switch"
 diff --git a/app/src/main/res/layout/manage_library_supabase.xml b/app/src/main/res/layout/manage_library_supabase.xml
 new file mode 100644
-index 0000000..61abb73
+index 0000000..251442b
 --- /dev/null
 +++ b/app/src/main/res/layout/manage_library_supabase.xml
 @@ -0,0 +1,267 @@
@@ -28049,7 +28083,7 @@ index 0000000..61abb73
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    android:layout_width="match_parent"
 +    android:layout_height="match_parent"
-+    android:background="?attr/colorSurface"
++    android:background="?attr/android:colorBackground"
 +    android:fitsSystemWindows="true">
 +
 +    <com.google.android.material.appbar.AppBarLayout
@@ -28591,6 +28625,65 @@ index 70ab094..8b11218 100644
 -        android:text="Add to my collection" />
 +        android:text="@string/infinyte_i18n_add_to_my_collection" />
  </LinearLayout>
+diff --git a/app/src/main/res/layout/manage_sound_import.xml b/app/src/main/res/layout/manage_sound_import.xml
+index 7d7a531..aa732ea 100644
+--- a/app/src/main/res/layout/manage_sound_import.xml
++++ b/app/src/main/res/layout/manage_sound_import.xml
+@@ -7,7 +7,7 @@
+     <RelativeLayout
+         android:layout_width="match_parent"
+         android:layout_height="?actionBarSize"
+-        android:background="@color/color_primary"
++        android:background="?attr/colorSurface"
+         android:gravity="center"
+         android:orientation="horizontal"
+         android:paddingHorizontal="14dp"
+@@ -23,7 +23,8 @@
+             android:layout_height="24dp"
+             android:layout_alignParentStart="true"
+             android:layout_centerVertical="true"
+-            android:src="@drawable/arrow_back_white_48dp" />
++            android:src="@drawable/arrow_back_white_48dp"
++            android:tint="?attr/colorPrimary" />
+ 
+         <LinearLayout
+             android:layout_width="wrap_content"
+@@ -35,7 +36,7 @@
+                 android:id="@+id/tv_currentnum"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:textColor="#ffffffff"
++                android:textColor="?attr/colorOnSurface"
+                 android:textSize="16sp"
+                 android:textStyle="bold" />
+ 
+@@ -43,7 +44,7 @@
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+                 android:text=" / "
+-                android:textColor="#ffffffff"
++                android:textColor="?attr/colorOnSurface"
+                 android:textSize="16sp"
+                 android:textStyle="bold" />
+ 
+@@ -51,7 +52,7 @@
+                 android:id="@+id/tv_totalnum"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:textColor="#ffffffff"
++                android:textColor="?attr/colorOnSurfaceVariant"
+                 android:textSize="16sp" />
+         </LinearLayout>
+ 
+@@ -61,7 +62,7 @@
+             android:layout_height="wrap_content"
+             android:layout_alignParentEnd="true"
+             android:layout_centerVertical="true"
+-            android:textColor="#ffffffff"
++            android:textColor="?attr/colorPrimary"
+             android:textSize="16sp"
+             android:textStyle="bold"
+             tools:text="@string/common_word_import" />
 diff --git a/app/src/main/res/layout/manage_sound_list_item.xml b/app/src/main/res/layout/manage_sound_list_item.xml
 index 3c95fa3..16074a7 100644
 --- a/app/src/main/res/layout/manage_sound_list_item.xml
@@ -28672,7 +28765,7 @@ index 6b1084d..e77ed11 100644
                      android:minHeight="48dp" />
              </com.google.android.material.textfield.TextInputLayout>
 diff --git a/app/src/main/res/layout/menu_activity.xml b/app/src/main/res/layout/menu_activity.xml
-index e394cc2..c537439 100644
+index e394cc2..97eee9f 100644
 --- a/app/src/main/res/layout/menu_activity.xml
 +++ b/app/src/main/res/layout/menu_activity.xml
 @@ -8,13 +8,13 @@
@@ -28680,18 +28773,28 @@ index e394cc2..c537439 100644
          android:layout_width="match_parent"
          android:layout_height="match_parent"
 -        android:background="#ffeeeeee"
-+        android:background="#ffffffff"
++        android:background="?attr/android:colorBackground"
          android:orientation="vertical">
  
          <LinearLayout
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
 -            android:background="#ff008dcd"
-+            android:background="#ffc75100"
++            android:background="?attr/colorSurface"
              android:gravity="center_vertical"
              android:orientation="horizontal"
              android:paddingStart="10dp"
-@@ -41,7 +41,7 @@
+@@ -28,7 +28,8 @@
+                 android:layout_height="40dp"
+                 android:padding="8dp"
+                 android:scaleType="centerInside"
+-                android:src="@drawable/arrow_back_white_48dp" />
++                android:src="@drawable/arrow_back_white_48dp"
++                android:tint="?attr/colorPrimary" />
+ 
+             <TextView
+                 android:id="@+id/tx_toolbar_title"
+@@ -41,7 +42,7 @@
                  android:paddingTop="4dp"
                  android:paddingEnd="8dp"
                  android:paddingBottom="6dp"
@@ -28700,7 +28803,7 @@ index e394cc2..c537439 100644
                  android:textColor="@color/tool_bar_text_color"
                  android:textSize="15sp"
                  android:textStyle="bold" />
-@@ -90,7 +90,7 @@
+@@ -90,7 +91,7 @@
                          android:layout_height="wrap_content"
                          android:layout_marginRight="8dp"
                          android:layout_weight="1"
@@ -28709,7 +28812,7 @@ index e394cc2..c537439 100644
                          android:spinnerMode="dropdown" />
  
                      <LinearLayout
-@@ -145,7 +145,7 @@
+@@ -145,7 +146,7 @@
                      android:paddingLeft="8dp"
                      android:paddingTop="8dp"
                      android:paddingRight="8dp"
@@ -28718,7 +28821,7 @@ index e394cc2..c537439 100644
                      android:textColor="#ff616161"
                      android:textSize="16sp" />
  
-@@ -168,7 +168,7 @@
+@@ -168,7 +169,7 @@
                              android:layout_width="match_parent"
                              android:layout_height="wrap_content"
                              android:gravity="center|left"
@@ -28727,7 +28830,7 @@ index e394cc2..c537439 100644
                              android:padding="8dp"
                              android:textColor="#ff000000"
                              android:textColorHint="#ff607d8b"
-@@ -187,7 +187,7 @@
+@@ -187,7 +188,7 @@
                              android:layout_width="match_parent"
                              android:layout_height="wrap_content"
                              android:gravity="center|left"
@@ -28736,7 +28839,7 @@ index e394cc2..c537439 100644
                              android:padding="8dp"
                              android:textColor="#ff000000"
                              android:textColorHint="#ff607d8b"
-@@ -206,10 +206,10 @@
+@@ -206,10 +207,10 @@
                              style="@style/Widget.MaterialComponents.Button"
                              android:layout_width="wrap_content"
                              android:layout_height="wrap_content"
@@ -28749,7 +28852,7 @@ index e394cc2..c537439 100644
                              android:textAppearance="@style/TextAppearance.MaterialComponents.Button"
                              android:textColor="#ffffffff"
                              android:textSize="11sp" />
-@@ -220,10 +220,10 @@
+@@ -220,10 +221,10 @@
                              android:layout_width="wrap_content"
                              android:layout_height="wrap_content"
                              android:layout_marginLeft="8dp"
@@ -28762,7 +28865,7 @@ index e394cc2..c537439 100644
                              android:textAppearance="@style/TextAppearance.MaterialComponents.Button"
                              android:textColor="#ffffffff"
                              android:textSize="11sp" />
-@@ -276,9 +276,9 @@
+@@ -276,9 +277,9 @@
                          android:layout_width="0dp"
                          android:layout_height="match_parent"
                          android:layout_weight="1"
@@ -29573,7 +29676,7 @@ index f4a42a2..32373db 100644
              android:id="@+id/string_header_input"
 diff --git a/app/src/main/res/layout/webview_advanced_settings.xml b/app/src/main/res/layout/webview_advanced_settings.xml
 new file mode 100644
-index 0000000..6c64ee3
+index 0000000..06d9d37
 --- /dev/null
 +++ b/app/src/main/res/layout/webview_advanced_settings.xml
 @@ -0,0 +1,39 @@
@@ -29582,7 +29685,7 @@ index 0000000..6c64ee3
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    android:layout_width="match_parent"
 +    android:layout_height="match_parent"
-+    android:background="?attr/colorSurface"
++    android:background="?attr/android:colorBackground"
 +    android:fitsSystemWindows="true">
 +
 +    <com.google.android.material.appbar.AppBarLayout
@@ -35171,7 +35274,7 @@ index e06c7a5..636e396 100644
      </style>
  </resources>
 diff --git a/app/src/main/res/values-night/colors.xml b/app/src/main/res/values-night/colors.xml
-index b1d64c0..cbed732 100644
+index b1d64c0..840f67b 100644
 --- a/app/src/main/res/values-night/colors.xml
 +++ b/app/src/main/res/values-night/colors.xml
 @@ -1,32 +1,32 @@
@@ -35194,8 +35297,8 @@ index b1d64c0..cbed732 100644
 -    <color name="backgroundColor">#1C1C1C</color>
 -    <color name="backgroundOpenColor">#252729</color>
 -    <color name="dialogBackgroundColor">#2E2E2E</color>
-+    <color name="backgroundColor">#F2F3F7</color>
-+    <color name="backgroundOpenColor">#F2F3F7</color>
++    <color name="backgroundColor">#ECEEF3</color>
++    <color name="backgroundOpenColor">#ECEEF3</color>
 +    <color name="dialogBackgroundColor">#FFFFFF</color>
  
      <!--  views  -->
@@ -38923,10 +39026,10 @@ index 684c725..636e396 100644
      </style>
  </resources>
 diff --git a/app/src/main/res/values/colors.xml b/app/src/main/res/values/colors.xml
-index ac5ee99..04ced93 100644
+index ac5ee99..7f5a3d0 100644
 --- a/app/src/main/res/values/colors.xml
 +++ b/app/src/main/res/values/colors.xml
-@@ -1,47 +1,47 @@
+@@ -1,52 +1,52 @@
  <resources>
 -    <color name="color_accent">#ff008dcd</color>
 -    <color name="color_btn_blue_highlight">#ff005e8a</color>
@@ -38962,16 +39065,17 @@ index ac5ee99..04ced93 100644
 -    <color name="design_menu_text_color">#ff000000</color>
 -    <color name="design_tab_background">#ff008dcd</color>
 -    <color name="design_tab_indicator_color">#ffffc107</color>
-+    <color name="design_menu_text_color">#ff17191d</color>
-+    <color name="design_tab_background">#ffc75100</color>
-+    <color name="design_tab_indicator_color">#ffffffff</color>
-     <color name="design_tab_selected_text_color">#ffffffff</color>
+-    <color name="design_tab_selected_text_color">#ffffffff</color>
 -    <color name="design_tab_text_color">#ffa8cde9</color>
 -    <color name="grey">#ff828282</color>
 -    <color name="light_grey">#ffc6c6c6</color>
 -    <color name="lighter_grey">#ffeeeeee</color>
 -    <color name="list_selected_background">#20008dcd</color>
-+    <color name="design_tab_text_color">#ffffd9be</color>
++    <color name="design_menu_text_color">#ff17191d</color>
++    <color name="design_tab_background">#ffffffff</color>
++    <color name="design_tab_indicator_color">#fff57c00</color>
++    <color name="design_tab_selected_text_color">#ffc75100</color>
++    <color name="design_tab_text_color">#ff767c88</color>
 +    <color name="grey">#ff767c88</color>
 +    <color name="light_grey">#ffe2e5ec</color>
 +    <color name="lighter_grey">#ffeff1f5</color>
@@ -39002,6 +39106,12 @@ index ac5ee99..04ced93 100644
      <color name="scolor_sl_02">#ffffb055</color>
      <color name="scolor_sl_03">#ffde0000</color>
      <color name="scolor_sl_04">#ff008dcd</color>
+     <color name="scolor_green_violet">#ff8a55d7</color>
+-    <color name="tool_bar_text_color">#ffffffff</color>
++    <color name="tool_bar_text_color">#ff17191d</color>
+     <color name="transparent">#00ffffff</color>
+     <color name="darkGrey">#ff272822</color>
+     <color name="black">#ff000000</color>
 @@ -60,32 +60,32 @@
      <color name="monokia_pro_orange">#ffffd866</color>
      <color name="monokia_pro_purple">#ffab9df2</color>
@@ -39009,7 +39119,7 @@ index ac5ee99..04ced93 100644
 -    <color name="colorBottomBarSW">#ff008dcd</color>
 -    <color name="color_text_onSurface">#1A1C1E</color>
 -    <color name="color_text_onSurfaceVariant">#41474D</color>
-+    <color name="colorBottomBarSW">#ffc75100</color>
++    <color name="colorBottomBarSW">#ffffffff</color>
 +    <color name="color_text_onSurface">#17191D</color>
 +    <color name="color_text_onSurfaceVariant">#767C88</color>
  
@@ -39022,8 +39132,8 @@ index ac5ee99..04ced93 100644
      <!--  main layouts  -->
 -    <color name="backgroundColor">#FFFFFF</color>
 -    <color name="backgroundOpenColor">#F5F5F5</color>
-+    <color name="backgroundColor">#F2F3F7</color>
-+    <color name="backgroundOpenColor">#F2F3F7</color>
++    <color name="backgroundColor">#ECEEF3</color>
++    <color name="backgroundOpenColor">#ECEEF3</color>
      <color name="dialogBackgroundColor">#FFFFFF</color>
  
      <!--  views  -->
@@ -39051,7 +39161,7 @@ index ac5ee99..04ced93 100644
  </resources>
 \ No newline at end of file
 diff --git a/app/src/main/res/values/m3_colors.xml b/app/src/main/res/values/m3_colors.xml
-index 4044a2d..586bfb4 100644
+index 4044a2d..10351f2 100644
 --- a/app/src/main/res/values/m3_colors.xml
 +++ b/app/src/main/res/values/m3_colors.xml
 @@ -1,78 +1,78 @@
@@ -39063,7 +39173,7 @@ index 4044a2d..586bfb4 100644
  
 -    <color name="md_theme_light_background">#fff6f9ff</color>
 -    <color name="md_theme_light_on_background">#ff141c23</color>
-+    <color name="md_theme_light_background">#fff2f3f7</color>
++    <color name="md_theme_light_background">#ffeceef3</color>
 +    <color name="md_theme_light_on_background">#ff17191d</color>
      <color name="md_theme_light_error">#ffba1a1a</color>
      <color name="md_theme_light_on_error">#ffffffff</color>
@@ -39160,7 +39270,7 @@ index 4044a2d..586bfb4 100644
 -    <color name="md_theme_dark_on_tertiary_container">#ffdee1ff</color>
 -    <color name="md_theme_dark_outline">#ff87929d</color>
 -    <color name="md_theme_dark_outline_variant">#ff3f4d5c</color>
-+    <color name="md_theme_dark_background">#fff2f3f7</color>
++    <color name="md_theme_dark_background">#ffeceef3</color>
 +    <color name="md_theme_dark_on_background">#ff17191d</color>
 +    <color name="md_theme_dark_error">#ffba1a1a</color>
 +    <color name="md_theme_dark_on_error">#ffffffff</color>
@@ -40497,7 +40607,7 @@ index 8d0ca8a..771d0b2 100644
 +    <string name="infinyte_ai_autofix_stopped">Automatic fix stopped.</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
-index 1fafaf4..ed58599 100644
+index 1fafaf4..d7c2489 100644
 --- a/app/src/main/res/values/styles.xml
 +++ b/app/src/main/res/values/styles.xml
 @@ -29,7 +29,7 @@
@@ -40520,8 +40630,17 @@ index 1fafaf4..ed58599 100644
          <item name="cornerSizeBottomLeft">0dp</item>
          <item name="cornerSizeBottomRight">0dp</item>
      </style>
+@@ -106,7 +106,7 @@
+ 
+     <style name="RoundedCornersDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+         <item name="dialogCornerRadius">16dp</item>
+-        <item name="android:background">?attr/colorSurfaceContainer</item>
++        <item name="android:background">?attr/colorSurface</item>
+         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Material3.Corner.Medium</item>
+         <item name="android:windowFullscreen">false</item>
+         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
 diff --git a/app/src/main/res/values/styles_new.xml b/app/src/main/res/values/styles_new.xml
-index 7ba91d5..43f8005 100644
+index 7ba91d5..03171d0 100644
 --- a/app/src/main/res/values/styles_new.xml
 +++ b/app/src/main/res/values/styles_new.xml
 @@ -11,10 +11,17 @@
@@ -40560,9 +40679,18 @@ index 7ba91d5..43f8005 100644
          <item name="subheaderInsetEnd">@dimen/main_drawer_horizontal_padding</item>
          <item name="subheaderInsetStart">@dimen/main_drawer_horizontal_padding</item>
      </style>
-@@ -68,6 +78,9 @@
+@@ -66,8 +76,18 @@
+         <item name="widgetLayout">@layout/preference_widget_layout_m3_switch</item>
+     </style>
  
++    <style name="Widget.SketchwarePro.Toolbar" parent="Widget.Material3.Toolbar">
++        <item name="android:background">?attr/colorSurface</item>
++        <item name="titleTextColor">?attr/colorOnSurface</item>
++        <item name="subtitleTextColor">?attr/colorOnSurfaceVariant</item>
++    </style>
++
      <style name="Widget.SketchwarePro.TabLayout" parent="Widget.Material3.TabLayout">
++        <item name="android:background">?attr/colorSurface</item>
          <item name="tabIndicator">@drawable/view_tab_indicator</item>
 +        <item name="tabIconTint">@color/forge_icon_tint</item>
 +        <item name="tabTextColor">#ff767c88</item>
@@ -40570,7 +40698,7 @@ index 7ba91d5..43f8005 100644
      </style>
  
      <style name="ThemeOverlay.SketchwarePro.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
-@@ -78,10 +91,13 @@
+@@ -78,10 +98,13 @@
      <style name="Widget.SketchwarePro.BottomSheet.Modal" parent="Widget.Material3.BottomSheet">
          <item name="android:elevation">0dp</item>
          <item name="backgroundTint">?attr/colorSurface</item>
@@ -40585,7 +40713,7 @@ index 7ba91d5..43f8005 100644
          <item name="android:windowAnimationStyle">@style/MaterialAlertDialog.Material3.Animation
          </item>
          <item name="android:windowSoftInputMode">adjustResize</item>
-@@ -106,9 +122,12 @@
+@@ -106,9 +129,12 @@
          <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.ExtraLarge</item>
      </style>
  
@@ -40599,7 +40727,7 @@ index 7ba91d5..43f8005 100644
      </style>
  
      <style name="Widget.SketchwarePro.Chip" parent="Widget.Material3.Chip.Input.Icon.Elevated">
-@@ -137,4 +156,16 @@
+@@ -137,4 +163,16 @@
      <style name="ThemeOverlay.SketchwarePro.Chip.ProjectPreview" parent="">
          <item name="chipStyle">@style/Widget.SketchwarePro.Chip.ProjectPreview</item>
      </style>
@@ -40617,10 +40745,10 @@ index 7ba91d5..43f8005 100644
 +    </style>
  </resources>
 diff --git a/app/src/main/res/values/themes.xml b/app/src/main/res/values/themes.xml
-index 1c45448..c3e9617 100644
+index 1c45448..aa11596 100644
 --- a/app/src/main/res/values/themes.xml
 +++ b/app/src/main/res/values/themes.xml
-@@ -14,10 +14,18 @@
+@@ -14,10 +14,20 @@
          <item name="tabStyle">@style/Widget.SketchwarePro.TabLayout</item>
          <item name="alertDialogTheme">@style/ThemeOverlay.SketchwarePro.AlertDialog</item>
          <item name="materialAlertDialogTheme">@style/ThemeOverlay.SketchwarePro.AlertDialog</item>
@@ -40634,14 +40762,16 @@ index 1c45448..c3e9617 100644
 +        <item name="colorControlNormal">#ff767c88</item>
 +        <item name="colorControlActivated">@color/color_primary</item>
 +        <item name="colorControlHighlight">#33e65100</item>
-+        <item name="android:statusBarColor">@color/md_theme_light_background</item>
++        <item name="android:statusBarColor">@android:color/white</item>
++        <item name="toolbarStyle">@style/Widget.SketchwarePro.Toolbar</item>
++        <item name="materialToolbarStyle">@style/Widget.SketchwarePro.Toolbar</item>
 +        <item name="android:navigationBarColor">@android:color/white</item>
 +        <item name="android:windowLightStatusBar">true</item>
 +        <item name="android:windowLightNavigationBar">true</item>
          <!-- Type styles. -->
          <item name="textAppearanceDisplayLarge">@style/TextAppearance.SketchwarePro.DisplayLarge</item>
          <item name="textAppearanceDisplayMedium">@style/TextAppearance.SketchwarePro.DisplayMedium</item>
-@@ -52,15 +60,14 @@
+@@ -52,15 +62,14 @@
  
      <style name="Theme.SketchwarePro.Starting.Base" parent="Theme.SplashScreen">
          <item name="windowSplashScreenAnimationDuration">850</item>
