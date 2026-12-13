@@ -12554,10 +12554,10 @@ index 0000000..33e4ba7
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..e5e1bec
+index 0000000..36c91fa
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,1891 @@
+@@ -0,0 +1,1892 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -12575,6 +12575,7 @@ index 0000000..e5e1bec
 +import android.view.MenuItem;
 +import android.view.View;
 +import android.view.ViewGroup;
++import android.widget.FrameLayout;
 +import android.widget.EditText;
 +import android.widget.LinearLayout;
 +import android.widget.ScrollView;
@@ -14220,7 +14221,7 @@ index 0000000..e5e1bec
 +        });
 +
 +        dialog.setOnShowListener(shown -> {
-+            BottomSheetBehavior<View> behavior = dialog.getBehavior();
++            BottomSheetBehavior<FrameLayout> behavior = dialog.getBehavior();
 +            behavior.setFitToContents(false);
 +            behavior.setHalfExpandedRatio(0.5f);
 +            behavior.setSkipCollapsed(false);
@@ -18781,6 +18782,66 @@ index 7a83150..0e091a5 100644
 +        android:startColor="#ffc75100" />
  </shape>
 \ No newline at end of file
+diff --git a/app/src/main/res/drawable/bg_forge_outline_drawer_item.xml b/app/src/main/res/drawable/bg_forge_outline_drawer_item.xml
+new file mode 100644
+index 0000000..981cf3a
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_forge_outline_drawer_item.xml
+@@ -0,0 +1,38 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Item do menu lateral: card branco outline arredondado sobre fundo levemente mais escuro -->
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_checked="true">
++        <layer-list>
++            <item
++                android:left="12dp"
++                android:top="4dp"
++                android:right="12dp"
++                android:bottom="4dp">
++                <shape android:shape="rectangle">
++                    <solid android:color="?attr/colorPrimaryContainer" />
++                    <corners android:radius="16dp" />
++                    <stroke
++                        android:width="1dp"
++                        android:color="?attr/colorOutline" />
++                </shape>
++            </item>
++        </layer-list>
++    </item>
++    <item>
++        <layer-list>
++            <item
++                android:left="12dp"
++                android:top="4dp"
++                android:right="12dp"
++                android:bottom="4dp">
++                <shape android:shape="rectangle">
++                    <solid android:color="?attr/colorSurface" />
++                    <corners android:radius="16dp" />
++                    <stroke
++                        android:width="1dp"
++                        android:color="?attr/colorOutlineVariant" />
++                </shape>
++            </item>
++        </layer-list>
++    </item>
++</selector>
+diff --git a/app/src/main/res/drawable/bg_forge_outline_floating.xml b/app/src/main/res/drawable/bg_forge_outline_floating.xml
+new file mode 100644
+index 0000000..92125ac
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_forge_outline_floating.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Menu flutuante/dialogo: branco, borda fina laranja clara, cantos arredondados -->
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="?attr/colorSurface" />
++    <corners android:radius="20dp" />
++    <stroke
++        android:width="1dp"
++        android:color="?attr/colorOutlineVariant" />
++</shape>
 diff --git a/app/src/main/res/drawable/bg_grep.xml b/app/src/main/res/drawable/bg_grep.xml
 index 0fce5ab..3ed72a4 100644
 --- a/app/src/main/res/drawable/bg_grep.xml
@@ -21681,6 +21742,106 @@ index 39d319d..f3ed03b 100644
              <corners android:topLeftRadius="8dp" android:topRightRadius="8dp" />
          </shape>
      </item>
+diff --git a/app/src/main/res/drawable/project_item_shape_alone.xml b/app/src/main/res/drawable/project_item_shape_alone.xml
+index 0905b47..9c0dff0 100644
+--- a/app/src/main/res/drawable/project_item_shape_alone.xml
++++ b/app/src/main/res/drawable/project_item_shape_alone.xml
+@@ -1,10 +1,14 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Branco e laranja outline arredondado: card branco, borda fina laranja clara -->
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+     android:color="?attr/colorControlHighlight">
+     <item>
+         <shape android:shape="rectangle">
+-            <solid android:color="?attr/colorSurfaceContainer" />
+-            <corners android:radius="18dp" />
++            <solid android:color="?attr/colorSurface" />
++            <corners android:radius="20dp" />
++            <stroke
++                android:width="1dp"
++                android:color="?attr/colorOutlineVariant" />
+         </shape>
+     </item>
+-</ripple>
+\ No newline at end of file
++</ripple>
+diff --git a/app/src/main/res/drawable/project_item_shape_bottom.xml b/app/src/main/res/drawable/project_item_shape_bottom.xml
+index 5f76ea7..9c0dff0 100644
+--- a/app/src/main/res/drawable/project_item_shape_bottom.xml
++++ b/app/src/main/res/drawable/project_item_shape_bottom.xml
+@@ -1,14 +1,14 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Branco e laranja outline arredondado: card branco, borda fina laranja clara -->
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+     android:color="?attr/colorControlHighlight">
+     <item>
+         <shape android:shape="rectangle">
+-            <solid android:color="?attr/colorSurfaceContainer" />
+-            <corners
+-                android:bottomLeftRadius="18dp"
+-                android:bottomRightRadius="18dp"
+-                android:topLeftRadius="4dp"
+-                android:topRightRadius="4dp" />
++            <solid android:color="?attr/colorSurface" />
++            <corners android:radius="20dp" />
++            <stroke
++                android:width="1dp"
++                android:color="?attr/colorOutlineVariant" />
+         </shape>
+     </item>
+-</ripple>
+\ No newline at end of file
++</ripple>
+diff --git a/app/src/main/res/drawable/project_item_shape_middle.xml b/app/src/main/res/drawable/project_item_shape_middle.xml
+index 18c3ee9..9c0dff0 100644
+--- a/app/src/main/res/drawable/project_item_shape_middle.xml
++++ b/app/src/main/res/drawable/project_item_shape_middle.xml
+@@ -1,10 +1,14 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Branco e laranja outline arredondado: card branco, borda fina laranja clara -->
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+     android:color="?attr/colorControlHighlight">
+     <item>
+         <shape android:shape="rectangle">
+-            <solid android:color="?attr/colorSurfaceContainer" />
+-            <corners android:radius="4dp" />
++            <solid android:color="?attr/colorSurface" />
++            <corners android:radius="20dp" />
++            <stroke
++                android:width="1dp"
++                android:color="?attr/colorOutlineVariant" />
+         </shape>
+     </item>
+-</ripple>
+\ No newline at end of file
++</ripple>
+diff --git a/app/src/main/res/drawable/project_item_shape_top.xml b/app/src/main/res/drawable/project_item_shape_top.xml
+index 373f64e..9c0dff0 100644
+--- a/app/src/main/res/drawable/project_item_shape_top.xml
++++ b/app/src/main/res/drawable/project_item_shape_top.xml
+@@ -1,14 +1,14 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Branco e laranja outline arredondado: card branco, borda fina laranja clara -->
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+     android:color="?attr/colorControlHighlight">
+     <item>
+         <shape android:shape="rectangle">
+-            <solid android:color="?attr/colorSurfaceContainer" />
+-            <corners
+-                android:bottomLeftRadius="4dp"
+-                android:bottomRightRadius="4dp"
+-                android:topLeftRadius="18dp"
+-                android:topRightRadius="18dp" />
++            <solid android:color="?attr/colorSurface" />
++            <corners android:radius="20dp" />
++            <stroke
++                android:width="1dp"
++                android:color="?attr/colorOutlineVariant" />
+         </shape>
+     </item>
+-</ripple>
+\ No newline at end of file
++</ripple>
 diff --git a/app/src/main/res/drawable/sound_progress_bar_horizontal.xml b/app/src/main/res/drawable/sound_progress_bar_horizontal.xml
 index 51d5e59..9ccbc7d 100644
 --- a/app/src/main/res/drawable/sound_progress_bar_horizontal.xml
@@ -22890,10 +23051,10 @@ index 951af75..7b831d9 100644
  
                      <include layout="@layout/block_customview_spec" />
 diff --git a/app/src/main/res/layout/bottom_sheet_project_options.xml b/app/src/main/res/layout/bottom_sheet_project_options.xml
-index 42da017..e706d48 100644
+index 42da017..8f6a028 100644
 --- a/app/src/main/res/layout/bottom_sheet_project_options.xml
 +++ b/app/src/main/res/layout/bottom_sheet_project_options.xml
-@@ -15,9 +15,81 @@
+@@ -15,9 +15,85 @@
          android:layout_height="wrap_content"
          android:layout_marginStart="16dp"
          android:layout_marginBottom="10dp"
@@ -22913,7 +23074,9 @@ index 42da017..e706d48 100644
 +            android:layout_height="wrap_content"
 +            android:layout_marginEnd="6dp"
 +            android:layout_weight="1"
-+            app:cardBackgroundColor="?colorSurfaceContainer"
++            app:cardBackgroundColor="?attr/colorSurface"
++            app:strokeColor="?attr/colorOutlineVariant"
++            app:strokeWidth="1dp"
 +            app:cardCornerRadius="16dp"
 +            app:cardElevation="0dp">
 +
@@ -22945,7 +23108,9 @@ index 42da017..e706d48 100644
 +            android:layout_height="wrap_content"
 +            android:layout_marginStart="6dp"
 +            android:layout_weight="1"
-+            app:cardBackgroundColor="?colorSurfaceContainer"
++            app:cardBackgroundColor="?attr/colorSurface"
++            app:strokeColor="?attr/colorOutlineVariant"
++            app:strokeWidth="1dp"
 +            app:cardCornerRadius="16dp"
 +            app:cardElevation="0dp">
 +
@@ -22976,7 +23141,7 @@ index 42da017..e706d48 100644
      <LinearLayout
          android:id="@+id/project_settings"
          android:layout_width="match_parent"
-@@ -40,7 +112,7 @@
+@@ -40,7 +116,7 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -22985,7 +23150,7 @@ index 42da017..e706d48 100644
              android:textAppearance="?attr/textAppearanceBodyLarge"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
  
-@@ -68,12 +140,11 @@
+@@ -68,12 +144,11 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -22999,7 +23164,7 @@ index 42da017..e706d48 100644
  
      <LinearLayout
          android:id="@+id/export_sign"
-@@ -97,7 +168,7 @@
+@@ -97,7 +172,7 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -23008,7 +23173,7 @@ index 42da017..e706d48 100644
              android:textAppearance="?attr/textAppearanceBodyLarge"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
  
-@@ -125,7 +196,36 @@
+@@ -125,7 +200,36 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -23046,7 +23211,7 @@ index 42da017..e706d48 100644
              android:textAppearance="?attr/textAppearanceBodyLarge"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
  
-@@ -154,7 +254,7 @@
+@@ -154,7 +258,7 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -23139,6 +23304,25 @@ index 470ea61..723492f 100644
          android:textAppearance="?attr/textAppearanceLabelLarge" />
  
      <include layout="@layout/item_attr" />
+diff --git a/app/src/main/res/layout/common_bottom_sheet_dialog_layout.xml b/app/src/main/res/layout/common_bottom_sheet_dialog_layout.xml
+index a5befa8..5749b6c 100644
+--- a/app/src/main/res/layout/common_bottom_sheet_dialog_layout.xml
++++ b/app/src/main/res/layout/common_bottom_sheet_dialog_layout.xml
+@@ -13,11 +13,12 @@
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:minWidth="280dp"
+-        app:cardBackgroundColor="?colorSurfaceContainerHigh"
++        app:cardBackgroundColor="?attr/colorSurface"
+         app:cardElevation="10dp"
+         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
+         app:shapeAppearanceOverlay="@style/BottomSheetCardStyle"
+-        app:strokeWidth="0dp">
++        app:strokeColor="?attr/colorOutlineVariant"
++        app:strokeWidth="1dp">
+ 
+         <LinearLayout
+             android:layout_width="match_parent"
 diff --git a/app/src/main/res/layout/compile_log.xml b/app/src/main/res/layout/compile_log.xml
 index 33e0a6b..338721e 100644
 --- a/app/src/main/res/layout/compile_log.xml
@@ -25103,11 +25287,18 @@ index 78621d0..21dd8f8 100644
      </com.google.android.material.card.MaterialCardView>
  
 diff --git a/app/src/main/res/layout/main.xml b/app/src/main/res/layout/main.xml
-index 9d80b41..891a36a 100644
+index 9d80b41..27e416e 100644
 --- a/app/src/main/res/layout/main.xml
 +++ b/app/src/main/res/layout/main.xml
-@@ -34,9 +34,16 @@
+@@ -30,13 +30,22 @@
+                 android:layout_height="wrap_content"
+                 android:layout_marginHorizontal="16dp"
+                 android:layout_marginTop="8dp"
+-                app:cardBackgroundColor="?colorSurfaceContainer"
++                app:cardBackgroundColor="?attr/colorSurface"
                  app:cardCornerRadius="50dp"
++                app:strokeColor="?attr/colorOutlineVariant"
++                app:strokeWidth="1dp"
                  app:layout_scrollFlags="scroll|enterAlways|snap">
  
 +                <LinearLayout
@@ -25124,7 +25315,7 @@ index 9d80b41..891a36a 100644
                      android:layout_height="wrap_content"
                      android:layout_marginHorizontal="4dp"
                      tools:menu="@menu/projects_fragment_menu">
-@@ -44,9 +51,20 @@
+@@ -44,9 +53,20 @@
                      <TextView
                          android:layout_width="wrap_content"
                          android:layout_height="wrap_content"
@@ -25146,7 +25337,7 @@ index 9d80b41..891a36a 100644
              </com.google.android.material.card.MaterialCardView>
          </com.google.android.material.appbar.AppBarLayout>
  
-@@ -63,8 +81,11 @@
+@@ -63,8 +83,11 @@
              android:layout_gravity="end|bottom"
              android:layout_marginEnd="16dp"
              android:layout_marginBottom="96dp"
@@ -26405,10 +26596,18 @@ index b32ed6b..7d684e1 100644
                      </LinearLayout>
                  </LinearLayout>
 diff --git a/app/src/main/res/layout/myprojects.xml b/app/src/main/res/layout/myprojects.xml
-index d7dc026..0424dca 100644
+index d7dc026..f43d203 100644
 --- a/app/src/main/res/layout/myprojects.xml
 +++ b/app/src/main/res/layout/myprojects.xml
-@@ -43,7 +43,7 @@
+@@ -4,6 +4,7 @@
+     android:id="@+id/swipe_refresh"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
++    android:background="?attr/colorSurfaceContainerLow"
+     android:transitionGroup="true">
+ 
+     <RelativeLayout
+@@ -43,7 +44,7 @@
                          android:id="@+id/title_container"
                          android:layout_width="match_parent"
                          android:layout_height="wrap_content"
@@ -26417,7 +26616,7 @@ index d7dc026..0424dca 100644
                          android:layout_marginStart="16dp"
                          android:layout_marginEnd="4dp"
                          android:gravity="center_vertical"
-@@ -53,7 +53,7 @@
+@@ -53,7 +54,7 @@
                              android:layout_width="0dp"
                              android:layout_height="wrap_content"
                              android:layout_weight="1"
@@ -26426,11 +26625,48 @@ index d7dc026..0424dca 100644
                              android:textAppearance="?attr/textAppearanceTitleLargeEmphasized" />
  
                          <ImageView
+diff --git a/app/src/main/res/layout/myprojects_item.xml b/app/src/main/res/layout/myprojects_item.xml
+index 6e2abef..1599ade 100644
+--- a/app/src/main/res/layout/myprojects_item.xml
++++ b/app/src/main/res/layout/myprojects_item.xml
+@@ -4,7 +4,7 @@
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_marginHorizontal="16dp"
+-    android:layout_marginBottom="4dp"
++    android:layout_marginBottom="10dp"
+     android:clickable="true"
+     android:focusable="true"
+     android:gravity="center_vertical"
 diff --git a/app/src/main/res/layout/myprojects_item_special.xml b/app/src/main/res/layout/myprojects_item_special.xml
-index acbeaba..db5948e 100644
+index acbeaba..b53c724 100644
 --- a/app/src/main/res/layout/myprojects_item_special.xml
 +++ b/app/src/main/res/layout/myprojects_item_special.xml
-@@ -51,7 +51,7 @@
+@@ -6,8 +6,10 @@
+     android:layout_marginTop="12dp"
+     android:clickable="true"
+     android:focusable="true"
+-    app:cardBackgroundColor="?attr/colorSurfaceContainer"
+-    app:cardCornerRadius="20dp">
++    app:cardBackgroundColor="?attr/colorSurface"
++    app:cardCornerRadius="20dp"
++    app:strokeColor="?attr/colorOutlineVariant"
++    app:strokeWidth="1dp">
+ 
+     <LinearLayout
+         android:id="@+id/project_one"
+@@ -21,7 +23,9 @@
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+             android:layout_marginStart="12dp"
+-            app:cardBackgroundColor="?attr/colorSurface">
++            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
++            app:strokeColor="?attr/colorOutlineVariant"
++            app:strokeWidth="1dp">
+ 
+             <ImageView
+                 android:id="@+id/iv_create_new"
+@@ -51,7 +55,7 @@
                  android:layout_width="wrap_content"
                  android:layout_height="wrap_content"
                  android:layout_marginTop="4dp"
@@ -37987,7 +38223,7 @@ index 1fafaf4..9be2eab 100644
          <item name="android:textColorHighlight">#ffeeeeee</item>
      </style>
 diff --git a/app/src/main/res/values/styles_new.xml b/app/src/main/res/values/styles_new.xml
-index 7ba91d5..704688f 100644
+index 7ba91d5..c19fb73 100644
 --- a/app/src/main/res/values/styles_new.xml
 +++ b/app/src/main/res/values/styles_new.xml
 @@ -12,6 +12,8 @@
@@ -37999,7 +38235,16 @@ index 7ba91d5..704688f 100644
          <item name="elevation">0dp</item>
      </style>
  
-@@ -40,6 +42,7 @@
+@@ -33,6 +35,8 @@
+     </style>
+ 
+     <style name="Widget.SketchwarePro.NavigationView.Main" parent="Widget.Material3.NavigationView">
++        <item name="android:background">?attr/colorSurfaceContainerLow</item>
++        <item name="itemBackground">@drawable/bg_forge_outline_drawer_item</item>
+         <item name="dividerInsetEnd">@dimen/main_drawer_horizontal_padding</item>
+         <item name="dividerInsetStart">@dimen/main_drawer_horizontal_padding</item>
+         <item name="itemHorizontalPadding">@dimen/main_drawer_horizontal_padding</item>
+@@ -40,6 +44,7 @@
          <item name="itemShapeInsetEnd">@dimen/main_drawer_shape_horizontal_inset</item>
          <item name="itemShapeInsetStart">@dimen/main_drawer_shape_horizontal_inset</item>
          <item name="itemTextAppearance">?attr/textAppearanceBodyMedium</item>
@@ -38007,7 +38252,7 @@ index 7ba91d5..704688f 100644
          <item name="subheaderInsetEnd">@dimen/main_drawer_horizontal_padding</item>
          <item name="subheaderInsetStart">@dimen/main_drawer_horizontal_padding</item>
      </style>
-@@ -68,6 +71,9 @@
+@@ -68,6 +73,9 @@
  
      <style name="Widget.SketchwarePro.TabLayout" parent="Widget.Material3.TabLayout">
          <item name="tabIndicator">@drawable/view_tab_indicator</item>
@@ -38017,7 +38262,22 @@ index 7ba91d5..704688f 100644
      </style>
  
      <style name="ThemeOverlay.SketchwarePro.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
-@@ -106,6 +112,7 @@
+@@ -78,10 +86,13 @@
+     <style name="Widget.SketchwarePro.BottomSheet.Modal" parent="Widget.Material3.BottomSheet">
+         <item name="android:elevation">0dp</item>
+         <item name="backgroundTint">?attr/colorSurface</item>
++        <item name="strokeColor">?attr/colorOutlineVariant</item>
++        <item name="strokeWidth">1dp</item>
++        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.SketchwarePro.BottomSheet.Outline</item>
+     </style>
+ 
+     <style name="ThemeOverlay.SketchwarePro.AlertDialog" parent="ThemeOverlay.Material3Expressive.MaterialAlertDialog.Centered">
+-        <item name="android:colorBackground">?attr/colorSurfaceContainer</item>
++        <item name="android:colorBackground">?attr/colorSurface</item>
+         <item name="android:windowAnimationStyle">@style/MaterialAlertDialog.Material3.Animation
+         </item>
+         <item name="android:windowSoftInputMode">adjustResize</item>
+@@ -106,6 +117,7 @@
          <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.ExtraLarge</item>
      </style>
  
@@ -38025,12 +38285,35 @@ index 7ba91d5..704688f 100644
      <style name="Widget.SketchwarePro.CardView" parent="Widget.Material3.CardView.Filled">
          <item name="cardCornerRadius">18dp</item>
          <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
+@@ -137,4 +149,16 @@
+     <style name="ThemeOverlay.SketchwarePro.Chip.ProjectPreview" parent="">
+         <item name="chipStyle">@style/Widget.SketchwarePro.Chip.ProjectPreview</item>
+     </style>
++    <style name="ShapeAppearanceOverlay.SketchwarePro.BottomSheet.Outline" parent="">
++        <item name="cornerFamily">rounded</item>
++        <item name="cornerSizeTopLeft">28dp</item>
++        <item name="cornerSizeTopRight">28dp</item>
++        <item name="cornerSizeBottomLeft">0dp</item>
++        <item name="cornerSizeBottomRight">0dp</item>
++    </style>
++
++    <style name="Widget.SketchwarePro.PopupMenu" parent="Widget.Material3.PopupMenu">
++        <item name="android:popupBackground">@drawable/bg_forge_outline_floating</item>
++        <item name="android:popupElevation">6dp</item>
++    </style>
+ </resources>
 diff --git a/app/src/main/res/values/themes.xml b/app/src/main/res/values/themes.xml
-index 1c45448..dd2df16 100644
+index 1c45448..2c2a8f7 100644
 --- a/app/src/main/res/values/themes.xml
 +++ b/app/src/main/res/values/themes.xml
-@@ -18,6 +18,14 @@
-         <item name="android:popupMenuStyle">@style/Widget.Material3.PopupMenu</item>
+@@ -14,10 +14,18 @@
+         <item name="tabStyle">@style/Widget.SketchwarePro.TabLayout</item>
+         <item name="alertDialogTheme">@style/ThemeOverlay.SketchwarePro.AlertDialog</item>
+         <item name="materialAlertDialogTheme">@style/ThemeOverlay.SketchwarePro.AlertDialog</item>
+-        <item name="popupMenuStyle">@style/Widget.Material3.PopupMenu</item>
+-        <item name="android:popupMenuStyle">@style/Widget.Material3.PopupMenu</item>
++        <item name="popupMenuStyle">@style/Widget.SketchwarePro.PopupMenu</item>
++        <item name="android:popupMenuStyle">@style/Widget.SketchwarePro.PopupMenu</item>
          <item name="materialCardViewStyle">?attr/materialCardViewFilledStyle</item>
          <item name="materialCardViewFilledStyle">@style/Widget.SketchwarePro.CardView</item>
 +        <!-- Branco e laranja, todos os ícones laranja -->
