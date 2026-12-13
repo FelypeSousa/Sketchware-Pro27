@@ -14377,10 +14377,10 @@ index 0000000..3647209
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..57de123
+index 0000000..fe8f35d
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,1891 @@
+@@ -0,0 +1,2075 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -14499,6 +14499,7 @@ index 0000000..57de123
 +    private static final int MAX_CONTEXT_CHARS = 60000;
 +    private static final int MAX_FILE_CHARS = 20000;
 +    private static final int MAX_LISTED_FILES = 300;
++    private static final int MAX_AUTO_FIX_ATTEMPTS = 5;
 +
 +    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 +    private final List<Message> messages = new ArrayList<>();
@@ -14514,6 +14515,10 @@ index 0000000..57de123
 +    private boolean sending;
 +    private volatile boolean compiling;
 +    private volatile boolean compileCanceled;
++    // Loop automático: compilar -> erro -> IA corrige -> compilar de novo.
++    private volatile boolean autoFixLoop;
++    private volatile boolean autoFixStopRequested;
++    private int autoFixAttempt;
 +    private com.google.android.material.button.MaterialButton compileButton;
 +    private final List<GenNode> nodes = new ArrayList<>();
 +    private String currentNodeId = "";
@@ -14625,6 +14630,10 @@ index 0000000..57de123
 +        compileButton.setOnClickListener(v -> {
 +            if (compiling) {
 +                compileCanceled = true;
++                autoFixStopRequested = true;
++                updateCompileButton();
++            } else if (autoFixLoop) {
++                stopAutoFix();
 +            } else {
 +                compileInChat();
 +            }
@@ -14654,6 +14663,8 @@ index 0000000..57de123
 +
 +    @Override
 +    public void onDestroy() {
++        autoFixStopRequested = true;
++        autoFixLoop = false;
 +        stopProgressTicker();
 +        executor.shutdownNow();
 +        super.onDestroy();
@@ -14716,9 +14727,17 @@ index 0000000..57de123
 +     * compartilhar ao terminar.
 +     */
 +    private void compileInChat() {
++        if (sending) {
++            addMessage(false, getString(R.string.infinyte_ai_compile_already));
++            return;
++        }
 +        if (compiling) {
 +            addMessage(false, getString(R.string.infinyte_ai_compile_already));
 +            return;
++        }
++        if (!autoFixLoop) {
++            autoFixAttempt = 0;
++            autoFixStopRequested = false;
 +        }
 +        compiling = true;
 +        compileCanceled = false;
@@ -14770,8 +14789,11 @@ index 0000000..57de123
 +
 +    private void updateCompileButton() {
 +        if (compileButton != null) {
-+            compileButton.setText(compiling
-+                    ? R.string.infinyte_ai_compile_stop
++            boolean stoppable = (compiling || autoFixLoop)
++                    && !autoFixStopRequested;
++            compileButton.setText(stoppable
++                    ? (compiling ? R.string.infinyte_ai_compile_stop
++                            : R.string.infinyte_ai_autofix_stop)
 +                    : R.string.infinyte_ai_compile_button);
 +        }
 +    }
@@ -14918,11 +14940,20 @@ index 0000000..57de123
 +        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 +        progress.finished = true;
 +        if (error == null && apkPath != null) {
++            int attemptsUsed = autoFixAttempt;
++            autoFixLoop = false;
++            autoFixStopRequested = false;
++            autoFixAttempt = 0;
++            updateCompileButton();
 +            progress.title = getString(R.string.infinyte_ai_progress_done);
 +            for (Step step : progress.steps) step.state = Step.DONE;
 +            refreshProgress();
 +            saveHistory();
 +            addMessage(false, getString(R.string.infinyte_ai_compile_done, apkPath));
++            if (attemptsUsed > 0) {
++                addMessage(false, getString(
++                        R.string.infinyte_ai_autofix_success, attemptsUsed));
++            }
 +            File apk = new File(apkPath);
 +            new MaterialAlertDialogBuilder(this)
 +                    .setTitle(R.string.infinyte_ai_compile_done_title)
@@ -14946,7 +14977,83 @@ index 0000000..57de123
 +            saveHistory();
 +            addMessage(false, getString(R.string.infinyte_ai_compile_failed,
 +                    CompileErrorIdentifier.summarize(this, message)));
++            handleCompileErrorAutoFix(message);
 +        }
++    }
++
++    /**
++     * Loop automático de correção: manda o log do erro para a IA, ela
++     * propõe a correção (confirmação + backup como sempre) e, ao aplicar,
++     * o chat compila de novo sozinho. Repete até compilar ou atingir o
++     * limite de tentativas; o botão de parar interrompe a qualquer hora.
++     */
++    private void handleCompileErrorAutoFix(String errorLog) {
++        if (compileCanceled || autoFixStopRequested) {
++            autoFixLoop = false;
++            autoFixStopRequested = false;
++            autoFixAttempt = 0;
++            updateCompileButton();
++            addMessage(false, getString(R.string.infinyte_ai_autofix_stopped));
++            return;
++        }
++        if (sending) return;
++        AiProviderStore.Provider provider = AiProviderStore.activeProvider(this);
++        String model = provider == null ? ""
++                : AiProviderStore.currentModel(this, provider);
++        if (provider == null || model.isEmpty()) {
++            autoFixLoop = false;
++            autoFixAttempt = 0;
++            updateCompileButton();
++            addMessage(false, getString(R.string.infinyte_ai_no_provider));
++            return;
++        }
++        if (autoFixAttempt >= MAX_AUTO_FIX_ATTEMPTS) {
++            autoFixLoop = false;
++            autoFixAttempt = 0;
++            updateCompileButton();
++            addMessage(false, getString(R.string.infinyte_ai_autofix_limit,
++                    MAX_AUTO_FIX_ATTEMPTS));
++            return;
++        }
++        autoFixAttempt++;
++        autoFixLoop = true;
++        autoFixStopRequested = false;
++        addMessage(false, getString(R.string.infinyte_ai_autofix_attempt,
++                autoFixAttempt, MAX_AUTO_FIX_ATTEMPTS));
++        updateCompileButton();
++        sendPrompt(autoFixPrompt(errorLog), null, true);
++    }
++
++    private String autoFixPrompt(String errorLog) {
++        String log = errorLog == null ? "" : errorLog.trim();
++        if (log.length() > 12000) {
++            log = log.substring(0, 4000) + "\n...\n"
++                    + log.substring(log.length() - 8000);
++        }
++        return "The project just failed to compile in the Sketchware Forge engine. "
++                + "Fix the cause automatically. Reply with a very short explanation and "
++                + "the file changes as <<<FILE:relative/path>>> blocks with the FULL new "
++                + "content of each changed file (or <<<DELETE:relative/path>>>). "
++                + "Paths must start with data/, list/ or source/. Do NOT edit mysc/: "
++                + "it is generated code and is overwritten on every build, so fix the "
++                + "underlying project files (logic/view/component data or source/) that "
++                + "generate the broken code. Change only what is needed for this error; "
++                + "do not remove features.\n\nCompile error summary: "
++                + CompileErrorIdentifier.summarize(this, log)
++                + "\n\nFull compile error log:\n" + log;
++    }
++
++    private void stopAutoFix() {
++        autoFixStopRequested = true;
++        updateCompileButton();
++        addMessage(false, getString(R.string.infinyte_ai_autofix_stopping));
++    }
++
++    private void endAutoFixLoop() {
++        autoFixLoop = false;
++        autoFixStopRequested = false;
++        autoFixAttempt = 0;
++        updateCompileButton();
 +    }
 +
 +    private void installApk(File apk) {
@@ -15015,17 +15122,38 @@ index 0000000..57de123
 +
 +    private void sendCurrentInput() {
 +        if (sending) return;
++        if (compiling || autoFixLoop) {
++            addMessage(false, getString(R.string.infinyte_ai_compile_already));
++            return;
++        }
 +        String prompt = value(input.getText() == null ? "" : input.getText().toString()).trim();
 +        if (prompt.isEmpty()) return;
 +        input.setText("");
-+        addMessage(true, prompt);
-+        int promptIndex = messages.size() - 1;
++        sendPrompt(prompt, prompt, false);
++    }
++
++    /**
++     * Envia um pedido para a IA. Com displayText nulo o pedido não vira
++     * bolha do usuário (correção automática: o log vai só para a IA).
++     */
++    private void sendPrompt(String prompt, String displayText, boolean autoFix) {
++        if (sending) return;
++        int promptIndex;
++        if (displayText != null) {
++            addMessage(true, displayText);
++            promptIndex = messages.size() - 1;
++        } else {
++            promptIndex = messages.size();
++        }
 +
 +        AiProviderStore.Provider provider = AiProviderStore.activeProvider(this);
 +        String model = provider == null ? "" : AiProviderStore.currentModel(this, provider);
 +        if (provider == null || model.isEmpty()) {
++            if (autoFix) endAutoFixLoop();
 +            addMessage(false, getString(R.string.infinyte_ai_no_provider));
-+            startActivity(new Intent(this, AiProvidersActivity.class));
++            if (!autoFix) {
++                startActivity(new Intent(this, AiProvidersActivity.class));
++            }
 +            return;
 +        }
 +        String apiKey = AiProviderStore.loadKey(this, provider);
@@ -15034,7 +15162,9 @@ index 0000000..57de123
 +        GenNode node = new GenNode();
 +        node.id = "g" + (++nodeSeq);
 +        node.parentId = currentNodeId;
-+        node.prompt = prompt;
++        node.prompt = displayText != null ? displayText
++                : getString(R.string.infinyte_ai_autofix_node,
++                        autoFixAttempt, MAX_AUTO_FIX_ATTEMPTS);
 +        node.time = System.currentTimeMillis();
 +        nodes.add(node);
 +        currentNodeId = node.id;
@@ -15042,9 +15172,12 @@ index 0000000..57de123
 +
 +        sending = true;
 +        sendButton.setEnabled(false);
++        updateCompileButton();
 +
 +        // Progresso ao vivo agrupado, detectando os arquivos do pedido.
-+        Progress progress = new Progress(getString(R.string.infinyte_ai_progress_title));
++        Progress progress = new Progress(getString(autoFix
++                ? R.string.infinyte_ai_autofix_progress
++                : R.string.infinyte_ai_progress_title));
 +        progress.steps.addAll(detectPlan(prompt));
 +        activeProgress = progress;
 +        messages.add(new Message(false, "", progress));
@@ -15068,11 +15201,21 @@ index 0000000..57de123
 +                stopProgressTicker();
 +                sending = false;
 +                sendButton.setEnabled(true);
++                updateCompileButton();
++                if (autoFix && autoFixStopRequested) {
++                    finishProgress(progress, null, true);
++                    node.status = "error";
++                    saveTree();
++                    endAutoFixLoop();
++                    addMessage(false, getString(R.string.infinyte_ai_autofix_stopped));
++                    return;
++                }
 +                if (finalError != null) {
 +                    finishProgress(progress, null, true);
 +                    node.status = "error";
 +                    node.reply = finalError;
 +                    saveTree();
++                    if (autoFix) endAutoFixLoop();
 +                    addMessage(false, finalError);
 +                    return;
 +                }
@@ -15085,7 +15228,25 @@ index 0000000..57de123
 +                saveTree();
 +                addMessage(false, finalReply);
 +                if (!actions.isEmpty()) {
-+                    confirmActions(actions);
++                    confirmActions(actions, autoFix);
++                } else if (autoFix) {
++                    if (autoFixAttempt < MAX_AUTO_FIX_ATTEMPTS) {
++                        autoFixAttempt++;
++                        addMessage(false, getString(
++                                R.string.infinyte_ai_autofix_no_actions,
++                                autoFixAttempt, MAX_AUTO_FIX_ATTEMPTS));
++                        updateCompileButton();
++                        sendPrompt("Your previous reply had no <<<FILE:...>>> blocks, "
++                                + "so nothing was changed and the build still fails. "
++                                + "Reply again with the actual file changes as "
++                                + "<<<FILE:relative/path>>> blocks with full content.",
++                                null, true);
++                    } else {
++                        endAutoFixLoop();
++                        addMessage(false, getString(
++                                R.string.infinyte_ai_autofix_limit,
++                                MAX_AUTO_FIX_ATTEMPTS));
++                    }
 +                }
 +            });
 +        });
@@ -15533,7 +15694,7 @@ index 0000000..57de123
 +        throw new Exception(relative);
 +    }
 +
-+    private void confirmActions(List<FileAction> actions) {
++    private void confirmActions(List<FileAction> actions, boolean autoFix) {
 +        StringBuilder summary = new StringBuilder();
 +        for (FileAction action : actions) {
 +            summary.append(action.delete
@@ -15543,14 +15704,22 @@ index 0000000..57de123
 +        }
 +        new MaterialAlertDialogBuilder(this)
 +                .setTitle(R.string.infinyte_ai_apply_title)
-+                .setMessage(getString(R.string.infinyte_ai_apply_message) + "\n\n" + summary)
-+                .setPositiveButton(R.string.infinyte_ai_apply, (d, w) -> applyActions(actions))
-+                .setNegativeButton(R.string.common_word_cancel, (d, w) ->
-+                        addMessage(false, getString(R.string.infinyte_ai_apply_cancelled)))
++                .setMessage(getString(R.string.infinyte_ai_apply_message)
++                        + (autoFix ? "\n\n" + getString(
++                                R.string.infinyte_ai_autofix_confirm_note) : "")
++                        + "\n\n" + summary)
++                .setPositiveButton(R.string.infinyte_ai_apply,
++                        (d, w) -> applyActions(actions, autoFix))
++                .setNegativeButton(R.string.common_word_cancel, (d, w) -> {
++                    if (autoFix) endAutoFixLoop();
++                    addMessage(false, getString(autoFix
++                            ? R.string.infinyte_ai_autofix_stopped
++                            : R.string.infinyte_ai_apply_cancelled));
++                })
 +                .show();
 +    }
 +
-+    private void applyActions(List<FileAction> actions) {
++    private void applyActions(List<FileAction> actions, boolean autoFix) {
 +        // Reaproveita o card: agora mostra cada arquivo sendo aplicado.
 +        final Progress progress = activeProgress;
 +        final List<Step> applySteps = new ArrayList<>();
@@ -15631,6 +15800,21 @@ index 0000000..57de123
 +                addMessage(false, finalErrors.isEmpty()
 +                        ? getString(R.string.infinyte_ai_apply_done, finalApplied, backupRoot.getAbsolutePath())
 +                        : getString(R.string.infinyte_ai_apply_partial, finalApplied) + finalErrors);
++                if (autoFix) {
++                    if (autoFixStopRequested) {
++                        endAutoFixLoop();
++                        addMessage(false, getString(
++                                R.string.infinyte_ai_autofix_stopped));
++                    } else if (finalErrors.isEmpty() && finalApplied > 0) {
++                        // Correção aplicada: compila de novo sozinho para testar.
++                        addMessage(false, getString(
++                                R.string.infinyte_ai_autofix_recompile,
++                                autoFixAttempt, MAX_AUTO_FIX_ATTEMPTS));
++                        compileInChat();
++                    } else {
++                        endAutoFixLoop();
++                    }
++                }
 +            });
 +        });
 +    }
@@ -34918,10 +35102,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..46e34e1
+index 0000000..e296500
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3524 @@
+@@ -0,0 +1,3535 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -38445,6 +38629,17 @@ index 0000000..46e34e1
 +    <string name="infinyte_project_clone_name">%1$s clone</string>
 +    <string name="infinyte_project_cloned">Projeto clonado: %1$s</string>
 +    <string name="infinyte_project_clone_failed">Não foi possível clonar o projeto: %1$s</string>
++    <string name="infinyte_ai_autofix_attempt">A compilação falhou. Enviando o erro para a IA corrigir automaticamente (tentativa %1$d de %2$d)...</string>
++    <string name="infinyte_ai_autofix_progress">IA corrigindo o erro de compilação...</string>
++    <string name="infinyte_ai_autofix_node">Correção automática da compilação (tentativa %1$d de %2$d)</string>
++    <string name="infinyte_ai_autofix_confirm_note">Depois de aplicar, o projeto compila de novo automaticamente para testar a correção.</string>
++    <string name="infinyte_ai_autofix_recompile">Correção aplicada. Compilando de novo para testar (tentativa %1$d de %2$d)...</string>
++    <string name="infinyte_ai_autofix_success">A correção automática funcionou depois de %1$d tentativa(s). Build verde.</string>
++    <string name="infinyte_ai_autofix_limit">A correção automática parou depois de %1$d tentativas e a compilação ainda falha. Veja o erro acima ou peça outra correção ao agente.</string>
++    <string name="infinyte_ai_autofix_no_actions">A IA não propôs mudança de arquivo. Pedindo de novo (tentativa %1$d de %2$d)...</string>
++    <string name="infinyte_ai_autofix_stop">Parar correção automática</string>
++    <string name="infinyte_ai_autofix_stopping">Parando a correção automática...</string>
++    <string name="infinyte_ai_autofix_stopped">Correção automática parada.</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -38866,7 +39061,7 @@ index 4044a2d..38bb950 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..6a044ad 100644
+index 8d0ca8a..771d0b2 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -38902,7 +39097,7 @@ index 8d0ca8a..6a044ad 100644
      <string name="about_team_title">The team</string>
      <string name="about_specialthanks_title">Special Thanks</string>
      <string name="about_changelog_title">Changelog</string>
-@@ -2288,4 +2289,1250 @@ Please try again later"</string>
+@@ -2288,4 +2289,1261 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -40152,6 +40347,17 @@ index 8d0ca8a..6a044ad 100644
 +    <string name="infinyte_project_clone_name">%1$s clone</string>
 +    <string name="infinyte_project_cloned">Project cloned: %1$s</string>
 +    <string name="infinyte_project_clone_failed">Could not clone the project: %1$s</string>
++    <string name="infinyte_ai_autofix_attempt">Build failed. Sending the error to the AI to fix it automatically (attempt %1$d of %2$d)...</string>
++    <string name="infinyte_ai_autofix_progress">AI is fixing the build error...</string>
++    <string name="infinyte_ai_autofix_node">Automatic build fix (attempt %1$d of %2$d)</string>
++    <string name="infinyte_ai_autofix_confirm_note">After applying, the project compiles again automatically to test the fix.</string>
++    <string name="infinyte_ai_autofix_recompile">Fix applied. Compiling again to test (attempt %1$d of %2$d)...</string>
++    <string name="infinyte_ai_autofix_success">Automatic fix worked after %1$d attempt(s). Build is green.</string>
++    <string name="infinyte_ai_autofix_limit">Automatic fix stopped after %1$d attempts and the build still fails. Check the error above or ask the agent for a different fix.</string>
++    <string name="infinyte_ai_autofix_no_actions">The AI proposed no file changes. Asking again (attempt %1$d of %2$d)...</string>
++    <string name="infinyte_ai_autofix_stop">Stop auto-fix</string>
++    <string name="infinyte_ai_autofix_stopping">Stopping the automatic fix...</string>
++    <string name="infinyte_ai_autofix_stopped">Automatic fix stopped.</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..9be2eab 100644
