@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index c13ebca..d4bdd2b 100644
+index c13ebca..89f46df 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -16,7 +16,7 @@ android {
@@ -33,6 +33,15 @@ index c13ebca..d4bdd2b 100644
          additionalParameters.addAll("--stable-ids", "${rootDir}/public-stable-ids.txt")
      }
  
+@@ -123,6 +131,8 @@ dependencies {
+     implementation "com.github.Iyxan23:zipalign-java:1.2.2"
+ 
+     implementation "com.google.code.gson:gson:2.13.1"
++    implementation "com.google.zxing:core:3.5.3"
++    implementation "com.unity3d.ads:unity-ads:4.12.5"
+     implementation "com.madgag:scpkix-jdk15on:1.47.0.2"
+ 
+     implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
 index e8c8043..590a06b 100644
 --- a/app/src/main/AndroidManifest.xml
@@ -3336,7 +3345,7 @@ index dbc344d..b1b22b8 100644
  
          if (classInfo.a("CalendarView")) {
 diff --git a/app/src/main/java/a/a/a/rs.java b/app/src/main/java/a/a/a/rs.java
-index f2f0b2b..c51ba06 100644
+index f2f0b2b..4fdb097 100644
 --- a/app/src/main/java/a/a/a/rs.java
 +++ b/app/src/main/java/a/a/a/rs.java
 @@ -4,6 +4,8 @@ import android.content.Context;
@@ -3392,18 +3401,23 @@ index f2f0b2b..c51ba06 100644
          }
          return -1;
      }
-@@ -113,7 +124,9 @@ public class rs extends qA implements View.OnClickListener, MoreblockImporterDia
+@@ -113,7 +124,14 @@ public class rs extends qA implements View.OnClickListener, MoreblockImporterDia
  
      @Override
      public void onClick(View v) {
 -        if (!mB.a() && v.getId() == R.id.fab) {
-+        if (!mB.a() && v.getId() == R.id.fab && getPaletteIndex() == 5) {
++        // mB.a() e o anti-duplo-clique (100ms): chamar duas vezes no
++        // mesmo clique fazia a segunda chamada sempre bloquear o "+".
++        if (v.getId() != R.id.fab || mB.a()) {
++            return;
++        }
++        if (getPaletteIndex() == 5) {
 +            startWebViewConfigFlow();
-+        } else if (!mB.a() && v.getId() == R.id.fab) {
++        } else {
              Intent intent = new Intent(requireActivity().getApplicationContext(), AddEventActivity.class);
              intent.putExtra("sc_id", sc_id);
              intent.putExtra("project_file", currentActivity);
-@@ -185,7 +198,9 @@ public class rs extends qA implements View.OnClickListener, MoreblockImporterDia
+@@ -185,9 +203,16 @@ public class rs extends qA implements View.OnClickListener, MoreblockImporterDia
              } else {
                  importMoreBlockFromCollection.setVisibility(View.GONE);
              }
@@ -3413,8 +3427,15 @@ index f2f0b2b..c51ba06 100644
 +            } else if (eventAdapter != null) {
                  eventAdapter.a(events.get(getPaletteIndex()));
                  eventAdapter.notifyDataSetChanged();
++                boolean empty = events.get(getPaletteIndex()).isEmpty();
++                noEvents.setVisibility(empty ? View.VISIBLE : View.GONE);
++                if (eventListView != null) {
++                    eventListView.setVisibility(empty ? View.GONE : View.VISIBLE);
++                }
              }
-@@ -218,16 +233,33 @@ public class rs extends qA implements View.OnClickListener, MoreblockImporterDia
+         }
+     }
+@@ -218,16 +243,37 @@ public class rs extends qA implements View.OnClickListener, MoreblockImporterDia
      private void initialize(ViewGroup parent) {
          noEvents = parent.findViewById(R.id.tv_no_events);
          RecyclerView eventList = parent.findViewById(R.id.event_list);
@@ -3441,6 +3462,10 @@ index f2f0b2b..c51ba06 100644
 +                        return true;
 +                    }
 +                    initializeEvents(events.get(index));
++                    noEvents.setVisibility(events.get(index).isEmpty()
++                            ? View.VISIBLE : View.GONE);
++                    eventListView.setVisibility(events.get(index).isEmpty()
++                            ? View.GONE : View.VISIBLE);
 +                    if (index == 4) {
                          importMoreBlockFromCollection.setVisibility(View.VISIBLE);
                      } else {
@@ -3451,7 +3476,7 @@ index f2f0b2b..c51ba06 100644
                      eventAdapter.notifyDataSetChanged();
                      return true;
                  });
-@@ -249,6 +281,7 @@ public class rs extends qA implements View.OnClickListener, MoreblockImporterDia
+@@ -249,6 +295,7 @@ public class rs extends qA implements View.OnClickListener, MoreblockImporterDia
          events.put(2, componentEvents);
          events.put(3, drawerViewEvents);
          events.put(4, moreBlocks);
@@ -3459,7 +3484,7 @@ index f2f0b2b..c51ba06 100644
          importMoreBlockFromCollection = parent.findViewById(R.id.tv_import);
          importMoreBlockFromCollection.setText(R.string.logic_button_import_more_block);
          importMoreBlockFromCollection.setOnClickListener(v -> showImportMoreBlockFromCollectionsDialog());
-@@ -373,6 +406,193 @@ public class rs extends qA implements View.OnClickListener, MoreblockImporterDia
+@@ -373,6 +420,193 @@ public class rs extends qA implements View.OnClickListener, MoreblockImporterDia
          }
      }
  
@@ -3773,6 +3798,43 @@ index aef0d3b..9faeff5 100644
          if (!FileUtil.isExistFile(javaDir + "RequestNetworkController.java") && N.isHttp3Used) {
              srcCodeBeans.add(new SrcCodeBean("RequestNetworkController.java",
                      Lx.j(Lx.g(packageName), false)));
+diff --git a/app/src/main/java/com/besome/sketch/MainDrawer.java b/app/src/main/java/com/besome/sketch/MainDrawer.java
+index 98b61cf..74965f4 100644
+--- a/app/src/main/java/com/besome/sketch/MainDrawer.java
++++ b/app/src/main/java/com/besome/sketch/MainDrawer.java
+@@ -27,6 +27,7 @@ import dev.chrisbanes.insetter.Side;
+ import mod.hilal.saif.activities.tools.AppSettings;
+ import pro.sketchware.R;
+ import pro.sketchware.activities.about.AboutActivity;
++import pro.sketchware.utility.DonationHelper;
+ import pro.sketchware.utility.UI;
+ 
+ public class MainDrawer extends NavigationView {
+@@ -68,12 +69,8 @@ public class MainDrawer extends NavigationView {
+     private void initializeSocialLinks(@IdRes int id) {
+         if (!mB.a()) {
+             @StringRes int url = -1;
+-            if (id == R.id.social_discord) {
+-                url = R.string.link_discord_invite;
+-            } else if (id == R.id.social_telegram) {
++            if (id == R.id.social_telegram) {
+                 url = R.string.link_telegram_invite;
+-            } else if (id == R.id.social_github) {
+-                url = R.string.link_github_url;
+             }
+ 
+             if (url != -1) {
+@@ -84,7 +81,9 @@ public class MainDrawer extends NavigationView {
+ 
+     private void initializeDrawerItems(@IdRes int id) {
+         Activity activity = unwrap(getContext());
+-        if (id == R.id.about_team) {
++        if (id == R.id.social_donate) {
++            DonationHelper.showDonationDialog(activity, false);
++        } else if (id == R.id.about_team) {
+             Intent intent = new Intent(activity, AboutActivity.class);
+             intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+             activity.startActivity(intent);
 diff --git a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
 index 6628f2d..5093895 100644
 --- a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
@@ -6707,7 +6769,7 @@ index a2deeef..a3777f6 100644
                  dialog.setPositiveButton(Helper.getResString(R.string.common_word_ok), null);
                  dialog.show();
 diff --git a/app/src/main/java/com/besome/sketch/lib/base/BaseAppCompatActivity.java b/app/src/main/java/com/besome/sketch/lib/base/BaseAppCompatActivity.java
-index f72a0ce..6524cd7 100644
+index f72a0ce..a0a0aaf 100644
 --- a/app/src/main/java/com/besome/sketch/lib/base/BaseAppCompatActivity.java
 +++ b/app/src/main/java/com/besome/sketch/lib/base/BaseAppCompatActivity.java
 @@ -11,6 +11,7 @@ import android.os.Bundle;
@@ -6760,7 +6822,7 @@ index f72a0ce..6524cd7 100644
      }
  
      @Override
-@@ -141,6 +154,34 @@ public abstract class BaseAppCompatActivity extends AppCompatActivity {
+@@ -141,6 +154,40 @@ public abstract class BaseAppCompatActivity extends AppCompatActivity {
          if (lottieDialog != null && lottieDialog.isShowing()) {
              lottieDialog.resumeAnimation();
          }
@@ -6777,7 +6839,13 @@ index f72a0ce..6524cd7 100644
 +            floatingButton.setEnabled(true);
 +            floatingButton.setClickable(true);
 +            floatingButton.setFocusable(true);
-+            floatingButton.bringToFront();
++            // Nao reordenar FAB dentro de LinearLayout: bringToFront() muda a
++            // ordem dos filhos (ex.: paleta de blocos do LogicEditor, onde o
++            // FAB precisa ficar acima da area da paleta; reordenado, a paleta
++            // fechada vaza uma faixa cortada embaixo e o FAB some da tela).
++            if (!(floatingButton.getParent() instanceof android.widget.LinearLayout)) {
++                floatingButton.bringToFront();
++            }
 +        }
 +    }
 +
@@ -6844,7 +6912,7 @@ index 6ffa99f..eb64ae6 100644
                  MyProjectButton.create(context, 3, R.drawable.ic_delete_grey_48dp, Helper.getResString(this, R.string.myprojects_list_menu_title_delete)),
                  MyProjectButton.create(context, 4, R.drawable.ic_mtrl_settings, "Config")
 diff --git a/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java b/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
-index 9f6f44f..2e0c2f7 100644
+index 9f6f44f..d1016a1 100644
 --- a/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
 +++ b/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
 @@ -5,7 +5,9 @@ import static mod.hey.studios.util.ProjectFile.getDefaultColor;
@@ -6865,10 +6933,11 @@ index 9f6f44f..2e0c2f7 100644
  import java.util.Objects;
  import java.util.concurrent.atomic.AtomicInteger;
  
-@@ -47,7 +50,16 @@ import mod.hey.studios.project.ProjectSettings;
+@@ -47,7 +50,17 @@ import mod.hey.studios.project.ProjectSettings;
  import mod.hey.studios.util.Helper;
  import mod.hey.studios.util.ProjectFile;
  import mod.hilal.saif.activities.tools.ConfigActivity;
++import org.json.JSONArray;
 +import org.json.JSONObject;
 +
 +import java.io.InputStream;
@@ -6882,7 +6951,7 @@ index 9f6f44f..2e0c2f7 100644
  import pro.sketchware.activities.iconcreator.IconCreatorActivity;
  import pro.sketchware.control.VersionDialog;
  import pro.sketchware.databinding.MyprojectSettingBinding;
-@@ -77,6 +89,8 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+@@ -77,6 +90,8 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
      private String sc_id;
  
      private ThemePresetAdapter themePresetAdapter;
@@ -6891,7 +6960,7 @@ index 9f6f44f..2e0c2f7 100644
  
      public static void saveBitmapTo(Bitmap bitmap, String path) {
          try (FileOutputStream fileOutputStream = new FileOutputStream(path)) {
-@@ -93,6 +107,7 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+@@ -93,6 +108,7 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
          setContentView(binding.getRoot());
  
          binding.toolbar.setNavigationOnClickListener(arg0 -> onBackPressed());
@@ -6899,7 +6968,7 @@ index 9f6f44f..2e0c2f7 100644
  
          if (!isStoragePermissionGranted()) finish();
  
-@@ -146,12 +161,12 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+@@ -146,12 +162,12 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
          }
          if (updatingExistingProject) {
              /* Set the dialog's title & save button label */
@@ -6914,7 +6983,7 @@ index 9f6f44f..2e0c2f7 100644
              projectVersionCode = parseInt(yB.c(metadata, "sc_ver_code"), 1);
              parseVersion(yB.c(metadata, "sc_ver_name"));
              binding.verCode.setText(yB.c(metadata, "sc_ver_code"));
-@@ -195,6 +210,7 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+@@ -195,6 +211,7 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
              }
          }
          syncThemeColors();
@@ -6922,7 +6991,7 @@ index 9f6f44f..2e0c2f7 100644
      }
  
      @Override
-@@ -248,6 +264,235 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+@@ -248,6 +265,369 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
          }
      }
  
@@ -7104,11 +7173,20 @@ index 9f6f44f..2e0c2f7 100644
 +        binding.progressAiIcon.setVisibility(View.GONE);
 +    }
 +
-+    /** POST /images/generations (formato OpenAI) no provedor selecionado. */
++    /**
++     * Gera a imagem do icone no provedor selecionado.
++     * OpenAI e compativeis: POST /images/generations.
++     * Alibaba/Qwen (DashScope): o endpoint compativel nao tem
++     * /images/generations (era o HTTP 404); imagem vai pelo
++     * endpoint nativo multimodal-generation, com outro formato.
++     */
 +    private Bitmap requestAiIconImage(AiProviderStore.Provider provider,
 +                                      String model, String prompt) throws Exception {
 +        String baseUrl = AiProviderStore.baseUrl(this, provider);
 +        String apiKey = AiProviderStore.loadKey(this, provider);
++        if (isDashScopeImageProvider(provider, model, baseUrl)) {
++            return requestDashScopeIconImage(baseUrl, apiKey, model, prompt);
++        }
 +        JSONObject body = new JSONObject();
 +        body.put("model", model);
 +        body.put("prompt", prompt);
@@ -7117,8 +7195,111 @@ index 9f6f44f..2e0c2f7 100644
 +        if (model.toLowerCase().contains("dall-e")) {
 +            body.put("response_format", "b64_json");
 +        }
-+        HttpURLConnection connection = (HttpURLConnection) new URL(
-+                AiProviderStore.endpoint(baseUrl, "/images/generations")).openConnection();
++        String response = postAiIconJson(
++                AiProviderStore.endpoint(baseUrl, "/images/generations"), apiKey, body);
++        JSONObject data = new JSONObject(response)
++                .getJSONArray("data").getJSONObject(0);
++        String b64 = data.optString("b64_json", "");
++        if (!b64.isEmpty()) {
++            return decodeAiIconBitmap(Base64.decode(b64, Base64.DEFAULT));
++        }
++        String url = data.optString("url", "");
++        if (!url.isEmpty()) {
++            return downloadAiIconBitmap(url);
++        }
++        throw new Exception(AiProviderStore.shorten(response, 400));
++    }
++
++    private boolean isDashScopeImageProvider(AiProviderStore.Provider provider,
++                                             String model, String baseUrl) {
++        String base = baseUrl == null ? "" : baseUrl.toLowerCase();
++        boolean dashScopeHost = base.contains("dashscope")
++                || base.contains(".maas.aliyuncs.com")
++                || base.contains(".maas.qwencloudapi.com")
++                || base.contains("qwencloudapi.com");
++        return "qwen".equals(provider.id) || dashScopeHost;
++    }
++
++    /**
++     * Endpoint nativo DashScope a partir da URL configurada:
++     * https://dashscope-intl.aliyuncs.com/compatible-mode/v1
++     *   -> https://dashscope-intl.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation
++     * O mesmo vale para o dominio do workspace
++     * ({WorkspaceId}.ap-southeast-1.maas.aliyuncs.com) e para o
++     * qwencloudapi: troca o caminho, mantem esquema e host (regiao).
++     */
++    private String dashScopeImageEndpoint(String baseUrl) throws Exception {
++        String trimmed = baseUrl == null ? "" : baseUrl.trim();
++        if (trimmed.contains("/api/v1/services/aigc/multimodal-generation/generation")) {
++            return trimmed;
++        }
++        URL parsed = new URL(trimmed);
++        StringBuilder endpoint = new StringBuilder();
++        endpoint.append(parsed.getProtocol()).append("://").append(parsed.getHost());
++        if (parsed.getPort() != -1) {
++            endpoint.append(':').append(parsed.getPort());
++        }
++        endpoint.append("/api/v1/services/aigc/multimodal-generation/generation");
++        return endpoint.toString();
++    }
++
++    /** Qwen-Image (ex.: qwen-image-3.0-pro) no formato DashScope. */
++    private Bitmap requestDashScopeIconImage(String baseUrl, String apiKey,
++                                             String model, String prompt) throws Exception {
++        JSONObject text = new JSONObject();
++        text.put("text", prompt);
++        JSONObject message = new JSONObject();
++        message.put("role", "user");
++        message.put("content", new JSONArray().put(text));
++        JSONObject input = new JSONObject();
++        input.put("messages", new JSONArray().put(message));
++        JSONObject parameters = new JSONObject();
++        parameters.put("size", "1024*1024");
++        parameters.put("n", 1);
++        parameters.put("prompt_extend", true);
++        parameters.put("watermark", false);
++        JSONObject body = new JSONObject();
++        body.put("model", model);
++        body.put("input", input);
++        body.put("parameters", parameters);
++        String response = postAiIconJson(dashScopeImageEndpoint(baseUrl), apiKey, body);
++        JSONObject json = new JSONObject(response);
++        JSONObject output = json.optJSONObject("output");
++        if (output != null) {
++            JSONArray choices = output.optJSONArray("choices");
++            if (choices != null) {
++                for (int i = 0; i < choices.length(); i++) {
++                    JSONObject choiceMessage = choices.optJSONObject(i) == null
++                            ? null : choices.optJSONObject(i).optJSONObject("message");
++                    JSONArray content = choiceMessage == null
++                            ? null : choiceMessage.optJSONArray("content");
++                    if (content == null) continue;
++                    for (int j = 0; j < content.length(); j++) {
++                        JSONObject item = content.optJSONObject(j);
++                        String image = item == null ? "" : item.optString("image", "");
++                        if (!image.isEmpty()) {
++                            return downloadAiIconBitmap(image);
++                        }
++                    }
++                }
++            }
++            JSONArray results = output.optJSONArray("results");
++            if (results != null) {
++                for (int i = 0; i < results.length(); i++) {
++                    JSONObject item = results.optJSONObject(i);
++                    String url = item == null ? "" : item.optString("url", "");
++                    if (!url.isEmpty()) {
++                        return downloadAiIconBitmap(url);
++                    }
++                }
++            }
++        }
++        throw new Exception(AiProviderStore.shorten(response, 400));
++    }
++
++    private String postAiIconJson(String endpoint, String apiKey,
++                                  JSONObject body) throws Exception {
++        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
 +        connection.setRequestMethod("POST");
 +        connection.setConnectTimeout(30000);
 +        connection.setReadTimeout(180000);
@@ -7133,26 +7314,48 @@ index 9f6f44f..2e0c2f7 100644
 +        String response = AiProviderStore.readAll(code >= 200 && code < 300
 +                ? connection.getInputStream() : connection.getErrorStream());
 +        if (code < 200 || code >= 300) {
-+            throw new Exception("HTTP " + code + ": " + AiProviderStore.shorten(response, 400));
++            throw new Exception("HTTP " + code + ": " + aiIconErrorDetail(response));
 +        }
-+        JSONObject data = new JSONObject(response)
-+                .getJSONArray("data").getJSONObject(0);
-+        String b64 = data.optString("b64_json", "");
-+        if (!b64.isEmpty()) {
-+            byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
-+            Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
++        return response;
++    }
++
++    private String aiIconErrorDetail(String response) {
++        try {
++            JSONObject json = new JSONObject(response);
++            String detail = json.optString("message", "");
++            if (detail.isEmpty()) {
++                JSONObject error = json.optJSONObject("error");
++                if (error != null) detail = error.optString("message", "");
++            }
++            String errorCode = json.optString("code", "");
++            if (!detail.isEmpty()) {
++                return AiProviderStore.shorten(
++                        errorCode.isEmpty() ? detail : errorCode + " - " + detail, 400);
++            }
++        } catch (Exception ignored) {
++        }
++        return AiProviderStore.shorten(response, 400);
++    }
++
++    private Bitmap downloadAiIconBitmap(String url) throws Exception {
++        if (url.startsWith("data:")) {
++            int comma = url.indexOf(',');
++            if (comma > 0) {
++                return decodeAiIconBitmap(
++                        Base64.decode(url.substring(comma + 1), Base64.DEFAULT));
++            }
++        }
++        try (InputStream stream = new URL(url).openStream()) {
++            Bitmap bitmap = BitmapFactory.decodeStream(stream);
 +            if (bitmap == null) throw new Exception("Invalid image data");
 +            return bitmap;
 +        }
-+        String url = data.optString("url", "");
-+        if (!url.isEmpty()) {
-+            try (InputStream stream = new URL(url).openStream()) {
-+                Bitmap bitmap = BitmapFactory.decodeStream(stream);
-+                if (bitmap == null) throw new Exception("Invalid image data");
-+                return bitmap;
-+            }
-+        }
-+        throw new Exception(AiProviderStore.shorten(response, 400));
++    }
++
++    private Bitmap decodeAiIconBitmap(byte[] bytes) throws Exception {
++        Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
++        if (bitmap == null) throw new Exception("Invalid image data");
++        return bitmap;
 +    }
 +
      @Override
@@ -9262,10 +9465,10 @@ index 8388c24..9fd20a0 100644
                              listMap.remove(position);
                              applyChange();
 diff --git a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
-index 3bb3e09..8c729e4 100644
+index 3bb3e09..1b6cb01 100644
 --- a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
 +++ b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
-@@ -42,6 +42,7 @@ import mod.hey.studios.code.SrcCodeEditor;
+@@ -42,10 +42,12 @@ import mod.hey.studios.code.SrcCodeEditor;
  import mod.hey.studios.util.Helper;
  import mod.khaled.logcat.LogReaderActivity;
  import pro.sketchware.R;
@@ -9273,7 +9476,12 @@ index 3bb3e09..8c729e4 100644
  import pro.sketchware.activities.editor.component.ManageCustomComponentActivity;
  import pro.sketchware.activities.settings.SettingsActivity;
  import pro.sketchware.databinding.ActivityAppSettingsBinding;
-@@ -93,25 +94,26 @@ public class AppSettings extends BaseAppCompatActivity {
+ import pro.sketchware.databinding.DialogSelectApkToSignBinding;
++import pro.sketchware.utility.DonationHelper;
+ import pro.sketchware.utility.FileUtil;
+ import pro.sketchware.utility.SketchwareUtil;
+ 
+@@ -93,25 +95,29 @@ public class AppSettings extends BaseAppCompatActivity {
          var preferences = new ArrayList<LibraryCategoryView>();
  
          LibraryCategoryView managersCategory = new LibraryCategoryView(this);
@@ -9299,6 +9507,9 @@ index 3bb3e09..8c729e4 100644
          preferences.add(generalCategory);
  
 -        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_settings_applications, "App settings", "Change general app settings", new ActivityLauncher(new Intent(getApplicationContext(), ConfigActivity.class))), true);
++        LibraryItemView donatePreference = createPreference(R.drawable.ic_mtrl_donate, SketchwareUtil.getString(R.string.infinyte_donate_button), SketchwareUtil.getString(R.string.infinyte_donate_desc), v -> DonationHelper.showDonationDialog(this, false));
++        donatePreference.icon.setImageTintList(null);
++        generalCategory.addLibraryItem(donatePreference, true);
 +        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_ai, SketchwareUtil.getString(R.string.infinyte_ai_settings_title), SketchwareUtil.getString(R.string.infinyte_ai_settings_desc), new ActivityLauncher(new Intent(getApplicationContext(), AiProvidersActivity.class))), true);
 +        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_settings_applications, SketchwareUtil.getString(R.string.infinyte_i18n_app_settings_b1e79a), SketchwareUtil.getString(R.string.infinyte_i18n_change_general_app_settings), new ActivityLauncher(new Intent(getApplicationContext(), ConfigActivity.class))), true);
          generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_palette, Helper.getResString(R.string.settings_appearance), Helper.getResString(R.string.settings_appearance_description), openSettingsActivity(SettingsActivity.SETTINGS_APPEARANCE_FRAGMENT)), true);
@@ -9311,7 +9522,7 @@ index 3bb3e09..8c729e4 100644
  
          preferences.forEach(content::addView);
      }
-@@ -138,7 +140,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -138,7 +144,7 @@ public class AppSettings extends BaseAppCompatActivity {
          FilePickerOptions options = new FilePickerOptions();
          options.setSelectionMode(SelectionMode.BOTH);
          options.setMultipleSelection(true);
@@ -9320,7 +9531,7 @@ index 3bb3e09..8c729e4 100644
          options.setInitialDirectory(getFilesDir().getParentFile().getAbsolutePath());
  
          FilePickerCallback callback = new FilePickerCallback() {
-@@ -147,11 +149,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -147,11 +153,11 @@ public class AppSettings extends BaseAppCompatActivity {
                  boolean isDirectory = files.get(0).isDirectory();
                  if (files.size() > 1 || isDirectory) {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9336,7 +9547,7 @@ index 3bb3e09..8c729e4 100644
                                          .setPositiveButton(R.string.common_word_delete, (deleteConfirmationDialog, pressedButton) -> {
                                              for (File file : files) {
                                                  FileUtil.deleteFile(file.getAbsolutePath());
-@@ -165,8 +167,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -165,8 +171,8 @@ public class AppSettings extends BaseAppCompatActivity {
                              .show();
                  } else {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9347,7 +9558,7 @@ index 3bb3e09..8c729e4 100644
                                  switch (which) {
                                      case 0 -> {
                                          Intent intent = new Intent(getApplicationContext(), SrcCodeEditor.class);
-@@ -176,8 +178,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -176,8 +182,8 @@ public class AppSettings extends BaseAppCompatActivity {
                                          startActivity(intent);
                                      }
                                      case 1 -> new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9358,7 +9569,7 @@ index 3bb3e09..8c729e4 100644
                                              .setPositiveButton(R.string.common_word_delete, (deleteDialog, pressedButton) ->
                                                      FileUtil.deleteFile(files.get(0).getAbsolutePath()))
                                              .setNegativeButton(R.string.common_word_cancel, null)
-@@ -196,7 +198,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -196,7 +202,7 @@ public class AppSettings extends BaseAppCompatActivity {
      private void signApkFileDialog() {
          boolean[] isAPKSelected = {false};
          MaterialAlertDialogBuilder apkPathDialog = new MaterialAlertDialogBuilder(this);
@@ -9367,7 +9578,7 @@ index 3bb3e09..8c729e4 100644
  
          DialogSelectApkToSignBinding binding = DialogSelectApkToSignBinding.inflate(getLayoutInflater());
          View testkey_root = binding.getRoot();
-@@ -216,9 +218,9 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -216,9 +222,9 @@ public class AppSettings extends BaseAppCompatActivity {
              dialog.show(getSupportFragmentManager(), "file_picker");
          });
  
@@ -9379,7 +9590,7 @@ index 3bb3e09..8c729e4 100644
                  shakeView(binding.selectFile);
                  return;
              }
-@@ -230,11 +232,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -230,11 +236,11 @@ public class AppSettings extends BaseAppCompatActivity {
              if (new File(output_apk_path).exists()) {
                  MaterialAlertDialogBuilder confirmOverwrite = new MaterialAlertDialogBuilder(this);
                  confirmOverwrite.setIcon(R.drawable.color_save_as_new_96);
@@ -9394,7 +9605,7 @@ index 3bb3e09..8c729e4 100644
                      v.dismiss();
                      signApkFileWithDialog(input_apk_path, output_apk_path, true,
                              null, null, null, null);
-@@ -263,7 +265,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -263,7 +269,7 @@ public class AppSettings extends BaseAppCompatActivity {
          scroll_view.addView(tv_log);
          layout_quiz.addView(scroll_view);
  
@@ -9403,7 +9614,7 @@ index 3bb3e09..8c729e4 100644
  
          AlertDialog building_dialog = new MaterialAlertDialogBuilder(this)
                  .setView(building_root)
-@@ -288,11 +290,10 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -288,11 +294,10 @@ public class AppSettings extends BaseAppCompatActivity {
                  runOnUiThread(() -> {
                      if (ApkSigner.LogCallback.errorCount.get() == 0) {
                          building_dialog.dismiss();
@@ -11455,7 +11666,7 @@ index 1ad49e6..a1763fe 100644
                  return true;
              });
 diff --git a/app/src/main/java/pro/sketchware/activities/about/AboutActivity.java b/app/src/main/java/pro/sketchware/activities/about/AboutActivity.java
-index e6ce490..6e9b287 100644
+index e6ce490..db3190a 100644
 --- a/app/src/main/java/pro/sketchware/activities/about/AboutActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/about/AboutActivity.java
 @@ -6,6 +6,8 @@ import android.content.SharedPreferences;
@@ -11467,7 +11678,15 @@ index e6ce490..6e9b287 100644
  import androidx.annotation.NonNull;
  import androidx.appcompat.app.AppCompatActivity;
  import androidx.fragment.app.Fragment;
-@@ -53,12 +55,10 @@ public class AboutActivity extends BaseAppCompatActivity {
+@@ -25,6 +27,7 @@ import pro.sketchware.activities.about.fragments.TeamFragment;
+ import pro.sketchware.activities.about.models.AboutAppViewModel;
+ import pro.sketchware.activities.about.models.AboutResponseModel;
+ import pro.sketchware.databinding.ActivityAboutAppBinding;
++import pro.sketchware.utility.DonationHelper;
+ import pro.sketchware.utility.Network;
+ 
+ public class AboutActivity extends BaseAppCompatActivity {
+@@ -53,12 +56,12 @@ public class AboutActivity extends BaseAppCompatActivity {
  
      private void initViews() {
          binding.toolbar.setNavigationOnClickListener(Helper.getBackPressedClickListener(this));
@@ -11481,10 +11700,23 @@ index e6ce490..6e9b287 100644
 +        binding.discordButton.setOnClickListener(v ->
 +                startActivity(new Intent(Intent.ACTION_VIEW,
 +                        Uri.parse("https://github.com/FelypeSousa"))));
++        binding.donateButton.setOnClickListener(v ->
++                DonationHelper.showDonationDialog(this, false));
          AboutAdapter adapter = new AboutAdapter(this);
          binding.viewPager.setOffscreenPageLimit(3);
          binding.viewPager.setAdapter(adapter);
-@@ -93,20 +93,10 @@ public class AboutActivity extends BaseAppCompatActivity {
+@@ -76,8 +79,10 @@ public class AboutActivity extends BaseAppCompatActivity {
+             public void onPageSelected(int position) {
+                 if (position == 0) {
+                     binding.discordButton.extend();
++                    binding.donateButton.extend();
+                 } else {
+                     binding.discordButton.shrink();
++                    binding.donateButton.shrink();
+                 }
+             }
+         });
+@@ -93,20 +98,10 @@ public class AboutActivity extends BaseAppCompatActivity {
      }
  
      private void initData() {
@@ -13874,10 +14106,10 @@ index 4383716..bde7b09 100644
  
          dialog.setOnShowListener(dialogInterface -> {
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa..ec52e4c 100644
+index 3a4d2aa..0e069ad 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-@@ -8,7 +8,6 @@ import android.graphics.Color;
+@@ -8,12 +8,13 @@ import android.graphics.Color;
  import android.net.Uri;
  import android.os.Build;
  import android.os.Bundle;
@@ -13885,7 +14117,14 @@ index 3a4d2aa..ec52e4c 100644
  import android.os.Environment;
  import android.provider.Settings;
  import android.util.Log;
-@@ -21,7 +20,6 @@ import androidx.annotation.IdRes;
+ import android.view.MenuItem;
+ import android.view.View;
++import android.view.ViewGroup;
++import android.widget.FrameLayout;
+ import android.widget.Toast;
+ 
+ import androidx.activity.OnBackPressedCallback;
+@@ -21,7 +22,6 @@ import androidx.annotation.IdRes;
  import androidx.annotation.NonNull;
  import androidx.appcompat.app.ActionBarDrawerToggle;
  import androidx.core.app.ActivityCompat;
@@ -13893,7 +14132,19 @@ index 3a4d2aa..ec52e4c 100644
  import androidx.drawerlayout.widget.DrawerLayout;
  import androidx.fragment.app.Fragment;
  import androidx.fragment.app.FragmentManager;
-@@ -43,22 +41,23 @@ import a.a.a.GB;
+@@ -33,6 +33,11 @@ import com.google.android.material.snackbar.Snackbar;
+ import com.google.firebase.FirebaseApp;
+ import com.google.firebase.analytics.FirebaseAnalytics;
+ import com.google.firebase.messaging.FirebaseMessaging;
++import com.unity3d.ads.IUnityAdsInitializationListener;
++import com.unity3d.ads.UnityAds;
++import com.unity3d.services.banners.BannerErrorInfo;
++import com.unity3d.services.banners.BannerView;
++import com.unity3d.services.banners.UnityBannerSize;
+ 
+ import java.io.File;
+ import java.io.IOException;
+@@ -43,22 +48,24 @@ import a.a.a.GB;
  import mod.hey.studios.project.backup.BackupFactory;
  import mod.hey.studios.project.backup.BackupRestoreManager;
  import mod.hey.studios.util.Helper;
@@ -13907,6 +14158,7 @@ index 3a4d2aa..ec52e4c 100644
  import pro.sketchware.databinding.MainBinding;
 -import pro.sketchware.lib.base.BottomSheetDialogView;
  import pro.sketchware.utility.DataResetter;
++import pro.sketchware.utility.DonationHelper;
  import pro.sketchware.utility.FileUtil;
 +import pro.sketchware.utility.LocaleManager;
  import pro.sketchware.utility.SketchwareUtil;
@@ -13919,15 +14171,17 @@ index 3a4d2aa..ec52e4c 100644
      private ActionBarDrawerToggle drawerToggle;
      private DB u;
      private Snackbar storageAccessDenied;
-@@ -72,6 +71,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -72,7 +79,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
      };
      private ProjectsFragment projectsFragment;
      private ProjectsStoreFragment projectsStoreFragment;
 +    private AiFragment aiFragment;
      private Fragment activeFragment;
++    private BannerView unityBannerView;
      @IdRes
      private int currentNavItemId = R.id.item_projects;
-@@ -93,6 +93,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+ 
+@@ -93,6 +102,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (activeFragment instanceof ProjectsFragment) {
                  projectsFragment.refreshProjectsList();
              }
@@ -13937,7 +14191,7 @@ index 3a4d2aa..ec52e4c 100644
          }
      }
  
-@@ -115,6 +118,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -115,6 +127,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          if (activeFragment instanceof ProjectsFragment) {
              projectsFragment.refreshProjectsList();
          }
@@ -13947,7 +14201,7 @@ index 3a4d2aa..ec52e4c 100644
      }
  
      @Override
-@@ -155,7 +161,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -155,7 +170,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
      @Override
      public void onCreate(Bundle savedInstanceState) {
@@ -13955,7 +14209,7 @@ index 3a4d2aa..ec52e4c 100644
          super.onCreate(savedInstanceState);
          enableEdgeToEdgeNoContrast();
  
-@@ -163,6 +168,20 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -163,8 +177,23 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          setContentView(binding.getRoot());
          setSupportActionBar(binding.toolbar);
@@ -13975,8 +14229,11 @@ index 3a4d2aa..ec52e4c 100644
 +        });
  
          binding.statusBarOverlapper.setMinimumHeight(UI.getStatusBarHeight(this));
++        setupUnityBanner();
          UI.addSystemWindowInsetToPadding(binding.appbar, true, false, true, false);
-@@ -229,10 +248,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+ 
+         u = new DB(getApplicationContext(), "U1");
+@@ -229,10 +258,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
                              if (BackupFactory.zipContainsFile(path, "local_libs")) {
                                  new MaterialAlertDialogBuilder(MainActivity.this)
@@ -13990,7 +14247,7 @@ index 3a4d2aa..ec52e4c 100644
                                          .setNeutralButton(R.string.common_word_cancel, null)
                                          .show();
                              } else {
-@@ -242,37 +261,20 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -242,37 +271,20 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                              // Clear intent so it doesn't duplicate
                              getIntent().setData(null);
                          } else {
@@ -14032,7 +14289,7 @@ index 3a4d2aa..ec52e4c 100644
              } else if (id == R.id.item_sketchub) {
                  navigateToSketchubFragment();
                  return true;
-@@ -283,10 +285,13 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -283,10 +295,13 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          if (savedInstanceState != null) {
              projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
              projectsStoreFragment = (ProjectsStoreFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG);
@@ -14046,7 +14303,117 @@ index 3a4d2aa..ec52e4c 100644
              } else if (current instanceof ProjectsStoreFragment) {
                  navigateToSketchubFragment();
              }
-@@ -300,6 +305,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -295,11 +310,118 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+         }
+ 
+         navigateToProjectsFragment();
++        DonationHelper.maybeShowOnStartup(this);
++    }
++
++    /**
++     * Unity Ads banner (only format for now) above the bottom navigation.
++     * Game ID / placement come from strings.xml placeholders; an empty Game ID
++     * disables ads completely, so nothing shows and nothing initializes.
++     */
++    private void setupUnityBanner() {
++        String gameId = getString(R.string.infinyte_unity_ads_game_id).trim();
++        String placementId = getString(R.string.infinyte_unity_ads_banner_placement).trim();
++        if (gameId.isEmpty() || placementId.isEmpty()) {
++            binding.unityBannerContainer.setVisibility(View.GONE);
++            return;
++        }
++        boolean testMode = Boolean.parseBoolean(getString(R.string.infinyte_unity_ads_test_mode).trim());
++        try {
++            if (UnityAds.isInitialized()) {
++                loadUnityBanner(placementId);
++            } else {
++                UnityAds.initialize(getApplicationContext(), gameId, testMode,
++                        new IUnityAdsInitializationListener() {
++                            @Override
++                            public void onInitializationComplete() {
++                                runOnUiThread(() -> loadUnityBanner(placementId));
++                            }
++
++                            @Override
++                            public void onInitializationFailed(UnityAds.UnityAdsInitializationError error, String message) {
++                                runOnUiThread(() -> hideUnityBanner());
++                            }
++                        });
++            }
++        } catch (Exception e) {
++            hideUnityBanner();
++        }
++    }
++
++    private void loadUnityBanner(String placementId) {
++        if (isFinishing() || isDestroyed() || unityBannerView != null) {
++            return;
++        }
++        try {
++            unityBannerView = new BannerView(this, placementId, new UnityBannerSize(320, 50));
++            unityBannerView.setListener(new BannerView.IListener() {
++                @Override
++                public void onBannerLoaded(BannerView bannerAdView) {
++                    runOnUiThread(() -> {
++                        if (isFinishing() || isDestroyed()) return;
++                        binding.unityBannerContainer.setVisibility(View.VISIBLE);
++                        adjustCreateProjectButtonForBanner(true);
++                    });
++                }
++
++                @Override
++                public void onBannerFailedToLoad(BannerView bannerAdView, BannerErrorInfo errorInfo) {
++                    runOnUiThread(() -> hideUnityBanner());
++                }
++
++                @Override
++                public void onBannerClick(BannerView bannerAdView) {
++                }
++
++                @Override
++                public void onBannerLeftApplication(BannerView bannerAdView) {
++                }
++            });
++            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
++                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
++            params.gravity = android.view.Gravity.CENTER_HORIZONTAL;
++            binding.unityBannerContainer.addView(unityBannerView, params);
++            unityBannerView.load();
++        } catch (Exception e) {
++            hideUnityBanner();
++        }
++    }
++
++    private void hideUnityBanner() {
++        if (binding != null) {
++            binding.unityBannerContainer.setVisibility(View.GONE);
++            adjustCreateProjectButtonForBanner(false);
++        }
++    }
++
++    private void adjustCreateProjectButtonForBanner(boolean bannerVisible) {
++        ViewGroup.LayoutParams layoutParams = binding.createNewProject.getLayoutParams();
++        if (layoutParams instanceof ViewGroup.MarginLayoutParams) {
++            int baseMargin = (int) (96 * getResources().getDisplayMetrics().density);
++            int bannerHeight = (int) (54 * getResources().getDisplayMetrics().density);
++            ((ViewGroup.MarginLayoutParams) layoutParams).bottomMargin =
++                    bannerVisible ? baseMargin + bannerHeight : baseMargin;
++            binding.createNewProject.setLayoutParams(layoutParams);
++        }
++    }
++
++    @Override
++    public void onDestroy() {
++        if (unityBannerView != null) {
++            try {
++                unityBannerView.destroy();
++            } catch (Exception ignored) {
++            }
++            unityBannerView = null;
++        }
++        super.onDestroy();
+     }
+ 
      private Fragment getFragmentForNavId(int navItemId) {
          if (navItemId == R.id.item_projects) {
              return projectsFragment;
@@ -14055,7 +14422,7 @@ index 3a4d2aa..ec52e4c 100644
          } else if (navItemId == R.id.item_sketchub) {
              return projectsStoreFragment;
          }
-@@ -334,6 +341,28 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -334,6 +456,28 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          currentNavItemId = R.id.item_projects;
      }
  
@@ -14084,7 +14451,7 @@ index 3a4d2aa..ec52e4c 100644
      private void navigateToSketchubFragment() {
          if (projectsStoreFragment == null) {
              projectsStoreFragment = new ProjectsStoreFragment();
-@@ -356,26 +385,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -356,26 +500,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          currentNavItemId = R.id.item_sketchub;
      }
  
@@ -14111,7 +14478,7 @@ index 3a4d2aa..ec52e4c 100644
      @Override
      public boolean onOptionsItemSelected(@NonNull MenuItem item) {
          if (drawerToggle.onOptionsItemSelected(item)) {
-@@ -408,7 +417,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -408,7 +532,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -14122,7 +14489,7 @@ index 3a4d2aa..ec52e4c 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +430,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +545,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -14740,10 +15107,10 @@ index 0000000..b127f60
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..c66be66
+index 0000000..10ee4e3
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,2489 @@
+@@ -0,0 +1,2536 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -15034,6 +15401,47 @@ index 0000000..c66be66
 +    public void onResume() {
 +        super.onResume();
 +        updateModelSelector();
++    }
++
++    @Override
++    public void onPause() {
++        // Sair do chat nao pode perder nada: historico e arvore deste
++        // projeto ficam salvos para quando voltar nele.
++        saveHistory();
++        saveTree();
++        super.onPause();
++    }
++
++    @Override
++    public void onNewIntent(Intent intent) {
++        super.onNewIntent(intent);
++        String newScId = value(intent.getStringExtra("sc_id"));
++        if (newScId.equals(scId)) return;
++        // Tela reaproveitada para outro projeto: fecha o historico do
++        // anterior e abre somente o deste projeto (100% individual).
++        saveHistory();
++        saveTree();
++        setIntent(intent);
++        scId = newScId;
++        projectName = value(intent.getStringExtra("project_name"));
++        appName = value(intent.getStringExtra("app_name"));
++        packageName = value(intent.getStringExtra("package_name"));
++        messages.clear();
++        nodes.clear();
++        currentNodeId = "";
++        nodeSeq = 0;
++        pendingActions = null;
++        MaterialToolbar toolbar = findViewById(R.id.ai_toolbar);
++        if (toolbar != null) {
++            toolbar.setSubtitle(projectName.isEmpty() ? appName : projectName);
++        }
++        loadTree();
++        loadHistory();
++        adapter.notifyDataSetChanged();
++        if (messages.isEmpty()) {
++            addMessage(false, getString(R.string.infinyte_ai_welcome,
++                    projectName.isEmpty() ? appName : projectName));
++        }
 +    }
 +
 +    @Override
@@ -16611,9 +17019,15 @@ index 0000000..c66be66
 +
 +    // ---------- árvore de gerações (individual por projeto, leve) ----------
 +
++    private String projectKey() {
++        String key = scId.replaceAll("[^A-Za-z0-9_-]", "_");
++        if (!key.isEmpty()) return key;
++        // Sem sc_id, nunca compartilhar o mesmo arquivo entre projetos.
++        return "pkg_" + packageName.replaceAll("[^A-Za-z0-9_-]", "_");
++    }
++
 +    private File treeFile() {
-+        return new File(getFilesDir(),
-+                "ai_tree_" + scId.replaceAll("[^A-Za-z0-9_-]", "_") + ".json");
++        return new File(getFilesDir(), "ai_tree_" + projectKey() + ".json");
 +    }
 +
 +    private void saveTree() {
@@ -17048,7 +17462,7 @@ index 0000000..c66be66
 +    // ---------- histórico por projeto ----------
 +
 +    private File historyFile() {
-+        return new File(getFilesDir(), "ai_chat_" + scId.replaceAll("[^A-Za-z0-9_-]", "_") + ".json");
++        return new File(getFilesDir(), "ai_chat_" + projectKey() + ".json");
 +    }
 +
 +    private void saveHistory() {
@@ -19048,6 +19462,539 @@ index 0000000..5e1a0b9
 +                    : "Could not identify the error screen. See the full log.");
 +        }
 +        return sb.toString().trim();
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/utility/DonationHelper.java b/app/src/main/java/pro/sketchware/utility/DonationHelper.java
+new file mode 100644
+index 0000000..8bd7299
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/utility/DonationHelper.java
+@@ -0,0 +1,527 @@
++package pro.sketchware.utility;
++
++import android.animation.ObjectAnimator;
++import android.animation.PropertyValuesHolder;
++import android.app.Activity;
++import android.content.ClipData;
++import android.content.ClipboardManager;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.graphics.Bitmap;
++import android.graphics.Color;
++import android.net.Uri;
++import android.os.Handler;
++import android.os.Looper;
++import android.security.keystore.KeyGenParameterSpec;
++import android.security.keystore.KeyProperties;
++import android.text.InputType;
++import android.util.Base64;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.animation.DecelerateInterpolator;
++import android.widget.EditText;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++import com.google.zxing.BarcodeFormat;
++import com.google.zxing.MultiFormatWriter;
++import com.google.zxing.common.BitMatrix;
++
++import org.json.JSONObject;
++
++import java.io.BufferedReader;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.io.OutputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++import java.security.KeyStore;
++import java.text.Normalizer;
++import java.util.Locale;
++import java.util.UUID;
++import java.util.concurrent.Executors;
++
++import javax.crypto.Cipher;
++import javax.crypto.KeyGenerator;
++import javax.crypto.SecretKey;
++import javax.crypto.spec.GCMParameterSpec;
++
++import mod.hey.studios.util.Helper;
++import pro.sketchware.R;
++
++/**
++ * Doação Sketchware Forge via Mercado Pago / Pix.
++ *
++ * A credencial (Access Token do Mercado Pago) NUNCA vai embutida no
++ * app: o dono configura no próprio aparelho (botão "Configurar
++ * Mercado Pago" no diálogo) e ela fica criptografada com o
++ * AndroidKeyStore (AES-GCM), igual às chaves de IA.
++ *
++ * Com o token configurado, "Gerar Pix" cria um pagamento Pix de
++ * verdade na API do Mercado Pago (POST /v1/payments), mostra o QR
++ * Code (gerado localmente a partir do código copia-e-cola) e fica
++ * detectando o pagamento (polling em GET /v1/payments/{id}) até
++ * aprovar/expirar. Sem token, se houver chave Pix configurada, gera
++ * o código Pix copia-e-cola estático (BR Code) localmente.
++ */
++public final class DonationHelper {
++
++    private static final String PREFS = "infinyte_donate";
++    private static final String KEY_ALIAS = "sketchware_forge_mp_token";
++    private static final String MP_API = "https://api.mercadopago.com/v1/payments";
++    private static final long POLL_INTERVAL_MS = 5000L;
++    private static final int MAX_POLLS = 120; // ~10 minutos
++
++    private DonationHelper() {
++    }
++
++    /** Sempre após a Splash: toda abertura nova mostra o diálogo. */
++    public static void maybeShowOnStartup(Activity activity) {
++        activity.getWindow().getDecorView().postDelayed(() -> {
++            if (!activity.isFinishing() && !activity.isDestroyed()) {
++                showDonationDialog(activity, true);
++            }
++        }, 600);
++    }
++
++    public static void showDonationDialog(Activity activity, boolean fromStartup) {
++        View view = LayoutInflater.from(activity).inflate(R.layout.dialog_donate, null);
++        view.findViewById(R.id.donate_never_show).setVisibility(View.GONE);
++
++        View icon = view.findViewById(R.id.donate_icon);
++        icon.setScaleX(0f);
++        icon.setScaleY(0f);
++        icon.animate().scaleX(1f).scaleY(1f).setDuration(450)
++                .setInterpolator(new DecelerateInterpolator()).start();
++        ObjectAnimator pulse = ObjectAnimator.ofPropertyValuesHolder(icon,
++                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.08f, 1f),
++                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.08f, 1f));
++        pulse.setDuration(1400);
++        pulse.setStartDelay(500);
++        pulse.setRepeatCount(ObjectAnimator.INFINITE);
++        pulse.start();
++
++        EditText amountField = view.findViewById(R.id.donate_amount);
++        EditText emailField = view.findViewById(R.id.donate_email);
++        ImageView qrView = view.findViewById(R.id.donate_qr);
++        TextView statusView = view.findViewById(R.id.donate_status);
++        TextView codeView = view.findViewById(R.id.donate_pix_code);
++        View copyButton = view.findViewById(R.id.donate_copy_code);
++        Handler handler = new Handler(Looper.getMainLooper());
++        boolean[] polling = {true};
++
++        copyButton.setOnClickListener(v -> {
++            String code = codeView.getText().toString().trim();
++            if (!code.isEmpty()) {
++                ClipboardManager clipboard = (ClipboardManager)
++                        activity.getSystemService(Context.CLIPBOARD_SERVICE);
++                if (clipboard != null) {
++                    clipboard.setPrimaryClip(ClipData.newPlainText("Pix", code));
++                }
++                SketchwareUtil.toast(
++                        Helper.getResString(R.string.infinyte_donate_code_copied),
++                        Toast.LENGTH_SHORT);
++            }
++        });
++
++        view.findViewById(R.id.donate_configure_mp).setOnClickListener(v ->
++                showConfigureDialog(activity));
++
++        view.findViewById(R.id.donate_generate_pix).setOnClickListener(v -> {
++            double amount = parseAmount(amountField.getText().toString());
++            if (amount <= 0) {
++                SketchwareUtil.toastError(
++                        Helper.getResString(R.string.infinyte_donate_amount_invalid),
++                        Toast.LENGTH_LONG);
++                return;
++            }
++            String token = loadToken(activity);
++            String pixKey = configuredPixKey(activity);
++            if (token.isEmpty() && pixKey.isEmpty()) {
++                SketchwareUtil.toast(
++                        Helper.getResString(R.string.infinyte_donate_not_configured),
++                        Toast.LENGTH_LONG);
++                showConfigureDialog(activity);
++                return;
++            }
++            if (!token.isEmpty()) {
++                String email = emailField.getText().toString().trim();
++                if (!email.contains("@") || !email.contains(".")) {
++                    SketchwareUtil.toastError(
++                            Helper.getResString(R.string.infinyte_donate_email_required),
++                            Toast.LENGTH_LONG);
++                    return;
++                }
++                setStatus(statusView, R.string.infinyte_donate_generating);
++                createMpPixPayment(activity, token, amount, email, handler, polling,
++                        qrView, statusView, codeView, copyButton);
++            } else {
++                // Sem token: BR Code estático gerado localmente.
++                String code = buildStaticPixCode(pixKey, amount,
++                        prefs(activity).getString("receiver_name", "Sketchware Forge"),
++                        prefs(activity).getString("receiver_city", "BRASIL"));
++                showPixCode(activity, code, qrView, codeView, copyButton);
++                setStatus(statusView, R.string.infinyte_donate_static_ready);
++            }
++        });
++
++        new MaterialAlertDialogBuilder(activity)
++                .setView(view)
++                .setPositiveButton(R.string.infinyte_donate_mp_button, (dialog, which) -> {
++                    String link = Helper.getResString(R.string.infinyte_donate_mp_link).trim();
++                    try {
++                        activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)));
++                    } catch (Exception e) {
++                        SketchwareUtil.toastError(
++                                Helper.getResString(R.string.infinyte_donate_open_error),
++                                Toast.LENGTH_LONG);
++                    }
++                })
++                .setNegativeButton(fromStartup
++                        ? R.string.infinyte_donate_later
++                        : R.string.common_word_cancel, null)
++                .setOnDismissListener(dialog -> {
++                    pulse.cancel();
++                    polling[0] = false;
++                    handler.removeCallbacksAndMessages(null);
++                })
++                .show();
++    }
++
++    // ---------- Mercado Pago ----------
++
++    private static void createMpPixPayment(Activity activity, String token, double amount,
++                                           String email, Handler handler, boolean[] polling,
++                                           ImageView qrView, TextView statusView,
++                                           TextView codeView, View copyButton) {
++        Executors.newSingleThreadExecutor().execute(() -> {
++            try {
++                JSONObject payer = new JSONObject().put("email", email);
++                JSONObject body = new JSONObject()
++                        .put("transaction_amount", amount)
++                        .put("description", "Doacao Sketchware Forge")
++                        .put("payment_method_id", "pix")
++                        .put("payer", payer);
++                JSONObject response = mpRequest("POST", MP_API, token, body.toString());
++                long paymentId = response.optLong("id", -1);
++                JSONObject txData = response.optJSONObject("point_of_interaction") == null
++                        ? null
++                        : response.optJSONObject("point_of_interaction")
++                                .optJSONObject("transaction_data");
++                String qrCode = txData == null ? "" : txData.optString("qr_code", "");
++                if (paymentId < 0 || qrCode.isEmpty()) {
++                    throw new Exception("Mercado Pago: " + response.optString("message", "?"));
++                }
++                handler.post(() -> {
++                    showPixCode(activity, qrCode, qrView, codeView, copyButton);
++                    setStatus(statusView, R.string.infinyte_donate_waiting_payment);
++                    pollPayment(activity, token, paymentId, 0, handler, polling, statusView);
++                });
++            } catch (Exception e) {
++                handler.post(() -> {
++                    statusView.setVisibility(View.VISIBLE);
++                    statusView.setText(Helper.getResString(
++                            R.string.infinyte_donate_mp_error) + " " + e.getMessage());
++                });
++            }
++        });
++    }
++
++    /** Detector de pagamento: consulta o status até aprovar/expirar. */
++    private static void pollPayment(Activity activity, String token, long paymentId, int attempt,
++                                    Handler handler, boolean[] polling, TextView statusView) {
++        if (!polling[0] || activity.isFinishing() || activity.isDestroyed()) {
++            return;
++        }
++        if (attempt >= MAX_POLLS) {
++            setStatus(statusView, R.string.infinyte_donate_payment_expired);
++            return;
++        }
++        handler.postDelayed(() -> Executors.newSingleThreadExecutor().execute(() -> {
++            String status = "";
++            try {
++                status = mpRequest("GET", MP_API + "/" + paymentId, token, null)
++                        .optString("status", "");
++            } catch (Exception ignored) {
++                // Rede instável: tenta de novo no próximo ciclo.
++            }
++            String finalStatus = status;
++            handler.post(() -> {
++                if (!polling[0]) {
++                    return;
++                }
++                switch (finalStatus) {
++                    case "approved" -> {
++                        setStatus(statusView, R.string.infinyte_donate_payment_approved);
++                        SketchwareUtil.toast(
++                                Helper.getResString(R.string.infinyte_donate_thanks),
++                                Toast.LENGTH_LONG);
++                    }
++                    case "cancelled", "rejected", "expired" ->
++                            setStatus(statusView, R.string.infinyte_donate_payment_expired);
++                    default -> pollPayment(activity, token, paymentId, attempt + 1,
++                            handler, polling, statusView);
++                }
++            });
++        }), POLL_INTERVAL_MS);
++    }
++
++    private static JSONObject mpRequest(String method, String url, String token,
++                                        String jsonBody) throws Exception {
++        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
++        connection.setRequestMethod(method);
++        connection.setConnectTimeout(30000);
++        connection.setReadTimeout(60000);
++        connection.setRequestProperty("Authorization", "Bearer " + token);
++        connection.setRequestProperty("Content-Type", "application/json");
++        if ("POST".equals(method)) {
++            connection.setRequestProperty("X-Idempotency-Key", UUID.randomUUID().toString());
++            connection.setDoOutput(true);
++            try (OutputStream out = connection.getOutputStream()) {
++                out.write(jsonBody.getBytes(StandardCharsets.UTF_8));
++            }
++        }
++        int code = connection.getResponseCode();
++        String response = readAll(code >= 200 && code < 300
++                ? connection.getInputStream() : connection.getErrorStream());
++        JSONObject json = response.isEmpty() ? new JSONObject() : new JSONObject(response);
++        if (code < 200 || code >= 300) {
++            String message = json.optString("message", response);
++            throw new Exception("HTTP " + code + ": "
++                    + (message.length() > 200 ? message.substring(0, 200) : message));
++        }
++        return json;
++    }
++
++    private static String readAll(InputStream stream) throws Exception {
++        if (stream == null) {
++            return "";
++        }
++        StringBuilder builder = new StringBuilder();
++        try (BufferedReader reader = new BufferedReader(
++                new InputStreamReader(stream, StandardCharsets.UTF_8))) {
++            String line;
++            while ((line = reader.readLine()) != null) {
++                builder.append(line);
++            }
++        }
++        return builder.toString();
++    }
++
++    // ---------- QR local + Pix copia-e-cola ----------
++
++    private static void showPixCode(Activity activity, String code, ImageView qrView,
++                                    TextView codeView, View copyButton) {
++        codeView.setText(code);
++        codeView.setVisibility(View.VISIBLE);
++        copyButton.setVisibility(View.VISIBLE);
++        try {
++            qrView.setImageBitmap(generateQrBitmap(code, 720));
++            qrView.setVisibility(View.VISIBLE);
++        } catch (Exception ignored) {
++            qrView.setVisibility(View.GONE);
++        }
++    }
++
++    private static Bitmap generateQrBitmap(String content, int size) throws Exception {
++        BitMatrix matrix = new MultiFormatWriter().encode(
++                content, BarcodeFormat.QR_CODE, size, size);
++        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565);
++        for (int x = 0; x < size; x++) {
++            for (int y = 0; y < size; y++) {
++                bitmap.setPixel(x, y, matrix.get(x, y) ? Color.BLACK : Color.WHITE);
++            }
++        }
++        return bitmap;
++    }
++
++    /** BR Code (Pix estático) com CRC16, gerado 100% local. */
++    static String buildStaticPixCode(String pixKey, double amount, String name, String city) {
++        String merchantAccount = emv("00", "br.gov.bcb.pix") + emv("01", pixKey.trim());
++        String payload = emv("00", "01")
++                + emv("26", merchantAccount)
++                + emv("52", "0000")
++                + emv("53", "986")
++                + emv("54", String.format(Locale.US, "%.2f", amount))
++                + emv("58", "BR")
++                + emv("59", sanitize(name, 25))
++                + emv("60", sanitize(city, 15))
++                + emv("62", emv("05", "***"))
++                + "6304";
++        return payload + String.format(Locale.US, "%04X", crc16(payload));
++    }
++
++    private static String emv(String id, String value) {
++        return id + String.format(Locale.US, "%02d", value.length()) + value;
++    }
++
++    private static String sanitize(String value, int maxLength) {
++        String ascii = Normalizer.normalize(value == null ? "" : value, Normalizer.Form.NFD)
++                .replaceAll("[^\\p{ASCII}]", "")
++                .replaceAll("[^A-Za-z0-9 ]", "")
++                .trim().toUpperCase(Locale.US);
++        if (ascii.isEmpty()) {
++            ascii = "SKETCHWARE FORGE";
++        }
++        return ascii.length() > maxLength ? ascii.substring(0, maxLength) : ascii;
++    }
++
++    private static int crc16(String payload) {
++        int crc = 0xFFFF;
++        for (byte b : payload.getBytes(StandardCharsets.UTF_8)) {
++            crc ^= (b & 0xFF) << 8;
++            for (int i = 0; i < 8; i++) {
++                crc = (crc & 0x8000) != 0 ? (crc << 1) ^ 0x1021 : crc << 1;
++                crc &= 0xFFFF;
++            }
++        }
++        return crc;
++    }
++
++    // ---------- configuração segura da credencial ----------
++
++    private static void showConfigureDialog(Activity activity) {
++        SharedPreferences prefs = prefs(activity);
++        LinearLayout layout = new LinearLayout(activity);
++        layout.setOrientation(LinearLayout.VERTICAL);
++        int pad = (int) (24 * activity.getResources().getDisplayMetrics().density);
++        layout.setPadding(pad, pad / 2, pad, 0);
++
++        EditText tokenField = new EditText(activity);
++        tokenField.setHint(R.string.infinyte_donate_token_hint);
++        tokenField.setInputType(InputType.TYPE_CLASS_TEXT
++                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
++        if (!loadToken(activity).isEmpty()) {
++            tokenField.setHint(R.string.infinyte_donate_token_saved_hint);
++        }
++        EditText pixKeyField = new EditText(activity);
++        pixKeyField.setHint(R.string.infinyte_donate_pix_key_hint);
++        pixKeyField.setText(prefs.getString("pix_key", ""));
++        EditText nameField = new EditText(activity);
++        nameField.setHint(R.string.infinyte_donate_receiver_name_hint);
++        nameField.setText(prefs.getString("receiver_name", ""));
++        EditText cityField = new EditText(activity);
++        cityField.setHint(R.string.infinyte_donate_receiver_city_hint);
++        cityField.setText(prefs.getString("receiver_city", ""));
++        layout.addView(tokenField);
++        layout.addView(pixKeyField);
++        layout.addView(nameField);
++        layout.addView(cityField);
++
++        new MaterialAlertDialogBuilder(activity)
++                .setTitle(R.string.infinyte_donate_configure_mp)
++                .setMessage(R.string.infinyte_donate_configure_message)
++                .setView(layout)
++                .setPositiveButton(R.string.common_word_save, (dialog, which) -> {
++                    String token = tokenField.getText().toString().trim();
++                    if (!token.isEmpty() && !saveToken(activity, token)) {
++                        SketchwareUtil.toastError(
++                                Helper.getResString(R.string.infinyte_donate_token_error),
++                                Toast.LENGTH_LONG);
++                        return;
++                    }
++                    prefs.edit()
++                            .putString("pix_key", pixKeyField.getText().toString().trim())
++                            .putString("receiver_name", nameField.getText().toString().trim())
++                            .putString("receiver_city", cityField.getText().toString().trim())
++                            .apply();
++                    SketchwareUtil.toast(
++                            Helper.getResString(R.string.infinyte_donate_configured),
++                            Toast.LENGTH_SHORT);
++                })
++                .setNeutralButton(R.string.infinyte_donate_remove_token, (dialog, which) -> {
++                    prefs.edit().remove("token_iv").remove("token_data").apply();
++                    SketchwareUtil.toast(
++                            Helper.getResString(R.string.infinyte_donate_token_removed),
++                            Toast.LENGTH_SHORT);
++                })
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show();
++    }
++
++    private static SharedPreferences prefs(Context context) {
++        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++    }
++
++    private static String configuredPixKey(Activity activity) {
++        String key = prefs(activity).getString("pix_key", "").trim();
++        if (key.isEmpty()) {
++            key = Helper.getResString(R.string.infinyte_donate_pix_key).trim();
++        }
++        return key;
++    }
++
++    private static boolean saveToken(Context context, String token) {
++        try {
++            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
++            cipher.init(Cipher.ENCRYPT_MODE, secretKey());
++            byte[] encrypted = cipher.doFinal(token.getBytes(StandardCharsets.UTF_8));
++            prefs(context).edit()
++                    .putString("token_iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
++                    .putString("token_data", Base64.encodeToString(encrypted, Base64.NO_WRAP))
++                    .apply();
++            return true;
++        } catch (Exception e) {
++            return false;
++        }
++    }
++
++    private static String loadToken(Context context) {
++        try {
++            SharedPreferences prefs = prefs(context);
++            String iv = prefs.getString("token_iv", "");
++            String data = prefs.getString("token_data", "");
++            if (iv.isEmpty() || data.isEmpty()) {
++                return "";
++            }
++            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
++            cipher.init(Cipher.DECRYPT_MODE, secretKey(),
++                    new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
++            return new String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)),
++                    StandardCharsets.UTF_8);
++        } catch (Exception e) {
++            return "";
++        }
++    }
++
++    private static SecretKey secretKey() throws Exception {
++        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
++        store.load(null);
++        if (store.containsAlias(KEY_ALIAS)) {
++            return ((KeyStore.SecretKeyEntry) store.getEntry(KEY_ALIAS, null)).getSecretKey();
++        }
++        KeyGenerator generator = KeyGenerator.getInstance(
++                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
++        generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,
++                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
++                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
++                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
++                .build());
++        return generator.generateKey();
++    }
++
++    // ---------- util ----------
++
++    private static void setStatus(TextView statusView, int stringRes) {
++        statusView.setVisibility(View.VISIBLE);
++        statusView.setText(stringRes);
++    }
++
++    private static double parseAmount(String text) {
++        String value = text.trim();
++        try {
++            // "10,00" / "1.000,00" (pt-BR) ou "10.00"
++            if (value.contains(",")) {
++                value = value.replace(".", "").replace(",", ".");
++            }
++            return Double.parseDouble(value);
++        } catch (Exception e) {
++            return -1;
++        }
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/utility/LocaleManager.java b/app/src/main/java/pro/sketchware/utility/LocaleManager.java
@@ -21604,6 +22551,39 @@ index 0000000..4b1c8a7
 +    android:shape="rectangle">
 +    <corners android:radius="20dp" />
 +    <solid android:color="?attr/colorPrimary" />
++</shape>
+diff --git a/app/src/main/res/drawable/bg_donate_header.xml b/app/src/main/res/drawable/bg_donate_header.xml
+new file mode 100644
+index 0000000..06c666e
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_donate_header.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Cabeçalho do diálogo de doação: gradiente azul estilo Mercado Pago, cantos superiores arredondados -->
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <gradient
++        android:angle="135"
++        android:startColor="#00B1EA"
++        android:centerColor="#009EE3"
++        android:endColor="#2D3277"
++        android:type="linear" />
++    <corners
++        android:topLeftRadius="28dp"
++        android:topRightRadius="28dp"
++        android:bottomLeftRadius="0dp"
++        android:bottomRightRadius="0dp" />
++</shape>
+diff --git a/app/src/main/res/drawable/bg_donate_icon_circle.xml b/app/src/main/res/drawable/bg_donate_icon_circle.xml
+new file mode 100644
+index 0000000..9f3c01d
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_donate_icon_circle.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="oval">
++    <solid android:color="#FFFFFF" />
 +</shape>
 diff --git a/app/src/main/res/drawable/bg_filled_bottom_corner.xml b/app/src/main/res/drawable/bg_filled_bottom_corner.xml
 index 7a83150..0e091a5 100644
@@ -24273,6 +25253,34 @@ index 0000000..f0ca3ca
 +      android:fillColor="#E65100"
 +      android:pathData="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
 +</vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_donate.xml b/app/src/main/res/drawable/ic_mtrl_donate.xml
+new file mode 100644
+index 0000000..6e1de34
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_donate.xml
+@@ -0,0 +1,22 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <!-- Coração Forge laranja com moeda azul do Mercado Pago -->
++    <path
++        android:fillColor="#E65100"
++        android:pathData="M11,20.6l-0.7,-0.6C6.2,16.3 3.5,13.6 3.5,10.2 3.5,7.4 5.6,5.2 8.3,5.2c1.1,0 2.1,0.5 2.7,1.3 0.6,-0.8 1.6,-1.3 2.7,-1.3 2.7,0 4.8,2.2 4.8,5 0,3.4 -2.7,6.1 -6.8,9.8z"/>
++    <path
++        android:fillColor="#FF8A50"
++        android:pathData="M8.3,5.2c1.1,0 2.1,0.5 2.7,1.3 0.6,-0.8 1.6,-1.3 2.7,-1.3 2.7,0 4.8,2.2 4.8,5 0,0.8 -0.2,1.6 -0.5,2.4C16.9,9.6 14.3,7.4 11,7.4c-3.3,0 -5.9,2.2 -7,5.2C3.7,11.8 3.5,11 3.5,10.2 3.5,7.4 5.6,5.2 8.3,5.2z"/>
++    <path
++        android:fillColor="#FFFFFF"
++        android:pathData="M18.6,13.2a5.3,5.3 0,1 1,0.01 0z"/>
++    <path
++        android:fillColor="#009EE3"
++        android:pathData="M18.6,14.2a4.3,4.3 0,1 1,0.01 0z"/>
++    <path
++        android:fillColor="#FFFFFF"
++        android:pathData="M19.7,15.9h-1.5v1.6h-0.9v-1.6h-0.6v-0.8h0.6v-0.7c0,-0.9 0.5,-1.4 1.4,-1.4h0.9v0.8h-0.7c-0.4,0 -0.6,0.2 -0.6,0.6v0.7h1.4z"/>
++</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_palette_hide.xml b/app/src/main/res/drawable/ic_mtrl_palette_hide.xml
 new file mode 100644
 index 0000000..2ba216b
@@ -24844,10 +25852,10 @@ index fa5df48..52f4883 100644
          android:layout_width="wrap_content"
          android:layout_height="wrap_content"
 diff --git a/app/src/main/res/layout/activity_about_app.xml b/app/src/main/res/layout/activity_about_app.xml
-index 8e05695..c1ad33f 100644
+index 8e05695..dc68db9 100644
 --- a/app/src/main/res/layout/activity_about_app.xml
 +++ b/app/src/main/res/layout/activity_about_app.xml
-@@ -51,15 +51,17 @@
+@@ -51,15 +51,31 @@
          app:layout_behavior="@string/appbar_scrolling_view_behavior" />
  
      <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
@@ -24867,6 +25875,20 @@ index 8e05695..c1ad33f 100644
 +        app:icon="@drawable/ic_github"
          app:iconTint="#FFF" />
  
++    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
++        android:clickable="true"
++        android:focusable="true"
++        android:id="@+id/donateButton"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_gravity="center|bottom"
++        android:layout_marginBottom="80dp"
++        android:text="@string/infinyte_donate_button"
++        android:textColor="#FFFFFF"
++        app:backgroundTint="#009EE3"
++        app:icon="@drawable/ic_mtrl_donate"
++        app:iconTint="#FFFFFF" />
++
  </androidx.coordinatorlayout.widget.CoordinatorLayout>
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
@@ -26723,6 +27745,164 @@ index 2dbf97f..d5f28d7 100644
              android:visibility="gone"
              tools:visibility="visible" />
  
+diff --git a/app/src/main/res/layout/dialog_donate.xml b/app/src/main/res/layout/dialog_donate.xml
+new file mode 100644
+index 0000000..5e9bfe4
+--- /dev/null
++++ b/app/src/main/res/layout/dialog_donate.xml
+@@ -0,0 +1,152 @@
++<?xml version="1.0" encoding="utf-8"?>
++<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:orientation="vertical">
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:background="@drawable/bg_donate_header"
++            android:gravity="center_horizontal"
++            android:orientation="vertical"
++            android:paddingTop="24dp"
++            android:paddingBottom="20dp">
++
++            <ImageView
++                android:id="@+id/donate_icon"
++                android:layout_width="84dp"
++                android:layout_height="84dp"
++                android:background="@drawable/bg_donate_icon_circle"
++                android:contentDescription="@string/infinyte_donate_title"
++                android:padding="16dp"
++                android:src="@drawable/ic_mtrl_donate" />
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="12dp"
++                android:text="@string/infinyte_donate_title"
++                android:textColor="#FFFFFF"
++                android:textSize="20sp"
++                android:textStyle="bold" />
++        </LinearLayout>
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:paddingStart="24dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="24dp"
++            android:text="@string/infinyte_donate_message"
++            android:textSize="14sp" />
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginHorizontal="24dp"
++            android:layout_marginTop="16dp"
++            android:orientation="horizontal">
++
++            <com.google.android.material.textfield.TextInputLayout
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_weight="1"
++                android:hint="@string/infinyte_donate_amount_hint">
++
++                <com.google.android.material.textfield.TextInputEditText
++                    android:id="@+id/donate_amount"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:inputType="numberDecimal"
++                    android:text="10,00" />
++            </com.google.android.material.textfield.TextInputLayout>
++
++            <com.google.android.material.textfield.TextInputLayout
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="12dp"
++                android:layout_weight="1.4"
++                android:hint="@string/infinyte_donate_email_hint">
++
++                <com.google.android.material.textfield.TextInputEditText
++                    android:id="@+id/donate_email"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:inputType="textEmailAddress" />
++            </com.google.android.material.textfield.TextInputLayout>
++        </LinearLayout>
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/donate_generate_pix"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginHorizontal="24dp"
++            android:layout_marginTop="12dp"
++            android:text="@string/infinyte_donate_generate_pix" />
++
++        <ImageView
++            android:id="@+id/donate_qr"
++            android:layout_width="220dp"
++            android:layout_height="220dp"
++            android:layout_gravity="center_horizontal"
++            android:layout_marginTop="16dp"
++            android:contentDescription="@string/infinyte_donate_qr_desc"
++            android:visibility="gone" />
++
++        <TextView
++            android:id="@+id/donate_status"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:gravity="center"
++            android:paddingHorizontal="24dp"
++            android:paddingTop="10dp"
++            android:textSize="13sp"
++            android:textStyle="bold"
++            android:visibility="gone" />
++
++        <TextView
++            android:id="@+id/donate_pix_code"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginHorizontal="24dp"
++            android:layout_marginTop="8dp"
++            android:maxLines="3"
++            android:textIsSelectable="true"
++            android:textSize="11sp"
++            android:visibility="gone" />
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/donate_copy_code"
++            style="@style/Widget.Material3.Button.OutlinedButton"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginHorizontal="24dp"
++            android:layout_marginTop="10dp"
++            android:text="@string/infinyte_donate_copy_code"
++            android:visibility="gone" />
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/donate_configure_mp"
++            style="@style/Widget.Material3.Button.TextButton"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_gravity="center_horizontal"
++            android:layout_marginTop="4dp"
++            android:text="@string/infinyte_donate_configure_mp" />
++
++        <CheckBox
++            android:id="@+id/donate_never_show"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="16dp"
++            android:layout_marginTop="8dp"
++            android:text="@string/infinyte_donate_never_show"
++            android:textSize="13sp"
++            android:visibility="gone" />
++    </LinearLayout>
++</ScrollView>
 diff --git a/app/src/main/res/layout/dialog_filter_icons_layout.xml b/app/src/main/res/layout/dialog_filter_icons_layout.xml
 index 87b1a2b..56c143a 100644
 --- a/app/src/main/res/layout/dialog_filter_icons_layout.xml
@@ -28470,7 +29650,7 @@ index 78621d0..21dd8f8 100644
      </com.google.android.material.card.MaterialCardView>
  
 diff --git a/app/src/main/res/layout/main.xml b/app/src/main/res/layout/main.xml
-index 9d80b41..4dd1003 100644
+index 9d80b41..7478c16 100644
 --- a/app/src/main/res/layout/main.xml
 +++ b/app/src/main/res/layout/main.xml
 @@ -30,13 +30,22 @@
@@ -28538,7 +29718,21 @@ index 9d80b41..4dd1003 100644
  
          <LinearLayout
              android:layout_width="match_parent"
-@@ -87,6 +96,24 @@
+@@ -74,6 +83,13 @@
+             android:layout_gravity="bottom"
+             android:orientation="vertical">
+ 
++            <FrameLayout
++                android:id="@+id/unity_banner_container"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_gravity="center_horizontal"
++                android:visibility="gone" />
++
+             <com.google.android.material.divider.MaterialDivider
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+@@ -87,6 +103,24 @@
                  app:menu="@menu/main_menu" />
  
          </LinearLayout>
@@ -30291,6 +31485,20 @@ index acbeaba..82c663f 100644
                  android:textAppearance="?attr/textAppearanceBodySmall"
                  android:textColor="?attr/colorOnSurfaceVariant" />
          </LinearLayout>
+diff --git a/app/src/main/res/layout/palette_block.xml b/app/src/main/res/layout/palette_block.xml
+index 447e65e..46f4c81 100644
+--- a/app/src/main/res/layout/palette_block.xml
++++ b/app/src/main/res/layout/palette_block.xml
+@@ -55,7 +55,8 @@
+         <com.besome.sketch.editor.logic.PaletteSelector
+             android:id="@+id/palette_selector"
+             android:layout_width="120dp"
+-            android:layout_height="wrap_content"
++            android:layout_height="0dp"
++            android:layout_weight="1"
+             android:paddingLeft="8dp"
+             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"/>
+ 
 diff --git a/app/src/main/res/layout/palette_widget.xml b/app/src/main/res/layout/palette_widget.xml
 index b64fd67..4b3c34f 100644
 --- a/app/src/main/res/layout/palette_widget.xml
@@ -31249,10 +32457,10 @@ index eec9948..7a44c0b 100644
 +        android:title="@string/infinyte_webview_category" />
  </menu>
 diff --git a/app/src/main/res/menu/main_drawer_menu.xml b/app/src/main/res/menu/main_drawer_menu.xml
-index d2a2bea..db3125c 100644
+index d2a2bea..78a51bd 100644
 --- a/app/src/main/res/menu/main_drawer_menu.xml
 +++ b/app/src/main/res/menu/main_drawer_menu.xml
-@@ -3,44 +3,44 @@
+@@ -3,44 +3,39 @@
      <item
          android:id="@+id/about_team"
          android:icon="@drawable/ic_mtrl_team"
@@ -31287,22 +32495,23 @@ index d2a2bea..db3125c 100644
 +    <item android:title="@string/infinyte_i18n_related_links">
          <menu>
              <item
-                 android:id="@+id/social_discord"
-                 android:icon="@drawable/ic_discord"
+-                android:id="@+id/social_discord"
+-                android:icon="@drawable/ic_discord"
 -                android:title="Discord" />
-+                android:title="@string/infinyte_i18n_discord" />
++                android:id="@+id/social_donate"
++                android:icon="@drawable/ic_mtrl_donate"
++                android:title="@string/infinyte_donate_button" />
  
              <item
                  android:id="@+id/social_telegram"
                  android:icon="@drawable/ic_telegram"
 -                android:title="Telegram" />
-+                android:title="@string/infinyte_i18n_telegram" />
- 
-             <item
-                 android:id="@+id/social_github"
-                 android:icon="@drawable/ic_github"
+-
+-            <item
+-                android:id="@+id/social_github"
+-                android:icon="@drawable/ic_github"
 -                android:title="GitHub" />
-+                android:title="@string/infinyte_i18n_github" />
++                android:title="@string/infinyte_i18n_telegram" />
          </menu>
      </item>
  
@@ -36633,10 +37842,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..e872a6b
+index 0000000..94a7318
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3555 @@
+@@ -0,0 +1,3600 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -38865,7 +40074,7 @@ index 0000000..e872a6b
 +    <string name="link_docs_url">https://docs.sketchware.pro</string>
 +    <string name="link_ideas_url">https://discord.gg/4uxhMwCt</string>
 +    <string name="link_discord_invite">https://discord.gg/kq39yhT4rX</string>
-+    <string name="link_telegram_invite">https://t.me/sketchwarepro</string>
++    <string name="link_telegram_invite">https://t.me/+EqYP2Rkm0fs2ZWMx</string>
 +    <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
 +    <string name="link_github_commits_url">https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&amp;page=%s</string>
 +    <string name="github_api_error_message">Algo deu errado. Aguarde e tente novamente.</string>
@@ -40191,6 +41400,51 @@ index 0000000..e872a6b
 +    <string name="infinyte_ai_icon_prompt_required">Descreva o ícone primeiro</string>
 +    <string name="infinyte_ai_icon_error">Não foi possível gerar o ícone</string>
 +    <string name="infinyte_ai_icon_model_selected">Modelo: %1$s</string>
++    <string name="infinyte_donate_title">Apoie o Sketchware Forge</string>
++    <string name="infinyte_donate_message">O Sketchware Forge é gratuito e feito com carinho. Se ele te ajuda a criar seus aplicativos, considere uma doação pelo Mercado Pago ou Pix — qualquer valor ajuda a manter o projeto vivo. Obrigado!</string>
++    <string name="infinyte_donate_button">Doar</string>
++    <string name="infinyte_donate_desc">Apoie o projeto pelo Mercado Pago ou Pix</string>
++    <string name="infinyte_donate_mp_button">Mercado Pago</string>
++    <string name="infinyte_donate_pix_button">Copiar chave Pix</string>
++    <string name="infinyte_donate_pix_copied">Chave Pix copiada</string>
++    <string name="infinyte_donate_pix_not_set">Chave Pix ainda não configurada — use o Mercado Pago por enquanto</string>
++    <string name="infinyte_donate_open_error">Não foi possível abrir o link de doação</string>
++    <string name="infinyte_donate_later">Agora não</string>
++    <string name="infinyte_donate_never_show">Não mostrar novamente</string>
++    <!-- Placeholders de doação: trocar pelo link real do Mercado Pago e pela chave Pix -->
++    <string name="infinyte_donate_mp_link" translatable="false">https://link.mercadopago.com.br/FelypeSousa</string>
++    <string name="infinyte_donate_pix_key" translatable="false"></string>
++    <string name="infinyte_donate_amount_hint">Valor (R$)</string>
++    <string name="infinyte_donate_email_hint">Seu e-mail (pro Pix)</string>
++    <string name="infinyte_donate_generate_pix">Gerar QR Code Pix</string>
++    <string name="infinyte_donate_qr_desc">QR Code Pix</string>
++    <string name="infinyte_donate_copy_code">Copiar código Pix (copia e cola)</string>
++    <string name="infinyte_donate_code_copied">Código Pix copiado</string>
++    <string name="infinyte_donate_configure_mp">Configurar Mercado Pago</string>
++    <string name="infinyte_donate_configure_message">Só o dono: cole seu Access Token do Mercado Pago. Ele nunca vai embutido no app e fica criptografado neste aparelho (AndroidKeyStore). Você também pode definir uma chave Pix pro QR Code estático.</string>
++    <string name="infinyte_donate_token_hint">Access Token do Mercado Pago</string>
++    <string name="infinyte_donate_token_saved_hint">Access Token salvo (digite pra trocar)</string>
++    <string name="infinyte_donate_pix_key_hint">Chave Pix (opcional)</string>
++    <string name="infinyte_donate_receiver_name_hint">Nome do recebedor (Pix)</string>
++    <string name="infinyte_donate_receiver_city_hint">Cidade do recebedor (Pix)</string>
++    <string name="infinyte_donate_remove_token">Remover token</string>
++    <string name="infinyte_donate_token_removed">Access Token removido</string>
++    <string name="infinyte_donate_token_error">Não foi possível salvar o Access Token com segurança</string>
++    <string name="infinyte_donate_configured">Mercado Pago configurado</string>
++    <string name="infinyte_donate_not_configured">Mercado Pago ainda não configurado neste aparelho</string>
++    <string name="infinyte_donate_amount_invalid">Digite um valor de doação válido</string>
++    <string name="infinyte_donate_email_required">Digite seu e-mail pra gerar o Pix</string>
++    <string name="infinyte_donate_generating">Gerando Pix no Mercado Pago...</string>
++    <string name="infinyte_donate_waiting_payment">Aguardando pagamento... pague pelo QR Code ou pelo código copiado.</string>
++    <string name="infinyte_donate_payment_approved">Pagamento aprovado! Muito obrigado!</string>
++    <string name="infinyte_donate_payment_expired">Pagamento expirado ou cancelado. Gere um novo Pix se ainda quiser doar.</string>
++    <string name="infinyte_donate_thanks">Doação recebida. Obrigado!</string>
++    <string name="infinyte_donate_static_ready">Pix pronto: escaneie o QR Code ou copie o código.</string>
++    <string name="infinyte_donate_mp_error">Erro do Mercado Pago:</string>
++    <!-- Unity Ads banner: fill in the Android Game ID from the Unity dashboard to enable ads. Empty = no ads. -->
++    <string name="infinyte_unity_ads_game_id" translatable="false">800527993</string>
++    <string name="infinyte_unity_ads_banner_placement" translatable="false">Banner_Android</string>
++    <string name="infinyte_unity_ads_test_mode" translatable="false">false</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -40620,7 +41874,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..f4e9520 100644
+index 8d0ca8a..6477ad7 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -40656,7 +41910,16 @@ index 8d0ca8a..f4e9520 100644
      <string name="about_team_title">The team</string>
      <string name="about_specialthanks_title">Special Thanks</string>
      <string name="about_changelog_title">Changelog</string>
-@@ -2288,4 +2289,1281 @@ Please try again later"</string>
+@@ -2233,7 +2234,7 @@ Please try again later"</string>
+     <string name="link_docs_url">https://docs.sketchware.pro</string>
+     <string name="link_ideas_url">https://discord.gg/4uxhMwCt</string>
+     <string name="link_discord_invite">https://discord.gg/kq39yhT4rX</string>
+-    <string name="link_telegram_invite">https://t.me/sketchwarepro</string>
++    <string name="link_telegram_invite">https://t.me/+EqYP2Rkm0fs2ZWMx</string>
+     <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
+     <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
+     <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
+@@ -2288,4 +2289,1326 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -41937,6 +43200,51 @@ index 8d0ca8a..f4e9520 100644
 +    <string name="infinyte_ai_icon_prompt_required">Describe the icon first</string>
 +    <string name="infinyte_ai_icon_error">Could not generate the icon</string>
 +    <string name="infinyte_ai_icon_model_selected">Model: %1$s</string>
++    <string name="infinyte_donate_title">Support Sketchware Forge</string>
++    <string name="infinyte_donate_message">Sketchware Forge is free and made with care. If it helps you create your apps, consider a donation via Mercado Pago or Pix — any amount helps keep the project alive. Thank you!</string>
++    <string name="infinyte_donate_button">Donate</string>
++    <string name="infinyte_donate_desc">Support the project via Mercado Pago or Pix</string>
++    <string name="infinyte_donate_mp_button">Mercado Pago</string>
++    <string name="infinyte_donate_pix_button">Copy Pix key</string>
++    <string name="infinyte_donate_pix_copied">Pix key copied</string>
++    <string name="infinyte_donate_pix_not_set">Pix key not set yet — use Mercado Pago for now</string>
++    <string name="infinyte_donate_open_error">Could not open the donation link</string>
++    <string name="infinyte_donate_later">Not now</string>
++    <string name="infinyte_donate_never_show">Don\'t show again</string>
++    <!-- Donation placeholders: replace with the real Mercado Pago link and Pix key -->
++    <string name="infinyte_donate_mp_link" translatable="false">https://link.mercadopago.com.br/FelypeSousa</string>
++    <string name="infinyte_donate_pix_key" translatable="false"></string>
++    <string name="infinyte_donate_amount_hint">Amount (R$)</string>
++    <string name="infinyte_donate_email_hint">Your e-mail (for Pix)</string>
++    <string name="infinyte_donate_generate_pix">Generate Pix QR Code</string>
++    <string name="infinyte_donate_qr_desc">Pix QR Code</string>
++    <string name="infinyte_donate_copy_code">Copy Pix code (copy and paste)</string>
++    <string name="infinyte_donate_code_copied">Pix code copied</string>
++    <string name="infinyte_donate_configure_mp">Configure Mercado Pago</string>
++    <string name="infinyte_donate_configure_message">Owner only: paste your Mercado Pago Access Token. It is never embedded in the app and stays encrypted on this device (AndroidKeyStore). You can also set a Pix key for the static QR Code.</string>
++    <string name="infinyte_donate_token_hint">Mercado Pago Access Token</string>
++    <string name="infinyte_donate_token_saved_hint">Access Token saved (type to replace)</string>
++    <string name="infinyte_donate_pix_key_hint">Pix key (optional)</string>
++    <string name="infinyte_donate_receiver_name_hint">Receiver name (Pix)</string>
++    <string name="infinyte_donate_receiver_city_hint">Receiver city (Pix)</string>
++    <string name="infinyte_donate_remove_token">Remove token</string>
++    <string name="infinyte_donate_token_removed">Access Token removed</string>
++    <string name="infinyte_donate_token_error">Could not save the Access Token securely</string>
++    <string name="infinyte_donate_configured">Mercado Pago configured</string>
++    <string name="infinyte_donate_not_configured">Mercado Pago is not configured yet on this device</string>
++    <string name="infinyte_donate_amount_invalid">Enter a valid donation amount</string>
++    <string name="infinyte_donate_email_required">Enter your e-mail to generate the Pix</string>
++    <string name="infinyte_donate_generating">Generating Pix on Mercado Pago...</string>
++    <string name="infinyte_donate_waiting_payment">Waiting for payment... pay with the QR Code or the copied code.</string>
++    <string name="infinyte_donate_payment_approved">Payment approved! Thank you so much!</string>
++    <string name="infinyte_donate_payment_expired">Payment expired or cancelled. Generate a new Pix if you still want to donate.</string>
++    <string name="infinyte_donate_thanks">Donation received. Thank you!</string>
++    <string name="infinyte_donate_static_ready">Pix ready: scan the QR Code or copy the code.</string>
++    <string name="infinyte_donate_mp_error">Mercado Pago error:</string>
++    <!-- Unity Ads banner: fill in the Android Game ID from the Unity dashboard to enable ads. Empty = no ads. -->
++    <string name="infinyte_unity_ads_game_id" translatable="false">800527993</string>
++    <string name="infinyte_unity_ads_banner_placement" translatable="false">Banner_Android</string>
++    <string name="infinyte_unity_ads_test_mode" translatable="false">false</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
