@@ -12847,7 +12847,7 @@ index 0000000..d27d10f
 +    }
 +
 +    /** Mesma sequência de compilação do editor (DesignActivity). */
-+    private String runBuildEngine(BuildProgressReceiver receiver) throws Exception {
++    private String runBuildEngine(BuildProgressReceiver receiver) throws Throwable {
 +        // Carrega os dados do projeto do disco (sem abrir o editor).
 +        jC.a(scId, false);
 +        jC.b(scId, false);
