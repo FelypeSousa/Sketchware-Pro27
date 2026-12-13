@@ -2114,10 +2114,18 @@ index aef0d3b..9faeff5 100644
              srcCodeBeans.add(new SrcCodeBean("RequestNetworkController.java",
                      Lx.j(Lx.g(packageName), false)));
 diff --git a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
-index 6628f2d..cfc8660 100644
+index 6628f2d..df82aac 100644
 --- a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
 +++ b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
-@@ -243,6 +243,7 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -33,6 +33,7 @@ import mod.hey.studios.project.ProjectSettingsDialog;
+ import mod.hey.studios.project.backup.BackupRestoreManager;
+ import mod.hey.studios.util.Helper;
+ import pro.sketchware.R;
++import pro.sketchware.activities.ai.AiSourceProject;
+ import pro.sketchware.activities.main.fragments.projects.ProjectsFragment;
+ import pro.sketchware.databinding.BottomSheetProjectOptionsBinding;
+ import pro.sketchware.databinding.MyprojectsItemBinding;
+@@ -243,6 +244,7 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          BottomSheetDialog projectOptionsBSD = new BottomSheetDialog(activity);
          BottomSheetProjectOptionsBinding binding = BottomSheetProjectOptionsBinding.inflate(LayoutInflater.from(activity));
          projectOptionsBSD.setContentView(binding.getRoot());
@@ -2125,10 +2133,53 @@ index 6628f2d..cfc8660 100644
  
          binding.projectSettings.setOnClickListener(v -> {
              toProjectSettingOrRequestPermission(projectMap, position);
-@@ -280,6 +281,49 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -264,6 +266,11 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+             projectOptionsBSD.dismiss();
+         });
+ 
++        binding.projectCopy.setOnClickListener(v -> {
++            projectOptionsBSD.dismiss();
++            copyProject(projectMap);
++        });
++
+         binding.projectDelete.setOnClickListener(v -> {
+             projectOptionsBSD.dismiss();
+             MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(activity);
+@@ -280,6 +287,80 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          projectOptionsBSD.show();
      }
  
++
++    /** Opção copiar projeto: registro, pastas e código-fonte. */
++    private void copyProject(HashMap<String, Object> projectMap) {
++        LoadingDialog progressDialog = new LoadingDialog(activity);
++        progressDialog.show();
++        String copyName = activity.getString(R.string.infinyte_project_copy_name,
++                yB.c(projectMap, "my_ws_name"));
++        new Thread(() -> {
++            try {
++                String newScId = AiSourceProject.copyProject(
++                        activity, yB.c(projectMap, "sc_id"), copyName);
++                activity.runOnUiThread(() -> {
++                    progressDialog.dismiss();
++                    android.widget.Toast.makeText(activity, activity.getString(
++                            R.string.infinyte_project_copied,
++                            copyName + " (" + newScId + ")"),
++                            android.widget.Toast.LENGTH_LONG).show();
++                    projectsFragment.refreshProjectsList();
++                });
++            } catch (Exception e) {
++                activity.runOnUiThread(() -> {
++                    progressDialog.dismiss();
++                    android.widget.Toast.makeText(activity, activity.getString(
++                            R.string.infinyte_project_copy_failed,
++                            String.valueOf(e.getMessage())),
++                            android.widget.Toast.LENGTH_LONG).show();
++                });
++            }
++        }).start();
++    }
++
 +    private void showProjectStats(BottomSheetProjectOptionsBinding binding, String scId) {
 +        new Thread(() -> {
 +            long[] stats = new long[2];
@@ -9093,88 +9144,6 @@ index 74c347c..3f90cba 100644
              }
          }
      }
-diff --git a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
-index 55ea768..5b7a22a 100644
---- a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
-+++ b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
-@@ -1,5 +1,9 @@
- package mod.jbk.build;
- 
-+import pro.sketchware.R;
-+
-+import mod.hey.studios.util.Helper;
-+
- import android.os.Parcel;
- import android.os.Parcelable;
- 
-@@ -579,7 +583,7 @@ public class BuiltInLibraries {
- 
-         if (ProjectBuilder.hasFileChanged(baseAssetsPath + dexsArchiveName, dexsArchivePath)) {
-             for (BuildProgressReceiver receiver : progressReceivers) {
--                receiver.onProgress("Extracting built-in libraries' DEX files...", 4);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_dex), 4);
-             }
-             /* Delete the directory */
-             fileUtil.b(dexsDirectoryPath);
-@@ -590,7 +594,7 @@ public class BuiltInLibraries {
-         }
-         if (ProjectBuilder.hasFileChanged(baseAssetsPath + libsArchiveName, libsArchivePath)) {
-             for (BuildProgressReceiver receiver : progressReceivers) {
--                receiver.onProgress("Extracting built-in libraries' resources...", 5);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_resources), 5);
-             }
-             /* Delete the directory */
-             fileUtil.b(libsDirectoryPath);
-@@ -602,7 +606,7 @@ public class BuiltInLibraries {
-         maybeExtractCoreLambdaStubsJar();
-         if (ProjectBuilder.hasFileChanged(baseAssetsPath + testkeyArchiveName, testkeyArchivePath)) {
-             for (BuildProgressReceiver receiver : progressReceivers) {
--                receiver.onProgress("Extracting built-in signing keys...", 6);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_signing_keys), 6);
-             }
-             /* Delete the directory */
-             fileUtil.b(testkeyDirectoryPath);
-@@ -618,7 +622,7 @@ public class BuiltInLibraries {
-         String androidJarPath = new File(EXTRACTED_COMPILE_ASSETS_PATH, androidJarArchiveName).getAbsolutePath();
-         if (ProjectBuilder.hasFileChanged("libs" + File.separator + androidJarArchiveName, androidJarPath)) {
-             for (BuildProgressReceiver receiver : receivers) {
--                receiver.onProgress("Extracting built-in android.jar...", 7);
-+                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_android_jar), 7);
-             }
-             /* Delete android.jar */
-             new oB().c(EXTRACTED_COMPILE_ASSETS_PATH.getAbsolutePath() + File.separator + "android.jar");
-diff --git a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
-index d819b78..e126cd4 100644
---- a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
-+++ b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
-@@ -1,5 +1,9 @@
- package mod.jbk.build.compiler.resource;
- 
-+import pro.sketchware.R;
-+
-+import mod.hey.studios.util.Helper;
-+
- import static com.besome.sketch.Config.VAR_DEFAULT_TARGET_SDK_VERSION;
- 
- import android.content.Context;
-@@ -118,7 +122,7 @@ public class ResourceCompiler {
- 
-             long savedTimeMillis = System.currentTimeMillis();
-             if (progressListener != null) {
--                progressListener.onProgressUpdate("Compiling resources with AAPT2...", 9);
-+                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_compiling_resources_aapt2), 9);
-             }
-             compileBuiltInLibraryResources();
-             LogUtil.d(TAG + ":c", "Compiling built-in library resources took " + (System.currentTimeMillis() - savedTimeMillis) + " ms");
-@@ -145,7 +149,7 @@ public class ResourceCompiler {
-         public void link() throws zy, MissingFileException {
-             String resourcesPath = buildHelper.yq.binDirectoryPath + File.separator + "res";
-             if (progressListener != null)
--                progressListener.onProgressUpdate("Linking resources with AAPT2...", 10);
-+                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_linking_resources_aapt2), 10);
- 
-             ArrayList<String> args = new ArrayList<>();
-             args.add(aapt2.getAbsolutePath());
 diff --git a/app/src/main/java/mod/jbk/editor/manage/library/ExcludeBuiltInLibrariesActivity.java b/app/src/main/java/mod/jbk/editor/manage/library/ExcludeBuiltInLibrariesActivity.java
 index 898cff2..8f8c7eb 100644
 --- a/app/src/main/java/mod/jbk/editor/manage/library/ExcludeBuiltInLibrariesActivity.java
@@ -10865,10 +10834,10 @@ index 0000000..2985605
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java b/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java
 new file mode 100644
-index 0000000..e7de04e
+index 0000000..1345595
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java
-@@ -0,0 +1,293 @@
+@@ -0,0 +1,342 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -11018,45 +10987,15 @@ index 0000000..e7de04e
 +                        + "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n\n"
 +                        + "    <application\n"
 +                        + "        android:label=\"@string/app_name\"\n"
-+                        + "        android:theme=\"@style/AppTheme\">\n"
-+                        + "        <activity\n"
-+                        + "            android:name=\".MainActivity\"\n"
-+                        + "            android:exported=\"true\">\n"
-+                        + "            <intent-filter>\n"
-+                        + "                <action android:name=\"android.intent.action.MAIN\" />\n"
-+                        + "                <category android:name=\"android.intent.category.LAUNCHER\" />\n"
-+                        + "            </intent-filter>\n"
-+                        + "        </activity>\n"
-+                        + "    </application>\n\n"
++                        + "        android:theme=\"@style/AppTheme\" />\n\n"
 +                        + "</manifest>\n");
-+        write(dir, "app/src/main/java/" + pkgPath + "/MainActivity.java",
-+                "package " + packageName + ";\n\n"
-+                        + "import android.app.Activity;\n"
-+                        + "import android.os.Bundle;\n\n"
-+                        + "public class MainActivity extends Activity {\n\n"
-+                        + "    @Override\n"
-+                        + "    protected void onCreate(Bundle savedInstanceState) {\n"
-+                        + "        super.onCreate(savedInstanceState);\n"
-+                        + "        setContentView(R.layout.activity_main);\n"
-+                        + "    }\n"
-+                        + "}\n");
-+        write(dir, "app/src/main/res/layout/activity_main.xml",
-+                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
-+                        + "<LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n"
-+                        + "    android:layout_width=\"match_parent\"\n"
-+                        + "    android:layout_height=\"match_parent\"\n"
-+                        + "    android:background=\"#FFFFFF\"\n"
-+                        + "    android:gravity=\"center\"\n"
-+                        + "    android:orientation=\"vertical\"\n"
-+                        + "    android:padding=\"24dp\">\n\n"
-+                        + "    <TextView\n"
-+                        + "        android:layout_width=\"wrap_content\"\n"
-+                        + "        android:layout_height=\"wrap_content\"\n"
-+                        + "        android:text=\"@string/app_name\"\n"
-+                        + "        android:textColor=\"#C75100\"\n"
-+                        + "        android:textSize=\"28sp\"\n"
-+                        + "        android:textStyle=\"bold\" />\n"
-+                        + "</LinearLayout>\n");
++        // Código-fonte zerado: só a estrutura de pastas/arquivos,
++        // sem tela nem lógica, até o usuário criar os recursos com a IA.
++        mkdirs(dir, "app/src/main/java/" + pkgPath);
++        mkdirs(dir, "app/src/main/res/layout");
++        mkdirs(dir, "app/src/main/res/drawable");
++        write(dir, "app/src/main/java/" + pkgPath + "/.gitkeep", "");
++        write(dir, "app/src/main/res/layout/.gitkeep", "");
 +        write(dir, "app/src/main/res/values/strings.xml",
 +                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
 +                        + "<resources>\n"
@@ -11095,6 +11034,85 @@ index 0000000..e7de04e
 +        marker.put("created_at", new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
 +                .format(new Date()));
 +        write(dir, MARKER, marker.toString(2) + "\n");
++    }
++
++
++    private static void mkdirs(File dir, String relative) throws Exception {
++        File folder = new File(dir, relative);
++        if (!folder.exists() && !folder.mkdirs()) {
++            throw new Exception(folder.getAbsolutePath());
++        }
++    }
++
++    private static void copyDir(File from, File to) throws Exception {
++        if (!from.exists()) return;
++        if (from.isDirectory()) {
++            if (!to.exists() && !to.mkdirs()) {
++                throw new Exception(to.getAbsolutePath());
++            }
++            File[] children = from.listFiles();
++            if (children != null) {
++                for (File child : children) {
++                    copyDir(child, new File(to, child.getName()));
++                }
++            }
++            return;
++        }
++        File parent = to.getParentFile();
++        if (parent != null && !parent.exists() && !parent.mkdirs()) {
++            throw new Exception(parent.getAbsolutePath());
++        }
++        try (InputStream in = new FileInputStream(from);
++             FileOutputStream out = new FileOutputStream(to)) {
++            byte[] buffer = new byte[8192];
++            int read;
++            while ((read = in.read(buffer)) > 0) {
++                out.write(buffer, 0, read);
++            }
++        }
++    }
++
++    /**
++     * Copia um projeto inteiro: registro, dados/pastas do Sketchware
++     * (data, list, mysc, ícones) e, se existir, a pasta enumerada de
++     * código-fonte em .sketchware_forge (com backup ZIP regenerado).
++     * Devolve o sc_id da cópia.
++     */
++    public static String copyProject(Context context, String oldScId,
++                                     String copyName) throws Exception {
++        HashMap<String, Object> metadata = lC.b(oldScId);
++        if (metadata == null) {
++            throw new Exception(oldScId);
++        }
++        String newScId = lC.b();
++        HashMap<String, Object> data = new HashMap<>(metadata);
++        data.put("sc_id", newScId);
++        data.put("my_ws_name", copyName);
++        data.put("my_sc_reg_dt", new nB().a("yyyyMMddHHmmss"));
++        lC.a(newScId, data);
++        wq.a(context, newScId);
++
++        copyDir(new File(wq.b(oldScId)), new File(wq.b(newScId)));
++        copyDir(new File(wq.c(oldScId)), new File(wq.c(newScId)));
++        copyDir(new File(wq.d(oldScId)), new File(wq.d(newScId)));
++        copyDir(new File(wq.e() + File.separator + oldScId),
++                new File(wq.e() + File.separator + newScId));
++
++        if (isAiSourceProject(oldScId)) {
++            copyDir(projectDir(oldScId), projectDir(newScId));
++            File marker = new File(projectDir(newScId), MARKER);
++            try {
++                JSONObject json = new JSONObject(new String(
++                        java.nio.file.Files.readAllBytes(marker.toPath()),
++                        StandardCharsets.UTF_8));
++                json.put("sc_id", newScId);
++                json.put("project_name", copyName);
++                write(projectDir(newScId), MARKER, json.toString(2) + "\n");
++            } catch (Exception ignored) {
++            }
++            zipBackup(newScId);
++        }
++        return newScId;
 +    }
 +
 +    /** (Re)gera o backup ZIP do código-fonte na pasta do projeto. */
@@ -11941,10 +11959,10 @@ index 0000000..1f739c3
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
 new file mode 100644
-index 0000000..1a067a5
+index 0000000..33e4ba7
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
-@@ -0,0 +1,473 @@
+@@ -0,0 +1,480 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -11954,7 +11972,6 @@ index 0000000..1a067a5
 +import android.view.LayoutInflater;
 +import android.view.View;
 +import android.view.ViewGroup;
-+import android.widget.LinearLayout;
 +import android.widget.Toast;
 +
 +import androidx.annotation.NonNull;
@@ -11974,8 +11991,6 @@ index 0000000..1a067a5
 +import com.google.android.material.bottomsheet.BottomSheetDialog;
 +import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 +import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
-+import com.google.android.material.textfield.TextInputEditText;
-+import com.google.android.material.textfield.TextInputLayout;
 +import com.google.android.material.transition.MaterialFadeThrough;
 +
 +import java.io.File;
@@ -12022,6 +12037,59 @@ index 0000000..1a067a5
 +    public final ActivityResultLauncher<Intent> openProjectSettings =
 +            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
 +                    result -> refreshProjects());
++
++    /**
++     * Mesma linda tela de criação de projetos (.swb) da aba Projetos
++     * (nome, pacote, ícone, versão, cores). Ao criar, o projeto nasce
++     * compatível (arquivos/pastas do Sketchware) e ganha a pasta
++     * enumerada de código-fonte zerado em .sketchware_forge.
++     */
++    public final ActivityResultLauncher<Intent> createAiProject =
++            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
++                    result -> {
++                        refreshProjects();
++                        if (result.getResultCode() != android.app.Activity.RESULT_OK
++                                || result.getData() == null) {
++                            return;
++                        }
++                        String scId = result.getData().getStringExtra("sc_id");
++                        boolean isNew = result.getData().getBooleanExtra("is_new", false);
++                        if (scId == null || scId.isEmpty() || !isNew) return;
++                        executorService.execute(() -> {
++                            try {
++                                HashMap<String, Object> metadata = lC.b(scId);
++                                String wsName = yB.c(metadata, "my_ws_name");
++                                String appName = yB.c(metadata, "my_app_name");
++                                String pkg = yB.c(metadata, "my_sc_pkg_name");
++                                AiSourceProject.ensureSource(scId,
++                                        wsName.isEmpty() ? appName : wsName,
++                                        appName.isEmpty() ? wsName : appName,
++                                        pkg.isEmpty() ? "com.my.newproject" : pkg);
++                                AiSourceProject.zipBackup(scId);
++                                if (!isAdded()) return;
++                                requireActivity().runOnUiThread(() -> {
++                                    Toast.makeText(requireContext(), getString(
++                                            R.string.infinyte_ai_project_created,
++                                            AiSourceProject.projectDir(scId)
++                                                    .getAbsolutePath()),
++                                            Toast.LENGTH_LONG).show();
++                                    HashMap<String, Object> project = new HashMap<>();
++                                    project.put("sc_id", scId);
++                                    project.put("my_app_name", appName);
++                                    project.put("my_ws_name", wsName);
++                                    project.put("my_sc_pkg_name", pkg);
++                                    openAiGeneration(project);
++                                });
++                            } catch (Exception e) {
++                                if (!isAdded()) return;
++                                requireActivity().runOnUiThread(() ->
++                                        Toast.makeText(requireContext(), getString(
++                                                R.string.infinyte_ai_project_create_failed,
++                                                String.valueOf(e.getMessage())),
++                                                Toast.LENGTH_LONG).show());
++                            }
++                        });
++                    });
 +
 +    @Override
 +    public void onCreate(Bundle savedInstanceState) {
@@ -12085,94 +12153,47 @@ index 0000000..1a067a5
 +        ExtendedFloatingActionButton fab =
 +                requireActivity().findViewById(R.id.create_new_project);
 +        if (fab != null) {
-+            fab.setOnClickListener(v -> showCreateAiProjectDialog());
++            fab.setOnClickListener(v -> toCreateProjectScreen());
 +        }
 +    }
 +
-+    /**
-+     * Criar projeto pela IA: nasce em formato código-fonte na pasta
-+     * enumerada /storage/emulated/0/.sketchware_forge/<número>/, com
-+     * backup ZIP, registrado no mesmo motor de compilação.
-+     */
-+    private void showCreateAiProjectDialog() {
-+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-+        LinearLayout container = new LinearLayout(requireContext());
-+        container.setOrientation(LinearLayout.VERTICAL);
-+        container.setPadding(pad, pad / 2, pad, 0);
-+
-+        TextInputLayout nameLayout = new TextInputLayout(requireContext());
-+        nameLayout.setHint(R.string.infinyte_ai_project_name_hint);
-+        TextInputEditText nameField = new TextInputEditText(requireContext());
-+        nameField.setSingleLine(true);
-+        nameLayout.addView(nameField);
-+        container.addView(nameLayout);
-+
-+        TextInputLayout packageLayout = new TextInputLayout(requireContext());
-+        packageLayout.setHint(R.string.infinyte_ai_project_package_hint);
-+        TextInputEditText packageField = new TextInputEditText(requireContext());
-+        packageField.setSingleLine(true);
-+        packageField.setText("com.my.newproject");
-+        packageLayout.addView(packageField);
-+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-+                LinearLayout.LayoutParams.MATCH_PARENT,
-+                LinearLayout.LayoutParams.WRAP_CONTENT);
-+        params.topMargin = pad / 2;
-+        container.addView(packageLayout, params);
-+
-+        new MaterialAlertDialogBuilder(requireContext())
-+                .setTitle(R.string.infinyte_ai_create_project)
-+                .setMessage(R.string.infinyte_ai_create_project_message)
-+                .setView(container)
-+                .setPositiveButton(R.string.infinyte_ai_create, (d, w) -> {
-+                    String name = textOf(nameField);
-+                    String packageName = textOf(packageField).toLowerCase();
-+                    if (name.isEmpty()
-+                            || !packageName.matches("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+")) {
-+                        Toast.makeText(requireContext(),
-+                                R.string.infinyte_ai_project_fields_invalid,
-+                                Toast.LENGTH_LONG).show();
-+                        return;
-+                    }
-+                    createAiProject(name, packageName);
-+                })
-+                .setNegativeButton(R.string.common_word_cancel, null)
-+                .show();
++    /** Mesma tela de criação de projetos (.swb) da aba Projetos. */
++    private void toCreateProjectScreen() {
++        Intent intent = new Intent(requireContext(), MyProjectSettingActivity.class);
++        intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
++        createAiProject.launch(intent);
 +    }
 +
-+    private String textOf(TextInputEditText field) {
-+        return field.getText() == null ? "" : field.getText().toString().trim();
-+    }
-+
-+    private void createAiProject(String name, String packageName) {
++    /** Opção copiar projeto (mesmo bottom sheet da aba Projetos). */
++    private void copyProject(HashMap<String, Object> project) {
++        LoadingDialog progress = new LoadingDialog(requireActivity());
++        progress.show();
++        String copyName = getString(R.string.infinyte_project_copy_name,
++                yB.c(project, "my_ws_name"));
 +        executorService.execute(() -> {
 +            try {
-+                String scId = AiSourceProject.create(
-+                        requireContext(), name, name, packageName);
++                String newScId = AiSourceProject.copyProject(
++                        requireContext(), yB.c(project, "sc_id"), copyName);
 +                if (!isAdded()) return;
 +                requireActivity().runOnUiThread(() -> {
++                    progress.dismiss();
 +                    Toast.makeText(requireContext(), getString(
-+                            R.string.infinyte_ai_project_created,
-+                            AiSourceProject.projectDir(scId).getAbsolutePath()),
++                            R.string.infinyte_project_copied, copyName + " (" + newScId + ")"),
 +                            Toast.LENGTH_LONG).show();
 +                    refreshProjects();
-+                    HashMap<String, Object> project = new HashMap<>();
-+                    project.put("sc_id", scId);
-+                    project.put("my_app_name", name);
-+                    project.put("my_ws_name", name);
-+                    project.put("my_sc_pkg_name", packageName);
-+                    openAiGeneration(project);
 +                });
 +            } catch (Exception e) {
 +                if (!isAdded()) return;
-+                requireActivity().runOnUiThread(() ->
-+                        Toast.makeText(requireContext(), getString(
-+                                R.string.infinyte_ai_project_create_failed,
-+                                String.valueOf(e.getMessage())),
-+                                Toast.LENGTH_LONG).show());
++                requireActivity().runOnUiThread(() -> {
++                    progress.dismiss();
++                    Toast.makeText(requireContext(), getString(
++                            R.string.infinyte_project_copy_failed,
++                            String.valueOf(e.getMessage())),
++                            Toast.LENGTH_LONG).show();
++                });
 +            }
 +        });
 +    }
-+
 +
 +    @Override
 +    public void onDestroyView() {
@@ -12267,6 +12288,10 @@ index 0000000..1a067a5
 +        binding.projectConfig.setOnClickListener(v -> {
 +            new ProjectSettingsDialog(requireActivity(), yB.c(project, "sc_id")).show();
 +            dialog.dismiss();
++        });
++        binding.projectCopy.setOnClickListener(v -> {
++            dialog.dismiss();
++            copyProject(project);
 +        });
 +        binding.projectDelete.setOnClickListener(v -> {
 +            dialog.dismiss();
@@ -12420,14 +12445,16 @@ index 0000000..1a067a5
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..5a6ce29
+index 0000000..d27d10f
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,1515 @@
+@@ -0,0 +1,1816 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
 +import android.content.SharedPreferences;
++import android.net.Uri;
++import android.view.WindowManager;
 +import android.os.Bundle;
 +import android.os.Handler;
 +import android.os.Looper;
@@ -12448,6 +12475,7 @@ index 0000000..5a6ce29
 +import androidx.annotation.NonNull;
 +import androidx.recyclerview.widget.LinearLayoutManager;
 +import androidx.recyclerview.widget.RecyclerView;
++import androidx.core.content.FileProvider;
 +
 +import com.besome.sketch.lib.base.BaseAppCompatActivity;
 +import com.google.android.material.appbar.MaterialToolbar;
@@ -12488,12 +12516,29 @@ index 0000000..5a6ce29
 +import javax.crypto.SecretKey;
 +import javax.crypto.spec.GCMParameterSpec;
 +
++import a.a.a.ProjectBuilder;
++import a.a.a.bC;
++import a.a.a.cC;
++import a.a.a.jC;
++import a.a.a.kC;
++import a.a.a.lC;
 +import a.a.a.wq;
++import a.a.a.yB;
++import a.a.a.yq;
++import a.a.a.zy;
++import mod.hey.studios.compiler.kotlin.KotlinCompilerBridge;
++import mod.hey.studios.project.proguard.ProguardHandler;
++import mod.hey.studios.project.stringfog.StringfogHandler;
++import mod.hey.studios.util.Helper;
++import mod.jbk.build.BuildProgressReceiver;
++import mod.jbk.build.BuiltInLibraries;
++import mod.jbk.diagnostic.CompileErrorSaver;
++import mod.jbk.diagnostic.MissingFileException;
++import pro.sketchware.utility.CompileErrorIdentifier;
++import pro.sketchware.utility.FileUtil;
 +import pro.sketchware.activities.ai.AiProviderStore;
 +import pro.sketchware.activities.ai.AiProvidersActivity;
 +import pro.sketchware.activities.ai.AiSourceProject;
-+import com.besome.sketch.design.DesignActivity;
-+import mod.hey.studios.project.ProjectTracker;
 +import pro.sketchware.R;
 +
 +/**
@@ -12530,6 +12575,9 @@ index 0000000..5a6ce29
 +    private String appName = "";
 +    private String packageName = "";
 +    private boolean sending;
++    private volatile boolean compiling;
++    private volatile boolean compileCanceled;
++    private com.google.android.material.button.MaterialButton compileButton;
 +    private final List<GenNode> nodes = new ArrayList<>();
 +    private String currentNodeId = "";
 +    private int nodeSeq;
@@ -12636,6 +12684,15 @@ index 0000000..5a6ce29
 +        findViewById(R.id.ai_shortcut_continue).setOnClickListener(v ->
 +                prefill(getString(R.string.infinyte_ai_prompt_continue)));
 +
++        compileButton = findViewById(R.id.ai_compile);
++        compileButton.setOnClickListener(v -> {
++            if (compiling) {
++                compileCanceled = true;
++            } else {
++                compileInChat();
++            }
++        });
++
 +        modelSelector = findViewById(R.id.ai_model_selector);
 +        modelSelector.setOnClickListener(v -> showModelSelector());
 +        migrateLegacyConfig();
@@ -12683,12 +12740,8 @@ index 0000000..5a6ce29
 +            return true;
 +        }
 +        if (item.getItemId() == R.id.ai_menu_compile) {
-+            // Mesmo motor de compilação do Sketchware Forge.
-+            Intent intent = new Intent(this, DesignActivity.class);
-+            ProjectTracker.setScId(scId);
-+            intent.putExtra("sc_id", scId);
-+            intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-+            startActivity(intent);
++            // Mesmo motor de compilação, dentro do próprio chat.
++            compileInChat();
 +            return true;
 +        }
 +        if (item.getItemId() == R.id.ai_menu_backup_zip) {
@@ -12714,6 +12767,279 @@ index 0000000..5a6ce29
 +            return true;
 +        }
 +        return false;
++    }
++
++
++    // ---------- compilação dentro do chat (mesmo motor) ----------
++
++    /**
++     * Compila o projeto sem sair do chat, com a mesma sequência do
++     * motor do Sketchware Forge (ProjectBuilder): progresso ao vivo
++     * no card, erro resumido no chat e APK pronto para instalar ou
++     * compartilhar ao terminar.
++     */
++    private void compileInChat() {
++        if (compiling) {
++            addMessage(false, getString(R.string.infinyte_ai_compile_already));
++            return;
++        }
++        compiling = true;
++        compileCanceled = false;
++        updateCompileButton();
++        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
++
++        Progress progress = new Progress(getString(R.string.infinyte_ai_compile_title));
++        activeProgress = progress;
++        messages.add(new Message(false, "", progress));
++        activeProgressIndex = messages.size() - 1;
++        adapter.notifyItemInserted(activeProgressIndex);
++        chatView.scrollToPosition(activeProgressIndex);
++        saveHistory();
++
++        BuildProgressReceiver receiver = (text, step) -> runOnUiThread(() -> {
++            if (text == null || text.trim().isEmpty()) return;
++            for (Step existing : progress.steps) {
++                if (existing.state == Step.RUNNING) existing.state = Step.DONE;
++            }
++            Step last = progress.steps.isEmpty() ? null
++                    : progress.steps.get(progress.steps.size() - 1);
++            if (last == null || !last.label.equals(text)) {
++                Step created = new Step("files", text);
++                created.state = Step.RUNNING;
++                progress.steps.add(created);
++            } else {
++                last.state = Step.RUNNING;
++            }
++            refreshProgress();
++        });
++
++        new Thread(() -> {
++            String apkPath = null;
++            String error = null;
++            try {
++                apkPath = runBuildEngine(receiver);
++            } catch (MissingFileException e) {
++                error = e.getMessage();
++            } catch (zy e) {
++                error = e.getMessage();
++            } catch (Throwable tr) {
++                error = android.util.Log.getStackTraceString(tr);
++            }
++            final String finalApk = apkPath;
++            final String finalError = error;
++            runOnUiThread(() -> finishCompileInChat(progress, finalApk, finalError));
++        }, "ai-compile").start();
++    }
++
++    private void updateCompileButton() {
++        if (compileButton != null) {
++            compileButton.setText(compiling
++                    ? R.string.infinyte_ai_compile_stop
++                    : R.string.infinyte_ai_compile_button);
++        }
++    }
++
++    private void checkCompileCanceled() throws zy {
++        if (compileCanceled) {
++            throw new zy(Helper.getResString(
++                    R.string.infinyte_build_step_canceling_build));
++        }
++    }
++
++    /** Mesma sequência de compilação do editor (DesignActivity). */
++    private String runBuildEngine(BuildProgressReceiver receiver) throws Exception {
++        // Carrega os dados do projeto do disco (sem abrir o editor).
++        jC.a(scId, false);
++        jC.b(scId, false);
++        kC resources = jC.d(scId, false);
++        jC.c(scId, false);
++        cC.c(scId);
++        bC.d(scId);
++        resources.f();
++        resources.g();
++        resources.e();
++
++        HashMap<String, Object> projectInfo = lC.b(scId);
++        yq q = new yq(getApplicationContext(), wq.d(scId), projectInfo);
++
++        receiver.onProgress(Helper.getResString(
++                R.string.infinyte_build_step_deleting_temp_files), 1);
++        FileUtil.deleteFile(q.projectMyscPath);
++        q.c(getApplicationContext());
++        q.a();
++        q.a(getApplicationContext(), wq.e("600"));
++        if (yB.a(projectInfo, "custom_icon")) {
++            q.aa(wq.e() + File.separator + scId + File.separator + "mipmaps");
++            if (yB.a(projectInfo, "isIconAdaptive", false)) {
++                q.createLauncherIconXml("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
++                        + "<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\" >\n"
++                        + "<background android:drawable=\"@mipmap/ic_launcher_background\"/>\n"
++                        + "<foreground android:drawable=\"@mipmap/ic_launcher_foreground\"/>\n"
++                        + "<monochrome android:drawable=\"@mipmap/ic_launcher_monochrome\"/>\n"
++                        + "</adaptive-icon>");
++            } else {
++                q.a(wq.e() + File.separator + scId + File.separator + "icon.png");
++            }
++        }
++
++        receiver.onProgress(Helper.getResString(
++                R.string.infinyte_build_step_generating_source_code), 2);
++        kC kC = jC.d(scId);
++        kC.b(q.resDirectoryPath + File.separator + "drawable-xhdpi");
++        kC = jC.d(scId);
++        kC.c(q.resDirectoryPath + File.separator + "raw");
++        kC = jC.d(scId);
++        kC.a(q.assetsPath + File.separator + "fonts");
++
++        ProjectBuilder builder = new ProjectBuilder(receiver, getApplicationContext(), q);
++        var fileManager = jC.b(scId);
++        var dataManager = jC.a(scId);
++        var libraryManager = jC.c(scId);
++        q.a(libraryManager, fileManager, dataManager);
++        builder.buildBuiltInLibraryInformation();
++        q.b(fileManager, dataManager, libraryManager, builder.getBuiltInLibraryManager());
++        q.f();
++        q.e();
++
++        builder.maybeExtractAapt2();
++        checkCompileCanceled();
++
++        receiver.onProgress(Helper.getResString(
++                R.string.infinyte_build_step_extracting_built_in_libraries), 3);
++        BuiltInLibraries.extractCompileAssets(receiver);
++        checkCompileCanceled();
++
++        receiver.onProgress(Helper.getResString(
++                R.string.infinyte_build_step_aapt2_running), 8);
++        builder.compileResources();
++        checkCompileCanceled();
++
++        receiver.onProgress(Helper.getResString(
++                R.string.infinyte_build_step_generating_view_binding), 11);
++        builder.generateViewBinding();
++        checkCompileCanceled();
++
++        KotlinCompilerBridge.compileKotlinCodeIfPossible(receiver, builder);
++        checkCompileCanceled();
++
++        receiver.onProgress(Helper.getResString(
++                R.string.infinyte_build_step_java_compiling), 13);
++        builder.compileJavaCode();
++        checkCompileCanceled();
++
++        new StringfogHandler(scId).start(receiver, builder);
++        checkCompileCanceled();
++
++        new ProguardHandler(scId).start(receiver, builder);
++        checkCompileCanceled();
++
++        receiver.onProgress(builder.getDxRunningText(), 17);
++        builder.createDexFilesFromClasses();
++        checkCompileCanceled();
++
++        receiver.onProgress(Helper.getResString(
++                R.string.infinyte_build_step_merging_dex), 18);
++        builder.getDexFilesReady();
++        checkCompileCanceled();
++
++        receiver.onProgress(Helper.getResString(
++                R.string.infinyte_build_step_building_apk), 19);
++        builder.buildApk();
++        checkCompileCanceled();
++
++        receiver.onProgress(Helper.getResString(
++                R.string.infinyte_build_step_signing_apk), 20);
++        builder.signDebugApk();
++        checkCompileCanceled();
++
++        // APK também na pasta enumerada do projeto, fácil de achar.
++        File apk = new File(q.finalToInstallApkPath);
++        try {
++            AiSourceProject.ensureSource(scId,
++                    projectName.isEmpty() ? appName : projectName,
++                    appName.isEmpty() ? projectName : appName,
++                    packageName.isEmpty() ? q.packageName : packageName);
++            File copy = new File(AiSourceProject.projectDir(scId),
++                    apk.getName());
++            try (InputStream in = new FileInputStream(apk);
++                 OutputStream out = new FileOutputStream(copy)) {
++                byte[] buffer = new byte[8192];
++                int read;
++                while ((read = in.read(buffer)) > 0) {
++                    out.write(buffer, 0, read);
++                }
++            }
++            return copy.getAbsolutePath();
++        } catch (Exception ignored) {
++            return apk.getAbsolutePath();
++        }
++    }
++
++    private void finishCompileInChat(Progress progress, String apkPath, String error) {
++        compiling = false;
++        updateCompileButton();
++        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
++        progress.finished = true;
++        if (error == null && apkPath != null) {
++            progress.title = getString(R.string.infinyte_ai_progress_done);
++            for (Step step : progress.steps) step.state = Step.DONE;
++            refreshProgress();
++            saveHistory();
++            addMessage(false, getString(R.string.infinyte_ai_compile_done, apkPath));
++            File apk = new File(apkPath);
++            new MaterialAlertDialogBuilder(this)
++                    .setTitle(R.string.infinyte_ai_compile_done_title)
++                    .setMessage(apkPath)
++                    .setPositiveButton(R.string.infinyte_ai_compile_install,
++                            (d, w) -> installApk(apk))
++                    .setNeutralButton(R.string.infinyte_ai_compile_share,
++                            (d, w) -> shareApk(apk))
++                    .setNegativeButton(R.string.infinyte_close, null)
++                    .show();
++        } else {
++            String message = error == null ? "" : error;
++            new CompileErrorSaver(scId).writeLogsToFile(message);
++            progress.title = getString(R.string.infinyte_ai_progress_error);
++            for (Step step : progress.steps) {
++                if (step.state == Step.RUNNING || step.state == Step.WAITING) {
++                    step.state = Step.ERROR;
++                }
++            }
++            refreshProgress();
++            saveHistory();
++            addMessage(false, getString(R.string.infinyte_ai_compile_failed,
++                    CompileErrorIdentifier.summarize(this, message)));
++        }
++    }
++
++    private void installApk(File apk) {
++        try {
++            Intent intent = new Intent(Intent.ACTION_VIEW);
++            Uri uri = FileProvider.getUriForFile(this,
++                    getPackageName() + ".provider", apk);
++            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
++            intent.setDataAndType(uri, "application/vnd.android.package-archive");
++            startActivity(intent);
++        } catch (Exception e) {
++            Toast.makeText(this, String.valueOf(e.getMessage()),
++                    Toast.LENGTH_LONG).show();
++        }
++    }
++
++    private void shareApk(File apk) {
++        try {
++            Intent intent = new Intent(Intent.ACTION_SEND);
++            Uri uri = FileProvider.getUriForFile(this,
++                    getPackageName() + ".provider", apk);
++            intent.setType("application/vnd.android.package-archive");
++            intent.putExtra(Intent.EXTRA_STREAM, uri);
++            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
++            startActivity(Intent.createChooser(intent,
++                    getString(R.string.infinyte_ai_compile_share)));
++        } catch (Exception e) {
++            Toast.makeText(this, String.valueOf(e.getMessage()),
++                    Toast.LENGTH_LONG).show();
++        }
 +    }
 +
 +    /** Backup ZIP do código-fonte em .sketchware_forge/<número>/backup.zip. */
@@ -20773,6 +21099,22 @@ index ee81b3d..5c4a784 100644
          android:strokeWidth="1" />
  </vector>
 \ No newline at end of file
+diff --git a/app/src/main/res/drawable/ic_mtrl_copy.xml b/app/src/main/res/drawable/ic_mtrl_copy.xml
+new file mode 100644
+index 0000000..799d452
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_copy.xml
+@@ -0,0 +1,10 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="960"
++    android:viewportHeight="960"
++    android:tint="?attr/colorControlNormal">
++  <path
++      android:fillColor="@android:color/white"
++      android:pathData="M320,760Q303,760 291.5,748.5Q280,737 280,720L280,320Q280,303 291.5,291.5Q303,280 320,280L640,280Q657,280 668.5,291.5Q680,303 680,320L680,720Q680,737 668.5,748.5Q657,760 640,760L320,760ZM360,680L600,680L600,360L360,360L360,680ZM720,200Q737,200 748.5,211.5Q760,223 760,240L760,640Q760,657 748.5,668.5Q737,680 720,680L720,600L720,280L400,280L400,200L720,200Z"/>
++</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_palette_hide.xml b/app/src/main/res/drawable/ic_mtrl_palette_hide.xml
 new file mode 100644
 index 0000000..2ba216b
@@ -21220,10 +21562,10 @@ index 8e05695..4b7b3b9 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
 new file mode 100644
-index 0000000..d655b44
+index 0000000..280bb35
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_generation.xml
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,132 @@
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -21261,6 +21603,17 @@ index 0000000..d655b44
 +                android:text="@string/infinyte_ai_choose_model"
 +                app:cornerRadius="20dp"
 +                app:icon="@drawable/ic_mtrl_ai"
++                app:iconTint="?attr/colorOnPrimary" />
++
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_compile"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginEnd="8dp"
++                android:text="@string/infinyte_ai_compile_button"
++                app:cornerRadius="20dp"
++                app:icon="@drawable/ic_mtrl_run"
 +                app:iconTint="?attr/colorOnPrimary" />
 +
 +            <com.google.android.material.button.MaterialButton
@@ -22329,7 +22682,7 @@ index 951af75..7b831d9 100644
  
                      <include layout="@layout/block_customview_spec" />
 diff --git a/app/src/main/res/layout/bottom_sheet_project_options.xml b/app/src/main/res/layout/bottom_sheet_project_options.xml
-index 42da017..0c1d644 100644
+index 42da017..e706d48 100644
 --- a/app/src/main/res/layout/bottom_sheet_project_options.xml
 +++ b/app/src/main/res/layout/bottom_sheet_project_options.xml
 @@ -15,9 +15,81 @@
@@ -22447,16 +22800,45 @@ index 42da017..0c1d644 100644
              android:textAppearance="?attr/textAppearanceBodyLarge"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
  
-@@ -125,7 +196,7 @@
+@@ -125,7 +196,36 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
 -            android:text="Project configuration"
 +            android:text="@string/infinyte_project_configuration"
++            android:textAppearance="?attr/textAppearanceBodyLarge"
++            app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
++
++    </LinearLayout>
++
++
++    <LinearLayout
++        android:id="@+id/project_copy"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="?attr/selectableItemBackground"
++        android:clickable="true"
++        android:focusable="true"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingHorizontal="16dp"
++        android:paddingVertical="16dp">
++
++        <ImageView
++            android:layout_width="24dp"
++            android:layout_height="24dp"
++            app:srcCompat="@drawable/ic_mtrl_copy" />
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="16dp"
++            android:gravity="center_vertical"
++            android:text="@string/infinyte_copy_project"
              android:textAppearance="?attr/textAppearanceBodyLarge"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
  
-@@ -154,7 +225,7 @@
+@@ -154,7 +254,7 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -32005,10 +32387,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..58d204c
+index 0000000..ca764d2
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3503 @@
+@@ -0,0 +1,3516 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -35511,6 +35893,19 @@ index 0000000..58d204c
 +    <string name="infinyte_ai_backup_zip">Backup ZIP do código-fonte</string>
 +    <string name="infinyte_ai_backup_zip_done">Backup do código-fonte salvo em %1$s</string>
 +    <string name="infinyte_ai_backup_zip_failed">Não foi possível salvar o backup ZIP: %1$s</string>
++    <string name="infinyte_ai_compile_button">Compilar</string>
++    <string name="infinyte_ai_compile_done_title">APK pronto</string>
++    <string name="infinyte_ai_compile_stop">Parar compilação</string>
++    <string name="infinyte_ai_compile_title">Compilando...</string>
++    <string name="infinyte_ai_compile_done">APK gerado: %1$s</string>
++    <string name="infinyte_ai_compile_failed">Falha na compilação: %1$s</string>
++    <string name="infinyte_ai_compile_install">Instalar APK</string>
++    <string name="infinyte_ai_compile_share">Compartilhar APK</string>
++    <string name="infinyte_ai_compile_already">Já tem uma compilação rodando.</string>
++    <string name="infinyte_copy_project">Copiar projeto</string>
++    <string name="infinyte_project_copy_name">%1$s cópia</string>
++    <string name="infinyte_project_copied">Projeto copiado: %1$s</string>
++    <string name="infinyte_project_copy_failed">Não foi possível copiar o projeto: %1$s</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -35931,7 +36326,7 @@ index 4044a2d..32dad7f 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..db706b8 100644
+index 8d0ca8a..557afbe 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -35967,7 +36362,7 @@ index 8d0ca8a..db706b8 100644
      <string name="about_team_title">The team</string>
      <string name="about_specialthanks_title">Special Thanks</string>
      <string name="about_changelog_title">Changelog</string>
-@@ -2288,4 +2289,1229 @@ Please try again later"</string>
+@@ -2288,4 +2289,1242 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -37196,6 +37591,19 @@ index 8d0ca8a..db706b8 100644
 +    <string name="infinyte_ai_backup_zip">Source backup ZIP</string>
 +    <string name="infinyte_ai_backup_zip_done">Source backup saved to %1$s</string>
 +    <string name="infinyte_ai_backup_zip_failed">Could not save the ZIP backup: %1$s</string>
++    <string name="infinyte_ai_compile_button">Compile</string>
++    <string name="infinyte_ai_compile_done_title">APK ready</string>
++    <string name="infinyte_ai_compile_stop">Stop build</string>
++    <string name="infinyte_ai_compile_title">Compiling...</string>
++    <string name="infinyte_ai_compile_done">APK generated: %1$s</string>
++    <string name="infinyte_ai_compile_failed">Build failed: %1$s</string>
++    <string name="infinyte_ai_compile_install">Install APK</string>
++    <string name="infinyte_ai_compile_share">Share APK</string>
++    <string name="infinyte_ai_compile_already">A build is already running.</string>
++    <string name="infinyte_copy_project">Copy project</string>
++    <string name="infinyte_project_copy_name">%1$s copy</string>
++    <string name="infinyte_project_copied">Project copied: %1$s</string>
++    <string name="infinyte_project_copy_failed">Could not copy the project: %1$s</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..9be2eab 100644
@@ -37812,3 +38220,85 @@ index a7fe3ad..175843a 100644
 +com.infinyte.sketchware:string/picker_color_title_delete_all_custom_color = 0x7f0e071b
 +com.infinyte.sketchware:string/picker_color_title_delete_custom_color = 0x7f0e071c
 +com.infinyte.sketchware:string/root_spec_common_when = 0x7f0e082a
+diff --git a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
+index 55ea768..5b7a22a 100644
+--- a/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
++++ b/app/src/main/java/mod/jbk/build/BuiltInLibraries.java
+@@ -1,5 +1,9 @@
+ package mod.jbk.build;
+ 
++import pro.sketchware.R;
++
++import mod.hey.studios.util.Helper;
++
+ import android.os.Parcel;
+ import android.os.Parcelable;
+ 
+@@ -579,7 +583,7 @@ public class BuiltInLibraries {
+ 
+         if (ProjectBuilder.hasFileChanged(baseAssetsPath + dexsArchiveName, dexsArchivePath)) {
+             for (BuildProgressReceiver receiver : progressReceivers) {
+-                receiver.onProgress("Extracting built-in libraries' DEX files...", 4);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_dex), 4);
+             }
+             /* Delete the directory */
+             fileUtil.b(dexsDirectoryPath);
+@@ -590,7 +594,7 @@ public class BuiltInLibraries {
+         }
+         if (ProjectBuilder.hasFileChanged(baseAssetsPath + libsArchiveName, libsArchivePath)) {
+             for (BuildProgressReceiver receiver : progressReceivers) {
+-                receiver.onProgress("Extracting built-in libraries' resources...", 5);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_resources), 5);
+             }
+             /* Delete the directory */
+             fileUtil.b(libsDirectoryPath);
+@@ -602,7 +606,7 @@ public class BuiltInLibraries {
+         maybeExtractCoreLambdaStubsJar();
+         if (ProjectBuilder.hasFileChanged(baseAssetsPath + testkeyArchiveName, testkeyArchivePath)) {
+             for (BuildProgressReceiver receiver : progressReceivers) {
+-                receiver.onProgress("Extracting built-in signing keys...", 6);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_signing_keys), 6);
+             }
+             /* Delete the directory */
+             fileUtil.b(testkeyDirectoryPath);
+@@ -618,7 +622,7 @@ public class BuiltInLibraries {
+         String androidJarPath = new File(EXTRACTED_COMPILE_ASSETS_PATH, androidJarArchiveName).getAbsolutePath();
+         if (ProjectBuilder.hasFileChanged("libs" + File.separator + androidJarArchiveName, androidJarPath)) {
+             for (BuildProgressReceiver receiver : receivers) {
+-                receiver.onProgress("Extracting built-in android.jar...", 7);
++                receiver.onProgress(Helper.getResString(R.string.infinyte_build_step_extracting_built_in_android_jar), 7);
+             }
+             /* Delete android.jar */
+             new oB().c(EXTRACTED_COMPILE_ASSETS_PATH.getAbsolutePath() + File.separator + "android.jar");
+diff --git a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
+index d819b78..e126cd4 100644
+--- a/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
++++ b/app/src/main/java/mod/jbk/build/compiler/resource/ResourceCompiler.java
+@@ -1,5 +1,9 @@
+ package mod.jbk.build.compiler.resource;
+ 
++import pro.sketchware.R;
++
++import mod.hey.studios.util.Helper;
++
+ import static com.besome.sketch.Config.VAR_DEFAULT_TARGET_SDK_VERSION;
+ 
+ import android.content.Context;
+@@ -118,7 +122,7 @@ public class ResourceCompiler {
+ 
+             long savedTimeMillis = System.currentTimeMillis();
+             if (progressListener != null) {
+-                progressListener.onProgressUpdate("Compiling resources with AAPT2...", 9);
++                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_compiling_resources_aapt2), 9);
+             }
+             compileBuiltInLibraryResources();
+             LogUtil.d(TAG + ":c", "Compiling built-in library resources took " + (System.currentTimeMillis() - savedTimeMillis) + " ms");
+@@ -145,7 +149,7 @@ public class ResourceCompiler {
+         public void link() throws zy, MissingFileException {
+             String resourcesPath = buildHelper.yq.binDirectoryPath + File.separator + "res";
+             if (progressListener != null)
+-                progressListener.onProgressUpdate("Linking resources with AAPT2...", 10);
++                progressListener.onProgressUpdate(Helper.getResString(R.string.infinyte_build_step_linking_resources_aapt2), 10);
+ 
+             ArrayList<String> args = new ArrayList<>();
+             args.add(aapt2.getAbsolutePath());
