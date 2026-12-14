@@ -73,3 +73,13 @@ jobs:
           fi
           gh release upload "$TAG" Sketchware-Infinyte.apk --repo "$GITHUB_REPOSITORY" --clobber
           echo "Download direto: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/Sketchware-Infinyte.apk"
+
+      - name: Publish to Telegram group
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: "9227603752:AAEokVpoV3KWTNRfpBbQRsKaaPLxdbszWvs"
+          TELEGRAM_CHAT_ID: "-1005866885050"
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then echo "Telegram secrets missing, skipping"; exit 0; fi
+          TEXT="🔥 Sketchware Forge build #${{ github.run_number }} pronto!%0A%0A📥 APK direto:%0Ahttps://github.com/$GITHUB_REPOSITORY/releases/download/sketchware-infinyte-latest/Sketchware-Infinyte.apk"
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" -d chat_id="$TELEGRAM_CHAT_ID" -d text="$TEXT"
