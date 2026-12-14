@@ -43,7 +43,7 @@ index c13ebca..c7984d2 100644
  
      implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043..7c58e4f 100644
+index e8c8043..ed40ffb 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -26,6 +26,10 @@
@@ -3813,7 +3813,7 @@ diff --git a/app/src/main/java/com/besome/sketch/MainDrawer.java b/app/src/main/
 index 98b61cf..74965f4 100644
 --- a/app/src/main/java/com/besome/sketch/MainDrawer.java
 +++ b/app/src/main/java/com/besome/sketch/MainDrawer.java
-@@ -27,7 +27,8 @@ import dev.chrisbanes.insetter.Side;
+@@ -27,6 +27,7 @@ import dev.chrisbanes.insetter.Side;
  import mod.hilal.saif.activities.tools.AppSettings;
  import pro.sketchware.R;
  import pro.sketchware.activities.about.AboutActivity;
@@ -3821,7 +3821,7 @@ index 98b61cf..74965f4 100644
  import pro.sketchware.utility.UI;
  
  public class MainDrawer extends NavigationView {
-@@ -68,13 +69,9 @@ public class MainDrawer extends NavigationView {
+@@ -68,12 +69,8 @@ public class MainDrawer extends NavigationView {
      private void initializeSocialLinks(@IdRes int id) {
          if (!mB.a()) {
              @StringRes int url = -1;
@@ -3835,7 +3835,7 @@ index 98b61cf..74965f4 100644
              }
  
              if (url != -1) {
-@@ -84,8 +81,10 @@ public class MainDrawer extends NavigationView {
+@@ -84,7 +81,9 @@ public class MainDrawer extends NavigationView {
  
      private void initializeDrawerItems(@IdRes int id) {
          Activity activity = unwrap(getContext());
@@ -9476,10 +9476,10 @@ index 8388c24..9fd20a0 100644
                              listMap.remove(position);
                              applyChange();
 diff --git a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
-index 3bb3e09..1b6cb01 100644
+index 3bb3e09..92b22fa 100644
 --- a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
 +++ b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
-@@ -42,11 +42,14 @@ import mod.hey.studios.code.SrcCodeEditor;
+@@ -42,10 +42,13 @@ import mod.hey.studios.code.SrcCodeEditor;
  import mod.hey.studios.util.Helper;
  import mod.khaled.logcat.LogReaderActivity;
  import pro.sketchware.R;
@@ -9493,7 +9493,7 @@ index 3bb3e09..1b6cb01 100644
  import pro.sketchware.utility.FileUtil;
  import pro.sketchware.utility.SketchwareUtil;
  
-@@ -93,26 +95,31 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -93,27 +96,32 @@ public class AppSettings extends BaseAppCompatActivity {
          var preferences = new ArrayList<LibraryCategoryView>();
  
          LibraryCategoryView managersCategory = new LibraryCategoryView(this);
@@ -9535,7 +9535,9 @@ index 3bb3e09..1b6cb01 100644
          preferences.forEach(content::addView);
 +        content.addView(new ForgeAdBannerView(this));
      }
-@@ -138,8 +144,8 @@ public class AppSettings extends BaseAppCompatActivity {
+ 
+     private View.OnClickListener openSettingsActivity(String fragmentTag) {
+@@ -138,7 +146,7 @@ public class AppSettings extends BaseAppCompatActivity {
          FilePickerOptions options = new FilePickerOptions();
          options.setSelectionMode(SelectionMode.BOTH);
          options.setMultipleSelection(true);
@@ -9544,7 +9546,7 @@ index 3bb3e09..1b6cb01 100644
          options.setInitialDirectory(getFilesDir().getParentFile().getAbsolutePath());
  
          FilePickerCallback callback = new FilePickerCallback() {
-@@ -147,12 +153,12 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -147,11 +155,11 @@ public class AppSettings extends BaseAppCompatActivity {
                  boolean isDirectory = files.get(0).isDirectory();
                  if (files.size() > 1 || isDirectory) {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9560,7 +9562,7 @@ index 3bb3e09..1b6cb01 100644
                                          .setPositiveButton(R.string.common_word_delete, (deleteConfirmationDialog, pressedButton) -> {
                                              for (File file : files) {
                                                  FileUtil.deleteFile(file.getAbsolutePath());
-@@ -165,9 +171,9 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -165,8 +173,8 @@ public class AppSettings extends BaseAppCompatActivity {
                              .show();
                  } else {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9571,7 +9573,7 @@ index 3bb3e09..1b6cb01 100644
                                  switch (which) {
                                      case 0 -> {
                                          Intent intent = new Intent(getApplicationContext(), SrcCodeEditor.class);
-@@ -176,9 +182,9 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -176,8 +184,8 @@ public class AppSettings extends BaseAppCompatActivity {
                                          startActivity(intent);
                                      }
                                      case 1 -> new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9582,7 +9584,7 @@ index 3bb3e09..1b6cb01 100644
                                              .setPositiveButton(R.string.common_word_delete, (deleteDialog, pressedButton) ->
                                                      FileUtil.deleteFile(files.get(0).getAbsolutePath()))
                                              .setNegativeButton(R.string.common_word_cancel, null)
-@@ -196,8 +202,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -196,7 +204,7 @@ public class AppSettings extends BaseAppCompatActivity {
      private void signApkFileDialog() {
          boolean[] isAPKSelected = {false};
          MaterialAlertDialogBuilder apkPathDialog = new MaterialAlertDialogBuilder(this);
@@ -9591,7 +9593,7 @@ index 3bb3e09..1b6cb01 100644
  
          DialogSelectApkToSignBinding binding = DialogSelectApkToSignBinding.inflate(getLayoutInflater());
          View testkey_root = binding.getRoot();
-@@ -216,10 +222,10 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -216,9 +224,9 @@ public class AppSettings extends BaseAppCompatActivity {
              dialog.show(getSupportFragmentManager(), "file_picker");
          });
  
@@ -9603,7 +9605,7 @@ index 3bb3e09..1b6cb01 100644
                  shakeView(binding.selectFile);
                  return;
              }
-@@ -230,12 +236,12 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -230,11 +238,11 @@ public class AppSettings extends BaseAppCompatActivity {
              if (new File(output_apk_path).exists()) {
                  MaterialAlertDialogBuilder confirmOverwrite = new MaterialAlertDialogBuilder(this);
                  confirmOverwrite.setIcon(R.drawable.color_save_as_new_96);
@@ -9618,7 +9620,7 @@ index 3bb3e09..1b6cb01 100644
                      v.dismiss();
                      signApkFileWithDialog(input_apk_path, output_apk_path, true,
                              null, null, null, null);
-@@ -263,8 +269,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -263,7 +271,7 @@ public class AppSettings extends BaseAppCompatActivity {
          scroll_view.addView(tv_log);
          layout_quiz.addView(scroll_view);
  
@@ -9627,7 +9629,7 @@ index 3bb3e09..1b6cb01 100644
  
          AlertDialog building_dialog = new MaterialAlertDialogBuilder(this)
                  .setView(building_root)
-@@ -288,12 +294,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -288,11 +296,10 @@ public class AppSettings extends BaseAppCompatActivity {
                  runOnUiThread(() -> {
                      if (ApkSigner.LogCallback.errorCount.get() == 0) {
                          building_dialog.dismiss();
@@ -19819,6 +19821,102 @@ index 0000000..914b983
 +        }
 +    }
 +}
+diff --git a/app/src/main/java/pro/sketchware/utility/ForgeAdBannerView.java b/app/src/main/java/pro/sketchware/utility/ForgeAdBannerView.java
+new file mode 100644
+index 0000000..ad5ba5b
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/utility/ForgeAdBannerView.java
+@@ -0,0 +1,90 @@
++package pro.sketchware.utility;
++
++import android.content.Context;
++import android.os.Handler;
++import android.os.Looper;
++import android.util.AttributeSet;
++import android.util.Log;
++import android.view.Gravity;
++import android.widget.FrameLayout;
++
++import com.google.android.gms.ads.AdListener;
++import com.google.android.gms.ads.AdRequest;
++import com.google.android.gms.ads.AdSize;
++import com.google.android.gms.ads.AdView;
++import com.google.android.gms.ads.LoadAdError;
++import com.google.android.gms.ads.MobileAds;
++
++import pro.sketchware.R;
++
++/** AdMob banner that stays GONE (no empty space) until an ad loads. */
++public class ForgeAdBannerView extends FrameLayout {
++    private static boolean mobileAdsInitialized;
++    private final Handler handler = new Handler(Looper.getMainLooper());
++    private AdView adView;
++    private int retryAttempt;
++    private boolean destroyed;
++
++    public ForgeAdBannerView(Context context) {
++        super(context);
++        init(context);
++    }
++
++    public ForgeAdBannerView(Context context, AttributeSet attrs) {
++        super(context, attrs);
++        init(context);
++    }
++
++    private void init(Context context) {
++        setVisibility(GONE);
++        if (!mobileAdsInitialized) {
++            mobileAdsInitialized = true;
++            try {
++                MobileAds.initialize(context.getApplicationContext());
++            } catch (Exception e) {
++                Log.w("SketchwareForgeAds", "MobileAds init failed", e);
++            }
++        }
++        post(this::loadAd);
++    }
++
++    private void loadAd() {
++        if (destroyed) return;
++        String adUnitId = getContext().getString(R.string.infinyte_admob_banner_ad_unit_id).trim();
++        if (adUnitId.isEmpty()) return;
++        if (adView != null) {
++            removeView(adView);
++            adView.destroy();
++        }
++        adView = new AdView(getContext());
++        adView.setAdSize(AdSize.BANNER);
++        adView.setAdUnitId(adUnitId);
++        adView.setAdListener(new AdListener() {
++            @Override
++            public void onAdLoaded() {
++                retryAttempt = 0;
++                setVisibility(VISIBLE);
++            }
++
++            @Override
++            public void onAdFailedToLoad(LoadAdError error) {
++                setVisibility(GONE);
++                Log.w("SketchwareForgeAds", "Banner failed: " + error.getCode() + " " + error.getMessage());
++                long delay = Math.min(120_000L, 15_000L << Math.min(retryAttempt++, 3));
++                handler.postDelayed(ForgeAdBannerView.this::loadAd, delay);
++            }
++        });
++        LayoutParams params = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
++        params.gravity = Gravity.CENTER_HORIZONTAL;
++        addView(adView, params);
++        adView.loadAd(new AdRequest.Builder().build());
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        destroyed = true;
++        handler.removeCallbacksAndMessages(null);
++        if (adView != null) adView.destroy();
++        super.onDetachedFromWindow();
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/utility/LocaleManager.java b/app/src/main/java/pro/sketchware/utility/LocaleManager.java
 new file mode 100644
 index 0000000..72a9084
@@ -25715,10 +25813,10 @@ index 8e05695..dc68db9 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
 new file mode 100644
-index 0000000..827e264
+index 0000000..14c5e26
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_generation.xml
-@@ -0,1 +1,142 @@
+@@ -0,0 +1,141 @@
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -25862,10 +25960,10 @@ index 0000000..827e264
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/activity_ai_provider_config.xml b/app/src/main/res/layout/activity_ai_provider_config.xml
 new file mode 100644
-index 0000000..e1aa8dd
+index 0000000..36bf606
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_provider_config.xml
-@@ -0,1 +1,281 @@
+@@ -0,0 +1,280 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -27251,10 +27349,10 @@ index 72c2c0d..222d824 100644
          <EditText
              android:id="@+id/input_value"
 diff --git a/app/src/main/res/layout/design.xml b/app/src/main/res/layout/design.xml
-index 56d1aa9..c251a0c 100644
+index 56d1aa9..363dfb8 100644
 --- a/app/src/main/res/layout/design.xml
 +++ b/app/src/main/res/layout/design.xml
-@@ -19,7 +19,8 @@
+@@ -19,6 +19,7 @@
              <com.google.android.material.appbar.AppBarLayout
                  android:layout_width="match_parent"
                  android:layout_height="wrap_content"
@@ -27262,7 +27360,7 @@ index 56d1aa9..c251a0c 100644
                  android:fitsSystemWindows="true">
  
                  <androidx.appcompat.widget.Toolbar
-@@ -35,8 +36,8 @@
+@@ -35,7 +36,7 @@
                      android:id="@+id/tab_layout"
                      android:layout_width="match_parent"
                      android:layout_height="wrap_content"
@@ -27271,7 +27369,7 @@ index 56d1aa9..c251a0c 100644
  
                  <com.google.android.material.divider.MaterialDivider
                      android:layout_width="match_parent"
-@@ -64,8 +65,8 @@
+@@ -64,7 +65,7 @@
                  android:id="@+id/progress_container"
                  android:layout_width="match_parent"
                  android:layout_height="wrap_content"
@@ -27280,7 +27378,7 @@ index 56d1aa9..c251a0c 100644
                  android:orientation="vertical"
                  android:visibility="gone"
                  tools:visibility="visible">
-@@ -77,26 +78,35 @@
+@@ -77,25 +78,34 @@
                      android:paddingTop="10dp"
                      android:paddingBottom="8dp"
                      android:singleLine="true"
@@ -27320,7 +27418,7 @@ index 56d1aa9..c251a0c 100644
                  android:gravity="center_vertical"
                  android:orientation="horizontal"
                  android:paddingVertical="4dp">
-@@ -146,7 +150,8 @@
+@@ -146,6 +156,7 @@
                      </LinearLayout>
                  </com.google.android.material.card.MaterialCardView>
  
@@ -27328,7 +27426,7 @@ index 56d1aa9..c251a0c 100644
                  <com.google.android.material.button.MaterialSplitButton
                      android:layout_width="wrap_content"
                      android:layout_height="wrap_content"
-@@ -155,15 +160,19 @@
+@@ -155,14 +166,18 @@
  
                      <com.google.android.material.button.MaterialButton
                          android:id="@+id/btn_run"
@@ -27348,7 +27446,7 @@ index 56d1aa9..c251a0c 100644
                          style="?attr/materialSplitButtonIconFilledStyle"
                          android:layout_width="wrap_content"
                          android:layout_height="wrap_content"
-@@ -175,7 +184,9 @@
+@@ -175,6 +190,8 @@
  
          <com.besome.sketch.editor.view.ViewProperty
              android:id="@+id/view_property"
@@ -28195,10 +28293,10 @@ index 4ef165e..caaea74 100644
          tools:visibility="visible" />
 diff --git a/app/src/main/res/layout/fragment_ai.xml b/app/src/main/res/layout/fragment_ai.xml
 new file mode 100644
-index 0000000..6e6737c
+index 0000000..d036334
 --- /dev/null
 +++ b/app/src/main/res/layout/fragment_ai.xml
-@@ -0,1 +1,126 @@
+@@ -0,0 +1,125 @@
 +<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -31034,10 +31132,10 @@ index e394cc2..97eee9f 100644
                          android:singleLine="true"
                          android:textColor="#ff000000"
 diff --git a/app/src/main/res/layout/myproject_setting.xml b/app/src/main/res/layout/myproject_setting.xml
-index b32ed6b..eb7285f 100644
+index b32ed6b..47f6c77 100644
 --- a/app/src/main/res/layout/myproject_setting.xml
 +++ b/app/src/main/res/layout/myproject_setting.xml
-@@ -108,7 +108,117 @@
+@@ -108,6 +108,116 @@
                      android:inputType="text" />
              </com.google.android.material.textfield.TextInputLayout>
  
@@ -31154,7 +31252,7 @@ index b32ed6b..eb7285f 100644
              <com.google.android.material.card.MaterialCardView
                  android:layout_width="match_parent"
                  android:layout_height="wrap_content"
-@@ -199,8 +303,8 @@
+@@ -199,7 +309,7 @@
                              android:layout_height="wrap_content"
                              android:layout_marginEnd="8dp"
                              android:src="@drawable/ic_mtrl_palette"
@@ -31163,7 +31261,7 @@ index b32ed6b..eb7285f 100644
  
                          <TextView
                              android:layout_width="0dp"
-@@ -285,8 +389,8 @@
+@@ -285,7 +395,7 @@
                              android:layout_height="wrap_content"
                              android:layout_marginTop="4dp"
                              android:gravity="center"
@@ -31172,7 +31270,7 @@ index b32ed6b..eb7285f 100644
                              android:textSize="12sp" />
                      </LinearLayout>
  
-@@ -326,8 +430,8 @@
+@@ -326,7 +436,7 @@
                              android:layout_height="wrap_content"
                              android:layout_marginTop="4dp"
                              android:gravity="center"
@@ -37673,7 +37771,7 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..3921d16
+index 0000000..6a2c6b6
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
 @@ -0,0 +1,3582 @@
@@ -41687,7 +41785,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..90a2cab 100644
+index 8d0ca8a..5b75038 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -43762,100 +43860,3 @@ index a7fe3ad..175843a 100644
 +com.infinyte.sketchware:string/picker_color_title_delete_all_custom_color = 0x7f0e071b
 +com.infinyte.sketchware:string/picker_color_title_delete_custom_color = 0x7f0e071c
 +com.infinyte.sketchware:string/root_spec_common_when = 0x7f0e082a
-
-diff --git a/app/src/main/java/pro/sketchware/utility/ForgeAdBannerView.java b/app/src/main/java/pro/sketchware/utility/ForgeAdBannerView.java
-new file mode 100644
-index 0000000..1111111
---- /dev/null
-+++ b/app/src/main/java/pro/sketchware/utility/ForgeAdBannerView.java
-@@ -0,0 +1,90 @@
-+package pro.sketchware.utility;
-+
-+import android.content.Context;
-+import android.os.Handler;
-+import android.os.Looper;
-+import android.util.AttributeSet;
-+import android.util.Log;
-+import android.view.Gravity;
-+import android.widget.FrameLayout;
-+
-+import com.google.android.gms.ads.AdListener;
-+import com.google.android.gms.ads.AdRequest;
-+import com.google.android.gms.ads.AdSize;
-+import com.google.android.gms.ads.AdView;
-+import com.google.android.gms.ads.LoadAdError;
-+import com.google.android.gms.ads.MobileAds;
-+
-+import pro.sketchware.R;
-+
-+/** AdMob banner that stays GONE (no empty space) until an ad loads. */
-+public class ForgeAdBannerView extends FrameLayout {
-+    private static boolean mobileAdsInitialized;
-+    private final Handler handler = new Handler(Looper.getMainLooper());
-+    private AdView adView;
-+    private int retryAttempt;
-+    private boolean destroyed;
-+
-+    public ForgeAdBannerView(Context context) {
-+        super(context);
-+        init(context);
-+    }
-+
-+    public ForgeAdBannerView(Context context, AttributeSet attrs) {
-+        super(context, attrs);
-+        init(context);
-+    }
-+
-+    private void init(Context context) {
-+        setVisibility(GONE);
-+        if (!mobileAdsInitialized) {
-+            mobileAdsInitialized = true;
-+            try {
-+                MobileAds.initialize(context.getApplicationContext());
-+            } catch (Exception e) {
-+                Log.w("SketchwareForgeAds", "MobileAds init failed", e);
-+            }
-+        }
-+        post(this::loadAd);
-+    }
-+
-+    private void loadAd() {
-+        if (destroyed) return;
-+        String adUnitId = getContext().getString(R.string.infinyte_admob_banner_ad_unit_id).trim();
-+        if (adUnitId.isEmpty()) return;
-+        if (adView != null) {
-+            removeView(adView);
-+            adView.destroy();
-+        }
-+        adView = new AdView(getContext());
-+        adView.setAdSize(AdSize.BANNER);
-+        adView.setAdUnitId(adUnitId);
-+        adView.setAdListener(new AdListener() {
-+            @Override
-+            public void onAdLoaded() {
-+                retryAttempt = 0;
-+                setVisibility(VISIBLE);
-+            }
-+
-+            @Override
-+            public void onAdFailedToLoad(LoadAdError error) {
-+                setVisibility(GONE);
-+                Log.w("SketchwareForgeAds", "Banner failed: " + error.getCode() + " " + error.getMessage());
-+                long delay = Math.min(120_000L, 15_000L << Math.min(retryAttempt++, 3));
-+                handler.postDelayed(ForgeAdBannerView.this::loadAd, delay);
-+            }
-+        });
-+        LayoutParams params = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-+        params.gravity = Gravity.CENTER_HORIZONTAL;
-+        addView(adView, params);
-+        adView.loadAd(new AdRequest.Builder().build());
-+    }
-+
-+    @Override
-+    protected void onDetachedFromWindow() {
-+        destroyed = true;
-+        handler.removeCallbacksAndMessages(null);
-+        if (adView != null) adView.destroy();
-+        super.onDetachedFromWindow();
-+    }
-+}
