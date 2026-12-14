@@ -14117,7 +14117,7 @@ index 4383716..bde7b09 100644
  
          dialog.setOnShowListener(dialogInterface -> {
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa..553e365 100644
+index 3a4d2aa..ea6180f 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -8,12 +8,13 @@ import android.graphics.Color;
@@ -14308,7 +14308,7 @@ index 3a4d2aa..553e365 100644
                  return true;
              }
              return false;
-@@ -282,26 +295,190 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -282,26 +295,182 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          if (savedInstanceState != null) {
              projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
@@ -14343,25 +14343,16 @@ index 3a4d2aa..553e365 100644
 +    }
 +
 +    /**
-+     * The banner slot is permanent: always VISIBLE with a fixed 50dp height,
-+     * before/during/after loading and after any error or dialog closing.
-+     * It must never collapse to GONE/INVISIBLE or shrink, otherwise the
-+     * space disappears. Also re-attaches the AdView if the Projects
-+     * fragment view was recreated and left it parented to a detached
-+     * container.
++     * No empty slot: the container stays GONE (zero space in the list)
++     * before/during loading and after any error, and only becomes
++     * VISIBLE once an ad actually loaded. Also re-attaches the AdView
++     * if the Projects fragment view was recreated and left it parented
++     * to a detached container.
 +     */
 +    private void keepAdMobBannerSpace() {
 +        if (isFinishing() || isDestroyed()) return;
 +        FrameLayout container = admobBannerContainer();
 +        if (container == null) return;
-+        int height = (int) (50 * getResources().getDisplayMetrics().density);
-+        container.setMinimumHeight(height);
-+        ViewGroup.LayoutParams lp = container.getLayoutParams();
-+        if (lp != null && lp.height != height) {
-+            lp.height = height;
-+            container.setLayoutParams(lp);
-+        }
-+        container.setVisibility(View.VISIBLE);
 +        if (admobBannerView != null && admobBannerView.getParent() != container) {
 +            ViewGroup oldParent = (ViewGroup) admobBannerView.getParent();
 +            if (oldParent != null) oldParent.removeView(admobBannerView);
@@ -14371,6 +14362,7 @@ index 3a4d2aa..553e365 100644
 +            container.addView(admobBannerView, params);
 +            admobBannerView.setVisibility(View.VISIBLE);
 +        }
++        container.setVisibility(admobBannerLoaded ? View.VISIBLE : View.GONE);
 +    }
 +
 +    private void positionCreateProjectButton() {
@@ -14437,7 +14429,7 @@ index 3a4d2aa..553e365 100644
 +                            + admobBannerAttempts + "): " + error.getCode()
 +                            + " " + error.getMessage());
 +                    runOnUiThread(() -> {
-+                        keepAdMobBannerSpace();
++                        admobBannerLoaded = false;
 +                        destroyAdMobBannerView();
 +                        keepAdMobBannerSpace();
 +                        scheduleAdMobBannerRetry();
@@ -14505,7 +14497,7 @@ index 3a4d2aa..553e365 100644
          }
          throw new IllegalArgumentException();
      }
-@@ -322,6 +499,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -322,6 +491,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          FragmentTransaction transaction = fm.beginTransaction();
  
          binding.createNewProject.show();
@@ -14513,7 +14505,7 @@ index 3a4d2aa..553e365 100644
          if (activeFragment != null) transaction.hide(activeFragment);
          if (fm.findFragmentByTag(PROJECTS_FRAGMENT_TAG) == null) {
              shouldShow = false;
-@@ -332,48 +510,36 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -332,48 +502,36 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          activeFragment = projectsFragment;
          currentNavItemId = R.id.item_projects;
@@ -14579,7 +14571,7 @@ index 3a4d2aa..553e365 100644
      }
  
      @Override
-@@ -394,9 +560,23 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -394,9 +552,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
      }
  
@@ -14593,8 +14585,7 @@ index 3a4d2aa..553e365 100644
      public void onResume() {
          super.onResume();
 +        keepAdMobBannerSpace();
-+        // Re-assert after relayout/dialog dismissal so the slot can never
-+        // stay collapsed even if something hid it while we were paused.
++        // Re-assert after relayout/dialog dismissal: GONE until loaded.
 +        binding.getRoot().postDelayed(this::keepAdMobBannerSpace, 300);
 +        if (admobBannerView != null) admobBannerView.resume();
 +        if (!admobBannerLoaded && admobBannerView == null && admobBannerAdUnitId != null) {
@@ -14603,7 +14594,7 @@ index 3a4d2aa..553e365 100644
          /* Check if the device is running low on storage space */
          long freeMegabytes = GB.c();
          if (freeMegabytes < 100 && freeMegabytes > 0) {
-@@ -408,7 +588,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -408,7 +579,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -14614,7 +14605,7 @@ index 3a4d2aa..553e365 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +601,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +592,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -31159,7 +31150,7 @@ index b32ed6b..eb7285f 100644
                      </LinearLayout>
                  </LinearLayout>
 diff --git a/app/src/main/res/layout/myprojects.xml b/app/src/main/res/layout/myprojects.xml
-index d7dc026..57384ed 100644
+index d7dc026..632cb73 100644
 --- a/app/src/main/res/layout/myprojects.xml
 +++ b/app/src/main/res/layout/myprojects.xml
 @@ -4,6 +4,7 @@
@@ -31188,7 +31179,7 @@ index d7dc026..57384ed 100644
                              android:textAppearance="?attr/textAppearanceTitleLargeEmphasized" />
  
                          <ImageView
-@@ -65,6 +66,17 @@
+@@ -65,6 +66,15 @@
                              app:srcCompat="@drawable/ic_mtrl_sort" />
                      </LinearLayout>
  
@@ -31196,12 +31187,10 @@ index d7dc026..57384ed 100644
 +                    <FrameLayout
 +                        android:id="@+id/admob_banner_container"
 +                        android:layout_width="match_parent"
-+                        android:layout_height="50dp"
++                        android:layout_height="wrap_content"
 +                        android:layout_marginHorizontal="16dp"
 +                        android:layout_marginBottom="8dp"
-+                        android:background="@drawable/bg_forge_outline_floating"
-+                        android:minHeight="50dp"
-+                        android:visibility="visible" />
++                        android:visibility="gone" />
 +
                      <FrameLayout
                          android:id="@+id/loading_container"
