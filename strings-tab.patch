@@ -14309,7 +14309,7 @@ index 3a4d2aa..0e069ad 100644
              } else if (current instanceof ProjectsStoreFragment) {
                  navigateToSketchubFragment();
              }
-@@ -295,11 +310,118 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -295,11 +310,127 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
  
          navigateToProjectsFragment();
@@ -14360,6 +14360,15 @@ index 3a4d2aa..0e069ad 100644
 +            unityBannerView.setListener(new BannerView.IListener() {
 +                @Override
 +                public void onBannerLoaded(BannerView bannerAdView) {
++                    runOnUiThread(() -> {
++                        if (isFinishing() || isDestroyed()) return;
++                        binding.unityBannerContainer.setVisibility(View.VISIBLE);
++                        adjustCreateProjectButtonForBanner(true);
++                    });
++                }
++
++                @Override
++                public void onBannerShown(BannerView bannerAdView) {
 +                    runOnUiThread(() -> {
 +                        if (isFinishing() || isDestroyed()) return;
 +                        binding.unityBannerContainer.setVisibility(View.VISIBLE);
