@@ -14112,7 +14112,7 @@ index 4383716..bde7b09 100644
  
          dialog.setOnShowListener(dialogInterface -> {
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa..c4c44dd 100644
+index 3a4d2aa..26acd7e 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -8,12 +8,13 @@ import android.graphics.Color;
@@ -14216,7 +14216,7 @@ index 3a4d2aa..c4c44dd 100644
          super.onCreate(savedInstanceState);
          enableEdgeToEdgeNoContrast();
  
-@@ -163,8 +174,23 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -163,8 +174,24 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          setContentView(binding.getRoot());
          setSupportActionBar(binding.toolbar);
@@ -14237,10 +14237,11 @@ index 3a4d2aa..c4c44dd 100644
  
          binding.statusBarOverlapper.setMinimumHeight(UI.getStatusBarHeight(this));
 +        setupUnityBanner();
++        positionCreateProjectButton();
          UI.addSystemWindowInsetToPadding(binding.appbar, true, false, true, false);
  
          u = new DB(getApplicationContext(), "U1");
-@@ -229,10 +255,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -229,10 +256,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
                              if (BackupFactory.zipContainsFile(path, "local_libs")) {
                                  new MaterialAlertDialogBuilder(MainActivity.this)
@@ -14254,7 +14255,7 @@ index 3a4d2aa..c4c44dd 100644
                                          .setNeutralButton(R.string.common_word_cancel, null)
                                          .show();
                              } else {
-@@ -242,30 +268,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -242,30 +269,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                              // Clear intent so it doesn't duplicate
                              getIntent().setData(null);
                          } else {
@@ -14286,7 +14287,7 @@ index 3a4d2aa..c4c44dd 100644
          }
  
          binding.bottomNav.setOnItemSelectedListener(item -> {
-@@ -273,8 +280,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -273,8 +281,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (id == R.id.item_projects) {
                  navigateToProjectsFragment();
                  return true;
@@ -14297,7 +14298,7 @@ index 3a4d2aa..c4c44dd 100644
                  return true;
              }
              return false;
-@@ -282,26 +289,145 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -282,26 +290,140 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          if (savedInstanceState != null) {
              projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
@@ -14326,18 +14327,30 @@ index 3a4d2aa..c4c44dd 100644
 +        DonationHelper.maybeShowOnStartup(this);
 +    }
 +
-+    /**
-+     * Unity Ads banner (only format for now) above the bottom navigation.
-+     * Game ID / placement come from strings.xml placeholders; an empty Game ID
-+     * disables ads completely, so nothing shows and nothing initializes.
-+     */
++    /** Unity Ads banner inside Projects list, below the Projects title. */
++    private FrameLayout unityBannerContainer() {
++        return findViewById(R.id.unity_banner_container);
++    }
++
++    private void positionCreateProjectButton() {
++        // Centered horizontally, safely above bottom bar (incl. insets):
++        // margin = real bottom-bar height + 16dp, recomputed on layout.
++        binding.bottomBarContainer.post(() -> {
++            ViewGroup.LayoutParams lp = binding.createNewProject.getLayoutParams();
++            if (lp instanceof ViewGroup.MarginLayoutParams) {
++                int bar = binding.bottomBarContainer.getHeight();
++                int min = (int) (96 * getResources().getDisplayMetrics().density);
++                ((ViewGroup.MarginLayoutParams) lp).bottomMargin =
++                        Math.max(bar, min) + (int) (16 * getResources().getDisplayMetrics().density);
++                binding.createNewProject.setLayoutParams(lp);
++            }
++        });
++    }
++
 +    private void setupUnityBanner() {
 +        String gameId = getString(R.string.infinyte_unity_ads_game_id).trim();
 +        String placementId = getString(R.string.infinyte_unity_ads_banner_placement).trim();
-+        if (gameId.isEmpty() || placementId.isEmpty()) {
-+            binding.unityBannerContainer.setVisibility(View.GONE);
-+            return;
-+        }
++        if (gameId.isEmpty() || placementId.isEmpty()) return;
 +        boolean testMode = Boolean.parseBoolean(getString(R.string.infinyte_unity_ads_test_mode).trim());
 +        try {
 +            if (UnityAds.isInitialized()) {
@@ -14345,86 +14358,69 @@ index 3a4d2aa..c4c44dd 100644
 +            } else {
 +                UnityAds.initialize(getApplicationContext(), gameId, testMode,
 +                        new IUnityAdsInitializationListener() {
-+                            @Override
-+                            public void onInitializationComplete() {
++                            @Override public void onInitializationComplete() {
++                                Log.i("SketchwareForgeAds", "Unity Ads initialized");
 +                                runOnUiThread(() -> loadUnityBanner(placementId));
 +                            }
-+
-+                            @Override
-+                            public void onInitializationFailed(UnityAds.UnityAdsInitializationError error, String message) {
++                            @Override public void onInitializationFailed(UnityAds.UnityAdsInitializationError error, String message) {
++                                Log.e("SketchwareForgeAds", "Unity init failed: " + error + " " + message);
 +                                runOnUiThread(() -> hideUnityBanner());
 +                            }
 +                        });
 +            }
 +        } catch (Exception e) {
++            Log.e("SketchwareForgeAds", "Unity setup error", e);
 +            hideUnityBanner();
 +        }
 +    }
 +
 +    private void loadUnityBanner(String placementId) {
-+        if (isFinishing() || isDestroyed() || unityBannerView != null) {
++        if (isFinishing() || isDestroyed() || unityBannerView != null) return;
++        FrameLayout container = unityBannerContainer();
++        if (container == null) {
++            // Projects fragment view not created yet; retry shortly.
++            binding.getRoot().postDelayed(() -> loadUnityBanner(placementId), 500);
 +            return;
 +        }
 +        try {
 +            unityBannerView = new BannerView(this, placementId, new UnityBannerSize(320, 50));
 +            unityBannerView.setListener(new BannerView.IListener() {
-+                @Override
-+                public void onBannerLoaded(BannerView bannerAdView) {
-+                    runOnUiThread(() -> {
-+                        if (isFinishing() || isDestroyed()) return;
-+                        binding.unityBannerContainer.setVisibility(View.VISIBLE);
-+                        adjustCreateProjectButtonForBanner(true);
-+                    });
++                @Override public void onBannerLoaded(BannerView v) {
++                    runOnUiThread(() -> showUnityBanner());
 +                }
-+
-+                @Override
-+                public void onBannerShown(BannerView bannerAdView) {
-+                    runOnUiThread(() -> {
-+                        if (isFinishing() || isDestroyed()) return;
-+                        binding.unityBannerContainer.setVisibility(View.VISIBLE);
-+                        adjustCreateProjectButtonForBanner(true);
-+                    });
++                @Override public void onBannerShown(BannerView v) {
++                    runOnUiThread(() -> showUnityBanner());
 +                }
-+
-+                @Override
-+                public void onBannerFailedToLoad(BannerView bannerAdView, BannerErrorInfo errorInfo) {
++                @Override public void onBannerFailedToLoad(BannerView v, BannerErrorInfo e) {
++                    Log.e("SketchwareForgeAds", "Banner failed: " + (e == null ? "?" : e.errorCode + " " + e.errorMessage));
 +                    runOnUiThread(() -> hideUnityBanner());
 +                }
-+
-+                @Override
-+                public void onBannerClick(BannerView bannerAdView) {
-+                }
-+
-+                @Override
-+                public void onBannerLeftApplication(BannerView bannerAdView) {
-+                }
++                @Override public void onBannerClick(BannerView v) {}
++                @Override public void onBannerLeftApplication(BannerView v) {}
 +            });
 +            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
 +                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-+            params.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-+            binding.unityBannerContainer.addView(unityBannerView, params);
++            params.gravity = android.view.Gravity.CENTER;
++            container.addView(unityBannerView, params);
++            // Container stays INVISIBLE (not GONE) with real 50dp height so
++            // Unity can actually load; it only becomes VISIBLE when loaded.
++            container.setVisibility(View.INVISIBLE);
 +            unityBannerView.load();
 +        } catch (Exception e) {
++            Log.e("SketchwareForgeAds", "Banner load error", e);
 +            hideUnityBanner();
 +        }
 +    }
 +
-+    private void hideUnityBanner() {
-+        if (binding != null) {
-+            binding.unityBannerContainer.setVisibility(View.GONE);
-+            adjustCreateProjectButtonForBanner(false);
-+        }
++    private void showUnityBanner() {
++        if (isFinishing() || isDestroyed()) return;
++        FrameLayout c = unityBannerContainer();
++        if (c != null) c.setVisibility(View.VISIBLE);
 +    }
 +
-+    private void adjustCreateProjectButtonForBanner(boolean bannerVisible) {
-+        ViewGroup.LayoutParams layoutParams = binding.createNewProject.getLayoutParams();
-+        if (layoutParams instanceof ViewGroup.MarginLayoutParams) {
-+            // Botão ancorado no topo da barra inferior (que já inclui o banner):
-+            // margem fixa de 16dp acima dela, sem cobrir a aba IA.
-+            ((ViewGroup.MarginLayoutParams) layoutParams).bottomMargin =
-+                    (int) (16 * getResources().getDisplayMetrics().density);
-+            binding.createNewProject.setLayoutParams(layoutParams);
-+        }
++    private void hideUnityBanner() {
++        FrameLayout c = unityBannerContainer();
++        if (c != null) c.setVisibility(View.GONE);
 +    }
 +
 +    @Override
@@ -14449,7 +14445,15 @@ index 3a4d2aa..c4c44dd 100644
          }
          throw new IllegalArgumentException();
      }
-@@ -334,46 +460,26 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -322,6 +444,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+         FragmentTransaction transaction = fm.beginTransaction();
+ 
+         binding.createNewProject.show();
++        positionCreateProjectButton();
+         if (activeFragment != null) transaction.hide(activeFragment);
+         if (fm.findFragmentByTag(PROJECTS_FRAGMENT_TAG) == null) {
+             shouldShow = false;
+@@ -334,46 +457,27 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          currentNavItemId = R.id.item_projects;
      }
  
@@ -14467,6 +14471,7 @@ index 3a4d2aa..c4c44dd 100644
  
 -        binding.createNewProject.hide();
 +        binding.createNewProject.show();
++        positionCreateProjectButton();
          if (activeFragment != null) transaction.hide(activeFragment);
 -        if (fm.findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG) == null) {
 +        if (fm.findFragmentByTag(AI_FRAGMENT_TAG) == null) {
@@ -14505,7 +14510,7 @@ index 3a4d2aa..c4c44dd 100644
      }
  
      @Override
-@@ -408,7 +514,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -408,7 +512,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -14516,7 +14521,7 @@ index 3a4d2aa..c4c44dd 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +527,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +525,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -29358,7 +29363,7 @@ index 78621d0..21dd8f8 100644
      </com.google.android.material.card.MaterialCardView>
  
 diff --git a/app/src/main/res/layout/main.xml b/app/src/main/res/layout/main.xml
-index 9d80b41..19238d4 100644
+index 9d80b41..ce432ce 100644
 --- a/app/src/main/res/layout/main.xml
 +++ b/app/src/main/res/layout/main.xml
 @@ -30,13 +30,22 @@
@@ -29408,7 +29413,7 @@ index 9d80b41..19238d4 100644
              </com.google.android.material.card.MaterialCardView>
          </com.google.android.material.appbar.AppBarLayout>
  
-@@ -56,24 +76,21 @@
+@@ -56,19 +76,9 @@
              android:layout_height="match_parent"
              app:layout_behavior="@string/appbar_scrolling_view_behavior" />
  
@@ -29429,19 +29434,7 @@ index 9d80b41..19238d4 100644
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
              android:layout_gravity="bottom"
-             android:orientation="vertical">
- 
-+            <FrameLayout
-+                android:id="@+id/unity_banner_container"
-+                android:layout_width="match_parent"
-+                android:layout_height="wrap_content"
-+                android:layout_gravity="center_horizontal"
-+                android:visibility="gone" />
-+
-             <com.google.android.material.divider.MaterialDivider
-                 android:layout_width="match_parent"
-                 android:layout_height="wrap_content"
-@@ -87,6 +104,26 @@
+@@ -87,6 +97,23 @@
                  app:menu="@menu/main_menu" />
  
          </LinearLayout>
@@ -29452,16 +29445,13 @@ index 9d80b41..19238d4 100644
 +        android:id="@+id/create_new_project"
 +            android:layout_width="wrap_content"
 +            android:layout_height="wrap_content"
-+            android:layout_gravity="end|bottom"
-+            android:layout_marginEnd="16dp"
-+            android:layout_marginBottom="16dp"
++            android:layout_gravity="center_horizontal|bottom"
++            android:layout_marginBottom="112dp"
 +            android:text="@string/infinyte_new_project"
 +            android:textColor="?attr/colorOnPrimary"
 +            app:backgroundTint="?attr/colorTertiary"
 +            app:icon="@drawable/ic_mtrl_add"
 +            app:iconTint="?attr/colorOnPrimary"
-+            app:layout_anchor="@id/bottom_bar_container"
-+            app:layout_anchorGravity="top|end"
 +            app:layout_behavior="com.google.android.material.behavior.HideViewOnScrollBehavior"
 +            tools:ignore="ContentDescription" />
 +
@@ -31076,7 +31066,7 @@ index b32ed6b..eb7285f 100644
                      </LinearLayout>
                  </LinearLayout>
 diff --git a/app/src/main/res/layout/myprojects.xml b/app/src/main/res/layout/myprojects.xml
-index d7dc026..1aba257 100644
+index d7dc026..c712088 100644
 --- a/app/src/main/res/layout/myprojects.xml
 +++ b/app/src/main/res/layout/myprojects.xml
 @@ -4,6 +4,7 @@
@@ -31105,6 +31095,22 @@ index d7dc026..1aba257 100644
                              android:textAppearance="?attr/textAppearanceTitleLargeEmphasized" />
  
                          <ImageView
+@@ -65,6 +66,15 @@
+                             app:srcCompat="@drawable/ic_mtrl_sort" />
+                     </LinearLayout>
+ 
++
++                    <FrameLayout
++                        android:id="@+id/unity_banner_container"
++                        android:layout_width="match_parent"
++                        android:layout_height="50dp"
++                        android:layout_marginHorizontal="16dp"
++                        android:layout_marginBottom="8dp"
++                        android:visibility="invisible" />
++
+                     <FrameLayout
+                         android:id="@+id/loading_container"
+                         android:layout_width="match_parent"
 diff --git a/app/src/main/res/layout/myprojects_item.xml b/app/src/main/res/layout/myprojects_item.xml
 index 6e2abef..09af82a 100644
 --- a/app/src/main/res/layout/myprojects_item.xml
