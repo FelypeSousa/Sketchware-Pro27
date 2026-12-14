@@ -9471,7 +9471,7 @@ index 8388c24..9fd20a0 100644
                              listMap.remove(position);
                              applyChange();
 diff --git a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
-index 3bb3e09..574e153 100644
+index 3bb3e09..1b6cb01 100644
 --- a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
 +++ b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
 @@ -42,10 +42,12 @@ import mod.hey.studios.code.SrcCodeEditor;
@@ -9487,7 +9487,7 @@ index 3bb3e09..574e153 100644
  import pro.sketchware.utility.FileUtil;
  import pro.sketchware.utility.SketchwareUtil;
  
-@@ -93,25 +95,30 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -93,25 +95,29 @@ public class AppSettings extends BaseAppCompatActivity {
          var preferences = new ArrayList<LibraryCategoryView>();
  
          LibraryCategoryView managersCategory = new LibraryCategoryView(this);
@@ -9516,7 +9516,6 @@ index 3bb3e09..574e153 100644
 +        LibraryItemView donatePreference = createPreference(R.drawable.ic_mtrl_donate, SketchwareUtil.getString(R.string.infinyte_donate_button), SketchwareUtil.getString(R.string.infinyte_donate_desc), v -> DonationHelper.showDonationDialog(this, false));
 +        donatePreference.icon.setImageTintList(null);
 +        generalCategory.addLibraryItem(donatePreference, true);
-+        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_settings, SketchwareUtil.getString(R.string.infinyte_donate_configure_mp), SketchwareUtil.getString(R.string.infinyte_donate_desc), v -> DonationHelper.showConfigureDialog(this)), true);
 +        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_ai, SketchwareUtil.getString(R.string.infinyte_ai_settings_title), SketchwareUtil.getString(R.string.infinyte_ai_settings_desc), new ActivityLauncher(new Intent(getApplicationContext(), AiProvidersActivity.class))), true);
 +        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_settings_applications, SketchwareUtil.getString(R.string.infinyte_i18n_app_settings_b1e79a), SketchwareUtil.getString(R.string.infinyte_i18n_change_general_app_settings), new ActivityLauncher(new Intent(getApplicationContext(), ConfigActivity.class))), true);
          generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_palette, Helper.getResString(R.string.settings_appearance), Helper.getResString(R.string.settings_appearance_description), openSettingsActivity(SettingsActivity.SETTINGS_APPEARANCE_FRAGMENT)), true);
@@ -9529,7 +9528,7 @@ index 3bb3e09..574e153 100644
  
          preferences.forEach(content::addView);
      }
-@@ -138,7 +145,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -138,7 +144,7 @@ public class AppSettings extends BaseAppCompatActivity {
          FilePickerOptions options = new FilePickerOptions();
          options.setSelectionMode(SelectionMode.BOTH);
          options.setMultipleSelection(true);
@@ -9538,7 +9537,7 @@ index 3bb3e09..574e153 100644
          options.setInitialDirectory(getFilesDir().getParentFile().getAbsolutePath());
  
          FilePickerCallback callback = new FilePickerCallback() {
-@@ -147,11 +154,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -147,11 +153,11 @@ public class AppSettings extends BaseAppCompatActivity {
                  boolean isDirectory = files.get(0).isDirectory();
                  if (files.size() > 1 || isDirectory) {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9554,7 +9553,7 @@ index 3bb3e09..574e153 100644
                                          .setPositiveButton(R.string.common_word_delete, (deleteConfirmationDialog, pressedButton) -> {
                                              for (File file : files) {
                                                  FileUtil.deleteFile(file.getAbsolutePath());
-@@ -165,8 +172,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -165,8 +171,8 @@ public class AppSettings extends BaseAppCompatActivity {
                              .show();
                  } else {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9565,7 +9564,7 @@ index 3bb3e09..574e153 100644
                                  switch (which) {
                                      case 0 -> {
                                          Intent intent = new Intent(getApplicationContext(), SrcCodeEditor.class);
-@@ -176,8 +183,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -176,8 +182,8 @@ public class AppSettings extends BaseAppCompatActivity {
                                          startActivity(intent);
                                      }
                                      case 1 -> new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9576,7 +9575,7 @@ index 3bb3e09..574e153 100644
                                              .setPositiveButton(R.string.common_word_delete, (deleteDialog, pressedButton) ->
                                                      FileUtil.deleteFile(files.get(0).getAbsolutePath()))
                                              .setNegativeButton(R.string.common_word_cancel, null)
-@@ -196,7 +203,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -196,7 +202,7 @@ public class AppSettings extends BaseAppCompatActivity {
      private void signApkFileDialog() {
          boolean[] isAPKSelected = {false};
          MaterialAlertDialogBuilder apkPathDialog = new MaterialAlertDialogBuilder(this);
@@ -9585,7 +9584,7 @@ index 3bb3e09..574e153 100644
  
          DialogSelectApkToSignBinding binding = DialogSelectApkToSignBinding.inflate(getLayoutInflater());
          View testkey_root = binding.getRoot();
-@@ -216,9 +223,9 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -216,9 +222,9 @@ public class AppSettings extends BaseAppCompatActivity {
              dialog.show(getSupportFragmentManager(), "file_picker");
          });
  
@@ -9597,7 +9596,7 @@ index 3bb3e09..574e153 100644
                  shakeView(binding.selectFile);
                  return;
              }
-@@ -230,11 +237,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -230,11 +236,11 @@ public class AppSettings extends BaseAppCompatActivity {
              if (new File(output_apk_path).exists()) {
                  MaterialAlertDialogBuilder confirmOverwrite = new MaterialAlertDialogBuilder(this);
                  confirmOverwrite.setIcon(R.drawable.color_save_as_new_96);
@@ -9612,7 +9611,7 @@ index 3bb3e09..574e153 100644
                      v.dismiss();
                      signApkFileWithDialog(input_apk_path, output_apk_path, true,
                              null, null, null, null);
-@@ -263,7 +270,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -263,7 +269,7 @@ public class AppSettings extends BaseAppCompatActivity {
          scroll_view.addView(tv_log);
          layout_quiz.addView(scroll_view);
  
@@ -9621,7 +9620,7 @@ index 3bb3e09..574e153 100644
  
          AlertDialog building_dialog = new MaterialAlertDialogBuilder(this)
                  .setView(building_root)
-@@ -288,11 +295,10 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -288,11 +294,10 @@ public class AppSettings extends BaseAppCompatActivity {
                  runOnUiThread(() -> {
                      if (ApkSigner.LogCallback.errorCount.get() == 0) {
                          building_dialog.dismiss();
@@ -19494,10 +19493,10 @@ index 0000000..5e1a0b9
 +}
 diff --git a/app/src/main/java/pro/sketchware/utility/DonationHelper.java b/app/src/main/java/pro/sketchware/utility/DonationHelper.java
 new file mode 100644
-index 0000000..8cfe7f4
+index 0000000..914b983
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/utility/DonationHelper.java
-@@ -0,0 +1,528 @@
+@@ -0,0 +1,212 @@
 +package pro.sketchware.utility;
 +
 +import android.animation.ObjectAnimator;
@@ -19507,22 +19506,14 @@ index 0000000..8cfe7f4
 +import android.content.ClipboardManager;
 +import android.content.Context;
 +import android.content.Intent;
-+import android.content.SharedPreferences;
 +import android.graphics.Bitmap;
 +import android.graphics.Color;
 +import android.net.Uri;
-+import android.os.Handler;
-+import android.os.Looper;
-+import android.security.keystore.KeyGenParameterSpec;
-+import android.security.keystore.KeyProperties;
-+import android.text.InputType;
-+import android.util.Base64;
 +import android.view.LayoutInflater;
 +import android.view.View;
 +import android.view.animation.DecelerateInterpolator;
 +import android.widget.EditText;
 +import android.widget.ImageView;
-+import android.widget.LinearLayout;
 +import android.widget.TextView;
 +import android.widget.Toast;
 +
@@ -19531,51 +19522,27 @@ index 0000000..8cfe7f4
 +import com.google.zxing.MultiFormatWriter;
 +import com.google.zxing.common.BitMatrix;
 +
-+import org.json.JSONObject;
-+
-+import java.io.BufferedReader;
-+import java.io.InputStream;
-+import java.io.InputStreamReader;
-+import java.io.OutputStream;
-+import java.net.HttpURLConnection;
-+import java.net.URL;
 +import java.nio.charset.StandardCharsets;
-+import java.security.KeyStore;
 +import java.text.Normalizer;
 +import java.util.Locale;
-+import java.util.UUID;
-+import java.util.concurrent.Executors;
-+
-+import javax.crypto.Cipher;
-+import javax.crypto.KeyGenerator;
-+import javax.crypto.SecretKey;
-+import javax.crypto.spec.GCMParameterSpec;
 +
 +import mod.hey.studios.util.Helper;
 +import pro.sketchware.R;
 +
 +/**
-+ * Doação Sketchware Forge via Mercado Pago / Pix.
++ * Doação Sketchware Forge via Pix.
 + *
-+ * A credencial (Access Token do Mercado Pago) NUNCA vai embutida no
-+ * app: o dono configura no próprio aparelho (botão "Configurar
-+ * Mercado Pago" no diálogo) e ela fica criptografada com o
-+ * AndroidKeyStore (AES-GCM), igual às chaves de IA.
-+ *
-+ * Com o token configurado, "Gerar Pix" cria um pagamento Pix de
-+ * verdade na API do Mercado Pago (POST /v1/payments), mostra o QR
-+ * Code (gerado localmente a partir do código copia-e-cola) e fica
-+ * detectando o pagamento (polling em GET /v1/payments/{id}) até
-+ * aprovar/expirar. Sem token, se houver chave Pix configurada, gera
-+ * o código Pix copia-e-cola estático (BR Code) localmente.
++ * Os dados do recebedor são fixos do dono do app (Felipe) e vão
++ * embutidos no código. Não existe tela de configuração: nenhum
++ * usuário pode trocar a chave Pix, o nome ou a cidade, então toda
++ * doação cai sempre na conta do dono. O QR Code e o código
++ * copia-e-cola (BR Code estático) são gerados 100% localmente.
 + */
 +public final class DonationHelper {
 +
-+    private static final String PREFS = "infinyte_donate";
-+    private static final String KEY_ALIAS = "sketchware_forge_mp_token";
-+    private static final String MP_API = "https://api.mercadopago.com/v1/payments";
-+    private static final long POLL_INTERVAL_MS = 5000L;
-+    private static final int MAX_POLLS = 120; // ~10 minutos
++    private static final String OWNER_PIX_KEY = "+5585992167572";
++    private static final String OWNER_NAME = "FELIPE";
++    private static final String OWNER_CITY = "FORTALEZA";
 +
 +    private DonationHelper() {
 +    }
@@ -19607,13 +19574,10 @@ index 0000000..8cfe7f4
 +        pulse.start();
 +
 +        EditText amountField = view.findViewById(R.id.donate_amount);
-+        EditText emailField = view.findViewById(R.id.donate_email);
 +        ImageView qrView = view.findViewById(R.id.donate_qr);
 +        TextView statusView = view.findViewById(R.id.donate_status);
 +        TextView codeView = view.findViewById(R.id.donate_pix_code);
 +        View copyButton = view.findViewById(R.id.donate_copy_code);
-+        Handler handler = new Handler(Looper.getMainLooper());
-+        boolean[] polling = {true};
 +
 +        copyButton.setOnClickListener(v -> {
 +            String code = codeView.getText().toString().trim();
@@ -19629,7 +19593,6 @@ index 0000000..8cfe7f4
 +            }
 +        });
 +
-+
 +        view.findViewById(R.id.donate_generate_pix).setOnClickListener(v -> {
 +            double amount = parseAmount(amountField.getText().toString());
 +            if (amount <= 0) {
@@ -19638,33 +19601,10 @@ index 0000000..8cfe7f4
 +                        Toast.LENGTH_LONG);
 +                return;
 +            }
-+            String token = loadToken(activity);
-+            String pixKey = configuredPixKey(activity);
-+            if (token.isEmpty() && pixKey.isEmpty()) {
-+                SketchwareUtil.toast(
-+                        Helper.getResString(R.string.infinyte_donate_not_configured),
-+                        Toast.LENGTH_LONG);
-+                return;
-+            }
-+            if (!token.isEmpty()) {
-+                String email = emailField.getText().toString().trim();
-+                if (!email.contains("@") || !email.contains(".")) {
-+                    SketchwareUtil.toastError(
-+                            Helper.getResString(R.string.infinyte_donate_email_required),
-+                            Toast.LENGTH_LONG);
-+                    return;
-+                }
-+                setStatus(statusView, R.string.infinyte_donate_generating);
-+                createMpPixPayment(activity, token, amount, email, handler, polling,
-+                        qrView, statusView, codeView, copyButton);
-+            } else {
-+                // Sem token: BR Code estático gerado localmente.
-+                String code = buildStaticPixCode(pixKey, amount,
-+                        prefs(activity).getString("receiver_name", "FELIPE"),
-+                        prefs(activity).getString("receiver_city", "FORTALEZA"));
-+                showPixCode(activity, code, qrView, codeView, copyButton);
-+                setStatus(statusView, R.string.infinyte_donate_static_ready);
-+            }
++            String code = buildStaticPixCode(OWNER_PIX_KEY, amount, OWNER_NAME, OWNER_CITY);
++            showPixCode(code, qrView, codeView, copyButton);
++            statusView.setVisibility(View.VISIBLE);
++            statusView.setText(R.string.infinyte_donate_static_ready);
 +        });
 +
 +        new MaterialAlertDialogBuilder(activity)
@@ -19682,137 +19622,13 @@ index 0000000..8cfe7f4
 +                .setNegativeButton(fromStartup
 +                        ? R.string.infinyte_donate_later
 +                        : R.string.common_word_cancel, null)
-+                .setOnDismissListener(dialog -> {
-+                    pulse.cancel();
-+                    polling[0] = false;
-+                    handler.removeCallbacksAndMessages(null);
-+                })
++                .setOnDismissListener(dialog -> pulse.cancel())
 +                .show();
-+    }
-+
-+    // ---------- Mercado Pago ----------
-+
-+    private static void createMpPixPayment(Activity activity, String token, double amount,
-+                                           String email, Handler handler, boolean[] polling,
-+                                           ImageView qrView, TextView statusView,
-+                                           TextView codeView, View copyButton) {
-+        Executors.newSingleThreadExecutor().execute(() -> {
-+            try {
-+                JSONObject payer = new JSONObject().put("email", email);
-+                JSONObject body = new JSONObject()
-+                        .put("transaction_amount", amount)
-+                        .put("description", "Doacao Sketchware Forge")
-+                        .put("payment_method_id", "pix")
-+                        .put("payer", payer);
-+                JSONObject response = mpRequest("POST", MP_API, token, body.toString());
-+                long paymentId = response.optLong("id", -1);
-+                JSONObject txData = response.optJSONObject("point_of_interaction") == null
-+                        ? null
-+                        : response.optJSONObject("point_of_interaction")
-+                                .optJSONObject("transaction_data");
-+                String qrCode = txData == null ? "" : txData.optString("qr_code", "");
-+                if (paymentId < 0 || qrCode.isEmpty()) {
-+                    throw new Exception("Mercado Pago: " + response.optString("message", "?"));
-+                }
-+                handler.post(() -> {
-+                    showPixCode(activity, qrCode, qrView, codeView, copyButton);
-+                    setStatus(statusView, R.string.infinyte_donate_waiting_payment);
-+                    pollPayment(activity, token, paymentId, 0, handler, polling, statusView);
-+                });
-+            } catch (Exception e) {
-+                handler.post(() -> {
-+                    statusView.setVisibility(View.VISIBLE);
-+                    statusView.setText(Helper.getResString(
-+                            R.string.infinyte_donate_mp_error) + " " + e.getMessage());
-+                });
-+            }
-+        });
-+    }
-+
-+    /** Detector de pagamento: consulta o status até aprovar/expirar. */
-+    private static void pollPayment(Activity activity, String token, long paymentId, int attempt,
-+                                    Handler handler, boolean[] polling, TextView statusView) {
-+        if (!polling[0] || activity.isFinishing() || activity.isDestroyed()) {
-+            return;
-+        }
-+        if (attempt >= MAX_POLLS) {
-+            setStatus(statusView, R.string.infinyte_donate_payment_expired);
-+            return;
-+        }
-+        handler.postDelayed(() -> Executors.newSingleThreadExecutor().execute(() -> {
-+            String status = "";
-+            try {
-+                status = mpRequest("GET", MP_API + "/" + paymentId, token, null)
-+                        .optString("status", "");
-+            } catch (Exception ignored) {
-+                // Rede instável: tenta de novo no próximo ciclo.
-+            }
-+            String finalStatus = status;
-+            handler.post(() -> {
-+                if (!polling[0]) {
-+                    return;
-+                }
-+                switch (finalStatus) {
-+                    case "approved" -> {
-+                        setStatus(statusView, R.string.infinyte_donate_payment_approved);
-+                        SketchwareUtil.toast(
-+                                Helper.getResString(R.string.infinyte_donate_thanks),
-+                                Toast.LENGTH_LONG);
-+                    }
-+                    case "cancelled", "rejected", "expired" ->
-+                            setStatus(statusView, R.string.infinyte_donate_payment_expired);
-+                    default -> pollPayment(activity, token, paymentId, attempt + 1,
-+                            handler, polling, statusView);
-+                }
-+            });
-+        }), POLL_INTERVAL_MS);
-+    }
-+
-+    private static JSONObject mpRequest(String method, String url, String token,
-+                                        String jsonBody) throws Exception {
-+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-+        connection.setRequestMethod(method);
-+        connection.setConnectTimeout(30000);
-+        connection.setReadTimeout(60000);
-+        connection.setRequestProperty("Authorization", "Bearer " + token);
-+        connection.setRequestProperty("Content-Type", "application/json");
-+        if ("POST".equals(method)) {
-+            connection.setRequestProperty("X-Idempotency-Key", UUID.randomUUID().toString());
-+            connection.setDoOutput(true);
-+            try (OutputStream out = connection.getOutputStream()) {
-+                out.write(jsonBody.getBytes(StandardCharsets.UTF_8));
-+            }
-+        }
-+        int code = connection.getResponseCode();
-+        String response = readAll(code >= 200 && code < 300
-+                ? connection.getInputStream() : connection.getErrorStream());
-+        JSONObject json = response.isEmpty() ? new JSONObject() : new JSONObject(response);
-+        if (code < 200 || code >= 300) {
-+            String message = json.optString("message", response);
-+            throw new Exception("HTTP " + code + ": "
-+                    + (message.length() > 200 ? message.substring(0, 200) : message));
-+        }
-+        return json;
-+    }
-+
-+    private static String readAll(InputStream stream) throws Exception {
-+        if (stream == null) {
-+            return "";
-+        }
-+        StringBuilder builder = new StringBuilder();
-+        try (BufferedReader reader = new BufferedReader(
-+                new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-+            String line;
-+            while ((line = reader.readLine()) != null) {
-+                builder.append(line);
-+            }
-+        }
-+        return builder.toString();
 +    }
 +
 +    // ---------- QR local + Pix copia-e-cola ----------
 +
-+    private static void showPixCode(Activity activity, String code, ImageView qrView,
++    private static void showPixCode(String code, ImageView qrView,
 +                                    TextView codeView, View copyButton) {
 +        codeView.setText(code);
 +        codeView.setVisibility(View.VISIBLE);
@@ -19878,139 +19694,6 @@ index 0000000..8cfe7f4
 +            }
 +        }
 +        return crc;
-+    }
-+
-+    // ---------- configuração segura da credencial ----------
-+
-+    /** Owner-only: reachable from Settings, not from the public donation dialog. */
-+    public static void showConfigureDialog(Activity activity) {
-+        SharedPreferences prefs = prefs(activity);
-+        LinearLayout layout = new LinearLayout(activity);
-+        layout.setOrientation(LinearLayout.VERTICAL);
-+        int pad = (int) (24 * activity.getResources().getDisplayMetrics().density);
-+        layout.setPadding(pad, pad / 2, pad, 0);
-+
-+        EditText tokenField = new EditText(activity);
-+        tokenField.setHint(R.string.infinyte_donate_token_hint);
-+        tokenField.setInputType(InputType.TYPE_CLASS_TEXT
-+                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-+        if (!loadToken(activity).isEmpty()) {
-+            tokenField.setHint(R.string.infinyte_donate_token_saved_hint);
-+        }
-+        EditText pixKeyField = new EditText(activity);
-+        pixKeyField.setHint(R.string.infinyte_donate_pix_key_hint);
-+        pixKeyField.setText(prefs.getString("pix_key", ""));
-+        EditText nameField = new EditText(activity);
-+        nameField.setHint(R.string.infinyte_donate_receiver_name_hint);
-+        nameField.setText(prefs.getString("receiver_name", ""));
-+        EditText cityField = new EditText(activity);
-+        cityField.setHint(R.string.infinyte_donate_receiver_city_hint);
-+        cityField.setText(prefs.getString("receiver_city", ""));
-+        layout.addView(tokenField);
-+        layout.addView(pixKeyField);
-+        layout.addView(nameField);
-+        layout.addView(cityField);
-+
-+        new MaterialAlertDialogBuilder(activity)
-+                .setTitle(R.string.infinyte_donate_configure_mp)
-+                .setMessage(R.string.infinyte_donate_configure_message)
-+                .setView(layout)
-+                .setPositiveButton(R.string.common_word_save, (dialog, which) -> {
-+                    String token = tokenField.getText().toString().trim();
-+                    if (!token.isEmpty() && !saveToken(activity, token)) {
-+                        SketchwareUtil.toastError(
-+                                Helper.getResString(R.string.infinyte_donate_token_error),
-+                                Toast.LENGTH_LONG);
-+                        return;
-+                    }
-+                    prefs.edit()
-+                            .putString("pix_key", pixKeyField.getText().toString().trim())
-+                            .putString("receiver_name", nameField.getText().toString().trim())
-+                            .putString("receiver_city", cityField.getText().toString().trim())
-+                            .apply();
-+                    SketchwareUtil.toast(
-+                            Helper.getResString(R.string.infinyte_donate_configured),
-+                            Toast.LENGTH_SHORT);
-+                })
-+                .setNeutralButton(R.string.infinyte_donate_remove_token, (dialog, which) -> {
-+                    prefs.edit().remove("token_iv").remove("token_data").apply();
-+                    SketchwareUtil.toast(
-+                            Helper.getResString(R.string.infinyte_donate_token_removed),
-+                            Toast.LENGTH_SHORT);
-+                })
-+                .setNegativeButton(R.string.common_word_cancel, null)
-+                .show();
-+    }
-+
-+    private static SharedPreferences prefs(Context context) {
-+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-+    }
-+
-+    private static String configuredPixKey(Activity activity) {
-+        String key = prefs(activity).getString("pix_key", "").trim();
-+        if (key.isEmpty()) {
-+            key = Helper.getResString(R.string.infinyte_donate_pix_key).trim();
-+        }
-+        if (key.matches("\\d{10,11}")) {
-+            key = "+55" + key;
-+        }
-+        return key;
-+    }
-+
-+    private static boolean saveToken(Context context, String token) {
-+        try {
-+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-+            cipher.init(Cipher.ENCRYPT_MODE, secretKey());
-+            byte[] encrypted = cipher.doFinal(token.getBytes(StandardCharsets.UTF_8));
-+            prefs(context).edit()
-+                    .putString("token_iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
-+                    .putString("token_data", Base64.encodeToString(encrypted, Base64.NO_WRAP))
-+                    .apply();
-+            return true;
-+        } catch (Exception e) {
-+            return false;
-+        }
-+    }
-+
-+    private static String loadToken(Context context) {
-+        try {
-+            SharedPreferences prefs = prefs(context);
-+            String iv = prefs.getString("token_iv", "");
-+            String data = prefs.getString("token_data", "");
-+            if (iv.isEmpty() || data.isEmpty()) {
-+                return "";
-+            }
-+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-+            cipher.init(Cipher.DECRYPT_MODE, secretKey(),
-+                    new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
-+            return new String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)),
-+                    StandardCharsets.UTF_8);
-+        } catch (Exception e) {
-+            return "";
-+        }
-+    }
-+
-+    private static SecretKey secretKey() throws Exception {
-+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
-+        store.load(null);
-+        if (store.containsAlias(KEY_ALIAS)) {
-+            return ((KeyStore.SecretKeyEntry) store.getEntry(KEY_ALIAS, null)).getSecretKey();
-+        }
-+        KeyGenerator generator = KeyGenerator.getInstance(
-+                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-+        generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,
-+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-+                .build());
-+        return generator.generateKey();
-+    }
-+
-+    // ---------- util ----------
-+
-+    private static void setStatus(TextView statusView, int stringRes) {
-+        statusView.setVisibility(View.VISIBLE);
-+        statusView.setText(stringRes);
 +    }
 +
 +    private static double parseAmount(String text) {
@@ -27776,10 +27459,10 @@ index 2dbf97f..d5f28d7 100644
  
 diff --git a/app/src/main/res/layout/dialog_donate.xml b/app/src/main/res/layout/dialog_donate.xml
 new file mode 100644
-index 0000000..f75ae8b
+index 0000000..a4a51c4
 --- /dev/null
 +++ b/app/src/main/res/layout/dialog_donate.xml
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,129 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
 +    android:layout_width="match_parent"
@@ -27846,20 +27529,6 @@ index 0000000..f75ae8b
 +                    android:layout_height="wrap_content"
 +                    android:inputType="numberDecimal"
 +                    android:text="10,00" />
-+            </com.google.android.material.textfield.TextInputLayout>
-+
-+            <com.google.android.material.textfield.TextInputLayout
-+                android:layout_width="0dp"
-+                android:layout_height="wrap_content"
-+                android:layout_marginStart="12dp"
-+                android:layout_weight="1.4"
-+                android:hint="@string/infinyte_donate_email_hint">
-+
-+                <com.google.android.material.textfield.TextInputEditText
-+                    android:id="@+id/donate_email"
-+                    android:layout_width="match_parent"
-+                    android:layout_height="wrap_content"
-+                    android:inputType="textEmailAddress" />
 +            </com.google.android.material.textfield.TextInputLayout>
 +        </LinearLayout>
 +
@@ -37860,10 +37529,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..e2780cd
+index 0000000..ed9ea7f
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3600 @@
+@@ -0,0 +1,3580 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -41425,7 +41094,6 @@ index 0000000..e2780cd
 +    <string name="infinyte_donate_mp_button">Mercado Pago</string>
 +    <string name="infinyte_donate_pix_button">Copiar chave Pix</string>
 +    <string name="infinyte_donate_pix_copied">Chave Pix copiada</string>
-+    <string name="infinyte_donate_pix_not_set">Chave Pix ainda não configurada — use o Mercado Pago por enquanto</string>
 +    <string name="infinyte_donate_open_error">Não foi possível abrir o link de doação</string>
 +    <string name="infinyte_donate_later">Agora não</string>
 +    <string name="infinyte_donate_never_show">Não mostrar novamente</string>
@@ -41433,32 +41101,13 @@ index 0000000..e2780cd
 +    <string name="infinyte_donate_mp_link" translatable="false">https://link.mercadopago.com.br/FelypeSousa</string>
 +    <string name="infinyte_donate_pix_key" translatable="false">+5585992167572</string>
 +    <string name="infinyte_donate_amount_hint">Valor (R$)</string>
-+    <string name="infinyte_donate_email_hint">Seu e-mail (pro Pix)</string>
 +    <string name="infinyte_donate_generate_pix">Gerar QR Code Pix</string>
 +    <string name="infinyte_donate_qr_desc">QR Code Pix</string>
 +    <string name="infinyte_donate_copy_code">Copiar código Pix (copia e cola)</string>
 +    <string name="infinyte_donate_code_copied">Código Pix copiado</string>
-+    <string name="infinyte_donate_configure_mp">Configurar Mercado Pago</string>
-+    <string name="infinyte_donate_configure_message">Só o dono: cole seu Access Token do Mercado Pago. Ele nunca vai embutido no app e fica criptografado neste aparelho (AndroidKeyStore). Você também pode definir uma chave Pix pro QR Code estático.</string>
-+    <string name="infinyte_donate_token_hint">Access Token do Mercado Pago</string>
-+    <string name="infinyte_donate_token_saved_hint">Access Token salvo (digite pra trocar)</string>
-+    <string name="infinyte_donate_pix_key_hint">Chave Pix (opcional)</string>
-+    <string name="infinyte_donate_receiver_name_hint">Nome do recebedor (Pix)</string>
-+    <string name="infinyte_donate_receiver_city_hint">Cidade do recebedor (Pix)</string>
-+    <string name="infinyte_donate_remove_token">Remover token</string>
-+    <string name="infinyte_donate_token_removed">Access Token removido</string>
-+    <string name="infinyte_donate_token_error">Não foi possível salvar o Access Token com segurança</string>
-+    <string name="infinyte_donate_configured">Mercado Pago configurado</string>
-+    <string name="infinyte_donate_not_configured">Mercado Pago ainda não configurado neste aparelho</string>
 +    <string name="infinyte_donate_amount_invalid">Digite um valor de doação válido</string>
-+    <string name="infinyte_donate_email_required">Digite seu e-mail pra gerar o Pix</string>
-+    <string name="infinyte_donate_generating">Gerando Pix no Mercado Pago...</string>
-+    <string name="infinyte_donate_waiting_payment">Aguardando pagamento... pague pelo QR Code ou pelo código copiado.</string>
-+    <string name="infinyte_donate_payment_approved">Pagamento aprovado! Muito obrigado!</string>
-+    <string name="infinyte_donate_payment_expired">Pagamento expirado ou cancelado. Gere um novo Pix se ainda quiser doar.</string>
 +    <string name="infinyte_donate_thanks">Doação recebida. Obrigado!</string>
 +    <string name="infinyte_donate_static_ready">Pix pronto: escaneie o QR Code ou copie o código.</string>
-+    <string name="infinyte_donate_mp_error">Erro do Mercado Pago:</string>
 +    <!-- Unity Ads banner: fill in the Android Game ID from the Unity dashboard to enable ads. Empty = no ads. -->
 +    <string name="infinyte_unity_ads_game_id" translatable="false">800527993</string>
 +    <string name="infinyte_unity_ads_banner_placement" translatable="false">Banner_Android</string>
@@ -41892,7 +41541,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..8704a3f 100644
+index 8d0ca8a..9872a40 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -41937,7 +41586,7 @@ index 8d0ca8a..8704a3f 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1326 @@ Please try again later"</string>
+@@ -2288,4 +2289,1306 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -43225,7 +42874,6 @@ index 8d0ca8a..8704a3f 100644
 +    <string name="infinyte_donate_mp_button">Mercado Pago</string>
 +    <string name="infinyte_donate_pix_button">Copy Pix key</string>
 +    <string name="infinyte_donate_pix_copied">Pix key copied</string>
-+    <string name="infinyte_donate_pix_not_set">Pix key not set yet — use Mercado Pago for now</string>
 +    <string name="infinyte_donate_open_error">Could not open the donation link</string>
 +    <string name="infinyte_donate_later">Not now</string>
 +    <string name="infinyte_donate_never_show">Don\'t show again</string>
@@ -43233,32 +42881,13 @@ index 8d0ca8a..8704a3f 100644
 +    <string name="infinyte_donate_mp_link" translatable="false">https://link.mercadopago.com.br/FelypeSousa</string>
 +    <string name="infinyte_donate_pix_key" translatable="false">+5585992167572</string>
 +    <string name="infinyte_donate_amount_hint">Amount (R$)</string>
-+    <string name="infinyte_donate_email_hint">Your e-mail (for Pix)</string>
 +    <string name="infinyte_donate_generate_pix">Generate Pix QR Code</string>
 +    <string name="infinyte_donate_qr_desc">Pix QR Code</string>
 +    <string name="infinyte_donate_copy_code">Copy Pix code (copy and paste)</string>
 +    <string name="infinyte_donate_code_copied">Pix code copied</string>
-+    <string name="infinyte_donate_configure_mp">Configure Mercado Pago</string>
-+    <string name="infinyte_donate_configure_message">Owner only: paste your Mercado Pago Access Token. It is never embedded in the app and stays encrypted on this device (AndroidKeyStore). You can also set a Pix key for the static QR Code.</string>
-+    <string name="infinyte_donate_token_hint">Mercado Pago Access Token</string>
-+    <string name="infinyte_donate_token_saved_hint">Access Token saved (type to replace)</string>
-+    <string name="infinyte_donate_pix_key_hint">Pix key (optional)</string>
-+    <string name="infinyte_donate_receiver_name_hint">Receiver name (Pix)</string>
-+    <string name="infinyte_donate_receiver_city_hint">Receiver city (Pix)</string>
-+    <string name="infinyte_donate_remove_token">Remove token</string>
-+    <string name="infinyte_donate_token_removed">Access Token removed</string>
-+    <string name="infinyte_donate_token_error">Could not save the Access Token securely</string>
-+    <string name="infinyte_donate_configured">Mercado Pago configured</string>
-+    <string name="infinyte_donate_not_configured">Mercado Pago is not configured yet on this device</string>
 +    <string name="infinyte_donate_amount_invalid">Enter a valid donation amount</string>
-+    <string name="infinyte_donate_email_required">Enter your e-mail to generate the Pix</string>
-+    <string name="infinyte_donate_generating">Generating Pix on Mercado Pago...</string>
-+    <string name="infinyte_donate_waiting_payment">Waiting for payment... pay with the QR Code or the copied code.</string>
-+    <string name="infinyte_donate_payment_approved">Payment approved! Thank you so much!</string>
-+    <string name="infinyte_donate_payment_expired">Payment expired or cancelled. Generate a new Pix if you still want to donate.</string>
 +    <string name="infinyte_donate_thanks">Donation received. Thank you!</string>
 +    <string name="infinyte_donate_static_ready">Pix ready: scan the QR Code or copy the code.</string>
-+    <string name="infinyte_donate_mp_error">Mercado Pago error:</string>
 +    <!-- Unity Ads banner: fill in the Android Game ID from the Unity dashboard to enable ads. Empty = no ads. -->
 +    <string name="infinyte_unity_ads_game_id" translatable="false">800527993</string>
 +    <string name="infinyte_unity_ads_banner_placement" translatable="false">Banner_Android</string>
