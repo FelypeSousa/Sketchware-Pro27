@@ -9487,7 +9487,7 @@ index 3bb3e09..1b6cb01 100644
  import pro.sketchware.utility.FileUtil;
  import pro.sketchware.utility.SketchwareUtil;
  
-@@ -93,25 +95,29 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -93,25 +95,30 @@ public class AppSettings extends BaseAppCompatActivity {
          var preferences = new ArrayList<LibraryCategoryView>();
  
          LibraryCategoryView managersCategory = new LibraryCategoryView(this);
@@ -9516,6 +9516,7 @@ index 3bb3e09..1b6cb01 100644
 +        LibraryItemView donatePreference = createPreference(R.drawable.ic_mtrl_donate, SketchwareUtil.getString(R.string.infinyte_donate_button), SketchwareUtil.getString(R.string.infinyte_donate_desc), v -> DonationHelper.showDonationDialog(this, false));
 +        donatePreference.icon.setImageTintList(null);
 +        generalCategory.addLibraryItem(donatePreference, true);
++        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_settings, SketchwareUtil.getString(R.string.infinyte_donate_configure_mp), SketchwareUtil.getString(R.string.infinyte_donate_desc), v -> DonationHelper.showConfigureDialog(this)), true);
 +        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_ai, SketchwareUtil.getString(R.string.infinyte_ai_settings_title), SketchwareUtil.getString(R.string.infinyte_ai_settings_desc), new ActivityLauncher(new Intent(getApplicationContext(), AiProvidersActivity.class))), true);
 +        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_settings_applications, SketchwareUtil.getString(R.string.infinyte_i18n_app_settings_b1e79a), SketchwareUtil.getString(R.string.infinyte_i18n_change_general_app_settings), new ActivityLauncher(new Intent(getApplicationContext(), ConfigActivity.class))), true);
          generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_palette, Helper.getResString(R.string.settings_appearance), Helper.getResString(R.string.settings_appearance_description), openSettingsActivity(SettingsActivity.SETTINGS_APPEARANCE_FRAGMENT)), true);
@@ -9528,7 +9529,7 @@ index 3bb3e09..1b6cb01 100644
  
          preferences.forEach(content::addView);
      }
-@@ -138,7 +144,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -138,7 +145,7 @@ public class AppSettings extends BaseAppCompatActivity {
          FilePickerOptions options = new FilePickerOptions();
          options.setSelectionMode(SelectionMode.BOTH);
          options.setMultipleSelection(true);
@@ -9537,7 +9538,7 @@ index 3bb3e09..1b6cb01 100644
          options.setInitialDirectory(getFilesDir().getParentFile().getAbsolutePath());
  
          FilePickerCallback callback = new FilePickerCallback() {
-@@ -147,11 +153,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -147,11 +154,11 @@ public class AppSettings extends BaseAppCompatActivity {
                  boolean isDirectory = files.get(0).isDirectory();
                  if (files.size() > 1 || isDirectory) {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9553,7 +9554,7 @@ index 3bb3e09..1b6cb01 100644
                                          .setPositiveButton(R.string.common_word_delete, (deleteConfirmationDialog, pressedButton) -> {
                                              for (File file : files) {
                                                  FileUtil.deleteFile(file.getAbsolutePath());
-@@ -165,8 +171,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -165,8 +172,8 @@ public class AppSettings extends BaseAppCompatActivity {
                              .show();
                  } else {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9564,7 +9565,7 @@ index 3bb3e09..1b6cb01 100644
                                  switch (which) {
                                      case 0 -> {
                                          Intent intent = new Intent(getApplicationContext(), SrcCodeEditor.class);
-@@ -176,8 +182,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -176,8 +183,8 @@ public class AppSettings extends BaseAppCompatActivity {
                                          startActivity(intent);
                                      }
                                      case 1 -> new MaterialAlertDialogBuilder(AppSettings.this)
@@ -9575,7 +9576,7 @@ index 3bb3e09..1b6cb01 100644
                                              .setPositiveButton(R.string.common_word_delete, (deleteDialog, pressedButton) ->
                                                      FileUtil.deleteFile(files.get(0).getAbsolutePath()))
                                              .setNegativeButton(R.string.common_word_cancel, null)
-@@ -196,7 +202,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -196,7 +203,7 @@ public class AppSettings extends BaseAppCompatActivity {
      private void signApkFileDialog() {
          boolean[] isAPKSelected = {false};
          MaterialAlertDialogBuilder apkPathDialog = new MaterialAlertDialogBuilder(this);
@@ -9584,7 +9585,7 @@ index 3bb3e09..1b6cb01 100644
  
          DialogSelectApkToSignBinding binding = DialogSelectApkToSignBinding.inflate(getLayoutInflater());
          View testkey_root = binding.getRoot();
-@@ -216,9 +222,9 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -216,9 +223,9 @@ public class AppSettings extends BaseAppCompatActivity {
              dialog.show(getSupportFragmentManager(), "file_picker");
          });
  
@@ -9596,7 +9597,7 @@ index 3bb3e09..1b6cb01 100644
                  shakeView(binding.selectFile);
                  return;
              }
-@@ -230,11 +236,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -230,11 +237,11 @@ public class AppSettings extends BaseAppCompatActivity {
              if (new File(output_apk_path).exists()) {
                  MaterialAlertDialogBuilder confirmOverwrite = new MaterialAlertDialogBuilder(this);
                  confirmOverwrite.setIcon(R.drawable.color_save_as_new_96);
@@ -9611,7 +9612,7 @@ index 3bb3e09..1b6cb01 100644
                      v.dismiss();
                      signApkFileWithDialog(input_apk_path, output_apk_path, true,
                              null, null, null, null);
-@@ -263,7 +269,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -263,7 +270,7 @@ public class AppSettings extends BaseAppCompatActivity {
          scroll_view.addView(tv_log);
          layout_quiz.addView(scroll_view);
  
@@ -9620,7 +9621,7 @@ index 3bb3e09..1b6cb01 100644
  
          AlertDialog building_dialog = new MaterialAlertDialogBuilder(this)
                  .setView(building_root)
-@@ -288,11 +294,10 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -288,11 +295,10 @@ public class AppSettings extends BaseAppCompatActivity {
                  runOnUiThread(() -> {
                      if (ApkSigner.LogCallback.errorCount.get() == 0) {
                          building_dialog.dismiss();
@@ -14150,7 +14151,7 @@ index 3a4d2aa..0e069ad 100644
  
  import java.io.File;
  import java.io.IOException;
-@@ -43,22 +48,24 @@ import a.a.a.GB;
+@@ -43,22 +48,22 @@ import a.a.a.GB;
  import mod.hey.studios.project.backup.BackupFactory;
  import mod.hey.studios.project.backup.BackupRestoreManager;
  import mod.hey.studios.util.Helper;
@@ -14160,7 +14161,7 @@ index 3a4d2aa..0e069ad 100644
  import pro.sketchware.activities.about.AboutActivity;
 +import pro.sketchware.activities.main.fragments.ai.AiFragment;
  import pro.sketchware.activities.main.fragments.projects.ProjectsFragment;
- import pro.sketchware.activities.main.fragments.projects_store.ProjectsStoreFragment;
+-import pro.sketchware.activities.main.fragments.projects_store.ProjectsStoreFragment;
  import pro.sketchware.databinding.MainBinding;
 -import pro.sketchware.lib.base.BottomSheetDialogView;
  import pro.sketchware.utility.DataResetter;
@@ -14172,22 +14173,22 @@ index 3a4d2aa..0e069ad 100644
  
  public class MainActivity extends BasePermissionAppCompatActivity {
      private static final String PROJECTS_FRAGMENT_TAG = "projects_fragment";
-     private static final String PROJECTS_STORE_FRAGMENT_TAG = "projects_store_fragment";
+-    private static final String PROJECTS_STORE_FRAGMENT_TAG = "projects_store_fragment";
 +    private static final String AI_FRAGMENT_TAG = "ai_fragment";
      private ActionBarDrawerToggle drawerToggle;
      private DB u;
      private Snackbar storageAccessDenied;
-@@ -72,7 +79,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -72,7 +77,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
      };
      private ProjectsFragment projectsFragment;
-     private ProjectsStoreFragment projectsStoreFragment;
+-    private ProjectsStoreFragment projectsStoreFragment;
 +    private AiFragment aiFragment;
      private Fragment activeFragment;
 +    private BannerView unityBannerView;
      @IdRes
      private int currentNavItemId = R.id.item_projects;
  
-@@ -93,6 +102,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -93,6 +99,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (activeFragment instanceof ProjectsFragment) {
                  projectsFragment.refreshProjectsList();
              }
@@ -14197,7 +14198,7 @@ index 3a4d2aa..0e069ad 100644
          }
      }
  
-@@ -115,6 +127,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -115,6 +124,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          if (activeFragment instanceof ProjectsFragment) {
              projectsFragment.refreshProjectsList();
          }
@@ -14207,7 +14208,7 @@ index 3a4d2aa..0e069ad 100644
      }
  
      @Override
-@@ -155,7 +170,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -155,7 +167,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
      @Override
      public void onCreate(Bundle savedInstanceState) {
@@ -14215,7 +14216,7 @@ index 3a4d2aa..0e069ad 100644
          super.onCreate(savedInstanceState);
          enableEdgeToEdgeNoContrast();
  
-@@ -163,8 +177,23 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -163,8 +174,23 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          setContentView(binding.getRoot());
          setSupportActionBar(binding.toolbar);
@@ -14239,7 +14240,7 @@ index 3a4d2aa..0e069ad 100644
          UI.addSystemWindowInsetToPadding(binding.appbar, true, false, true, false);
  
          u = new DB(getApplicationContext(), "U1");
-@@ -229,10 +258,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -229,10 +255,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
                              if (BackupFactory.zipContainsFile(path, "local_libs")) {
                                  new MaterialAlertDialogBuilder(MainActivity.this)
@@ -14253,7 +14254,7 @@ index 3a4d2aa..0e069ad 100644
                                          .setNeutralButton(R.string.common_word_cancel, null)
                                          .show();
                              } else {
-@@ -242,37 +271,20 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -242,37 +268,17 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                              // Clear intent so it doesn't duplicate
                              getIntent().setData(null);
                          } else {
@@ -14292,24 +14293,30 @@ index 3a4d2aa..0e069ad 100644
 +            } else if (id == R.id.item_ai) {
 +                navigateToAiFragment();
 +                return true;
-             } else if (id == R.id.item_sketchub) {
-                 navigateToSketchubFragment();
-                 return true;
-@@ -283,10 +295,13 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+-            } else if (id == R.id.item_sketchub) {
+-                navigateToSketchubFragment();
+-                return true;
+@@ -283,10 +289,15 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          if (savedInstanceState != null) {
              projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
-             projectsStoreFragment = (ProjectsStoreFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG);
+-            projectsStoreFragment = (ProjectsStoreFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG);
 +            aiFragment = (AiFragment) getSupportFragmentManager().findFragmentByTag(AI_FRAGMENT_TAG);
              currentNavItemId = savedInstanceState.getInt("selected_tab_id");
-             Fragment current = getFragmentForNavId(currentNavItemId);
+-            Fragment current = getFragmentForNavId(currentNavItemId);
++            Fragment current = (currentNavItemId == R.id.item_projects
++                    || currentNavItemId == R.id.item_ai)
++                    ? getFragmentForNavId(currentNavItemId) : null;
              if (current instanceof ProjectsFragment) {
                  navigateToProjectsFragment();
 +            } else if (current instanceof AiFragment) {
 +                navigateToAiFragment();
-             } else if (current instanceof ProjectsStoreFragment) {
-                 navigateToSketchubFragment();
+-            } else if (current instanceof ProjectsStoreFragment) {
+-                navigateToSketchubFragment();
++            } else {
++                binding.bottomNav.setSelectedItemId(R.id.item_projects);
++                navigateToProjectsFragment();
              }
-@@ -295,11 +310,127 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -295,11 +306,125 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
  
          navigateToProjectsFragment();
@@ -14434,10 +14441,10 @@ index 3a4d2aa..0e069ad 100644
              return projectsFragment;
 +        } else if (navItemId == R.id.item_ai) {
 +            return aiFragment;
-         } else if (navItemId == R.id.item_sketchub) {
-             return projectsStoreFragment;
+-        } else if (navItemId == R.id.item_sketchub) {
+-            return projectsStoreFragment;
          }
-@@ -334,6 +456,28 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -334,6 +450,25 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          currentNavItemId = R.id.item_projects;
      }
  
@@ -14463,12 +14470,29 @@ index 3a4d2aa..0e069ad 100644
 +        currentNavItemId = R.id.item_ai;
 +    }
 +
-     private void navigateToSketchubFragment() {
-         if (projectsStoreFragment == null) {
-             projectsStoreFragment = new ProjectsStoreFragment();
-@@ -356,26 +500,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
-         currentNavItemId = R.id.item_sketchub;
-     }
+-    private void navigateToSketchubFragment() {
+-        if (projectsStoreFragment == null) {
+-            projectsStoreFragment = new ProjectsStoreFragment();
+@@ -340,16 +474,0 @@
+-    }
+-
+-        boolean shouldShow = true;
+-        FragmentManager fm = getSupportFragmentManager();
+-        FragmentTransaction transaction = fm.beginTransaction();
+-
+-        binding.createNewProject.hide();
+-        if (activeFragment != null) transaction.hide(activeFragment);
+-        if (fm.findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG) == null) {
+-            shouldShow = false;
+-            transaction.add(binding.container.getId(), projectsStoreFragment, PROJECTS_STORE_FRAGMENT_TAG);
+-        }
+-        if (shouldShow) transaction.show(projectsStoreFragment);
+-        transaction.commit();
+-
+-        activeFragment = projectsStoreFragment;
+@@ -356,26 +491,4 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+-        currentNavItemId = R.id.item_sketchub;
+-    }
  
 -    @NonNull
 -    private BottomSheetDialogView getBottomSheetDialogView() {
@@ -14493,7 +14517,7 @@ index 3a4d2aa..0e069ad 100644
      @Override
      public boolean onOptionsItemSelected(@NonNull MenuItem item) {
          if (drawerToggle.onOptionsItemSelected(item)) {
-@@ -408,7 +532,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -408,7 +521,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -14504,7 +14528,7 @@ index 3a4d2aa..0e069ad 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +545,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +534,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -19484,7 +19508,7 @@ new file mode 100644
 index 0000000..8bd7299
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/utility/DonationHelper.java
-@@ -0,0 +1,527 @@
+@@ -0,0 +1,528 @@
 +package pro.sketchware.utility;
 +
 +import android.animation.ObjectAnimator;
@@ -19616,8 +19640,6 @@ index 0000000..8bd7299
 +            }
 +        });
 +
-+        view.findViewById(R.id.donate_configure_mp).setOnClickListener(v ->
-+                showConfigureDialog(activity));
 +
 +        view.findViewById(R.id.donate_generate_pix).setOnClickListener(v -> {
 +            double amount = parseAmount(amountField.getText().toString());
@@ -19633,7 +19655,6 @@ index 0000000..8bd7299
 +                SketchwareUtil.toast(
 +                        Helper.getResString(R.string.infinyte_donate_not_configured),
 +                        Toast.LENGTH_LONG);
-+                showConfigureDialog(activity);
 +                return;
 +            }
 +            if (!token.isEmpty()) {
@@ -19650,8 +19671,8 @@ index 0000000..8bd7299
 +            } else {
 +                // Sem token: BR Code estático gerado localmente.
 +                String code = buildStaticPixCode(pixKey, amount,
-+                        prefs(activity).getString("receiver_name", "Sketchware Forge"),
-+                        prefs(activity).getString("receiver_city", "BRASIL"));
++                        prefs(activity).getString("receiver_name", "FELIPE"),
++                        prefs(activity).getString("receiver_city", "FORTALEZA"));
 +                showPixCode(activity, code, qrView, codeView, copyButton);
 +                setStatus(statusView, R.string.infinyte_donate_static_ready);
 +            }
@@ -19853,7 +19874,7 @@ index 0000000..8bd7299
 +                .replaceAll("[^A-Za-z0-9 ]", "")
 +                .trim().toUpperCase(Locale.US);
 +        if (ascii.isEmpty()) {
-+            ascii = "SKETCHWARE FORGE";
++            ascii = "FELIPE";
 +        }
 +        return ascii.length() > maxLength ? ascii.substring(0, maxLength) : ascii;
 +    }
@@ -19872,7 +19893,8 @@ index 0000000..8bd7299
 +
 +    // ---------- configuração segura da credencial ----------
 +
-+    private static void showConfigureDialog(Activity activity) {
++    /** Owner-only: reachable from Settings, not from the public donation dialog. */
++    public static void showConfigureDialog(Activity activity) {
 +        SharedPreferences prefs = prefs(activity);
 +        LinearLayout layout = new LinearLayout(activity);
 +        layout.setOrientation(LinearLayout.VERTICAL);
@@ -19939,6 +19961,9 @@ index 0000000..8bd7299
 +        String key = prefs(activity).getString("pix_key", "").trim();
 +        if (key.isEmpty()) {
 +            key = Helper.getResString(R.string.infinyte_donate_pix_key).trim();
++        }
++        if (key.matches("\\d{10,11}")) {
++            key = "+55" + key;
 +        }
 +        return key;
 +    }
@@ -27765,7 +27790,7 @@ new file mode 100644
 index 0000000..5e9bfe4
 --- /dev/null
 +++ b/app/src/main/res/layout/dialog_donate.xml
-@@ -0,0 +1,152 @@
+@@ -0,0 +1,143 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
 +    android:layout_width="match_parent"
@@ -27897,15 +27922,6 @@ index 0000000..5e9bfe4
 +            android:layout_marginTop="10dp"
 +            android:text="@string/infinyte_donate_copy_code"
 +            android:visibility="gone" />
-+
-+        <com.google.android.material.button.MaterialButton
-+            android:id="@+id/donate_configure_mp"
-+            style="@style/Widget.Material3.Button.TextButton"
-+            android:layout_width="wrap_content"
-+            android:layout_height="wrap_content"
-+            android:layout_gravity="center_horizontal"
-+            android:layout_marginTop="4dp"
-+            android:text="@string/infinyte_donate_configure_mp" />
 +
 +        <CheckBox
 +            android:id="@+id/donate_never_show"
@@ -32534,7 +32550,7 @@ diff --git a/app/src/main/res/menu/main_menu.xml b/app/src/main/res/menu/main_me
 index ca756c2..f4b825d 100644
 --- a/app/src/main/res/menu/main_menu.xml
 +++ b/app/src/main/res/menu/main_menu.xml
-@@ -3,11 +3,17 @@
+@@ -3,11 +3,13 @@
      <item
          android:id="@+id/item_projects"
          android:icon="@drawable/ic_mtrl_list"
@@ -32547,11 +32563,10 @@ index ca756c2..f4b825d 100644
 +        android:icon="@drawable/ic_mtrl_ai"
 +        android:title="@string/infinyte_ai" />
  
-     <item
-         android:id="@+id/item_sketchub"
-         android:icon="@drawable/sketchub_letter_logo"
+-    <item
+-        android:id="@+id/item_sketchub"
+-        android:icon="@drawable/sketchub_letter_logo"
 -        android:title="Store" />
-+        android:title="@string/infinyte_store" />
  
  </menu>
 diff --git a/app/src/main/res/menu/manage_admob_menu.xml b/app/src/main/res/menu/manage_admob_menu.xml
@@ -41428,7 +41443,7 @@ index 0000000..94a7318
 +    <string name="infinyte_donate_never_show">Não mostrar novamente</string>
 +    <!-- Placeholders de doação: trocar pelo link real do Mercado Pago e pela chave Pix -->
 +    <string name="infinyte_donate_mp_link" translatable="false">https://link.mercadopago.com.br/FelypeSousa</string>
-+    <string name="infinyte_donate_pix_key" translatable="false"></string>
++    <string name="infinyte_donate_pix_key" translatable="false">+5585992167572</string>
 +    <string name="infinyte_donate_amount_hint">Valor (R$)</string>
 +    <string name="infinyte_donate_email_hint">Seu e-mail (pro Pix)</string>
 +    <string name="infinyte_donate_generate_pix">Gerar QR Code Pix</string>
@@ -43228,7 +43243,7 @@ index 8d0ca8a..6477ad7 100644
 +    <string name="infinyte_donate_never_show">Don\'t show again</string>
 +    <!-- Donation placeholders: replace with the real Mercado Pago link and Pix key -->
 +    <string name="infinyte_donate_mp_link" translatable="false">https://link.mercadopago.com.br/FelypeSousa</string>
-+    <string name="infinyte_donate_pix_key" translatable="false"></string>
++    <string name="infinyte_donate_pix_key" translatable="false">+5585992167572</string>
 +    <string name="infinyte_donate_amount_hint">Amount (R$)</string>
 +    <string name="infinyte_donate_email_hint">Your e-mail (for Pix)</string>
 +    <string name="infinyte_donate_generate_pix">Generate Pix QR Code</string>
