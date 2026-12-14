@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index c13ebca..89f46df 100644
+index c13ebca..dfa47ac 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -16,7 +16,7 @@ android {
@@ -9471,7 +9471,7 @@ index 8388c24..9fd20a0 100644
                              listMap.remove(position);
                              applyChange();
 diff --git a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
-index 3bb3e09..1b6cb01 100644
+index 3bb3e09..574e153 100644
 --- a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
 +++ b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
 @@ -42,10 +42,12 @@ import mod.hey.studios.code.SrcCodeEditor;
@@ -14113,7 +14113,7 @@ index 4383716..bde7b09 100644
  
          dialog.setOnShowListener(dialogInterface -> {
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa..0e069ad 100644
+index 3a4d2aa..3b78a0b 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -8,12 +8,13 @@ import android.graphics.Color;
@@ -14178,7 +14178,8 @@ index 3a4d2aa..0e069ad 100644
      private ActionBarDrawerToggle drawerToggle;
      private DB u;
      private Snackbar storageAccessDenied;
-@@ -72,7 +77,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -71,8 +76,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+         }
      };
      private ProjectsFragment projectsFragment;
 -    private ProjectsStoreFragment projectsStoreFragment;
@@ -14254,7 +14255,7 @@ index 3a4d2aa..0e069ad 100644
                                          .setNeutralButton(R.string.common_word_cancel, null)
                                          .show();
                              } else {
-@@ -242,37 +268,17 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -242,30 +268,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                              // Clear intent so it doesn't duplicate
                              getIntent().setData(null);
                          } else {
@@ -14284,19 +14285,21 @@ index 3a4d2aa..0e069ad 100644
 -
 -            if (!isFinishing()) bottomSheetDialog.show();
          }
--
+ 
          binding.bottomNav.setOnItemSelectedListener(item -> {
-             int id = item.getItemId();
+@@ -273,8 +280,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (id == R.id.item_projects) {
                  navigateToProjectsFragment();
                  return true;
-+            } else if (id == R.id.item_ai) {
-+                navigateToAiFragment();
-+                return true;
 -            } else if (id == R.id.item_sketchub) {
 -                navigateToSketchubFragment();
--                return true;
-@@ -283,10 +289,15 @@ public class MainActivity extends BasePermissionAppCompatActivity {
++            } else if (id == R.id.item_ai) {
++                navigateToAiFragment();
+                 return true;
+             }
+             return false;
+@@ -282,26 +289,145 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+ 
          if (savedInstanceState != null) {
              projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
 -            projectsStoreFragment = (ProjectsStoreFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG);
@@ -14308,15 +14311,16 @@ index 3a4d2aa..0e069ad 100644
 +                    ? getFragmentForNavId(currentNavItemId) : null;
              if (current instanceof ProjectsFragment) {
                  navigateToProjectsFragment();
-+            } else if (current instanceof AiFragment) {
-+                navigateToAiFragment();
 -            } else if (current instanceof ProjectsStoreFragment) {
 -                navigateToSketchubFragment();
++            } else if (current instanceof AiFragment) {
++                navigateToAiFragment();
 +            } else {
 +                binding.bottomNav.setSelectedItemId(R.id.item_projects);
 +                navigateToProjectsFragment();
              }
-@@ -295,11 +306,125 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+ 
+             return;
          }
  
          navigateToProjectsFragment();
@@ -14439,61 +14443,46 @@ index 3a4d2aa..0e069ad 100644
      private Fragment getFragmentForNavId(int navItemId) {
          if (navItemId == R.id.item_projects) {
              return projectsFragment;
-+        } else if (navItemId == R.id.item_ai) {
-+            return aiFragment;
 -        } else if (navItemId == R.id.item_sketchub) {
 -            return projectsStoreFragment;
++        } else if (navItemId == R.id.item_ai) {
++            return aiFragment;
          }
-@@ -334,6 +450,25 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+         throw new IllegalArgumentException();
+     }
+@@ -334,46 +460,26 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          currentNavItemId = R.id.item_projects;
      }
  
-+    private void navigateToAiFragment() {
-+        if (aiFragment == null) {
-+            aiFragment = new AiFragment();
-+        }
-+
-+        boolean shouldShow = true;
-+        FragmentManager fm = getSupportFragmentManager();
-+        FragmentTransaction transaction = fm.beginTransaction();
-+
-+        binding.createNewProject.show();
-+        if (activeFragment != null) transaction.hide(activeFragment);
-+        if (fm.findFragmentByTag(AI_FRAGMENT_TAG) == null) {
-+            shouldShow = false;
-+            transaction.add(binding.container.getId(), aiFragment, AI_FRAGMENT_TAG);
-+        }
-+        if (shouldShow) transaction.show(aiFragment);
-+        transaction.commit();
-+
-+        activeFragment = aiFragment;
-+        currentNavItemId = R.id.item_ai;
-+    }
-+
 -    private void navigateToSketchubFragment() {
 -        if (projectsStoreFragment == null) {
 -            projectsStoreFragment = new ProjectsStoreFragment();
-@@ -340,16 +474,0 @@
--    }
--
--        boolean shouldShow = true;
--        FragmentManager fm = getSupportFragmentManager();
--        FragmentTransaction transaction = fm.beginTransaction();
--
++    private void navigateToAiFragment() {
++        if (aiFragment == null) {
++            aiFragment = new AiFragment();
+         }
+ 
+         boolean shouldShow = true;
+         FragmentManager fm = getSupportFragmentManager();
+         FragmentTransaction transaction = fm.beginTransaction();
+ 
 -        binding.createNewProject.hide();
--        if (activeFragment != null) transaction.hide(activeFragment);
++        binding.createNewProject.show();
+         if (activeFragment != null) transaction.hide(activeFragment);
 -        if (fm.findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG) == null) {
--            shouldShow = false;
++        if (fm.findFragmentByTag(AI_FRAGMENT_TAG) == null) {
+             shouldShow = false;
 -            transaction.add(binding.container.getId(), projectsStoreFragment, PROJECTS_STORE_FRAGMENT_TAG);
--        }
++            transaction.add(binding.container.getId(), aiFragment, AI_FRAGMENT_TAG);
+         }
 -        if (shouldShow) transaction.show(projectsStoreFragment);
--        transaction.commit();
--
++        if (shouldShow) transaction.show(aiFragment);
+         transaction.commit();
+ 
 -        activeFragment = projectsStoreFragment;
-@@ -356,26 +491,4 @@ public class MainActivity extends BasePermissionAppCompatActivity {
 -        currentNavItemId = R.id.item_sketchub;
 -    }
- 
+-
 -    @NonNull
 -    private BottomSheetDialogView getBottomSheetDialogView() {
 -        BottomSheetDialogView bottomSheetDialog = new BottomSheetDialogView(this);
@@ -14512,12 +14501,12 @@ index 3a4d2aa..0e069ad 100644
 -        });
 -        bottomSheetDialog.setCancelable(false);
 -        return bottomSheetDialog;
--    }
--
++        activeFragment = aiFragment;
++        currentNavItemId = R.id.item_ai;
+     }
+ 
      @Override
-     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-         if (drawerToggle.onOptionsItemSelected(item)) {
-@@ -408,7 +521,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -408,7 +514,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -14528,7 +14517,7 @@ index 3a4d2aa..0e069ad 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +534,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +527,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -19505,7 +19494,7 @@ index 0000000..5e1a0b9
 +}
 diff --git a/app/src/main/java/pro/sketchware/utility/DonationHelper.java b/app/src/main/java/pro/sketchware/utility/DonationHelper.java
 new file mode 100644
-index 0000000..8bd7299
+index 0000000..8cfe7f4
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/utility/DonationHelper.java
 @@ -0,0 +1,528 @@
@@ -27787,7 +27776,7 @@ index 2dbf97f..d5f28d7 100644
  
 diff --git a/app/src/main/res/layout/dialog_donate.xml b/app/src/main/res/layout/dialog_donate.xml
 new file mode 100644
-index 0000000..5e9bfe4
+index 0000000..f75ae8b
 --- /dev/null
 +++ b/app/src/main/res/layout/dialog_donate.xml
 @@ -0,0 +1,143 @@
@@ -32547,7 +32536,7 @@ index d2a2bea..78a51bd 100644
      </item>
  
 diff --git a/app/src/main/res/menu/main_menu.xml b/app/src/main/res/menu/main_menu.xml
-index ca756c2..f4b825d 100644
+index ca756c2..b5cc82e 100644
 --- a/app/src/main/res/menu/main_menu.xml
 +++ b/app/src/main/res/menu/main_menu.xml
 @@ -3,11 +3,13 @@
@@ -32557,16 +32546,15 @@ index ca756c2..f4b825d 100644
 -        android:title="Projects" />
 +        android:title="@string/infinyte_projects" />
 +
-+
-+    <item
-+        android:id="@+id/item_ai"
-+        android:icon="@drawable/ic_mtrl_ai"
-+        android:title="@string/infinyte_ai" />
  
--    <item
+     <item
 -        android:id="@+id/item_sketchub"
 -        android:icon="@drawable/sketchub_letter_logo"
 -        android:title="Store" />
++        android:id="@+id/item_ai"
++        android:icon="@drawable/ic_mtrl_ai"
++        android:title="@string/infinyte_ai" />
++
  
  </menu>
 diff --git a/app/src/main/res/menu/manage_admob_menu.xml b/app/src/main/res/menu/manage_admob_menu.xml
@@ -37872,7 +37860,7 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..94a7318
+index 0000000..e2780cd
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
 @@ -0,0 +1,3600 @@
@@ -41904,7 +41892,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..6477ad7 100644
+index 8d0ca8a..8704a3f 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
