@@ -14112,7 +14112,7 @@ index 4383716..bde7b09 100644
  
          dialog.setOnShowListener(dialogInterface -> {
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa..26acd7e 100644
+index 3a4d2aa..5021fd6 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -8,12 +8,13 @@ import android.graphics.Color;
@@ -14177,7 +14177,7 @@ index 3a4d2aa..26acd7e 100644
      private ActionBarDrawerToggle drawerToggle;
      private DB u;
      private Snackbar storageAccessDenied;
-@@ -71,8 +76,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -71,8 +76,13 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
      };
      private ProjectsFragment projectsFragment;
@@ -14185,10 +14185,14 @@ index 3a4d2aa..26acd7e 100644
 +    private AiFragment aiFragment;
      private Fragment activeFragment;
 +    private BannerView unityBannerView;
++    private boolean unityBannerLoaded;
++    private int unityBannerAttempts;
++    private String unityBannerPlacementId;
++    private boolean unityAdsInitializing;
      @IdRes
      private int currentNavItemId = R.id.item_projects;
  
-@@ -93,6 +99,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -93,6 +103,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (activeFragment instanceof ProjectsFragment) {
                  projectsFragment.refreshProjectsList();
              }
@@ -14198,7 +14202,7 @@ index 3a4d2aa..26acd7e 100644
          }
      }
  
-@@ -115,6 +124,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -115,6 +128,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          if (activeFragment instanceof ProjectsFragment) {
              projectsFragment.refreshProjectsList();
          }
@@ -14208,7 +14212,7 @@ index 3a4d2aa..26acd7e 100644
      }
  
      @Override
-@@ -155,7 +167,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -155,7 +171,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
      @Override
      public void onCreate(Bundle savedInstanceState) {
@@ -14216,7 +14220,7 @@ index 3a4d2aa..26acd7e 100644
          super.onCreate(savedInstanceState);
          enableEdgeToEdgeNoContrast();
  
-@@ -163,8 +174,24 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -163,8 +178,24 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          setContentView(binding.getRoot());
          setSupportActionBar(binding.toolbar);
@@ -14241,7 +14245,7 @@ index 3a4d2aa..26acd7e 100644
          UI.addSystemWindowInsetToPadding(binding.appbar, true, false, true, false);
  
          u = new DB(getApplicationContext(), "U1");
-@@ -229,10 +256,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -229,10 +260,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
                              if (BackupFactory.zipContainsFile(path, "local_libs")) {
                                  new MaterialAlertDialogBuilder(MainActivity.this)
@@ -14255,7 +14259,7 @@ index 3a4d2aa..26acd7e 100644
                                          .setNeutralButton(R.string.common_word_cancel, null)
                                          .show();
                              } else {
-@@ -242,30 +269,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -242,30 +273,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                              // Clear intent so it doesn't duplicate
                              getIntent().setData(null);
                          } else {
@@ -14287,7 +14291,7 @@ index 3a4d2aa..26acd7e 100644
          }
  
          binding.bottomNav.setOnItemSelectedListener(item -> {
-@@ -273,8 +281,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -273,8 +285,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (id == R.id.item_projects) {
                  navigateToProjectsFragment();
                  return true;
@@ -14298,7 +14302,7 @@ index 3a4d2aa..26acd7e 100644
                  return true;
              }
              return false;
-@@ -282,26 +290,140 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -282,26 +294,177 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          if (savedInstanceState != null) {
              projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
@@ -14351,31 +14355,37 @@ index 3a4d2aa..26acd7e 100644
 +        String gameId = getString(R.string.infinyte_unity_ads_game_id).trim();
 +        String placementId = getString(R.string.infinyte_unity_ads_banner_placement).trim();
 +        if (gameId.isEmpty() || placementId.isEmpty()) return;
++        unityBannerPlacementId = placementId;
 +        boolean testMode = Boolean.parseBoolean(getString(R.string.infinyte_unity_ads_test_mode).trim());
 +        try {
 +            if (UnityAds.isInitialized()) {
 +                loadUnityBanner(placementId);
-+            } else {
-+                UnityAds.initialize(getApplicationContext(), gameId, testMode,
++            } else if (!unityAdsInitializing) {
++                unityAdsInitializing = true;
++                // Activity context (not application): Unity Ads needs the
++                // running Activity to load/show banner content.
++                UnityAds.initialize(this, gameId, testMode,
 +                        new IUnityAdsInitializationListener() {
 +                            @Override public void onInitializationComplete() {
++                                unityAdsInitializing = false;
 +                                Log.i("SketchwareForgeAds", "Unity Ads initialized");
 +                                runOnUiThread(() -> loadUnityBanner(placementId));
 +                            }
 +                            @Override public void onInitializationFailed(UnityAds.UnityAdsInitializationError error, String message) {
++                                unityAdsInitializing = false;
 +                                Log.e("SketchwareForgeAds", "Unity init failed: " + error + " " + message);
-+                                runOnUiThread(() -> hideUnityBanner());
++                                runOnUiThread(() -> scheduleUnityBannerRetry());
 +                            }
 +                        });
 +            }
 +        } catch (Exception e) {
 +            Log.e("SketchwareForgeAds", "Unity setup error", e);
-+            hideUnityBanner();
++            scheduleUnityBannerRetry();
 +        }
 +    }
 +
 +    private void loadUnityBanner(String placementId) {
-+        if (isFinishing() || isDestroyed() || unityBannerView != null) return;
++        if (isFinishing() || isDestroyed() || unityBannerView != null || unityBannerLoaded) return;
 +        FrameLayout container = unityBannerContainer();
 +        if (container == null) {
 +            // Projects fragment view not created yet; retry shortly.
@@ -14383,17 +14393,27 @@ index 3a4d2aa..26acd7e 100644
 +            return;
 +        }
 +        try {
++            unityBannerAttempts++;
 +            unityBannerView = new BannerView(this, placementId, new UnityBannerSize(320, 50));
 +            unityBannerView.setListener(new BannerView.IListener() {
 +                @Override public void onBannerLoaded(BannerView v) {
++                    Log.i("SketchwareForgeAds", "Banner loaded");
 +                    runOnUiThread(() -> showUnityBanner());
 +                }
 +                @Override public void onBannerShown(BannerView v) {
 +                    runOnUiThread(() -> showUnityBanner());
 +                }
 +                @Override public void onBannerFailedToLoad(BannerView v, BannerErrorInfo e) {
-+                    Log.e("SketchwareForgeAds", "Banner failed: " + (e == null ? "?" : e.errorCode + " " + e.errorMessage));
-+                    runOnUiThread(() -> hideUnityBanner());
++                    // Most common here: NO_FILL (live ads, testMode=false,
++                    // app not store-linked yet). One failed request must not
++                    // kill the banner for the whole session: destroy this
++                    // view and retry with backoff.
++                    Log.e("SketchwareForgeAds", "Banner failed (attempt " + unityBannerAttempts + "): "
++                            + (e == null ? "?" : e.errorCode + " " + e.errorMessage));
++                    runOnUiThread(() -> {
++                        destroyUnityBannerView();
++                        scheduleUnityBannerRetry();
++                    });
 +                }
 +                @Override public void onBannerClick(BannerView v) {}
 +                @Override public void onBannerLeftApplication(BannerView v) {}
@@ -14401,30 +14421,39 @@ index 3a4d2aa..26acd7e 100644
 +            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
 +                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 +            params.gravity = android.view.Gravity.CENTER;
++            container.removeAllViews();
 +            container.addView(unityBannerView, params);
-+            // Container stays INVISIBLE (not GONE) with real 50dp height so
-+            // Unity can actually load; it only becomes VISIBLE when loaded.
-+            container.setVisibility(View.INVISIBLE);
++            // Container must be VISIBLE (real 50dp space reserved above the
++            // project list) while loading: with GONE/INVISIBLE Unity treats
++            // the banner as not viewable and it never loads/shows.
++            container.setVisibility(View.VISIBLE);
 +            unityBannerView.load();
 +        } catch (Exception e) {
 +            Log.e("SketchwareForgeAds", "Banner load error", e);
-+            hideUnityBanner();
++            destroyUnityBannerView();
++            scheduleUnityBannerRetry();
 +        }
 +    }
 +
-+    private void showUnityBanner() {
-+        if (isFinishing() || isDestroyed()) return;
-+        FrameLayout c = unityBannerContainer();
-+        if (c != null) c.setVisibility(View.VISIBLE);
++    private void scheduleUnityBannerRetry() {
++        if (isFinishing() || isDestroyed() || unityBannerLoaded
++                || unityBannerPlacementId == null) return;
++        // Backoff: 15s, 30s, 60s, then every 2min while on this screen.
++        long delay = unityBannerAttempts <= 1 ? 15_000L
++                : unityBannerAttempts == 2 ? 30_000L
++                : unityBannerAttempts == 3 ? 60_000L : 120_000L;
++        binding.getRoot().postDelayed(() -> {
++            if (!unityBannerLoaded && unityBannerView == null) {
++                if (UnityAds.isInitialized()) {
++                    loadUnityBanner(unityBannerPlacementId);
++                } else {
++                    setupUnityBanner();
++                }
++            }
++        }, delay);
 +    }
 +
-+    private void hideUnityBanner() {
-+        FrameLayout c = unityBannerContainer();
-+        if (c != null) c.setVisibility(View.GONE);
-+    }
-+
-+    @Override
-+    public void onDestroy() {
++    private void destroyUnityBannerView() {
 +        if (unityBannerView != null) {
 +            try {
 +                unityBannerView.destroy();
@@ -14432,6 +14461,18 @@ index 3a4d2aa..26acd7e 100644
 +            }
 +            unityBannerView = null;
 +        }
++    }
++
++    private void showUnityBanner() {
++        if (isFinishing() || isDestroyed()) return;
++        unityBannerLoaded = true;
++        FrameLayout c = unityBannerContainer();
++        if (c != null) c.setVisibility(View.VISIBLE);
++    }
++
++    @Override
++    public void onDestroy() {
++        destroyUnityBannerView();
 +        super.onDestroy();
      }
  
@@ -14445,7 +14486,7 @@ index 3a4d2aa..26acd7e 100644
          }
          throw new IllegalArgumentException();
      }
-@@ -322,6 +444,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -322,6 +485,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          FragmentTransaction transaction = fm.beginTransaction();
  
          binding.createNewProject.show();
@@ -14453,7 +14494,7 @@ index 3a4d2aa..26acd7e 100644
          if (activeFragment != null) transaction.hide(activeFragment);
          if (fm.findFragmentByTag(PROJECTS_FRAGMENT_TAG) == null) {
              shouldShow = false;
-@@ -334,46 +457,27 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -334,46 +498,27 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          currentNavItemId = R.id.item_projects;
      }
  
@@ -14510,7 +14551,18 @@ index 3a4d2aa..26acd7e 100644
      }
  
      @Override
-@@ -408,7 +512,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -397,6 +542,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+     @Override
+     public void onResume() {
+         super.onResume();
++        if (!unityBannerLoaded && unityBannerView == null && unityBannerPlacementId != null) {
++            if (UnityAds.isInitialized()) loadUnityBanner(unityBannerPlacementId);
++            else setupUnityBanner();
++        }
+         /* Check if the device is running low on storage space */
+         long freeMegabytes = GB.c();
+         if (freeMegabytes < 100 && freeMegabytes > 0) {
+@@ -408,7 +557,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -14521,7 +14573,7 @@ index 3a4d2aa..26acd7e 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +525,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +570,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -31066,7 +31118,7 @@ index b32ed6b..eb7285f 100644
                      </LinearLayout>
                  </LinearLayout>
 diff --git a/app/src/main/res/layout/myprojects.xml b/app/src/main/res/layout/myprojects.xml
-index d7dc026..c712088 100644
+index d7dc026..b3791b4 100644
 --- a/app/src/main/res/layout/myprojects.xml
 +++ b/app/src/main/res/layout/myprojects.xml
 @@ -4,6 +4,7 @@
@@ -31106,7 +31158,7 @@ index d7dc026..c712088 100644
 +                        android:layout_height="50dp"
 +                        android:layout_marginHorizontal="16dp"
 +                        android:layout_marginBottom="8dp"
-+                        android:visibility="invisible" />
++                        android:visibility="visible" />
 +
                      <FrameLayout
                          android:id="@+id/loading_container"
