@@ -14112,7 +14112,7 @@ index 4383716..bde7b09 100644
  
          dialog.setOnShowListener(dialogInterface -> {
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa..3b78a0b 100644
+index 3a4d2aa..c4c44dd 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -8,12 +8,13 @@ import android.graphics.Color;
@@ -14419,10 +14419,10 @@ index 3a4d2aa..3b78a0b 100644
 +    private void adjustCreateProjectButtonForBanner(boolean bannerVisible) {
 +        ViewGroup.LayoutParams layoutParams = binding.createNewProject.getLayoutParams();
 +        if (layoutParams instanceof ViewGroup.MarginLayoutParams) {
-+            int baseMargin = (int) (96 * getResources().getDisplayMetrics().density);
-+            int bannerHeight = (int) (54 * getResources().getDisplayMetrics().density);
++            // Botão ancorado no topo da barra inferior (que já inclui o banner):
++            // margem fixa de 16dp acima dela, sem cobrir a aba IA.
 +            ((ViewGroup.MarginLayoutParams) layoutParams).bottomMargin =
-+                    bannerVisible ? baseMargin + bannerHeight : baseMargin;
++                    (int) (16 * getResources().getDisplayMetrics().density);
 +            binding.createNewProject.setLayoutParams(layoutParams);
 +        }
 +    }
@@ -17675,7 +17675,7 @@ index 0000000..10ee4e3
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
-index 54c7f67..3a9b7b8 100644
+index 54c7f67..8108fb6 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 @@ -70,6 +70,8 @@ public class ProjectsFragment extends DA {
@@ -17687,9 +17687,28 @@ index 54c7f67..3a9b7b8 100644
      private SearchView projectsSearchView;
      private MenuProvider menuProvider;
  
-@@ -206,9 +208,20 @@ public class ProjectsFragment extends DA {
+@@ -171,6 +173,8 @@ public class ProjectsFragment extends DA {
+         menuProvider = new MenuProvider() {
+             @Override
+             public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
++                // Evita lupa duplicada se o provider for registrado mais de uma vez
++                menu.removeItem(R.id.searchProjects);
+                 menuInflater.inflate(R.menu.projects_fragment_menu, menu);
+                 projectsSearchView = (SearchView) menu.findItem(R.id.searchProjects).getActionView();
+                 if (projectsSearchView != null) {
+@@ -195,6 +199,7 @@ public class ProjectsFragment extends DA {
+             }
+         };
+ 
++        requireActivity().removeMenuProvider(menuProvider);
+         requireActivity().addMenuProvider(menuProvider);
+     }
+ 
+@@ -205,10 +210,22 @@ public class ProjectsFragment extends DA {
+         if (hidden) {
              requireActivity().removeMenuProvider(menuProvider);
          } else {
++            requireActivity().removeMenuProvider(menuProvider);
              requireActivity().addMenuProvider(menuProvider);
 +            ExtendedFloatingActionButton fab =
 +                    requireActivity().findViewById(R.id.create_new_project);
@@ -17708,7 +17727,7 @@ index 54c7f67..3a9b7b8 100644
      public void refreshProjectsList() {
          // Check if the fragment is still attached to the activity
          if (!isAdded()) return;
-@@ -224,9 +237,21 @@ public class ProjectsFragment extends DA {
+@@ -224,9 +241,21 @@ public class ProjectsFragment extends DA {
              List<HashMap<String, Object>> loadedProjects = lC.a();
              loadedProjects.sort(new ProjectComparator(preference.d("sortBy")));
  
@@ -17731,7 +17750,7 @@ index 54c7f67..3a9b7b8 100644
                  if (binding.swipeRefresh.isRefreshing()) binding.swipeRefresh.setRefreshing(false);
                  if (binding.loadingContainer.getVisibility() == View.VISIBLE) {
                      binding.loadingContainer.setVisibility(View.GONE);
-@@ -234,9 +259,15 @@ public class ProjectsFragment extends DA {
+@@ -234,9 +263,15 @@ public class ProjectsFragment extends DA {
                  }
                  projectsList.clear();
                  projectsList.addAll(loadedProjects);
@@ -17750,7 +17769,7 @@ index 54c7f67..3a9b7b8 100644
              });
          });
      }
-@@ -269,7 +300,7 @@ public class ProjectsFragment extends DA {
+@@ -269,7 +304,7 @@ public class ProjectsFragment extends DA {
  
      private void showProjectSortingDialog() {
          MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireActivity());
@@ -17759,7 +17778,7 @@ index 54c7f67..3a9b7b8 100644
  
          SortProjectDialogBinding dialogBinding = SortProjectDialogBinding.inflate(LayoutInflater.from(requireActivity()));
          RadioButton sortByName = dialogBinding.sortByName;
-@@ -290,7 +321,7 @@ public class ProjectsFragment extends DA {
+@@ -290,7 +325,7 @@ public class ProjectsFragment extends DA {
          }
  
          dialog.setView(dialogBinding.getRoot());
@@ -17768,7 +17787,7 @@ index 54c7f67..3a9b7b8 100644
              int sortValue = 0;
              if (sortByName.isChecked()) {
                  sortValue |= ProjectComparator.SORT_BY_NAME;
-@@ -308,7 +339,7 @@ public class ProjectsFragment extends DA {
+@@ -308,7 +343,7 @@ public class ProjectsFragment extends DA {
              v.dismiss();
              refreshProjectsList();
          });
@@ -29339,7 +29358,7 @@ index 78621d0..21dd8f8 100644
      </com.google.android.material.card.MaterialCardView>
  
 diff --git a/app/src/main/res/layout/main.xml b/app/src/main/res/layout/main.xml
-index 9d80b41..7478c16 100644
+index 9d80b41..19238d4 100644
 --- a/app/src/main/res/layout/main.xml
 +++ b/app/src/main/res/layout/main.xml
 @@ -30,13 +30,22 @@
@@ -29389,7 +29408,7 @@ index 9d80b41..7478c16 100644
              </com.google.android.material.card.MaterialCardView>
          </com.google.android.material.appbar.AppBarLayout>
  
-@@ -56,17 +76,6 @@
+@@ -56,24 +76,21 @@
              android:layout_height="match_parent"
              app:layout_behavior="@string/appbar_scrolling_view_behavior" />
  
@@ -29406,8 +29425,9 @@ index 9d80b41..7478c16 100644
 -            tools:ignore="ContentDescription" />
  
          <LinearLayout
++            android:id="@+id/bottom_bar_container"
              android:layout_width="match_parent"
-@@ -74,6 +83,13 @@
+             android:layout_height="wrap_content"
              android:layout_gravity="bottom"
              android:orientation="vertical">
  
@@ -29421,7 +29441,7 @@ index 9d80b41..7478c16 100644
              <com.google.android.material.divider.MaterialDivider
                  android:layout_width="match_parent"
                  android:layout_height="wrap_content"
-@@ -87,6 +103,24 @@
+@@ -87,6 +104,26 @@
                  app:menu="@menu/main_menu" />
  
          </LinearLayout>
@@ -29434,12 +29454,14 @@ index 9d80b41..7478c16 100644
 +            android:layout_height="wrap_content"
 +            android:layout_gravity="end|bottom"
 +            android:layout_marginEnd="16dp"
-+            android:layout_marginBottom="96dp"
++            android:layout_marginBottom="16dp"
 +            android:text="@string/infinyte_new_project"
 +            android:textColor="?attr/colorOnPrimary"
 +            app:backgroundTint="?attr/colorTertiary"
 +            app:icon="@drawable/ic_mtrl_add"
 +            app:iconTint="?attr/colorOnPrimary"
++            app:layout_anchor="@id/bottom_bar_container"
++            app:layout_anchorGravity="top|end"
 +            app:layout_behavior="com.google.android.material.behavior.HideViewOnScrollBehavior"
 +            tools:ignore="ContentDescription" />
 +
