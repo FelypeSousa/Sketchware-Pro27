@@ -21747,10 +21747,10 @@ index 0000000..5f60271
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..f514061
+index 0000000..8e8d9b8
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,5540 @@
+@@ -0,0 +1,5525 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -21931,7 +21931,6 @@ index 0000000..f514061
 +    private static final int REQUEST_RECORD_AUDIO = 4717;
 +    private com.google.android.material.button.MaterialButton micButton;
 +    private View voiceIndicator;
-+    private View voiceDot;
 +    private android.widget.TextView voiceText;
 +    private SpeechRecognizer speechRecognizer;
 +    private boolean voiceListening;
@@ -21977,7 +21976,6 @@ index 0000000..f514061
 +        }, 200);
 +    };
 +    private AnimatorSet voicePulseAnimator;
-+    private ObjectAnimator voiceDotAnimator;
 +    // Conexão da geração em andamento, para o botão parar
 +    // desconectar de verdade em vez de só mudar o estado da tela.
 +    private volatile HttpURLConnection activeConnection;
@@ -22140,7 +22138,6 @@ index 0000000..f514061
 +        });
 +        micButton = findViewById(R.id.ai_mic);
 +        voiceIndicator = findViewById(R.id.ai_voice_indicator);
-+        voiceDot = findViewById(R.id.ai_voice_dot);
 +        voiceText = findViewById(R.id.ai_voice_text);
 +        micButton.setOnClickListener(v -> toggleVoiceInput());
 +        setupVoiceBar();
@@ -24414,24 +24411,12 @@ index 0000000..f514061
 +            if (voicePulseAnimator != null && !voicePulseAnimator.isRunning()) {
 +                voicePulseAnimator.start();
 +            }
-+            if (voiceDot != null && voiceDotAnimator == null) {
-+                voiceDotAnimator = ObjectAnimator.ofFloat(
-+                        voiceDot, View.ALPHA, 1f, 0.25f);
-+                voiceDotAnimator.setDuration(550);
-+                voiceDotAnimator.setRepeatMode(ValueAnimator.REVERSE);
-+                voiceDotAnimator.setRepeatCount(ValueAnimator.INFINITE);
-+            }
-+            if (voiceDotAnimator != null && !voiceDotAnimator.isRunning()) {
-+                voiceDotAnimator.start();
-+            }
 +        } else {
 +            if (voicePulseAnimator != null) voicePulseAnimator.cancel();
-+            if (voiceDotAnimator != null) voiceDotAnimator.cancel();
 +            if (micButton != null) {
 +                micButton.setScaleX(1f);
 +                micButton.setScaleY(1f);
 +            }
-+            if (voiceDot != null) voiceDot.setAlpha(1f);
 +        }
 +    }
 +
