@@ -43,10 +43,20 @@ index c13ebca..c7984d2 100644
  
      implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043..ed40ffb 100644
+index e8c8043..ed64224 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -26,6 +26,10 @@
+@@ -14,6 +14,9 @@
+     <uses-permission android:name="android.permission.WAKE_LOCK" />
+     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
++    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
++    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
++    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+ 
+     <application
+         android:name=".SketchApplication"
+@@ -26,6 +29,10 @@
          android:theme="@style/Theme.SketchwarePro"
          android:usesCleartextTraffic="true"
          tools:targetApi="p">
@@ -57,7 +67,7 @@ index e8c8043..ed40ffb 100644
          <activity
              android:name=".activities.iconcreator.IconCreatorActivity"
              android:exported="false"
-@@ -85,7 +89,7 @@
+@@ -85,7 +92,7 @@
              android:windowSoftInputMode="stateHidden"
              android:theme="@style/Theme.SketchwarePro.SmallToolbar" />
          <activity
@@ -66,7 +76,7 @@ index e8c8043..ed40ffb 100644
              android:configChanges="orientation|screenSize"
              android:exported="true"
              android:theme="@style/Theme.SketchwarePro.Starting">
-@@ -94,6 +98,12 @@
+@@ -94,6 +101,12 @@
  
                  <category android:name="android.intent.category.LAUNCHER" />
              </intent-filter>
@@ -79,7 +89,7 @@ index e8c8043..ed40ffb 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
  
-@@ -209,6 +219,23 @@
+@@ -209,6 +222,28 @@
          <activity
              android:name="com.besome.sketch.editor.manage.library.firebase.ManageFirebaseActivity"
              android:configChanges="orientation|screenSize" />
@@ -96,7 +106,12 @@ index e8c8043..ed40ffb 100644
 +        <activity
 +            android:name="pro.sketchware.activities.main.fragments.ai.AiGenerationActivity"
 +            android:configChanges="orientation|screenSize"
++            android:launchMode="singleTop"
 +            android:windowSoftInputMode="adjustResize" />
++        <service
++            android:name="pro.sketchware.activities.ai.AiGenerationService"
++            android:exported="false"
++            android:foregroundServiceType="dataSync" />
 +        <activity
 +            android:name="pro.sketchware.webview.WebViewAdvancedActivity"
 +            android:configChanges="orientation|screenSize" />
@@ -13634,6 +13649,332 @@ index 6f89bce..369fa39 100644
          public String getTitle() {
              return title;
          }
+diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiGenerationService.java b/app/src/main/java/pro/sketchware/activities/ai/AiGenerationService.java
+new file mode 100644
+index 0000000..1c6a7b2
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/ai/AiGenerationService.java
+@@ -0,0 +1,320 @@
++package pro.sketchware.activities.ai;
++
++import android.app.Notification;
++import android.app.NotificationChannel;
++import android.app.NotificationManager;
++import android.app.PendingIntent;
++import android.app.Service;
++import android.content.Context;
++import android.content.Intent;
++import android.content.pm.ServiceInfo;
++import android.net.Uri;
++import android.os.Build;
++import android.os.Handler;
++import android.os.IBinder;
++import android.os.Looper;
++import android.os.PowerManager;
++import android.provider.Settings;
++
++import androidx.core.app.NotificationCompat;
++import androidx.core.content.ContextCompat;
++
++import pro.sketchware.R;
++import pro.sketchware.activities.main.fragments.ai.AiGenerationActivity;
++
++/**
++ * Mantém geração/compilação/auto-fix da IA vivos em segundo plano
++ * (minimizar, apagar a tela, sair do chat) por até 30 minutos:
++ * Foreground Service tipo dataSync com notificação persistente
++ * (projeto, etapa, tempo decorrido, ação Parar) e wake lock
++ * parcial só durante o trabalho ativo. Ao terminar, encerra o
++ * serviço, libera o wake lock e avisa com notificação de
++ * conclusão/erro se o chat não estiver na tela.
++ */
++public class AiGenerationService extends Service {
++
++    private static final String CHANNEL_WORKING = "ai_generation_working";
++    private static final String CHANNEL_DONE = "ai_generation_done";
++    private static final int NOTIFICATION_ID = 4711;
++    private static final int DONE_NOTIFICATION_ID = 4712;
++    private static final String ACTION_START = "ai_generation_start";
++    private static final String ACTION_STOP = "ai_generation_stop";
++    // Teto da geração (30 min) + margem para compilar/aplicar.
++    private static final long WAKE_LOCK_TIMEOUT_MS = 35L * 60L * 1000L;
++
++    private static volatile AiGenerationService instance;
++    private static volatile boolean running;
++    private static volatile boolean chatResumed;
++    private static String scId = "";
++    private static String projectName = "";
++    private static String appName = "";
++    private static String packageName = "";
++    private static String stage = "";
++    private static long startedAt;
++    private static Runnable stopAction;
++
++    private PowerManager.WakeLock wakeLock;
++
++    /** Inicia (ou atualiza) o trabalho em segundo plano. */
++    public static void start(Context context, String projectScId,
++                             String project, String app, String pkg,
++                             String stageLabel, Runnable onStop) {
++        scId = projectScId == null ? "" : projectScId;
++        projectName = project == null ? "" : project;
++        appName = app == null ? "" : app;
++        packageName = pkg == null ? "" : pkg;
++        stage = stageLabel == null ? "" : stageLabel;
++        stopAction = onStop;
++        if (!running) startedAt = System.currentTimeMillis();
++        running = true;
++        Intent intent = new Intent(context, AiGenerationService.class);
++        intent.setAction(ACTION_START);
++        try {
++            ContextCompat.startForegroundService(context, intent);
++        } catch (Exception ignored) {
++            // Sem serviço (restrição do sistema), a geração continua
++            // em primeiro plano como antes.
++        }
++        AiGenerationService service = instance;
++        if (service != null) service.refreshNotification();
++    }
++
++    /** Atualiza a etapa mostrada na notificação persistente. */
++    public static void updateStage(String stageLabel) {
++        if (!running || stageLabel == null || stageLabel.equals(stage)) return;
++        stage = stageLabel;
++        AiGenerationService service = instance;
++        if (service != null) service.refreshNotification();
++    }
++
++    public static boolean isRunning() {
++        return running;
++    }
++
++    public static boolean isRunningFor(String projectScId) {
++        return running && scId.equals(projectScId == null ? "" : projectScId);
++    }
++
++    /** O chat está na tela? Então não precisa notificar o fim. */
++    public static void setChatResumed(boolean resumed) {
++        chatResumed = resumed;
++    }
++
++    /**
++     * Encerra o serviço (liberando o wake lock) e, se o chat não
++     * estiver na tela, posta a notificação de conclusão/erro.
++     */
++    public static void finish(Context context, boolean success, String message) {
++        boolean wasRunning = running;
++        running = false;
++        stopAction = null;
++        try {
++            context.stopService(new Intent(context, AiGenerationService.class));
++        } catch (Exception ignored) {
++        }
++        if (wasRunning && !chatResumed && message != null && !message.isEmpty()) {
++            postDoneNotification(context, success, message);
++        }
++    }
++
++    // ---------- bateria sem restrição ----------
++
++    public static boolean isBatteryUnrestricted(Context context) {
++        try {
++            PowerManager power = (PowerManager)
++                    context.getSystemService(Context.POWER_SERVICE);
++            return power != null && power.isIgnoringBatteryOptimizations(
++                    context.getPackageName());
++        } catch (Exception e) {
++            return false;
++        }
++    }
++
++    /**
++     * Abre a solicitação oficial do sistema para liberar a bateria;
++     * se o aparelho não aceitar o pedido direto, cai para a tela
++     * geral de otimização de bateria.
++     */
++    public static void openBatterySettings(Context context) {
++        try {
++            Intent intent = new Intent(
++                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
++            intent.setData(Uri.parse("package:" + context.getPackageName()));
++            context.startActivity(intent);
++            return;
++        } catch (Exception ignored) {
++        }
++        try {
++            context.startActivity(new Intent(
++                    Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
++        } catch (Exception ignored) {
++        }
++    }
++
++    // ---------- serviço ----------
++
++    @Override
++    public void onCreate() {
++        super.onCreate();
++        instance = this;
++        createChannels();
++        acquireWakeLock();
++    }
++
++    @Override
++    public int onStartCommand(Intent intent, int flags, int startId) {
++        if (intent != null && ACTION_STOP.equals(intent.getAction())) {
++            Runnable action = stopAction;
++            if (action != null) {
++                new Handler(Looper.getMainLooper()).post(action);
++            } else {
++                running = false;
++                stopSelf();
++            }
++            return START_NOT_STICKY;
++        }
++        running = true;
++        if (startedAt == 0L) startedAt = System.currentTimeMillis();
++        acquireWakeLock();
++        Notification notification = buildNotification();
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
++            startForeground(NOTIFICATION_ID, notification,
++                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
++        } else {
++            startForeground(NOTIFICATION_ID, notification);
++        }
++        return START_NOT_STICKY;
++    }
++
++    @Override
++    public void onDestroy() {
++        if (instance == this) {
++            running = false;
++            startedAt = 0L;
++            instance = null;
++        }
++        releaseWakeLock();
++        super.onDestroy();
++    }
++
++    @Override
++    public IBinder onBind(Intent intent) {
++        return null;
++    }
++
++    private void acquireWakeLock() {
++        try {
++            if (wakeLock != null && wakeLock.isHeld()) return;
++            PowerManager power = (PowerManager)
++                    getSystemService(Context.POWER_SERVICE);
++            if (power == null) return;
++            wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
++                    "SketchwareForge:AiGeneration");
++            wakeLock.setReferenceCounted(false);
++            wakeLock.acquire(WAKE_LOCK_TIMEOUT_MS);
++        } catch (Exception ignored) {
++        }
++    }
++
++    private void releaseWakeLock() {
++        try {
++            if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
++        } catch (Exception ignored) {
++        }
++        wakeLock = null;
++    }
++
++    private void createChannels() {
++        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
++        NotificationManager manager = (NotificationManager)
++                getSystemService(Context.NOTIFICATION_SERVICE);
++        if (manager == null) return;
++        manager.createNotificationChannel(new NotificationChannel(
++                CHANNEL_WORKING,
++                getString(R.string.infinyte_ai_bg_channel_working),
++                NotificationManager.IMPORTANCE_LOW));
++        manager.createNotificationChannel(new NotificationChannel(
++                CHANNEL_DONE,
++                getString(R.string.infinyte_ai_bg_channel_done),
++                NotificationManager.IMPORTANCE_DEFAULT));
++    }
++
++    private String displayProject() {
++        return projectName.isEmpty() ? appName : projectName;
++    }
++
++    private static PendingIntent chatPendingIntent(Context context, int requestCode) {
++        Intent intent = new Intent(context, AiGenerationActivity.class);
++        intent.putExtra("sc_id", scId);
++        intent.putExtra("project_name", projectName);
++        intent.putExtra("app_name", appName);
++        intent.putExtra("package_name", packageName);
++        intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP
++                | Intent.FLAG_ACTIVITY_CLEAR_TOP);
++        return PendingIntent.getActivity(context, requestCode, intent,
++                PendingIntent.FLAG_UPDATE_CURRENT
++                        | PendingIntent.FLAG_IMMUTABLE);
++    }
++
++    private Notification buildNotification() {
++        Intent stopIntent = new Intent(this, AiGenerationService.class);
++        stopIntent.setAction(ACTION_STOP);
++        PendingIntent stopPending = PendingIntent.getService(
++                this, 4713, stopIntent,
++                PendingIntent.FLAG_UPDATE_CURRENT
++                        | PendingIntent.FLAG_IMMUTABLE);
++        String text = stage.isEmpty()
++                ? getString(R.string.infinyte_ai_bg_working)
++                : stage;
++        return new NotificationCompat.Builder(this, CHANNEL_WORKING)
++                .setSmallIcon(R.drawable.ic_mtrl_ai)
++                .setContentTitle(getString(R.string.infinyte_ai_bg_title,
++                        displayProject()))
++                .setContentText(text)
++                .setWhen(startedAt)
++                .setUsesChronometer(true)
++                .setShowWhen(true)
++                .setOngoing(true)
++                .setOnlyAlertOnce(true)
++                .setContentIntent(chatPendingIntent(this, 4714))
++                .addAction(R.drawable.ic_mtrl_stop,
++                        getString(R.string.infinyte_ai_bg_stop), stopPending)
++                .build();
++    }
++
++    private void refreshNotification() {
++        try {
++            NotificationManager manager = (NotificationManager)
++                    getSystemService(Context.NOTIFICATION_SERVICE);
++            if (manager != null && running) {
++                manager.notify(NOTIFICATION_ID, buildNotification());
++            }
++        } catch (Exception ignored) {
++        }
++    }
++
++    private static void postDoneNotification(Context context, boolean success,
++                                             String message) {
++        try {
++            Notification notification = new NotificationCompat.Builder(
++                    context, CHANNEL_DONE)
++                    .setSmallIcon(R.drawable.ic_mtrl_ai)
++                    .setContentTitle(context.getString(success
++                            ? R.string.infinyte_ai_bg_done_title
++                            : R.string.infinyte_ai_bg_error_title,
++                            projectName.isEmpty() ? appName : projectName))
++                    .setContentText(message)
++                    .setStyle(new NotificationCompat.BigTextStyle()
++                            .bigText(message))
++                    .setAutoCancel(true)
++                    .setContentIntent(chatPendingIntent(context, 4715))
++                    .build();
++            NotificationManager manager = (NotificationManager)
++                    context.getSystemService(Context.NOTIFICATION_SERVICE);
++            if (manager != null) {
++                manager.notify(DONE_NOTIFICATION_ID, notification);
++            }
++        } catch (Exception ignored) {
++        }
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
 new file mode 100644
 index 0000000..3d04026
@@ -14971,10 +15312,10 @@ index 0000000..4f7eff8
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java b/app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java
 new file mode 100644
-index 0000000..2985605
+index 0000000..d677593
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java
-@@ -0,0 +1,263 @@
+@@ -0,0 +1,277 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Intent;
@@ -15034,6 +15375,10 @@ index 0000000..2985605
 +        });
 +        providers = AiProviderStore.providers(this);
 +
++        findViewById(R.id.ai_battery_row).setOnClickListener(v ->
++                AiGenerationService.openBatterySettings(this));
++        updateBatteryState();
++
 +        RecyclerView list = findViewById(R.id.ai_providers_list);
 +        list.setLayoutManager(new LinearLayoutManager(this));
 +        adapter = new ProvidersAdapter();
@@ -15051,6 +15396,16 @@ index 0000000..2985605
 +        super.onResume();
 +        providers = AiProviderStore.providers(this);
 +        if (adapter != null) adapter.notifyDataSetChanged();
++        updateBatteryState();
++    }
++
++    /** Estado da bateria para a IA em segundo plano (até 30 min). */
++    private void updateBatteryState() {
++        TextView state = findViewById(R.id.ai_battery_state);
++        if (state == null) return;
++        state.setText(AiGenerationService.isBatteryUnrestricted(this)
++                ? R.string.infinyte_ai_battery_unrestricted
++                : R.string.infinyte_ai_battery_optimized);
 +    }
 +
 +    @Override
@@ -17277,16 +17632,19 @@ index 0000000..b127f60
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..3848812
+index 0000000..5dcc217
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,3240 @@
+@@ -0,0 +1,3467 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
++import android.Manifest;
 +import android.content.ClipData;
 +import android.content.ClipboardManager;
 +import android.content.Context;
 +import android.content.Intent;
++import android.content.pm.PackageManager;
++import android.os.Build;
 +import android.content.SharedPreferences;
 +import android.net.Uri;
 +import android.view.WindowManager;
@@ -17380,6 +17738,7 @@ index 0000000..3848812
 +import mod.jbk.diagnostic.MissingFileException;
 +import pro.sketchware.utility.CompileErrorIdentifier;
 +import pro.sketchware.utility.FileUtil;
++import pro.sketchware.activities.ai.AiGenerationService;
 +import pro.sketchware.activities.ai.AiProviderStore;
 +import pro.sketchware.activities.ai.AiProvidersActivity;
 +import pro.sketchware.activities.ai.AiSourceProject;
@@ -17472,6 +17831,14 @@ index 0000000..3848812
 +    // Blocos <<<FILE:...>>> já mostrados no progresso via streaming.
 +    private int streamedFilesShown;
 +    private long lastStreamProgressAt;
++    // Geração interrompida detectada ao reabrir (processo morto).
++    private String interruptedPrompt;
++    private int interruptedPromptIndex = -1;
++    // Proposta pronta enquanto a tela não existia mais: volta para
++    // confirmação quando o usuário reabrir o chat do projeto.
++    private static List<FileAction> orphanedPending;
++    private static boolean orphanedPendingAutoFix;
++    private static String orphanedScId = "";
 +
 +    private static class Message {
 +        final boolean user;
@@ -17551,7 +17918,7 @@ index 0000000..3848812
 +        MaterialToolbar toolbar = findViewById(R.id.ai_toolbar);
 +        toolbar.setTitle(R.string.infinyte_ai_generation_title);
 +        toolbar.setSubtitle(projectName.isEmpty() ? appName : projectName);
-+        toolbar.setNavigationOnClickListener(v -> finish());
++        toolbar.setNavigationOnClickListener(v -> leaveChat());
 +        toolbar.inflateMenu(R.menu.ai_generation_menu);
 +        toolbar.setOnMenuItemClickListener(this::onToolbarItem);
 +
@@ -17604,16 +17971,44 @@ index 0000000..3848812
 +                addMessage(false, getString(R.string.infinyte_ai_no_provider));
 +            }
 +        }
++        restoreOrphanedPending();
++        maybeShowInterrupted();
 +    }
 +
 +    @Override
 +    public void onResume() {
 +        super.onResume();
++        AiGenerationService.setChatResumed(true);
 +        updateModelSelector();
 +    }
 +
 +    @Override
++    public void onBackPressed() {
++        leaveChat();
++    }
++
++    /**
++     * Sair do chat durante geração/compilação não mata o trabalho:
++     * o app vai para segundo plano e o serviço mantém tudo vivo,
++     * com acompanhamento e parada pela notificação.
++     */
++    private void leaveChat() {
++        if (sending || compiling || autoFixLoop) {
++            Toast.makeText(this, R.string.infinyte_ai_bg_background_toast,
++                    Toast.LENGTH_LONG).show();
++            moveTaskToBack(true);
++        } else {
++            finish();
++        }
++    }
++
++    private boolean canShowDialog() {
++        return !isFinishing() && !isDestroyed();
++    }
++
++    @Override
 +    public void onPause() {
++        AiGenerationService.setChatResumed(false);
 +        // Sair do chat nao pode perder nada: historico e arvore deste
 +        // projeto ficam salvos para quando voltar nele.
 +        saveHistory();
@@ -17651,17 +18046,23 @@ index 0000000..3848812
 +            addMessage(false, getString(R.string.infinyte_ai_welcome,
 +                    projectName.isEmpty() ? appName : projectName));
 +        }
++        restoreOrphanedPending();
++        maybeShowInterrupted();
 +    }
 +
 +    @Override
 +    public void onDestroy() {
-+        generationCanceled = true;
-+        HttpURLConnection connection = activeConnection;
-+        if (connection != null) connection.disconnect();
-+        autoFixStopRequested = true;
-+        autoFixLoop = false;
 +        stopProgressTicker();
-+        executor.shutdownNow();
++        if (!sending && !compiling && !autoFixLoop) {
++            generationCanceled = true;
++            HttpURLConnection connection = activeConnection;
++            if (connection != null) connection.disconnect();
++            autoFixStopRequested = true;
++            autoFixLoop = false;
++            executor.shutdownNow();
++        }
++        // Com trabalho ativo, o Foreground Service mantém o processo
++        // vivo e a geração termina em segundo plano.
 +        super.onDestroy();
 +    }
 +
@@ -17722,6 +18123,14 @@ index 0000000..3848812
 +     * compartilhar ao terminar.
 +     */
 +    private void compileInChat() {
++        if (sending || compiling || autoFixLoop) {
++            startCompileInChat();
++        } else {
++            ensureBackgroundReady(this::startCompileInChat);
++        }
++    }
++
++    private void startCompileInChat() {
 +        if (sending) {
 +            addMessage(false, getString(R.string.infinyte_ai_compile_already));
 +            return;
@@ -17744,6 +18153,7 @@ index 0000000..3848812
 +        compiling = true;
 +        compileCanceled = false;
 +        updateCompileButton();
++        startBackgroundWork(getString(R.string.infinyte_ai_compile_title));
 +        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 +
 +        Progress progress = new Progress(getString(R.string.infinyte_ai_compile_title));
@@ -17759,6 +18169,7 @@ index 0000000..3848812
 +            for (Step existing : progress.steps) {
 +                if (existing.state == Step.RUNNING) existing.state = Step.DONE;
 +            }
++            AiGenerationService.updateStage(text);
 +            Step last = progress.steps.isEmpty() ? null
 +                    : progress.steps.get(progress.steps.size() - 1);
 +            if (last == null || !last.label.equals(text)) {
@@ -18091,6 +18502,9 @@ index 0000000..3848812
 +                addMessage(false, getString(
 +                        R.string.infinyte_ai_autofix_success, attemptsUsed));
 +            }
++            finishBackgroundWork(true, getString(
++                    R.string.infinyte_ai_bg_compile_done));
++            if (!canShowDialog()) return;
 +            File apk = new File(apkPath);
 +            new MaterialAlertDialogBuilder(this)
 +                    .setTitle(R.string.infinyte_ai_compile_done_title)
@@ -18115,6 +18529,11 @@ index 0000000..3848812
 +            addMessage(false, getString(R.string.infinyte_ai_compile_failed,
 +                    CompileErrorIdentifier.summarize(this, message)));
 +            handleCompileErrorAutoFix(message);
++            if (!sending && !autoFixLoop) {
++                finishBackgroundWork(false, getString(
++                        R.string.infinyte_ai_compile_failed,
++                        CompileErrorIdentifier.summarize(this, message)));
++            }
 +        }
 +    }
 +
@@ -18260,6 +18679,119 @@ index 0000000..3848812
 +        saveHistory();
 +    }
 +
++    // ---------- segundo plano: bateria, notificação, serviço ----------
++
++    private static final String KEY_BATTERY_DISMISSED_AT = "ai_battery_dismissed_at";
++    private static final String KEY_NOTIFICATION_ASKED = "ai_notification_asked";
++    private static final long BATTERY_DIALOG_QUIET_MS = 7L * 24L * 60L * 60L * 1000L;
++
++    /**
++     * Antes de uma geração/compilação longa: pede permissão de
++     * notificações (Android 13+, uma vez, sem bloquear) e, se a
++     * bateria estiver otimizada, explica e oferece liberar sem
++     * restrição. Continuar assim mesmo dispensa o aviso por 7 dias;
++     * dá para liberar depois nas Configurações da IA.
++     */
++    private void ensureBackgroundReady(Runnable proceed) {
++        maybeRequestNotificationPermission();
++        if (AiGenerationService.isBatteryUnrestricted(this)) {
++            proceed.run();
++            return;
++        }
++        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
++        long dismissedAt = prefs.getLong(KEY_BATTERY_DISMISSED_AT, 0L);
++        if (System.currentTimeMillis() - dismissedAt < BATTERY_DIALOG_QUIET_MS) {
++            proceed.run();
++            return;
++        }
++        if (!canShowDialog()) {
++            proceed.run();
++            return;
++        }
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_battery_title)
++                .setMessage(R.string.infinyte_ai_battery_message)
++                .setPositiveButton(R.string.infinyte_ai_battery_allow, (d, w) -> {
++                    AiGenerationService.openBatterySettings(this);
++                    proceed.run();
++                })
++                .setNeutralButton(R.string.infinyte_ai_battery_continue, (d, w) -> {
++                    prefs.edit().putLong(KEY_BATTERY_DISMISSED_AT,
++                            System.currentTimeMillis()).apply();
++                    proceed.run();
++                })
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show();
++    }
++
++    private void maybeRequestNotificationPermission() {
++        if (Build.VERSION.SDK_INT < 33) return;
++        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
++                == PackageManager.PERMISSION_GRANTED) return;
++        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
++        if (prefs.getBoolean(KEY_NOTIFICATION_ASKED, false)) return;
++        prefs.edit().putBoolean(KEY_NOTIFICATION_ASKED, true).apply();
++        try {
++            requestPermissions(
++                    new String[]{Manifest.permission.POST_NOTIFICATIONS}, 4716);
++        } catch (Exception ignored) {
++        }
++    }
++
++    /** Liga o Foreground Service para o trabalho atual. */
++    private void startBackgroundWork(String stageLabel) {
++        AiGenerationService.start(this, scId, projectName, appName,
++                packageName, stageLabel, () -> {
++                    // Ação Parar da notificação: cancela de verdade.
++                    compileCanceled = true;
++                    autoFixStopRequested = true;
++                    cancelGeneration();
++                    updateCompileButton();
++                });
++    }
++
++    /** Encerra o serviço quando não há mais trabalho ativo. */
++    private void finishBackgroundWork(boolean success, String message) {
++        if (sending || compiling) return;
++        AiGenerationService.finish(this, success, message);
++    }
++
++    /** Proposta pronta sem tela: guarda para confirmar ao voltar. */
++    private void restoreOrphanedPending() {
++        if (orphanedPending == null || orphanedPending.isEmpty()
++                || !orphanedScId.equals(scId) || sending || compiling) {
++            return;
++        }
++        List<FileAction> actions = orphanedPending;
++        boolean autoFix = orphanedPendingAutoFix;
++        orphanedPending = null;
++        orphanedScId = "";
++        confirmActions(actions, autoFix);
++    }
++
++    /** Processo morto no meio: avisa e oferece tentar de novo. */
++    private void maybeShowInterrupted() {
++        if (interruptedPrompt == null || interruptedPrompt.isEmpty()
++                || sending || compiling
++                || AiGenerationService.isRunningFor(scId)
++                || !canShowDialog()) {
++            return;
++        }
++        String prompt = interruptedPrompt;
++        int promptIndex = interruptedPromptIndex;
++        interruptedPrompt = null;
++        interruptedPromptIndex = -1;
++        addMessage(false, getString(R.string.infinyte_ai_interrupted_message));
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_interrupted_title)
++                .setMessage(R.string.infinyte_ai_interrupted_message)
++                .setPositiveButton(R.string.infinyte_ai_interrupted_retry,
++                        (d, w) -> ensureBackgroundReady(
++                                () -> sendPrompt(prompt, null, false, promptIndex)))
++                .setNegativeButton(R.string.infinyte_close, null)
++                .show();
++    }
++
 +    // ---------- envio / API ----------
 +
 +    private void sendCurrentInput() {
@@ -18270,9 +18802,11 @@ index 0000000..3848812
 +        }
 +        String prompt = value(input.getText() == null ? "" : input.getText().toString()).trim();
 +        if (prompt.isEmpty()) return;
-+        input.setText("");
-+        noActionRetries = 0;
-+        sendPrompt(prompt, prompt, false);
++        ensureBackgroundReady(() -> {
++            input.setText("");
++            noActionRetries = 0;
++            sendPrompt(prompt, prompt, false);
++        });
 +    }
 +
 +    /**
@@ -18328,6 +18862,9 @@ index 0000000..3848812
 +        sending = true;
 +        generationCanceled = false;
 +        updateSendButton();
++        startBackgroundWork(getString(autoFix
++                ? R.string.infinyte_ai_autofix_progress
++                : R.string.infinyte_ai_progress_title));
 +        updateCompileButton();
 +
 +        // Progresso ao vivo agrupado, detectando os arquivos do pedido.
@@ -18401,6 +18938,8 @@ index 0000000..3848812
 +                    saveTree();
 +                    endAutoFixLoop();
 +                    addMessage(false, getString(R.string.infinyte_ai_autofix_stopped));
++                    finishBackgroundWork(false,
++                            getString(R.string.infinyte_ai_autofix_stopped));
 +                    return;
 +                }
 +                if (finalError != null) {
@@ -18410,9 +18949,10 @@ index 0000000..3848812
 +                    saveTree();
 +                    if (autoFix) endAutoFixLoop();
 +                    addMessage(false, finalError);
-+                    if (finalQuotaError) {
++                    finishBackgroundWork(false, finalError);
++                    if (canShowDialog() && finalQuotaError) {
 +                        showQuotaErrorDialog(provider, finalRawError);
-+                    } else if (finalTimeoutError) {
++                    } else if (canShowDialog() && finalTimeoutError) {
 +                        showTimeoutErrorDialog(prompt, promptIndex, autoFix,
 +                                finalRawError);
 +                    }
@@ -18466,6 +19006,8 @@ index 0000000..3848812
 +                    } else {
 +                        addMessage(false, getString(
 +                                R.string.infinyte_ai_no_files_final));
++                        finishBackgroundWork(false, getString(
++                                R.string.infinyte_ai_no_files_final));
 +                    }
 +                } else if (autoFix) {
 +                    if (autoFixAttempt < MAX_AUTO_FIX_ATTEMPTS) {
@@ -18484,7 +19026,14 @@ index 0000000..3848812
 +                        addMessage(false, getString(
 +                                R.string.infinyte_ai_autofix_limit,
 +                                MAX_AUTO_FIX_ATTEMPTS));
++                        finishBackgroundWork(false, getString(
++                                R.string.infinyte_ai_autofix_limit,
++                                MAX_AUTO_FIX_ATTEMPTS));
 +                    }
++                } else {
++                    // Resposta comum, sem arquivos: trabalho concluído.
++                    finishBackgroundWork(true, getString(
++                            R.string.infinyte_ai_bg_done_message));
 +                }
 +            });
 +        });
@@ -19132,6 +19681,9 @@ index 0000000..3848812
 +        List<String> fresh = new ArrayList<>(
 +                completed.subList(streamedFilesShown, completed.size()));
 +        streamedFilesShown = completed.size();
++        String lastPath = normalizeActionPath(fresh.get(fresh.size() - 1));
++        AiGenerationService.updateStage(stepLabel(
++                new FileAction(false, lastPath, "")));
 +        runOnUiThread(() -> {
 +            Progress progress = activeProgress;
 +            if (progress == null || progress.finished) return;
@@ -19720,6 +20272,16 @@ index 0000000..3848812
 +    private void confirmActions(List<FileAction> actions, boolean autoFix) {
 +        pendingActions = actions;
 +        pendingAutoFix = autoFix;
++        if (!canShowDialog()) {
++            orphanedPending = actions;
++            orphanedPendingAutoFix = autoFix;
++            orphanedScId = scId;
++            AiGenerationService.finish(this, true, getString(
++                    R.string.infinyte_ai_bg_proposal_ready));
++            return;
++        }
++        finishBackgroundWork(true, getString(
++                R.string.infinyte_ai_bg_proposal_ready));
 +        StringBuilder summary = new StringBuilder();
 +        for (FileAction action : actions) {
 +            summary.append(action.delete
@@ -19747,6 +20309,7 @@ index 0000000..3848812
 +
 +    private void applyActions(List<FileAction> actions, boolean autoFix) {
 +        pendingActions = null;
++        startBackgroundWork(getString(R.string.infinyte_ai_progress_applying));
 +        // Reaproveita o card: agora mostra cada arquivo sendo aplicado.
 +        final Progress progress = activeProgress;
 +        final List<Step> applySteps = new ArrayList<>();
@@ -19864,6 +20427,8 @@ index 0000000..3848812
 +                        endAutoFixLoop();
 +                        addMessage(false, getString(
 +                                R.string.infinyte_ai_autofix_stopped));
++                        finishBackgroundWork(false, getString(
++                                R.string.infinyte_ai_autofix_stopped));
 +                    } else if (finalErrors.isEmpty() && finalApplied > 0) {
 +                        // Correção aplicada: compila de novo sozinho para testar.
 +                        addMessage(false, getString(
@@ -19872,7 +20437,12 @@ index 0000000..3848812
 +                        compileInChat();
 +                    } else {
 +                        endAutoFixLoop();
++                        finishBackgroundWork(false, getString(
++                                R.string.infinyte_ai_apply_partial, finalApplied));
 +                    }
++                } else {
++                    finishBackgroundWork(finalErrors.isEmpty(), getString(
++                            R.string.infinyte_ai_bg_done_message));
 +                }
 +            });
 +        });
@@ -20379,7 +20949,19 @@ index 0000000..3848812
 +                JSONArray steps = item.optJSONArray("progress_steps");
 +                if (steps != null) {
 +                    Progress progress = new Progress(item.optString("progress_title", ""));
++                    boolean wasFinished = item.optBoolean("progress_finished", true);
 +                    progress.finished = true;
++                    if (!wasFinished && i == array.length() - 1) {
++                        // Processo morto no meio do trabalho: guarda o
++                        // último pedido para oferecer tentar de novo.
++                        for (int j = messages.size() - 1; j >= 0; j--) {
++                            if (messages.get(j).user) {
++                                interruptedPrompt = messages.get(j).text;
++                                interruptedPromptIndex = j;
++                                break;
++                            }
++                        }
++                    }
 +                    for (int j = 0; j < steps.length(); j++) {
 +                        JSONObject stepJson = steps.getJSONObject(j);
 +                        Step step = new Step(stepJson.optString("group", "files"),
@@ -29068,10 +29650,10 @@ index 0000000..a42dec0
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/activity_ai_providers.xml b/app/src/main/res/layout/activity_ai_providers.xml
 new file mode 100644
-index 0000000..907c136
+index 0000000..f42cd92
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_providers.xml
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,107 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -29137,6 +29719,34 @@ index 0000000..907c136
 +                android:textAppearance="?attr/textAppearanceBodyMedium"
 +                android:textColor="?attr/colorOnSurfaceVariant" />
 +        </LinearLayout>
++    </LinearLayout>
++
++    <LinearLayout
++        android:id="@+id/ai_battery_row"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginHorizontal="16dp"
++        android:layout_marginTop="12dp"
++        android:background="?attr/selectableItemBackground"
++        android:clickable="true"
++        android:focusable="true"
++        android:orientation="vertical"
++        android:padding="12dp">
++
++        <TextView
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:text="@string/infinyte_ai_battery_setting_title"
++            android:textAppearance="?attr/textAppearanceTitleMedium"
++            android:textColor="?attr/colorPrimary"
++            android:textStyle="bold" />
++
++        <TextView
++            android:id="@+id/ai_battery_state"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:textAppearance="?attr/textAppearanceBodyMedium"
++            android:textColor="?attr/colorOnSurfaceVariant" />
 +    </LinearLayout>
 +
 +    <androidx.recyclerview.widget.RecyclerView
@@ -40615,10 +41225,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..6949518
+index 0000000..e0c2551
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3686 @@
+@@ -0,0 +1,3707 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -43002,6 +43612,27 @@ index 0000000..6949518
 +    <string name="infinyte_ai_pending_compile">Tem alterações da IA esperando tua confirmação. Confirma ou cancela primeiro, senão o APK sai sem elas.</string>
 +    <string name="infinyte_ai_invalid_paths">Estes caminhos foram ignorados porque estão fora dos arquivos editáveis do projeto: %1$s</string>
 +    <string name="infinyte_ai_validation_warning">Aviso: estes arquivos propostos parecem inválidos (XML/JSON mal formado ou chaves do Java desbalanceadas) e podem falhar na compilação: %1$s</string>
++    <string name="infinyte_ai_bg_channel_working">Geração da IA em andamento</string>
++    <string name="infinyte_ai_bg_channel_done">Geração da IA concluída</string>
++    <string name="infinyte_ai_bg_title">IA trabalhando em %1$s</string>
++    <string name="infinyte_ai_bg_working">Gerando em segundo plano...</string>
++    <string name="infinyte_ai_bg_stop">Parar</string>
++    <string name="infinyte_ai_bg_done_title">IA concluiu: %1$s</string>
++    <string name="infinyte_ai_bg_error_title">IA parou com erro: %1$s</string>
++    <string name="infinyte_ai_bg_done_message">Geração concluída. Toque para abrir o chat do projeto.</string>
++    <string name="infinyte_ai_bg_proposal_ready">A proposta da IA está pronta para sua confirmação. Toque para abrir o chat do projeto.</string>
++    <string name="infinyte_ai_bg_compile_done">Compilação concluída, APK pronto. Toque para abrir o chat do projeto.</string>
++    <string name="infinyte_ai_bg_background_toast">A IA continua trabalhando em segundo plano. Acompanhe pela notificação.</string>
++    <string name="infinyte_ai_battery_title">Permitir bateria sem restrição</string>
++    <string name="infinyte_ai_battery_message">Para a IA continuar gerando em segundo plano por até 30 minutos, o Sketchware Forge precisa de bateria sem restrição. Sem isso, o Android pode matar a geração ao minimizar o app ou apagar a tela.</string>
++    <string name="infinyte_ai_battery_allow">Liberar bateria sem restrição</string>
++    <string name="infinyte_ai_battery_continue">Continuar assim mesmo</string>
++    <string name="infinyte_ai_battery_setting_title">Bateria da IA em segundo plano</string>
++    <string name="infinyte_ai_battery_unrestricted">Sem restrição: a IA pode trabalhar em segundo plano por até 30 minutos.</string>
++    <string name="infinyte_ai_battery_optimized">Otimizado: o Android pode matar gerações longas em segundo plano. Toque para liberar a bateria sem restrição.</string>
++    <string name="infinyte_ai_interrupted_title">Geração interrompida</string>
++    <string name="infinyte_ai_interrupted_message">A geração anterior foi interrompida antes de terminar (o app foi fechado ou morto pelo sistema). Nada foi aplicado. Tentar novamente?</string>
++    <string name="infinyte_ai_interrupted_retry">Tentar novamente</string>
 +    <string name="infinyte_ai_compile_source">Aplicando %1$d arquivo(s) da IA na compilação...</string>
 +    <string name="infinyte_ai_settings_title">Configuração da IA</string>
 +    <string name="infinyte_ai_settings_desc">Provedores, chaves de API e modelos do agente de IA</string>
@@ -44733,7 +45364,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..34fc1ed 100644
+index 8d0ca8a..b441e75 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -44778,7 +45409,7 @@ index 8d0ca8a..34fc1ed 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1412 @@ Please try again later"</string>
+@@ -2288,4 +2289,1433 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -44888,6 +45519,27 @@ index 8d0ca8a..34fc1ed 100644
 +    <string name="infinyte_ai_pending_compile">There are AI changes waiting for your confirmation. Confirm or cancel them first, otherwise the APK will not include them.</string>
 +    <string name="infinyte_ai_invalid_paths">These paths were ignored because they are outside the editable project files: %1$s</string>
 +    <string name="infinyte_ai_validation_warning">Warning: these proposed files look invalid (malformed XML/JSON or unbalanced Java braces) and may fail to compile: %1$s</string>
++    <string name="infinyte_ai_bg_channel_working">AI generation in progress</string>
++    <string name="infinyte_ai_bg_channel_done">AI generation finished</string>
++    <string name="infinyte_ai_bg_title">AI working on %1$s</string>
++    <string name="infinyte_ai_bg_working">Generating in the background...</string>
++    <string name="infinyte_ai_bg_stop">Stop</string>
++    <string name="infinyte_ai_bg_done_title">AI finished: %1$s</string>
++    <string name="infinyte_ai_bg_error_title">AI stopped with an error: %1$s</string>
++    <string name="infinyte_ai_bg_done_message">Generation finished. Tap to open the project chat.</string>
++    <string name="infinyte_ai_bg_proposal_ready">The AI proposal is ready for your confirmation. Tap to open the project chat.</string>
++    <string name="infinyte_ai_bg_compile_done">Compilation finished, APK ready. Tap to open the project chat.</string>
++    <string name="infinyte_ai_bg_background_toast">The AI keeps working in the background. Follow it in the notification.</string>
++    <string name="infinyte_ai_battery_title">Allow unrestricted battery</string>
++    <string name="infinyte_ai_battery_message">For the AI to keep generating in the background for up to 30 minutes, Sketchware Forge needs unrestricted battery. Without it, Android may kill the generation when you minimize the app or turn off the screen.</string>
++    <string name="infinyte_ai_battery_allow">Allow unrestricted battery</string>
++    <string name="infinyte_ai_battery_continue">Continue anyway</string>
++    <string name="infinyte_ai_battery_setting_title">Background AI battery</string>
++    <string name="infinyte_ai_battery_unrestricted">Unrestricted: the AI can work in the background for up to 30 minutes.</string>
++    <string name="infinyte_ai_battery_optimized">Optimized: Android may kill long generations in the background. Tap to allow unrestricted battery.</string>
++    <string name="infinyte_ai_interrupted_title">Generation interrupted</string>
++    <string name="infinyte_ai_interrupted_message">The previous generation was interrupted before finishing (the app was closed or killed). Nothing was applied. Try again?</string>
++    <string name="infinyte_ai_interrupted_retry">Try again</string>
 +    <string name="infinyte_ai_compile_source">Applying %1$d AI source file(s) to the build...</string>
 +    <string name="infinyte_ai_settings_title">AI configuration</string>
 +    <string name="infinyte_ai_settings_desc">Providers, API keys and models of the AI agent</string>
