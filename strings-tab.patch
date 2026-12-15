@@ -21747,10 +21747,10 @@ index 0000000..5f60271
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..0d00c2e
+index 0000000..f514061
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,5348 @@
+@@ -0,0 +1,5540 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -21775,6 +21775,7 @@ index 0000000..0d00c2e
 +import android.os.Bundle;
 +import android.os.Handler;
 +import android.os.Looper;
++import android.os.SystemClock;
 +import android.security.keystore.KeyGenParameterSpec;
 +import android.security.keystore.KeyProperties;
 +import android.text.Editable;
@@ -21931,11 +21932,50 @@ index 0000000..0d00c2e
 +    private com.google.android.material.button.MaterialButton micButton;
 +    private View voiceIndicator;
 +    private View voiceDot;
++    private android.widget.TextView voiceText;
 +    private SpeechRecognizer speechRecognizer;
 +    private boolean voiceListening;
 +    private boolean voiceStoppingManually;
 +    private boolean voiceCapturedText;
 +    private String voiceBaseText = "";
++    // Escuta contínua: ligado no microfone, só desliga no toque
++    // de novo (ou ciclo de vida/erro duro). Pausa/silêncio reinicia
++    // a sessão do reconhecedor sem desligar a UI.
++    private boolean voiceContinuous;
++    private boolean voiceRestarting;
++    private long voiceStartedAtMs;
++    private int voiceHardErrorCount;
++    private String voiceLastAppliedText = "";
++    private String voicePreDictationText = "";
++    private final java.util.List<View> voiceWaveDots = new ArrayList<>();
++    private volatile float voiceRmsLevel;
++    private final Handler voiceHandler = new Handler(Looper.getMainLooper());
++    private final Runnable voiceTimerRunnable = new Runnable() {
++        @Override public void run() {
++            if (!voiceContinuous) return;
++            updateVoiceTimerText();
++            animateVoiceWave();
++            voiceHandler.postDelayed(this, 120);
++        }
++    };
++    private final Runnable voiceRestartRunnable = () -> {
++        if (!voiceContinuous || isFinishing() || isDestroyed()) return;
++        // Cancela a sessão anterior antes de abrir outra (evita
++        // "reconhecedor ocupado"); o erro dessa cancelação é ignorado.
++        voiceRestarting = true;
++        if (speechRecognizer != null) {
++            try {
++                speechRecognizer.cancel();
++            } catch (Exception ignored) {
++            }
++        }
++        voiceHandler.postDelayed(() -> {
++            voiceRestarting = false;
++            if (voiceContinuous && !isFinishing() && !isDestroyed()) {
++                beginVoiceSession();
++            }
++        }, 200);
++    };
 +    private AnimatorSet voicePulseAnimator;
 +    private ObjectAnimator voiceDotAnimator;
 +    // Conexão da geração em andamento, para o botão parar
@@ -22101,7 +22141,12 @@ index 0000000..0d00c2e
 +        micButton = findViewById(R.id.ai_mic);
 +        voiceIndicator = findViewById(R.id.ai_voice_indicator);
 +        voiceDot = findViewById(R.id.ai_voice_dot);
++        voiceText = findViewById(R.id.ai_voice_text);
 +        micButton.setOnClickListener(v -> toggleVoiceInput());
++        setupVoiceBar();
++        // Estado inicial/repouso: microfone laranja visível desde
++        // a abertura, sem depender de clique.
++        setVoiceListeningUi(false);
 +
 +        findViewById(R.id.ai_shortcut_create).setOnClickListener(v ->
 +                prefill(getString(R.string.infinyte_ai_prompt_create)));
@@ -24139,19 +24184,36 @@ index 0000000..0d00c2e
 +    }
 +
 +    private void startVoiceInput() {
-+        if (voiceListening) return;
++        if (voiceContinuous) return;
 +        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
 +            Toast.makeText(this, R.string.infinyte_ai_voice_unavailable,
 +                    Toast.LENGTH_LONG).show();
 +            return;
 +        }
 +        // Preserva o que já estava digitado: a fala entra depois,
-+        // com espaço, e os resultados parciais substituem só a
-+        // parte falada desta sessão.
++        // com espaço, e os parciais substituem só o trecho da
++        // sessão atual. Ao fim de cada sessão o texto é confirmado
++        // como nova base, então a próxima sessão acumula sem duplicar.
 +        voiceBaseText = value(input.getText() == null
 +                ? "" : input.getText().toString());
++        voiceLastAppliedText = voiceBaseText;
++        voicePreDictationText = voiceBaseText;
 +        voiceCapturedText = false;
 +        voiceStoppingManually = false;
++        voiceHardErrorCount = 0;
++        voiceContinuous = true;
++        voiceStartedAtMs = SystemClock.elapsedRealtime();
++        setVoiceListeningUi(true);
++        updateVoiceTimerText();
++        voiceHandler.removeCallbacks(voiceTimerRunnable);
++        voiceHandler.postDelayed(voiceTimerRunnable, 120);
++        input.requestFocus();
++        beginVoiceSession();
++    }
++
++    /** Uma sessão do reconhecedor; o modo contínuo reinicia ao fim. */
++    private void beginVoiceSession() {
++        if (!voiceContinuous || isFinishing() || isDestroyed()) return;
 +        if (speechRecognizer == null) {
 +            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
 +            speechRecognizer.setRecognitionListener(voiceListener);
@@ -24166,20 +24228,122 @@ index 0000000..0d00c2e
 +        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
 +        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
 +        intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
++        // Pausa longa não encerra a frase de imediato onde o
++        // reconhecedor respeita estes extras; onde não respeita,
++        // o reinício automático mantém a escuta ligada.
++        intent.putExtra(RecognizerIntent
++                .EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 8000L);
++        intent.putExtra(RecognizerIntent
++                .EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 8000L);
++        intent.putExtra(RecognizerIntent
++                .EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1000L);
 +        try {
 +            speechRecognizer.startListening(intent);
-+            setVoiceListeningUi(true);
-+            input.requestFocus();
 +        } catch (Exception e) {
-+            setVoiceListeningUi(false);
-+            Toast.makeText(this, R.string.infinyte_ai_voice_error,
-+                    Toast.LENGTH_LONG).show();
++            onVoiceHardError(R.string.infinyte_ai_voice_error);
++        }
++    }
++
++    private void scheduleVoiceRestart(long delayMs) {
++        if (!voiceContinuous) return;
++        voiceHandler.removeCallbacks(voiceRestartRunnable);
++        voiceHandler.postDelayed(voiceRestartRunnable, delayMs);
++    }
++
++    /** Confirma o texto atual como base da próxima sessão. */
++    private void commitVoiceText() {
++        voiceBaseText = value(input.getText() == null
++                ? "" : input.getText().toString());
++        voiceLastAppliedText = voiceBaseText;
++    }
++
++    /**
++     * Erro duro (rede/servidor/ocupado/áudio): tenta de novo com
++     * espera crescente; insistindo, desliga honestamente com aviso.
++     */
++    private void onVoiceHardError(int message) {
++        if (!voiceContinuous) return;
++        commitVoiceText();
++        voiceHardErrorCount++;
++        if (voiceHardErrorCount >= 4) {
++            stopVoiceInput();
++            if (!isFinishing() && !isDestroyed()) {
++                Toast.makeText(this, message, Toast.LENGTH_LONG).show();
++            }
++            return;
++        }
++        scheduleVoiceRestart(1000L * voiceHardErrorCount);
++    }
++
++    private void updateVoiceTimerText() {
++        if (voiceText == null) return;
++        long seconds = Math.max(0,
++                (SystemClock.elapsedRealtime() - voiceStartedAtMs) / 1000);
++        String time = String.format(java.util.Locale.ROOT, "%d:%02d",
++                seconds / 60, seconds % 60);
++        voiceText.setText(time);
++    }
++
++    /** Barra de ditado: lixeira, waveform, parar e enviar. */
++    private void setupVoiceBar() {
++        View trash = findViewById(R.id.ai_voice_trash);
++        if (trash != null) {
++            trash.setOnClickListener(v -> {
++                // Descarta só o ditado desta sessão; o texto que já
++                // estava digitado antes volta como estava.
++                stopVoiceInput();
++                input.setText(voicePreDictationText);
++                input.setSelection(voicePreDictationText.length());
++                voiceLastAppliedText = voicePreDictationText;
++            });
++        }
++        View stop = findViewById(R.id.ai_voice_stop_btn);
++        if (stop != null) {
++            stop.setOnClickListener(v -> stopVoiceInput());
++        }
++        View send = findViewById(R.id.ai_voice_send_btn);
++        if (send != null) {
++            send.setOnClickListener(v -> {
++                stopVoiceInput();
++                if (!sending) sendCurrentInput();
++            });
++        }
++        LinearLayout wave = findViewById(R.id.ai_voice_wave);
++        if (wave != null && voiceWaveDots.isEmpty()) {
++            float density = getResources().getDisplayMetrics().density;
++            for (int i = 0; i < 28; i++) {
++                View dot = new View(this);
++                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                        Math.round(3 * density), Math.round(24 * density));
++                params.setMargins(Math.round(1.5f * density), 0,
++                        Math.round(1.5f * density), 0);
++                dot.setLayoutParams(params);
++                dot.setBackgroundResource(R.drawable.forge_voice_dot);
++                dot.setScaleY(0.2f);
++                wave.addView(dot);
++                voiceWaveDots.add(dot);
++            }
++        }
++    }
++
++    private void animateVoiceWave() {
++        if (voiceWaveDots.isEmpty()) return;
++        long now = SystemClock.elapsedRealtime();
++        float level = voiceRmsLevel;
++        voiceRmsLevel = Math.max(0f, level - 0.08f);
++        for (int i = 0; i < voiceWaveDots.size(); i++) {
++            double wave = 0.5 + 0.5 * Math.sin(now / 160.0 + i * 0.55);
++            float scale = (float) (0.15 + wave * (0.25 + level * 0.6));
++            voiceWaveDots.get(i).setScaleY(Math.min(1f, scale));
 +        }
 +    }
 +
 +    private void stopVoiceInput() {
-+        if (!voiceListening) return;
++        if (!voiceContinuous && !voiceListening) return;
++        voiceContinuous = false;
 +        voiceStoppingManually = true;
++        voiceHandler.removeCallbacks(voiceRestartRunnable);
++        voiceHandler.removeCallbacks(voiceTimerRunnable);
 +        setVoiceListeningUi(false);
 +        if (speechRecognizer != null) {
 +            try {
@@ -24190,7 +24354,10 @@ index 0000000..0d00c2e
 +    }
 +
 +    private void destroyVoiceInput() {
++        voiceContinuous = false;
 +        voiceStoppingManually = true;
++        voiceHandler.removeCallbacks(voiceRestartRunnable);
++        voiceHandler.removeCallbacks(voiceTimerRunnable);
 +        setVoiceListeningUi(false);
 +        if (speechRecognizer != null) {
 +            try {
@@ -24224,9 +24391,11 @@ index 0000000..0d00c2e
 +                    : R.string.infinyte_ai_voice_input));
 +            micButton.setBackgroundTintList(ColorStateList.valueOf(listening
 +                    ? 0xFFFB8C00 : themeColorByName("colorSurface")));
-+            // Sem tint parado: o ícone mantém os dois tons de laranja.
-+            micButton.setIconTint(listening
-+                    ? ColorStateList.valueOf(Color.WHITE) : null);
++            // Repouso: laranja Forge bem visível (o tint padrão do
++            // tema deixava o ícone branco/invisível ao abrir).
++            // Ouvindo: branco sobre o círculo laranja.
++            micButton.setIconTint(ColorStateList.valueOf(listening
++                    ? Color.WHITE : 0xFFE65100));
 +        }
 +        if (listening) {
 +            if (micButton != null && voicePulseAnimator == null) {
@@ -24272,6 +24441,13 @@ index 0000000..0d00c2e
 +        String text = spoken.trim();
 +        if (text.isEmpty()) return;
 +        voiceCapturedText = true;
++        // Se ele editou o campo enquanto ouvia, a edição vira a
++        // base e a fala entra depois dela, sem apagar o ajuste.
++        String current = value(input.getText() == null
++                ? "" : input.getText().toString());
++        if (!current.equals(voiceLastAppliedText)) {
++            voiceBaseText = current;
++        }
 +        String base = voiceBaseText;
 +        boolean sentenceStart = base.trim().isEmpty()
 +                || base.trim().endsWith(".")
@@ -24288,6 +24464,7 @@ index 0000000..0d00c2e
 +        } else {
 +            joined = base + " " + text;
 +        }
++        voiceLastAppliedText = joined;
 +        input.setText(joined);
 +        input.setSelection(joined.length());
 +    }
@@ -24302,15 +24479,18 @@ index 0000000..0d00c2e
 +    private final RecognitionListener voiceListener = new RecognitionListener() {
 +        @Override
 +        public void onReadyForSpeech(Bundle params) {
-+            setVoiceListeningUi(true);
++            if (voiceContinuous) setVoiceListeningUi(true);
 +        }
 +
 +        @Override
 +        public void onBeginningOfSpeech() {
++            voiceHardErrorCount = 0;
 +        }
 +
 +        @Override
 +        public void onRmsChanged(float rmsdB) {
++            // rmsdB costuma variar de -2 a 10; normaliza p/ waveform.
++            voiceRmsLevel = Math.max(0f, Math.min(1f, (rmsdB + 2f) / 12f));
 +        }
 +
 +        @Override
@@ -24323,48 +24503,60 @@ index 0000000..0d00c2e
 +
 +        @Override
 +        public void onError(int error) {
-+            boolean manual = voiceStoppingManually;
-+            setVoiceListeningUi(false);
-+            if (manual && error == SpeechRecognizer.ERROR_CLIENT) return;
++            // Desligado manualmente/ciclo de vida: nunca reinicia.
++            if (!voiceContinuous || voiceStoppingManually
++                    || voiceRestarting) return;
 +            if (isFinishing() || isDestroyed()) return;
-+            int message;
 +            switch (error) {
++                case SpeechRecognizer.ERROR_NO_MATCH:
++                case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
++                    // Silêncio/pausa não desliga: confirma o texto
++                    // parcial e volta a ouvir, sem aviso a cada pausa.
++                    commitVoiceText();
++                    scheduleVoiceRestart(400);
++                    break;
 +                case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
-+                    message = R.string.infinyte_ai_voice_permission_denied;
++                    stopVoiceInput();
++                    Toast.makeText(AiGenerationActivity.this,
++                            R.string.infinyte_ai_voice_permission_denied,
++                            Toast.LENGTH_LONG).show();
 +                    break;
 +                case SpeechRecognizer.ERROR_NETWORK:
 +                case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
 +                case SpeechRecognizer.ERROR_SERVER:
-+                    message = R.string.infinyte_ai_voice_network_error;
++                    onVoiceHardError(R.string.infinyte_ai_voice_network_error);
 +                    break;
 +                case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
 +                case SpeechRecognizer.ERROR_AUDIO:
-+                    message = R.string.infinyte_ai_voice_busy;
++                    onVoiceHardError(R.string.infinyte_ai_voice_busy);
 +                    break;
-+                case SpeechRecognizer.ERROR_NO_MATCH:
-+                case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
-+                    // Se já capturou fala nesta sessão, o texto fica
-+                    // no campo sem aviso; silêncio total avisa.
-+                    if (voiceCapturedText) return;
-+                    message = R.string.infinyte_ai_voice_no_speech;
++                case SpeechRecognizer.ERROR_CLIENT:
++                    // Sessão encerrada pelo serviço; em modo contínuo
++                    // simplesmente começa outra.
++                    commitVoiceText();
++                    scheduleVoiceRestart(600);
 +                    break;
 +                default:
-+                    if (voiceCapturedText) return;
-+                    message = R.string.infinyte_ai_voice_error;
++                    onVoiceHardError(R.string.infinyte_ai_voice_error);
 +                    break;
 +            }
-+            Toast.makeText(AiGenerationActivity.this, message,
-+                    Toast.LENGTH_LONG).show();
 +        }
 +
 +        @Override
 +        public void onResults(Bundle results) {
 +            applyVoiceText(firstVoiceResult(results));
-+            setVoiceListeningUi(false);
++            voiceHardErrorCount = 0;
++            if (voiceContinuous && !voiceStoppingManually) {
++                // Fim de uma frase não desliga: acumula e ouve de novo.
++                commitVoiceText();
++                scheduleVoiceRestart(300);
++            }
 +        }
 +
 +        @Override
 +        public void onPartialResults(Bundle partialResults) {
++            if (!voiceContinuous) return;
++            voiceHardErrorCount = 0;
 +            applyVoiceText(firstVoiceResult(partialResults));
 +        }
 +
@@ -35599,10 +35791,10 @@ index 8e05695..dc68db9 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
 new file mode 100644
-index 0000000..0b4e25e
+index 0000000..b51818f
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_generation.xml
-@@ -0,0 +1,286 @@
+@@ -0,0 +1,350 @@
 +<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -35702,32 +35894,95 @@ index 0000000..0b4e25e
 +        android:layout_marginHorizontal="16dp"
 +        android:layout_marginVertical="8dp"
 +        android:visibility="gone" />
++    <!-- Barra de ditado (padrão da referência, cores Forge):
++         lixeira, timer, waveform, parar e enviar. -->
 +    <LinearLayout
 +        android:id="@+id/ai_voice_indicator"
-+        android:layout_width="wrap_content"
++        android:layout_width="match_parent"
 +        android:layout_height="wrap_content"
-+        android:layout_gravity="center_horizontal"
++        android:layout_marginHorizontal="12dp"
 +        android:layout_marginTop="6dp"
 +        android:background="@drawable/forge_voice_pill"
 +        android:gravity="center_vertical"
 +        android:orientation="horizontal"
-+        android:paddingHorizontal="14dp"
-+        android:paddingVertical="7dp"
++        android:paddingHorizontal="8dp"
++        android:paddingVertical="6dp"
 +        android:visibility="gone">
 +
-+        <View
-+            android:id="@+id/ai_voice_dot"
-+            android:layout_width="10dp"
-+            android:layout_height="10dp"
-+            android:background="@drawable/forge_voice_dot" />
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/ai_voice_trash"
++            android:layout_width="44dp"
++            android:layout_height="44dp"
++            android:contentDescription="@string/infinyte_ai_voice_discard"
++            android:insetLeft="0dp"
++            android:insetTop="0dp"
++            android:insetRight="0dp"
++            android:insetBottom="0dp"
++            app:backgroundTint="?attr/colorSurface"
++            app:cornerRadius="22dp"
++            app:icon="@drawable/ic_mtrl_delete"
++            app:iconGravity="textStart"
++            app:iconPadding="0dp"
++            app:iconSize="22dp"
++            app:iconTint="#E65100"
++            app:strokeColor="?attr/colorPrimary"
++            app:strokeWidth="1dp" />
 +
 +        <TextView
++            android:id="@+id/ai_voice_text"
 +            android:layout_width="wrap_content"
 +            android:layout_height="wrap_content"
-+            android:layout_marginStart="8dp"
-+            android:text="@string/infinyte_ai_voice_listening"
++            android:layout_marginStart="10dp"
++            android:minWidth="40dp"
++            android:text="0:00"
 +            android:textAppearance="?attr/textAppearanceLabelLarge"
 +            android:textColor="?attr/colorOnPrimaryContainer" />
++
++        <LinearLayout
++            android:id="@+id/ai_voice_wave"
++            android:layout_width="0dp"
++            android:layout_height="36dp"
++            android:layout_marginHorizontal="8dp"
++            android:layout_weight="1"
++            android:gravity="center"
++            android:orientation="horizontal" />
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/ai_voice_stop_btn"
++            android:layout_width="44dp"
++            android:layout_height="44dp"
++            android:contentDescription="@string/infinyte_ai_voice_stop"
++            android:insetLeft="0dp"
++            android:insetTop="0dp"
++            android:insetRight="0dp"
++            android:insetBottom="0dp"
++            app:backgroundTint="?attr/colorSurface"
++            app:cornerRadius="22dp"
++            app:icon="@drawable/ic_mtrl_stop"
++            app:iconGravity="textStart"
++            app:iconPadding="0dp"
++            app:iconSize="22dp"
++            app:iconTint="#E65100"
++            app:strokeColor="?attr/colorPrimary"
++            app:strokeWidth="1dp" />
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/ai_voice_send_btn"
++            android:layout_width="48dp"
++            android:layout_height="48dp"
++            android:layout_marginStart="8dp"
++            android:contentDescription="@string/infinyte_ai_send"
++            android:insetLeft="0dp"
++            android:insetTop="0dp"
++            android:insetRight="0dp"
++            android:insetBottom="0dp"
++            app:backgroundTint="#FB8C00"
++            app:cornerRadius="24dp"
++            app:icon="@drawable/ic_mtrl_send"
++            app:iconGravity="textStart"
++            app:iconPadding="0dp"
++            app:iconSize="24dp"
++            app:iconTint="@android:color/white" />
 +    </LinearLayout>
 +
 +    <LinearLayout
@@ -35772,6 +36027,7 @@ index 0000000..0b4e25e
 +            app:backgroundTint="?attr/colorSurface"
 +            app:cornerRadius="24dp"
 +            app:icon="@drawable/ic_mtrl_mic"
++            app:iconTint="#E65100"
 +            app:iconGravity="textStart"
 +            app:iconPadding="0dp"
 +            app:iconSize="24dp"
@@ -48625,10 +48881,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..19631f1
+index 0000000..09f4652
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3884 @@
+@@ -0,0 +1,3885 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -50972,6 +51228,7 @@ index 0000000..19631f1
 +    <string name="infinyte_ai_send">Enviar</string>
 +    <string name="infinyte_ai_voice_input">Entrada por voz</string>
 +    <string name="infinyte_ai_voice_stop">Parar entrada por voz</string>
++    <string name="infinyte_ai_voice_discard">Descartar ditado</string>
 +    <string name="infinyte_ai_voice_listening">Ouvindo... toque no microfone para parar</string>
 +    <string name="infinyte_ai_voice_permission_title">Permissão do microfone</string>
 +    <string name="infinyte_ai_voice_permission_message">Para transformar tua voz em texto neste chat, o Sketchware Forge precisa da permissão do microfone. A fala é transcrita pelo serviço do Android neste aparelho e nada é enviado até tu tocar em Enviar.</string>
@@ -52941,7 +53198,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..2a1ea00 100644
+index 8d0ca8a..ffc3af2 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -52986,7 +53243,7 @@ index 8d0ca8a..2a1ea00 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1610 @@ Please try again later"</string>
+@@ -2288,4 +2289,1611 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -53056,6 +53313,7 @@ index 8d0ca8a..2a1ea00 100644
 +    <string name="infinyte_ai_send">Send</string>
 +    <string name="infinyte_ai_voice_input">Voice input</string>
 +    <string name="infinyte_ai_voice_stop">Stop voice input</string>
++    <string name="infinyte_ai_voice_discard">Discard dictation</string>
 +    <string name="infinyte_ai_voice_listening">Listening... tap the microphone to stop</string>
 +    <string name="infinyte_ai_voice_permission_title">Microphone permission</string>
 +    <string name="infinyte_ai_voice_permission_message">To turn your voice into text in this chat, Sketchware Forge needs microphone permission. Your speech is transcribed by Android on this device service and nothing is sent until you tap Send.</string>
