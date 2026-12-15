@@ -5316,18 +5316,45 @@ index aef0d3b..9faeff5 100644
              srcCodeBeans.add(new SrcCodeBean("RequestNetworkController.java",
                      Lx.j(Lx.g(packageName), false)));
 diff --git a/app/src/main/java/com/besome/sketch/MainDrawer.java b/app/src/main/java/com/besome/sketch/MainDrawer.java
-index 98b61cf..74965f4 100644
+index 98b61cf..31ba95e 100644
 --- a/app/src/main/java/com/besome/sketch/MainDrawer.java
 +++ b/app/src/main/java/com/besome/sketch/MainDrawer.java
-@@ -27,6 +27,7 @@ import dev.chrisbanes.insetter.Side;
+@@ -27,10 +27,13 @@ import dev.chrisbanes.insetter.Side;
  import mod.hilal.saif.activities.tools.AppSettings;
  import pro.sketchware.R;
  import pro.sketchware.activities.about.AboutActivity;
 +import pro.sketchware.utility.DonationHelper;
++import pro.sketchware.utility.ForgeShimmerLogoView;
  import pro.sketchware.utility.UI;
  
  public class MainDrawer extends NavigationView {
-@@ -68,12 +69,8 @@ public class MainDrawer extends NavigationView {
+     private static final int DEF_STYLE_RES = R.style.Widget_SketchwarePro_NavigationView_Main;
++    private ForgeShimmerLogoView logoIcon;
+ 
+     public MainDrawer(@NonNull Context context) {
+         this(context, null);
+@@ -53,6 +56,7 @@ public class MainDrawer extends NavigationView {
+ 
+         ViewGroup headerView = (ViewGroup) LayoutInflater.from(context).inflate(R.layout.main_drawer_header, null);
+         headerView.findViewById(R.id.status_bar_overlapper).setMinimumHeight(UI.getStatusBarHeight(context));
++        logoIcon = headerView.findViewById(R.id.forge_logo);
+ 
+         addHeaderView(headerView);
+         inflateMenu(R.menu.main_drawer_menu);
+@@ -65,15 +69,21 @@ public class MainDrawer extends NavigationView {
+         });
+     }
+ 
++    /**
++     * Varredura de luz no logo do Sketchware Forge: só roda com o
++     * drawer aberto/abrindo e para ao fechar (sem gastar bateria).
++     */
++    public void setLogoShimmerActive(boolean active) {
++        if (logoIcon != null) {
++            logoIcon.setShimmerActive(active);
++        }
++    }
++
      private void initializeSocialLinks(@IdRes int id) {
          if (!mB.a()) {
              @StringRes int url = -1;
@@ -5341,7 +5368,7 @@ index 98b61cf..74965f4 100644
              }
  
              if (url != -1) {
-@@ -84,7 +81,9 @@ public class MainDrawer extends NavigationView {
+@@ -84,7 +94,9 @@ public class MainDrawer extends NavigationView {
  
      private void initializeDrawerItems(@IdRes int id) {
          Activity activity = unwrap(getContext());
@@ -18489,7 +18516,7 @@ index 4383716..bde7b09 100644
  
          dialog.setOnShowListener(dialogInterface -> {
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa..ea6180f 100644
+index 3a4d2aa..620d45d 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -8,12 +8,13 @@ import android.graphics.Color;
@@ -18623,7 +18650,27 @@ index 3a4d2aa..ea6180f 100644
          UI.addSystemWindowInsetToPadding(binding.appbar, true, false, true, false);
  
          u = new DB(getApplicationContext(), "U1");
-@@ -229,10 +261,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -185,16 +217,19 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+         binding.drawerLayout.addDrawerListener(new DrawerLayout.DrawerListener() {
+             @Override
+             public void onDrawerSlide(@NonNull View drawerView, float slideOffset) {
++                binding.leftDrawer.setLogoShimmerActive(slideOffset > 0.01f);
+             }
+ 
+             @Override
+             public void onDrawerOpened(@NonNull View drawerView) {
++                binding.leftDrawer.setLogoShimmerActive(true);
+                 closeDrawer.setEnabled(true);
+                 getOnBackPressedDispatcher().addCallback(closeDrawer);
+             }
+ 
+             @Override
+             public void onDrawerClosed(@NonNull View drawerView) {
++                binding.leftDrawer.setLogoShimmerActive(false);
+             }
+ 
+             @Override
+@@ -229,10 +264,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
                              if (BackupFactory.zipContainsFile(path, "local_libs")) {
                                  new MaterialAlertDialogBuilder(MainActivity.this)
@@ -18637,7 +18684,7 @@ index 3a4d2aa..ea6180f 100644
                                          .setNeutralButton(R.string.common_word_cancel, null)
                                          .show();
                              } else {
-@@ -242,30 +274,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -242,30 +277,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                              // Clear intent so it doesn't duplicate
                              getIntent().setData(null);
                          } else {
@@ -18669,7 +18716,7 @@ index 3a4d2aa..ea6180f 100644
          }
  
          binding.bottomNav.setOnItemSelectedListener(item -> {
-@@ -273,8 +286,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -273,8 +289,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (id == R.id.item_projects) {
                  navigateToProjectsFragment();
                  return true;
@@ -18680,7 +18727,7 @@ index 3a4d2aa..ea6180f 100644
                  return true;
              }
              return false;
-@@ -282,26 +295,182 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -282,26 +298,182 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          if (savedInstanceState != null) {
              projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
@@ -18869,7 +18916,7 @@ index 3a4d2aa..ea6180f 100644
          }
          throw new IllegalArgumentException();
      }
-@@ -322,6 +491,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -322,6 +494,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          FragmentTransaction transaction = fm.beginTransaction();
  
          binding.createNewProject.show();
@@ -18877,7 +18924,7 @@ index 3a4d2aa..ea6180f 100644
          if (activeFragment != null) transaction.hide(activeFragment);
          if (fm.findFragmentByTag(PROJECTS_FRAGMENT_TAG) == null) {
              shouldShow = false;
-@@ -332,48 +502,36 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -332,48 +505,36 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          activeFragment = projectsFragment;
          currentNavItemId = R.id.item_projects;
@@ -18943,7 +18990,7 @@ index 3a4d2aa..ea6180f 100644
      }
  
      @Override
-@@ -394,9 +552,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -394,9 +555,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
      }
  
@@ -18966,7 +19013,7 @@ index 3a4d2aa..ea6180f 100644
          /* Check if the device is running low on storage space */
          long freeMegabytes = GB.c();
          if (freeMegabytes < 100 && freeMegabytes > 0) {
-@@ -408,7 +579,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -408,7 +582,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -18977,7 +19024,7 @@ index 3a4d2aa..ea6180f 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +592,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +595,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -19045,10 +19092,10 @@ index 0000000..1f739c3
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
 new file mode 100644
-index 0000000..b49adea
+index 0000000..5c1e555
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
-@@ -0,0 +1,595 @@
+@@ -0,0 +1,743 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -19056,13 +19103,20 @@ index 0000000..b49adea
 +import android.os.Bundle;
 +import android.provider.Settings;
 +import android.view.LayoutInflater;
++import android.view.Menu;
++import android.view.MenuInflater;
++import android.view.MenuItem;
 +import android.view.View;
 +import android.view.ViewGroup;
++import android.widget.RadioButton;
 +import android.widget.Toast;
 +
 +import androidx.annotation.NonNull;
 +import androidx.annotation.Nullable;
++import androidx.appcompat.widget.SearchView;
 +import androidx.core.content.FileProvider;
++import androidx.core.view.MenuProvider;
++import androidx.core.widget.NestedScrollView;
 +import androidx.recyclerview.widget.RecyclerView;
 +import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 +
@@ -19101,6 +19155,8 @@ index 0000000..b49adea
 +import pro.sketchware.activities.main.activities.MainActivity;
 +import pro.sketchware.databinding.BottomSheetProjectOptionsBinding;
 +import pro.sketchware.databinding.MyprojectsItemBinding;
++import pro.sketchware.databinding.SortProjectDialogBinding;
++import pro.sketchware.utility.UI;
 +
 +/**
 + * Aba IA da navegação principal.
@@ -19116,6 +19172,9 @@ index 0000000..b49adea
 +    private SwipeRefreshLayout swipeRefresh;
 +    private RecyclerView projectsListView;
 +    private View emptyView;
++    private View loadingView;
++    private SearchView projectsSearchView;
++    private MenuProvider menuProvider;
 +    private AiProjectsAdapter adapter;
 +    private DB preference;
 +    /** Projeto recém-clonado/copiado: vai para o topo na próxima atualização. */
@@ -19270,6 +19329,7 @@ index 0000000..b49adea
 +        swipeRefresh = view.findViewById(R.id.ai_swipe_refresh);
 +        projectsListView = view.findViewById(R.id.ai_projects);
 +        emptyView = view.findViewById(R.id.ai_empty);
++        loadingView = view.findViewById(R.id.ai_loading_container);
 +
 +        adapter = new AiProjectsAdapter();
 +        projectsListView.setAdapter(adapter);
@@ -19282,6 +19342,102 @@ index 0000000..b49adea
 +        swipeRefresh.setOnRefreshListener(this::refreshProjects);
 +        projectsListView.post(this::refreshProjects);
 +        setupCreateButton();
++
++        // Mesmo topo/espaçamento da aba Projetos: insets, ordenação
++        // A-Z, busca e FAB que encolhe ao rolar.
++        UI.addSystemWindowInsetToPadding(
++                view.findViewById(R.id.ai_special_action_container), true, false, true, false);
++        UI.addSystemWindowInsetToPadding(loadingView, true, false, true, true);
++        UI.addSystemWindowInsetToPadding(
++                view.findViewById(R.id.ai_title_container), true, false, true, false);
++        UI.addSystemWindowInsetToPadding(projectsListView, true, false, true, true);
++
++        NestedScrollView nestedScroll = view.findViewById(R.id.ai_nested_scroll);
++        nestedScroll.setOnScrollChangeListener(
++                (NestedScrollView.OnScrollChangeListener) (v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
++                    ExtendedFloatingActionButton fab =
++                            requireActivity().findViewById(R.id.create_new_project);
++                    if (fab == null) return;
++                    if (scrollY > oldScrollY) {
++                        fab.shrink();
++                    } else if (scrollY < oldScrollY) {
++                        fab.extend();
++                    }
++                });
++
++        view.findViewById(R.id.ai_icon_sort)
++                .setOnClickListener(v -> showProjectSortingDialog());
++
++        menuProvider = new MenuProvider() {
++            @Override
++            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
++                menu.removeItem(R.id.searchProjects);
++                menuInflater.inflate(R.menu.projects_fragment_menu, menu);
++                projectsSearchView = (SearchView) menu.findItem(R.id.searchProjects).getActionView();
++                if (projectsSearchView != null) {
++                    projectsSearchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
++                        @Override
++                        public boolean onQueryTextChange(String query) {
++                            if (adapter != null) adapter.filterData(query);
++                            return false;
++                        }
++
++                        @Override
++                        public boolean onQueryTextSubmit(String query) {
++                            return false;
++                        }
++                    });
++                }
++            }
++
++            @Override
++            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
++                return false;
++            }
++        };
++        requireActivity().removeMenuProvider(menuProvider);
++        requireActivity().addMenuProvider(menuProvider);
++    }
++
++    /** Mesma ordenação da aba Projetos (mesma preferência). */
++    private void showProjectSortingDialog() {
++        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireActivity());
++        dialog.setTitle(R.string.infinyte_i18n_sort_options);
++
++        SortProjectDialogBinding dialogBinding = SortProjectDialogBinding.inflate(
++                LayoutInflater.from(requireActivity()));
++        RadioButton sortByName = dialogBinding.sortByName;
++        RadioButton sortByID = dialogBinding.sortByID;
++        RadioButton sortOrderAsc = dialogBinding.sortOrderAsc;
++        RadioButton sortOrderDesc = dialogBinding.sortOrderDesc;
++
++        int storedValue = preference.a("sortBy", ProjectComparator.DEFAULT);
++        if ((storedValue & ProjectComparator.SORT_BY_NAME) == ProjectComparator.SORT_BY_NAME) {
++            sortByName.setChecked(true);
++        } else if ((storedValue & ProjectComparator.SORT_BY_ID) == ProjectComparator.SORT_BY_ID) {
++            sortByID.setChecked(true);
++        }
++        if ((storedValue & ProjectComparator.SORT_ORDER_ASCENDING)
++                == ProjectComparator.SORT_ORDER_ASCENDING) {
++            sortOrderAsc.setChecked(true);
++        } else if ((storedValue & ProjectComparator.SORT_ORDER_DESCENDING)
++                == ProjectComparator.SORT_ORDER_DESCENDING) {
++            sortOrderDesc.setChecked(true);
++        }
++
++        dialog.setView(dialogBinding.getRoot());
++        dialog.setPositiveButton(R.string.common_word_accept, (v, which) -> {
++            int sortValue = 0;
++            if (sortByName.isChecked()) sortValue |= ProjectComparator.SORT_BY_NAME;
++            if (sortByID.isChecked()) sortValue |= ProjectComparator.SORT_BY_ID;
++            if (sortOrderAsc.isChecked()) sortValue |= ProjectComparator.SORT_ORDER_ASCENDING;
++            if (sortOrderDesc.isChecked()) sortValue |= ProjectComparator.SORT_ORDER_DESCENDING;
++            preference.a("sortBy", sortValue, true);
++            v.dismiss();
++            refreshProjects();
++        });
++        dialog.setNegativeButton(R.string.common_word_cancel, null);
++        dialog.show();
 +    }
 +
 +    /** Botão de criar projeto (FAB), igual à aba Projetos. */
@@ -19370,13 +19526,24 @@ index 0000000..b49adea
 +        swipeRefresh = null;
 +        projectsListView = null;
 +        emptyView = null;
++        loadingView = null;
++        projectsSearchView = null;
 +        adapter = null;
 +    }
 +
 +    @Override
 +    public void onHiddenChanged(boolean hidden) {
 +        super.onHiddenChanged(hidden);
-+        if (!hidden) {
++        if (getActivity() == null) return;
++        if (hidden) {
++            if (menuProvider != null) {
++                requireActivity().removeMenuProvider(menuProvider);
++            }
++        } else {
++            if (menuProvider != null) {
++                requireActivity().removeMenuProvider(menuProvider);
++                requireActivity().addMenuProvider(menuProvider);
++            }
 +            setupCreateButton();
 +            refreshProjects();
 +        }
@@ -19432,15 +19599,21 @@ index 0000000..b49adea
 +            requireActivity().runOnUiThread(() -> {
 +                if (swipeRefresh == null || adapter == null) return;
 +                if (swipeRefresh.isRefreshing()) swipeRefresh.setRefreshing(false);
++                if (loadingView != null
++                        && loadingView.getVisibility() == View.VISIBLE) {
++                    loadingView.setVisibility(View.GONE);
++                    projectsListView.setVisibility(View.VISIBLE);
++                }
 +                projectsList.clear();
 +                projectsList.addAll(loaded);
-+                adapter.notifyDataSetChanged();
++                String query = projectsSearchView != null
++                        ? projectsSearchView.getQuery().toString() : "";
++                adapter.filterData(topScId != null ? "" : query);
 +                if (topScId != null) {
 +                    projectsListView.scrollToPosition(0);
 +                }
-+                boolean empty = projectsList.isEmpty();
-+                emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
-+                projectsListView.setVisibility(empty ? View.GONE : View.VISIBLE);
++                emptyView.setVisibility(projectsList.isEmpty()
++                        ? View.VISIBLE : View.GONE);
 +            });
 +        });
 +    }
@@ -19570,6 +19743,28 @@ index 0000000..b49adea
 +     * clique, que abre a IA Generation do projeto.
 +     */
 +    private class AiProjectsAdapter extends RecyclerView.Adapter<AiProjectsAdapter.ViewHolder> {
++        private List<HashMap<String, Object>> shownProjects = new ArrayList<>();
++
++        /** Mesma busca da aba Projetos. */
++        void filterData(String query) {
++            if (query == null || query.isEmpty()) {
++                shownProjects = projectsList;
++            } else {
++                String lowerQuery = query.toLowerCase();
++                List<HashMap<String, Object>> filtered = new ArrayList<>();
++                for (HashMap<String, Object> project : projectsList) {
++                    for (String key : new String[]{
++                            "sc_id", "my_ws_name", "my_app_name", "my_sc_pkg_name"}) {
++                        if (yB.c(project, key).toLowerCase().contains(lowerQuery)) {
++                            filtered.add(project);
++                            break;
++                        }
++                    }
++                }
++                shownProjects = filtered;
++            }
++            notifyDataSetChanged();
++        }
 +
 +        @NonNull
 +        @Override
@@ -19582,8 +19777,8 @@ index 0000000..b49adea
 +        @Override
 +        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
 +            holder.itemView.setBackgroundResource(
-+                    ProjectsAdapter.getShapedBackgroundForList(projectsList, position));
-+            HashMap<String, Object> project = projectsList.get(position);
++                    ProjectsAdapter.getShapedBackgroundForList(shownProjects, position));
++            HashMap<String, Object> project = shownProjects.get(position);
 +            String scId = yB.c(project, "sc_id");
 +
 +            holder.binding.imgIcon.setImageResource(R.drawable.default_icon);
@@ -19631,7 +19826,7 @@ index 0000000..b49adea
 +
 +        @Override
 +        public int getItemCount() {
-+            return projectsList.size();
++            return shownProjects.size();
 +        }
 +
 +        class ViewHolder extends RecyclerView.ViewHolder {
@@ -26154,6 +26349,154 @@ index 0000000..ad5ba5b
 +        super.onDetachedFromWindow();
 +    }
 +}
+diff --git a/app/src/main/java/pro/sketchware/utility/ForgeShimmerLogoView.java b/app/src/main/java/pro/sketchware/utility/ForgeShimmerLogoView.java
+new file mode 100644
+index 0000000..ad7b6cc
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/utility/ForgeShimmerLogoView.java
+@@ -0,0 +1,142 @@
++package pro.sketchware.utility;
++
++import android.animation.ValueAnimator;
++import android.content.Context;
++import android.graphics.Canvas;
++import android.graphics.LinearGradient;
++import android.graphics.Paint;
++import android.graphics.PorterDuff;
++import android.graphics.PorterDuffXfermode;
++import android.graphics.Shader;
++import android.util.AttributeSet;
++import android.view.animation.LinearInterpolator;
++
++import androidx.annotation.Nullable;
++import androidx.appcompat.widget.AppCompatImageView;
++
++/**
++ * Logo "SKETCHWARE FORGE" do topo do menu lateral (mesma arte do
++ * logo original, só com FORGE no lugar de PRO) com uma varredura
++ * de luz suave passando por dentro das letras.
++ *
++ * O brilho usa SRC_ATOP, então só aparece onde as letras já foram
++ * desenhadas — nada vaza para o fundo. A animação só roda enquanto
++ * o drawer está aberto/visível (quem liga/desliga é o MainDrawer
++ * via setShimmerActive) e para ao fechar/sair da tela, sem gastar
++ * bateria em segundo plano.
++ */
++public class ForgeShimmerLogoView extends AppCompatImageView {
++    /** Um ciclo completo: varredura + pausa antes da próxima. */
++    private static final long CYCLE_MS = 3400L;
++    /** Fração do ciclo em que a luz atravessa o logo. */
++    private static final float SWEEP_FRACTION = 0.5f;
++
++    private final Paint shinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++
++    private ValueAnimator animator;
++    private float progress;
++    private boolean shimmerActive;
++
++    public ForgeShimmerLogoView(Context context) {
++        super(context);
++    }
++
++    public ForgeShimmerLogoView(Context context, @Nullable AttributeSet attrs) {
++        super(context, attrs);
++    }
++
++    public ForgeShimmerLogoView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
++        super(context, attrs, defStyleAttr);
++    }
++
++    /** Liga/desliga a varredura de luz (drawer aberto/fechado). */
++    public void setShimmerActive(boolean active) {
++        if (shimmerActive == active) return;
++        shimmerActive = active;
++        if (active) {
++            startAnimator();
++        } else {
++            stopAnimator();
++        }
++    }
++
++    private void startAnimator() {
++        if (animator != null && animator.isRunning()) return;
++        if (animator == null) {
++            animator = ValueAnimator.ofFloat(0f, 1f);
++            animator.setDuration(CYCLE_MS);
++            animator.setRepeatCount(ValueAnimator.INFINITE);
++            animator.setRepeatMode(ValueAnimator.RESTART);
++            animator.setInterpolator(new LinearInterpolator());
++            animator.addUpdateListener(animation -> {
++                progress = (float) animation.getAnimatedValue();
++                invalidate();
++            });
++        }
++        animator.start();
++    }
++
++    private void stopAnimator() {
++        if (animator != null) {
++            animator.cancel();
++        }
++        progress = 0f;
++        invalidate();
++    }
++
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        if (shimmerActive) startAnimator();
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        stopAnimator();
++        super.onDetachedFromWindow();
++    }
++
++    @Override
++    protected void onVisibilityChanged(android.view.View changedView, int visibility) {
++        super.onVisibilityChanged(changedView, visibility);
++        if (visibility == VISIBLE) {
++            if (shimmerActive) startAnimator();
++        } else {
++            stopAnimator();
++        }
++    }
++
++    @Override
++    protected void onDraw(Canvas canvas) {
++        int width = getWidth();
++        int height = getHeight();
++        if (!shimmerActive || progress >= SWEEP_FRACTION
++                || width == 0 || height == 0) {
++            super.onDraw(canvas);
++            return;
++        }
++
++        // Camada separada: logo primeiro, luz por cima só dentro
++        // das letras (SRC_ATOP usa o alfa do que já foi desenhado).
++        int layer = canvas.saveLayer(0, 0, width, height, null);
++        super.onDraw(canvas);
++
++        float sweep = progress / SWEEP_FRACTION;
++        float band = width * 0.22f;
++        float travel = width + band * 2f;
++        float centerX = -band + travel * sweep;
++        LinearGradient gradient = new LinearGradient(
++                centerX - band, height,
++                centerX + band, 0,
++                new int[]{0x00FFFFFF, 0x66FFFFFF, 0xCCFFFFFF, 0x66FFFFFF, 0x00FFFFFF},
++                new float[]{0f, 0.35f, 0.5f, 0.65f, 1f},
++                Shader.TileMode.CLAMP);
++        shinePaint.setShader(gradient);
++        shinePaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
++        canvas.drawRect(0, 0, width, height, shinePaint);
++        shinePaint.setShader(null);
++        shinePaint.setXfermode(null);
++
++        canvas.restoreToCount(layer);
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/utility/LocaleManager.java b/app/src/main/java/pro/sketchware/utility/LocaleManager.java
 new file mode 100644
 index 0000000..72a9084
@@ -29113,6 +29456,28 @@ index 71fa3e8..03f6bc9 100644
              <corners android:radius="8dp" />
          </shape>
      </item>
+diff --git a/app/src/main/res/drawable/forge_header_logo.xml b/app/src/main/res/drawable/forge_header_logo.xml
+new file mode 100644
+index 0000000..ae79629
+--- /dev/null
++++ b/app/src/main/res/drawable/forge_header_logo.xml
+@@ -0,0 +1,16 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="162dp"
++    android:height="32dp"
++    android:viewportWidth="486"
++    android:viewportHeight="96">
++    <path
++        android:fillColor="#000"
++        android:fillType="nonZero"
++        android:pathData="M52.43,13.7h9.72v22.1h0.58l18.86,-22.1h11.73v0.57L74.68,35.59l20.59,29.09v0.57h-11.88L68.06,43.29l-5.91,6.84L62.15,65.25h-9.72ZM110.42,22.91v11.95h20.66v9.22h-20.66v11.95h22.97v9.22h-32.69L100.7,13.7h32.69v9.21ZM153.38,65.25L153.38,22.91h-14.4L138.98,13.7h38.52v9.22h-14.4L163.1,65.25ZM227.41,56.97c-2.54,3.07 -5.54,5.43 -9,7.06 -3.46,1.58 -7.32,2.38 -11.59,2.38 -3.84,0 -7.42,-0.69 -10.73,-2.09 -3.26,-1.39 -6.09,-3.29 -8.5,-5.69 -2.4,-2.4 -4.3,-5.23 -5.69,-8.5 -1.39,-3.31 -2.09,-6.86 -2.09,-10.66 0,-3.79 0.7,-7.32 2.09,-10.58 1.39,-3.31 3.29,-6.17 5.69,-8.57 2.4,-2.4 5.23,-4.29 8.5,-5.69 3.31,-1.39 6.89,-2.09 10.73,-2.09 4.13,0 7.75,0.72 10.87,2.16 3.17,1.44 5.98,3.53 8.42,6.26l-6.84,6.63a18.06,18.06 0,0 0,-5.33 -4.25c-1.96,-1.06 -4.32,-1.59 -7.05,-1.59 -2.4,0 -4.66,0.43 -6.77,1.3a16.38,16.38 0,0 0,-5.54 3.53c-1.53,1.53 -2.76,3.41 -3.67,5.62 -0.91,2.16 -1.37,4.58 -1.37,7.27 0,2.69 0.46,5.14 1.37,7.34 0.91,2.16 2.14,4.01 3.67,5.55 1.59,1.53 3.43,2.73 5.54,3.6 2.11,0.82 4.37,1.23 6.77,1.23 2.88,0 5.43,-0.58 7.63,-1.73 2.25,-1.2 4.25,-2.88 5.98,-5.04ZM235.32,13.7h9.72v20.59h21.67L266.71,13.7h9.72L276.43,65.25h-9.72L266.71,43.51h-21.67L245.04,65.25h-9.72ZM282.86,13.7h10.3l7.99,30.09 1.15,5.55h0.57l1.51,-5.55 7.42,-23.18h9.07l7.49,23.18 1.44,5.47h0.57l1.08,-5.47 7.49,-30.09h10.3L335.56,65.25h-9.36l-8.06,-24.84 -1.51,-5.69h-0.58l-1.51,5.69 -8.06,24.84h-9.36ZM367.5,13.7h11.09l19.37,51.55L387.23,65.25l-4.25,-12.31h-19.87l-4.25,12.31h-10.73ZM379.81,44.01 L375.21,31.12 373.34,24.86h-0.58l-1.87,6.26 -4.61,12.89ZM404.1,13.7h18.79c2.59,0 4.95,0.41 7.05,1.22 2.11,0.82 3.91,1.95 5.4,3.38 1.53,1.44 2.71,3.17 3.53,5.18 0.82,1.97 1.22,4.13 1.22,6.48 0,1.73 -0.29,3.36 -0.86,4.9a15.32,15.32 0,0 1,-2.38 4.1,19.16 19.16,0 0,1 -3.53,3.24 18.69,18.69 0,0 1,-4.25 2.16l-0.07,0.5 13.82,19.8v0.57h-11.16l-13.32,-19.37h-4.54L413.82,65.25h-9.72ZM422.82,36.95c2.21,0 4.01,-0.67 5.4,-2.02 1.44,-1.34 2.16,-3.05 2.16,-5.11 0,-0.91 -0.17,-1.81 -0.5,-2.66a6.27,6.27 0,0 0,-1.37 -2.3c-0.63,-0.67 -1.42,-1.2 -2.38,-1.59 -0.91,-0.43 -1.96,-0.65 -3.17,-0.65h-9.14v14.33ZM458.57,22.91v11.95h20.66v9.22L458.57,44.08v11.95h22.97v9.22h-32.69L448.85,13.7h32.69v9.21ZM61.32317647058824 91.23H55.38105882352941V69.27H70.05950420168068V73.51436974789915H61.32317647058824V78.49689075630252H69.4228487394958V82.74126050420168H61.32317647058824ZM99.06012605042018 80.21924369747899Q99.06012605042018 83.63319327731092 97.78681512605044 86.17058823529412Q96.51350420168069 88.70798319327731 93.82540336134456 90.1227731092437Q91.13730252100842 91.53756302521009 86.92830252100842 91.53756302521009Q82.75467226890757 91.53756302521009 80.06657142857144 90.1227731092437Q77.3784705882353 88.70798319327731 76.08747478991597 86.15521008403363Q74.79647899159664 83.60243697478992 74.79647899159664 80.18848739495799Q74.79647899159664 76.77453781512605 76.08747478991597 74.25252100840336Q77.3784705882353 71.73050420168067 80.06657142857144 70.33109243697479Q82.75467226890757 68.9316806722689 86.96367226890757 68.9316806722689Q91.17267226890758 68.9316806722689 93.84308823529413 70.33109243697479Q96.51350420168069 71.73050420168067 97.78681512605044 74.26789915966387Q99.06012605042018 76.80529411764705 99.06012605042018 80.21924369747899ZM81.12766386554622 80.21924369747899Q81.12766386554622 83.44865546218487 82.48939915966388 85.29403361344538Q83.85113445378153 87.13941176470588 86.92830252100842 87.13941176470588Q90.07621008403362 87.13941176470588 91.4025756302521 85.29403361344538Q92.7289411764706 83.44865546218487 92.7289411764706 80.21924369747899Q92.7289411764706 76.98983193277311 91.4025756302521 75.1290756302521Q90.07621008403362 73.26831932773109 86.96367226890757 73.26831932773109Q83.85113445378153 73.26831932773109 82.48939915966388 75.1290756302521Q81.12766386554622 76.98983193277311 81.12766386554622 80.21924369747899ZM112.9578655462185 69.27Q123.14435294117649 69.27 123.14435294117649 75.8210924369748Q123.14435294117649 77.94327731092437 121.85335714285716 79.38882352941177Q120.56236134453783 80.83436974789916 118.61702521008405 81.66478991596638L126.00930252100844 91.23H119.25368067226893L113.55915126050422 82.98731092436975H111.18937815126053V91.23H105.17652100840338V69.27ZM112.7102773109244 73.39134453781512H111.18937815126053V78.89672268907563H112.7102773109244Q114.86783193277313 78.89672268907563 115.94660924369751 78.20470588235294Q117.02538655462187 77.51268907563025 117.02538655462187 76.00563025210084Q117.02538655462187 74.68310924369747 115.99966386554624 74.0372268907563Q114.9739411764706 73.39134453781512 112.7102773109244 73.39134453781512ZM139.83630252100843 78.65067226890756H150.27037815126053V90.24579831932773Q148.2896722689076 90.8301680672269 145.97295378151262 91.1838655462185Q143.65623529411766 91.53756302521009 140.9327647058824 91.53756302521009Q135.34434453781515 91.53756302521009 132.1610672268908 88.69260504201681Q128.9777899159664 85.84764705882353 128.9777899159664 80.21924369747899Q128.9777899159664 76.77453781512605 130.4986890756303 74.23714285714286Q132.01958823529415 71.69974789915966 134.97296218487398 70.33109243697479Q137.9263361344538 68.96243697478991 142.20607563025214 68.96243697478991Q144.36363025210088 68.96243697478991 146.39739075630257 69.34689075630251Q148.43115126050424 69.73134453781512 149.98742016806727 70.31571428571428L148.0420840336135 74.46781512605043Q146.8041428571429 73.94495798319328 145.3186134453782 73.62201680672268Q143.8330840336135 73.2990756302521 142.20607563025214 73.2990756302521Q139.90704201680674 73.2990756302521 138.33308823529416 74.20638655462184Q136.75913445378154 75.1136974789916 135.98100000000002 76.69764705882352Q135.2028655462185 78.28159663865546 135.2028655462185 80.31151260504201Q135.2028655462185 83.47941176470589 136.7060798319328 85.3401680672269Q138.2092941176471 87.2009243697479 141.39257142857144 87.2009243697479Q142.27681512605045 87.2009243697479 143.09031932773112 87.10865546218487Q143.9038235294118 87.01638655462185 144.50510924369752 86.92411764705882V82.86428571428571H139.83630252100843ZM171.80798319327735 91.23H157.05879831932776V69.27H171.80798319327735V73.51436974789915H163.0716554621849V77.72798319327731H171.17132773109248V81.97235294117647H163.0716554621849V86.92411764705882H171.80798319327735Z"
++        android:strokeColor="#00000000" />
++    <path
++        android:fillColor="#000"
++        android:fillType="nonZero"
++        android:pathData="M1.5,0A1.5,1.5 0,0 0,0 1.5v6.14a1.5,1.5 0,0 0,1.5 1.5h42.75a1.5,1.5 0,0 0,1.5 -1.5L45.75,1.5a1.5,1.5 0,0 0,-1.5 -1.5ZM1.5,13.72a1.5,1.5 0,0 0,-1.5 1.5v20.83a9.16,9.16 0,0 0,5.82 8.51l29.83,11.64c0.58,0.22 0.96,0.78 0.96,1.4v5.53c0,0.49 -0.24,0.94 -0.64,1.23l-12.22,8.59a1.5,1.5 0,0 1,-1.73 0l-12.22,-8.59a1.5,1.5 0,0 1,-0.64 -1.23v-6.78a1.5,1.5 0,0 0,-1.5 -1.5L1.5,54.86a1.5,1.5 0,0 0,-1.5 1.5v7.55a9.17,9.17 0,0 0,3.89 7.48l13.78,9.68c0.4,0.28 0.64,0.74 0.64,1.23v4.56a4.57,4.57 0,0 0,4.57 4.64,4.58 4.58,0 0,0 4.25,-2.87 4.58,4.58 0,0 0,0.33 -1.77v-4.56c0,-0.49 0.24,-0.95 0.64,-1.23l13.77,-9.68a9.16,9.16 0,0 0,3.89 -7.48v-7.35a9.16,9.16 0,0 0,-5.82 -8.51L10.1,36.41a1.49,1.49 0,0 1,-0.96 -1.39L9.15,24.36a1.5,1.5 0,0 1,1.5 -1.5h24.45a1.5,1.5 0,0 1,1.5 1.5v10.72a1.5,1.5 0,0 0,1.5 1.5h6.15a1.5,1.5 0,0 0,1.5 -1.5v-19.86a1.5,1.5 0,0 0,-1.5 -1.5ZM1.5,13.72"
++        android:strokeColor="#00000000" />
++</vector>
 diff --git a/app/src/main/res/drawable/ic_abc.xml b/app/src/main/res/drawable/ic_abc.xml
 index 99cf82b..ad82ff1 100644
 --- a/app/src/main/res/drawable/ic_abc.xml
@@ -34956,10 +35321,10 @@ index 4ef165e..caaea74 100644
          tools:visibility="visible" />
 diff --git a/app/src/main/res/layout/fragment_ai.xml b/app/src/main/res/layout/fragment_ai.xml
 new file mode 100644
-index 0000000..e6fef7c
+index 0000000..024723a
 --- /dev/null
 +++ b/app/src/main/res/layout/fragment_ai.xml
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,148 @@
 +<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -34987,54 +35352,71 @@ index 0000000..e6fef7c
 +                android:layout_height="match_parent"
 +                android:orientation="vertical">
 +
-+                <LinearLayout
-+                    android:id="@+id/ai_title_container"
-+                    android:layout_width="match_parent"
-+                    android:layout_height="wrap_content"
-+                    android:layout_marginVertical="12dp"
-+                    android:layout_marginStart="16dp"
-+                    android:layout_marginEnd="16dp"
-+                    android:gravity="center_vertical"
-+                    android:orientation="horizontal">
-+
-+                    <TextView
-+                        android:layout_width="0dp"
-+                        android:layout_height="wrap_content"
-+                        android:layout_weight="1"
-+                        android:text="@string/infinyte_ai_title"
-+                        android:textAppearance="?attr/textAppearanceTitleLargeEmphasized" />
-+
-+                    <ImageView
-+                        android:layout_width="@dimen/mtrl_min_touch_target_size"
-+                        android:layout_height="@dimen/mtrl_min_touch_target_size"
-+                        android:contentDescription="@null"
-+                        android:scaleType="centerInside"
-+                        app:srcCompat="@drawable/ic_mtrl_ai" />
-+                </LinearLayout>
-+
-+                <TextView
-+                    android:layout_width="match_parent"
-+                    android:layout_height="wrap_content"
-+                    android:layout_marginHorizontal="16dp"
-+                    android:layout_marginBottom="12dp"
-+                    android:text="@string/infinyte_ai_subtitle"
-+                    android:textAppearance="?attr/textAppearanceBodyMedium"
-+                    android:textColor="?attr/colorOnSurfaceVariant" />
-+
-+                <include
-+                    android:id="@+id/ai_restore_action"
-+                    layout="@layout/myprojects_item_special" />
-+
-+                <pro.sketchware.utility.ForgeAdBannerView
-+                    android:layout_width="match_parent"
-+                    android:layout_height="wrap_content"
-+                    android:layout_marginHorizontal="16dp"
-+                    android:layout_marginTop="12dp"
-+                    android:layout_marginBottom="8dp"
-+                    android:visibility="gone" />
 +                <FrameLayout
++                    android:id="@+id/ai_special_action_container"
 +                    android:layout_width="match_parent"
-+                    android:layout_height="match_parent">
++                    android:layout_height="wrap_content">
++
++                    <include
++                        android:id="@+id/ai_restore_action"
++                        layout="@layout/myprojects_item_special" />
++                </FrameLayout>
++
++                <LinearLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="match_parent"
++                    android:orientation="vertical">
++
++                    <LinearLayout
++                        android:id="@+id/ai_title_container"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:layout_marginVertical="12dp"
++                        android:layout_marginStart="16dp"
++                        android:layout_marginEnd="4dp"
++                        android:gravity="center_vertical"
++                        android:orientation="horizontal">
++
++                        <TextView
++                            android:layout_width="0dp"
++                            android:layout_height="wrap_content"
++                            android:layout_weight="1"
++                            android:text="@string/infinyte_ai_title"
++                            android:textAppearance="?attr/textAppearanceTitleLargeEmphasized" />
++
++                        <ImageView
++                            android:id="@+id/ai_icon_sort"
++                            android:layout_width="@dimen/mtrl_min_touch_target_size"
++                            android:layout_height="@dimen/mtrl_min_touch_target_size"
++                            android:background="?attr/selectableItemBackgroundBorderless"
++                            android:contentDescription="@string/infinyte_i18n_sort_options"
++                            android:scaleType="centerInside"
++                            app:srcCompat="@drawable/ic_mtrl_sort" />
++                    </LinearLayout>
++
++                    <pro.sketchware.utility.ForgeAdBannerView
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:layout_marginHorizontal="16dp"
++                        android:layout_marginBottom="8dp"
++                        android:visibility="gone" />
++
++                    <FrameLayout
++                        android:id="@+id/ai_loading_container"
++                        android:layout_width="match_parent"
++                        android:layout_height="match_parent">
++
++                        <com.google.android.material.progressindicator.CircularProgressIndicator
++                            style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:layout_gravity="center"
++                            android:layout_marginBottom="80dp"
++                            android:indeterminate="true"
++                            app:indicatorSize="64dp"
++                            app:waveAmplitude="2dp"
++                            app:wavelength="20dp" />
++                    </FrameLayout>
 +
 +                    <androidx.recyclerview.widget.RecyclerView
 +                        android:id="@+id/ai_projects"
@@ -35045,25 +35427,26 @@ index 0000000..e6fef7c
 +                        android:paddingBottom="96dp"
 +                        android:splitMotionEvents="false"
 +                        android:transitionGroup="true"
++                        android:visibility="gone"
 +                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-+                        tools:listitem="@layout/myprojects_item" />
++                        tools:listitem="@layout/myprojects_item"
++                        tools:visibility="visible" />
 +
 +                    <LinearLayout
 +                        android:id="@+id/ai_empty"
 +                        android:layout_width="match_parent"
-+                        android:layout_height="match_parent"
++                        android:layout_height="wrap_content"
 +                        android:gravity="center"
 +                        android:orientation="vertical"
 +                        android:paddingHorizontal="40dp"
-+                        android:paddingBottom="96dp"
-+                        android:visibility="gone"
-+                        tools:visibility="visible">
++                        android:paddingVertical="64dp"
++                        android:visibility="gone">
 +
 +                        <ImageView
 +                            android:layout_width="72dp"
 +                            android:layout_height="72dp"
 +                            android:contentDescription="@null"
-+                            android:src="@drawable/ic_mtrl_ai"
++                            android:src="@drawable/ic_mtrl_folder"
 +                            app:tint="?attr/colorPrimary" />
 +
 +                        <TextView
@@ -35084,7 +35467,7 @@ index 0000000..e6fef7c
 +                            android:textAppearance="?attr/textAppearanceBodyMedium"
 +                            android:textColor="?attr/colorOnSurfaceVariant" />
 +                    </LinearLayout>
-+                </FrameLayout>
++                </LinearLayout>
 +            </LinearLayout>
 +        </androidx.core.widget.NestedScrollView>
 +
@@ -36610,6 +36993,25 @@ index 9d80b41..ce432ce 100644
      </androidx.coordinatorlayout.widget.CoordinatorLayout>
  
      <com.besome.sketch.MainDrawer
+diff --git a/app/src/main/res/layout/main_drawer_header.xml b/app/src/main/res/layout/main_drawer_header.xml
+index ec75d02..f5ff43f 100644
+--- a/app/src/main/res/layout/main_drawer_header.xml
++++ b/app/src/main/res/layout/main_drawer_header.xml
+@@ -12,10 +12,12 @@
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content" />
+ 
+-    <ImageView
++    <pro.sketchware.utility.ForgeShimmerLogoView
++        android:id="@+id/forge_logo"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+-        app:srcCompat="@drawable/swpro_header_logo"
++        android:contentDescription="@string/app_name"
++        app:srcCompat="@drawable/forge_header_logo"
+         app:tint="?attr/colorPrimary" />
+ 
+ </LinearLayout>
 diff --git a/app/src/main/res/layout/make_block_layout.xml b/app/src/main/res/layout/make_block_layout.xml
 index 2ea7966..4609df4 100644
 --- a/app/src/main/res/layout/make_block_layout.xml
@@ -44776,10 +45178,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..77cb46e
+index 0000000..e4df6ee
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3764 @@
+@@ -0,0 +1,3763 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -47108,7 +47510,6 @@ index 0000000..77cb46e
 +    <string name="infinyte_store">Loja</string>
 +    <string name="infinyte_ai">IA</string>
 +    <string name="infinyte_ai_title">IA</string>
-+    <string name="infinyte_ai_subtitle">Toque em um projeto para abrir a IA Generation dele</string>
 +    <string name="infinyte_ai_empty">Nenhum projeto de IA ainda</string>
 +    <string name="infinyte_ai_empty_desc">Projetos criados na aba IA aparecem só aqui. Toque em + para criar um.</string>
 +    <string name="infinyte_projects_empty">Nenhum projeto ainda</string>
@@ -48972,7 +49373,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..3442b3e 100644
+index 8d0ca8a..eab0d7a 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -49017,7 +49418,7 @@ index 8d0ca8a..3442b3e 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1490 @@ Please try again later"</string>
+@@ -2288,4 +2289,1489 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -49072,7 +49473,6 @@ index 8d0ca8a..3442b3e 100644
 +    <string name="infinyte_store">Store</string>
 +    <string name="infinyte_ai">AI</string>
 +    <string name="infinyte_ai_title">AI</string>
-+    <string name="infinyte_ai_subtitle">Tap a project to open its AI Generation</string>
 +    <string name="infinyte_ai_empty">No AI projects yet</string>
 +    <string name="infinyte_ai_empty_desc">Projects created in the AI tab show up only here. Tap + to create one.</string>
 +    <string name="infinyte_projects_empty">No projects yet</string>
