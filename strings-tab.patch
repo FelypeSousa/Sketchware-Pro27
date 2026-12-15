@@ -21747,10 +21747,10 @@ index 0000000..5f60271
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..118cc0c
+index 0000000..b723805
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,5878 @@
+@@ -0,0 +1,5866 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -22681,10 +22681,7 @@ index 0000000..118cc0c
 +        root.addView(title);
 +        for (String option : question.options) {
 +            com.google.android.material.button.MaterialButton button =
-+                    new com.google.android.material.button.MaterialButton(
-+                            this, null,
-+                            com.google.android.material.R.attr
-+                                    .materialButtonOutlinedStyle);
++                    new com.google.android.material.button.MaterialButton(this);
 +            button.setText(option);
 +            button.setAllCaps(false);
 +            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -22701,10 +22698,7 @@ index 0000000..118cc0c
 +            root.addView(button);
 +        }
 +        com.google.android.material.button.MaterialButton other =
-+                new com.google.android.material.button.MaterialButton(
-+                        this, null,
-+                        com.google.android.material.R.attr
-+                                .materialButtonOutlinedStyle);
++                new com.google.android.material.button.MaterialButton(this);
 +        other.setText(R.string.infinyte_ai_question_other);
 +        other.setAllCaps(false);
 +        LinearLayout.LayoutParams otherParams = new LinearLayout.LayoutParams(
@@ -22732,10 +22726,7 @@ index 0000000..118cc0c
 +        row.setOrientation(LinearLayout.HORIZONTAL);
 +        if (index > 0) {
 +            com.google.android.material.button.MaterialButton back =
-+                    new com.google.android.material.button.MaterialButton(
-+                            this, null,
-+                            com.google.android.material.R.attr
-+                                    .materialButtonTextButtonStyle);
++                    new com.google.android.material.button.MaterialButton(this);
 +            back.setText(R.string.infinyte_ai_question_back);
 +            back.setOnClickListener(v -> {
 +                dialog.dismiss();
@@ -22747,10 +22738,7 @@ index 0000000..118cc0c
 +            row.addView(back);
 +        }
 +        com.google.android.material.button.MaterialButton cancel =
-+                new com.google.android.material.button.MaterialButton(
-+                        this, null,
-+                        com.google.android.material.R.attr
-+                                .materialButtonTextButtonStyle);
++                new com.google.android.material.button.MaterialButton(this);
 +        cancel.setText(R.string.common_word_cancel);
 +        cancel.setOnClickListener(v -> dialog.dismiss());
 +        row.addView(cancel);
