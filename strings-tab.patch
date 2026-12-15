@@ -20955,10 +20955,10 @@ index 0000000..1f739c3
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
 new file mode 100644
-index 0000000..5c1e555
+index 0000000..5f60271
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
-@@ -0,0 +1,743 @@
+@@ -0,0 +1,752 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -21057,14 +21057,17 @@ index 0000000..5c1e555
 +    public final ActivityResultLauncher<Intent> createAiProject =
 +            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
 +                    result -> {
-+                        refreshProjects();
 +                        if (result.getResultCode() != android.app.Activity.RESULT_OK
 +                                || result.getData() == null) {
++                            refreshProjects();
 +                            return;
 +                        }
 +                        String scId = result.getData().getStringExtra("sc_id");
 +                        boolean isNew = result.getData().getBooleanExtra("is_new", false);
-+                        if (scId == null || scId.isEmpty() || !isNew) return;
++                        if (scId == null || scId.isEmpty() || !isNew) {
++                            refreshProjects();
++                            return;
++                        }
 +                        executorService.execute(() -> {
 +                            try {
 +                                HashMap<String, Object> metadata = lC.b(scId);
@@ -21090,6 +21093,9 @@ index 0000000..5c1e555
 +                                    project.put("my_app_name", appName);
 +                                    project.put("my_ws_name", wsName);
 +                                    project.put("my_sc_pkg_name", pkg);
++                                    // Projeto recém-criado sempre no topo
++                                    // da aba IA, igual à aba Projetos.
++                                    refreshProjectsShowingAtTop(scId);
 +                                    openAiGeneration(project);
 +                                });
 +                            } catch (Exception e) {
@@ -21114,7 +21120,7 @@ index 0000000..5c1e555
 +                                results -> {
 +                                    if (!results.isEmpty()) {
 +                                        refreshProjectsShowingAtTop(
-+                                                results.get(0).scId);
++                                                results.get(results.size() - 1).scId);
 +                                    } else {
 +                                        refreshProjects();
 +                                    }
@@ -21132,7 +21138,7 @@ index 0000000..5c1e555
 +                                results -> {
 +                                    if (!results.isEmpty()) {
 +                                        refreshProjectsShowingAtTop(
-+                                                results.get(0).scId);
++                                                results.get(results.size() - 1).scId);
 +                                    } else {
 +                                        refreshProjects();
 +                                    }
@@ -21262,7 +21268,8 @@ index 0000000..5c1e555
 +        requireActivity().addMenuProvider(menuProvider);
 +    }
 +
-+    /** Mesma ordenação da aba Projetos (mesma preferência). */
++    /** Ordenação própria da aba IA: padrão mais recentes no topo;
++     * A-Z só se o usuário escolher aqui explicitamente. */
 +    private void showProjectSortingDialog() {
 +        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireActivity());
 +        dialog.setTitle(R.string.infinyte_i18n_sort_options);
@@ -21274,7 +21281,7 @@ index 0000000..5c1e555
 +        RadioButton sortOrderAsc = dialogBinding.sortOrderAsc;
 +        RadioButton sortOrderDesc = dialogBinding.sortOrderDesc;
 +
-+        int storedValue = preference.a("sortBy", ProjectComparator.DEFAULT);
++        int storedValue = preference.a("sortByAi", ProjectComparator.DEFAULT);
 +        if ((storedValue & ProjectComparator.SORT_BY_NAME) == ProjectComparator.SORT_BY_NAME) {
 +            sortByName.setChecked(true);
 +        } else if ((storedValue & ProjectComparator.SORT_BY_ID) == ProjectComparator.SORT_BY_ID) {
@@ -21295,7 +21302,7 @@ index 0000000..5c1e555
 +            if (sortByID.isChecked()) sortValue |= ProjectComparator.SORT_BY_ID;
 +            if (sortOrderAsc.isChecked()) sortValue |= ProjectComparator.SORT_ORDER_ASCENDING;
 +            if (sortOrderDesc.isChecked()) sortValue |= ProjectComparator.SORT_ORDER_DESCENDING;
-+            preference.a("sortBy", sortValue, true);
++            preference.a("sortByAi", sortValue, true);
 +            v.dismiss();
 +            refreshProjects();
 +        });
@@ -21442,8 +21449,10 @@ index 0000000..5c1e555
 +            // classificados pelo marcador IA e migrados).
 +            List<HashMap<String, Object>> loaded =
 +                    AiSourceProject.filterByOrigin(lC.a(), true);
-+            // Mesma ordenação escolhida na aba Projetos
-+            loaded.sort(new ProjectComparator(preference.d("sortBy")));
++            // Padrão: mais recentes primeiro (sc_id maior no topo),
++            // igual à aba Projetos; A-Z só por escolha explícita aqui.
++            loaded.sort(new ProjectComparator(
++                    preference.a("sortByAi", ProjectComparator.DEFAULT)));
 +
 +            // Clone/cópia recém-criado aparece no topo da lista,
 +            // independente da ordenação escolhida.
@@ -26538,7 +26547,7 @@ index 0000000..0e8c10b
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
-index 54c7f67..c630aeb 100644
+index 54c7f67..1405916 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 @@ -43,8 +43,9 @@ import a.a.a.DB;
@@ -26552,17 +26561,20 @@ index 54c7f67..c630aeb 100644
  import pro.sketchware.activities.main.activities.MainActivity;
  import pro.sketchware.databinding.MyprojectsBinding;
  import pro.sketchware.databinding.SortProjectDialogBinding;
-@@ -61,6 +62,9 @@ public class ProjectsFragment extends DA {
+@@ -61,6 +62,12 @@ public class ProjectsFragment extends DA {
              if (data != null) {
                  String sc_id = data.getStringExtra("sc_id");
                  if (data.getBooleanExtra("is_new", false)) {
 +                    // Criado na aba Projetos: aparece só aqui.
 +                    AiSourceProject.setOrigin(sc_id,
 +                            AiSourceProject.ORIGIN_PROJECTS);
++                    // Recém-criado fica no topo também na próxima
++                    // atualização da lista (voltar do editor).
++                    pendingTopScId = sc_id;
                      toDesignActivity(sc_id);
                      addProject(sc_id);
                  } else {
-@@ -70,6 +74,8 @@ public class ProjectsFragment extends DA {
+@@ -70,6 +77,8 @@ public class ProjectsFragment extends DA {
          }
      });
      private DB preference;
@@ -26571,7 +26583,7 @@ index 54c7f67..c630aeb 100644
      private SearchView projectsSearchView;
      private MenuProvider menuProvider;
  
-@@ -121,8 +127,45 @@ public class ProjectsFragment extends DA {
+@@ -121,8 +130,45 @@ public class ProjectsFragment extends DA {
          openProjectSettings.launch(intent);
      }
  
@@ -26586,7 +26598,7 @@ index 54c7f67..c630aeb 100644
 +                                results -> {
 +                                    if (!results.isEmpty()) {
 +                                        refreshProjectsListShowingAtTop(
-+                                                results.get(0).scId);
++                                                results.get(results.size() - 1).scId);
 +                                    } else {
 +                                        refreshProjectsList();
 +                                    }
@@ -26603,7 +26615,7 @@ index 54c7f67..c630aeb 100644
 +                                results -> {
 +                                    if (!results.isEmpty()) {
 +                                        refreshProjectsListShowingAtTop(
-+                                                results.get(0).scId);
++                                                results.get(results.size() - 1).scId);
 +                                    } else {
 +                                        refreshProjectsList();
 +                                    }
@@ -26618,7 +26630,7 @@ index 54c7f67..c630aeb 100644
      }
  
      @Override
-@@ -171,6 +214,8 @@ public class ProjectsFragment extends DA {
+@@ -171,6 +217,8 @@ public class ProjectsFragment extends DA {
          menuProvider = new MenuProvider() {
              @Override
              public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
@@ -26627,7 +26639,7 @@ index 54c7f67..c630aeb 100644
                  menuInflater.inflate(R.menu.projects_fragment_menu, menu);
                  projectsSearchView = (SearchView) menu.findItem(R.id.searchProjects).getActionView();
                  if (projectsSearchView != null) {
-@@ -195,6 +240,7 @@ public class ProjectsFragment extends DA {
+@@ -195,6 +243,7 @@ public class ProjectsFragment extends DA {
              }
          };
  
@@ -26635,7 +26647,7 @@ index 54c7f67..c630aeb 100644
          requireActivity().addMenuProvider(menuProvider);
      }
  
-@@ -205,10 +251,22 @@ public class ProjectsFragment extends DA {
+@@ -205,10 +254,22 @@ public class ProjectsFragment extends DA {
          if (hidden) {
              requireActivity().removeMenuProvider(menuProvider);
          } else {
@@ -26658,18 +26670,22 @@ index 54c7f67..c630aeb 100644
      public void refreshProjectsList() {
          // Check if the fragment is still attached to the activity
          if (!isAdded()) return;
-@@ -221,12 +279,27 @@ public class ProjectsFragment extends DA {
+@@ -221,12 +282,29 @@ public class ProjectsFragment extends DA {
          }
  
          executorService.execute(() -> {
 -            List<HashMap<String, Object>> loadedProjects = lC.a();
+-            loadedProjects.sort(new ProjectComparator(preference.d("sortBy")));
+-
+-            DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(new ProjectDiffCallback(projectsList, loadedProjects));
 +            // Somente projetos criados na aba Projetos (antigos
 +            // sem marcador IA ficam aqui; nenhum some das listas).
 +            List<HashMap<String, Object>> loadedProjects =
 +                    AiSourceProject.filterByOrigin(lC.a(), false);
-             loadedProjects.sort(new ProjectComparator(preference.d("sortBy")));
- 
--            DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(new ProjectDiffCallback(projectsList, loadedProjects));
++            // Padrão: mais recentes primeiro (sc_id maior no topo).
++            loadedProjects.sort(new ProjectComparator(
++                    preference.a("sortBy", ProjectComparator.DEFAULT)));
++
 +            // Clone/cópia recém-criado aparece no topo da lista,
 +            // independente da ordenação escolhida.
 +            String topScId = pendingTopScId;
@@ -26688,7 +26704,7 @@ index 54c7f67..c630aeb 100644
                  if (binding.swipeRefresh.isRefreshing()) binding.swipeRefresh.setRefreshing(false);
                  if (binding.loadingContainer.getVisibility() == View.VISIBLE) {
                      binding.loadingContainer.setVisibility(View.GONE);
-@@ -234,9 +307,21 @@ public class ProjectsFragment extends DA {
+@@ -234,9 +312,21 @@ public class ProjectsFragment extends DA {
                  }
                  projectsList.clear();
                  projectsList.addAll(loadedProjects);
@@ -26713,7 +26729,7 @@ index 54c7f67..c630aeb 100644
              });
          });
      }
-@@ -269,7 +354,7 @@ public class ProjectsFragment extends DA {
+@@ -269,7 +359,7 @@ public class ProjectsFragment extends DA {
  
      private void showProjectSortingDialog() {
          MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireActivity());
@@ -26722,7 +26738,7 @@ index 54c7f67..c630aeb 100644
  
          SortProjectDialogBinding dialogBinding = SortProjectDialogBinding.inflate(LayoutInflater.from(requireActivity()));
          RadioButton sortByName = dialogBinding.sortByName;
-@@ -290,7 +375,7 @@ public class ProjectsFragment extends DA {
+@@ -290,7 +380,7 @@ public class ProjectsFragment extends DA {
          }
  
          dialog.setView(dialogBinding.getRoot());
@@ -26731,7 +26747,7 @@ index 54c7f67..c630aeb 100644
              int sortValue = 0;
              if (sortByName.isChecked()) {
                  sortValue |= ProjectComparator.SORT_BY_NAME;
-@@ -308,7 +393,7 @@ public class ProjectsFragment extends DA {
+@@ -308,7 +398,7 @@ public class ProjectsFragment extends DA {
              v.dismiss();
              refreshProjectsList();
          });
