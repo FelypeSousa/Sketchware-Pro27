@@ -43,20 +43,28 @@ index c13ebca..c7984d2 100644
  
      implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043..7a8f086 100644
+index e8c8043..432a9b0 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -14,6 +14,9 @@
+@@ -14,6 +14,17 @@
      <uses-permission android:name="android.permission.WAKE_LOCK" />
      <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
      <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 +    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 +    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 +    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
++    <!-- Ditado por voz no chat IA (SpeechRecognizer do Android) -->
++    <uses-permission android:name="android.permission.RECORD_AUDIO" />
++
++    <queries>
++        <intent>
++            <action android:name="android.speech.RecognitionService" />
++        </intent>
++    </queries>
  
      <application
          android:name=".SketchApplication"
-@@ -26,6 +29,10 @@
+@@ -26,6 +37,10 @@
          android:theme="@style/Theme.SketchwarePro"
          android:usesCleartextTraffic="true"
          tools:targetApi="p">
@@ -67,7 +75,7 @@ index e8c8043..7a8f086 100644
          <activity
              android:name=".activities.iconcreator.IconCreatorActivity"
              android:exported="false"
-@@ -85,7 +92,7 @@
+@@ -85,7 +100,7 @@
              android:windowSoftInputMode="stateHidden"
              android:theme="@style/Theme.SketchwarePro.SmallToolbar" />
          <activity
@@ -76,7 +84,7 @@ index e8c8043..7a8f086 100644
              android:configChanges="orientation|screenSize"
              android:exported="true"
              android:theme="@style/Theme.SketchwarePro.Starting">
-@@ -94,6 +101,12 @@
+@@ -94,6 +109,12 @@
  
                  <category android:name="android.intent.category.LAUNCHER" />
              </intent-filter>
@@ -89,7 +97,7 @@ index e8c8043..7a8f086 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
  
-@@ -209,6 +222,32 @@
+@@ -209,6 +230,32 @@
          <activity
              android:name="com.besome.sketch.editor.manage.library.firebase.ManageFirebaseActivity"
              android:configChanges="orientation|screenSize" />
@@ -21713,10 +21721,10 @@ index 0000000..5f60271
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..0e8c10b
+index 0000000..cdd2a65
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,4829 @@
+@@ -0,0 +1,5143 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -21726,6 +21734,15 @@ index 0000000..0e8c10b
 +import android.content.Intent;
 +import android.content.pm.PackageManager;
 +import android.os.Build;
++import android.animation.AnimatorSet;
++import android.animation.ObjectAnimator;
++import android.animation.ValueAnimator;
++import android.content.res.ColorStateList;
++import android.graphics.Color;
++import android.speech.RecognitionListener;
++import android.speech.RecognizerIntent;
++import android.speech.SpeechRecognizer;
++import android.util.TypedValue;
 +import android.content.SharedPreferences;
 +import android.net.Uri;
 +import android.view.WindowManager;
@@ -21883,6 +21900,18 @@ index 0000000..0e8c10b
 +    private RecyclerView chatView;
 +    private TextInputEditText input;
 +    private com.google.android.material.button.MaterialButton sendButton;
++    // Ditado por voz (falar e virar texto) no campo do chat.
++    private static final int REQUEST_RECORD_AUDIO = 4717;
++    private com.google.android.material.button.MaterialButton micButton;
++    private View voiceIndicator;
++    private View voiceDot;
++    private SpeechRecognizer speechRecognizer;
++    private boolean voiceListening;
++    private boolean voiceStoppingManually;
++    private boolean voiceCapturedText;
++    private String voiceBaseText = "";
++    private AnimatorSet voicePulseAnimator;
++    private ObjectAnimator voiceDotAnimator;
 +    // Conexão da geração em andamento, para o botão parar
 +    // desconectar de verdade em vez de só mudar o estado da tela.
 +    private volatile HttpURLConnection activeConnection;
@@ -22024,7 +22053,7 @@ index 0000000..0e8c10b
 +        toolbar.setSubtitle(projectName.isEmpty() ? appName : projectName);
 +        // Menu lateral (arquivos do projeto) no lugar da setinha de voltar;
 +        // sair do chat continua pelo botão/gesto voltar do Android.
-+        toolbar.setNavigationOnClickListener(v -> showProjectFiles());
++        toolbar.setNavigationOnClickListener(v -> { stopVoiceInput(); showProjectFiles(); });
 +        toolbar.inflateMenu(R.menu.ai_generation_menu);
 +        toolbar.setOnMenuItemClickListener(this::onToolbarItem);
 +        setupFilesDrawer();
@@ -22043,6 +22072,10 @@ index 0000000..0e8c10b
 +                sendCurrentInput();
 +            }
 +        });
++        micButton = findViewById(R.id.ai_mic);
++        voiceIndicator = findViewById(R.id.ai_voice_indicator);
++        voiceDot = findViewById(R.id.ai_voice_dot);
++        micButton.setOnClickListener(v -> toggleVoiceInput());
 +
 +        findViewById(R.id.ai_shortcut_create).setOnClickListener(v ->
 +                prefill(getString(R.string.infinyte_ai_prompt_create)));
@@ -22053,6 +22086,7 @@ index 0000000..0e8c10b
 +
 +        compileButton = findViewById(R.id.ai_compile);
 +        compileButton.setOnClickListener(v -> {
++            stopVoiceInput();
 +            if (compiling) {
 +                compileCanceled = true;
 +                autoFixStopRequested = true;
@@ -22065,7 +22099,7 @@ index 0000000..0e8c10b
 +        });
 +
 +        modelSelector = findViewById(R.id.ai_model_selector);
-+        modelSelector.setOnClickListener(v -> showModelSelector());
++        modelSelector.setOnClickListener(v -> { stopVoiceInput(); showModelSelector(); });
 +        migrateLegacyConfig();
 +        updateModelSelector();
 +
@@ -22234,6 +22268,7 @@ index 0000000..0e8c10b
 +
 +    @Override
 +    public void onPause() {
++        stopVoiceInput();
 +        AiGenerationService.setChatResumed(false);
 +        // Sair do chat nao pode perder nada: historico e arvore deste
 +        // projeto ficam salvos para quando voltar nele.
@@ -22249,6 +22284,7 @@ index 0000000..0e8c10b
 +        if (newScId.equals(scId)) return;
 +        // Tela reaproveitada para outro projeto: fecha o historico do
 +        // anterior e abre somente o deste projeto (100% individual).
++        stopVoiceInput();
 +        saveHistory();
 +        saveTree();
 +        setIntent(intent);
@@ -22278,6 +22314,7 @@ index 0000000..0e8c10b
 +
 +    @Override
 +    public void onDestroy() {
++        destroyVoiceInput();
 +        stopProgressTicker();
 +        if (!sending && !compiling && !autoFixLoop) {
 +            generationCanceled = true;
@@ -22297,6 +22334,7 @@ index 0000000..0e8c10b
 +    }
 +
 +    private boolean onToolbarItem(MenuItem item) {
++        stopVoiceInput();
 +        if (item.getItemId() == R.id.ai_menu_tree) {
 +            showGenerationTree();
 +            return true;
@@ -23162,6 +23200,7 @@ index 0000000..0e8c10b
 +    }
 +
 +    private void prefill(String prompt) {
++        stopVoiceInput();
 +        input.setText(prompt);
 +        input.setSelection(prompt.length());
 +        input.requestFocus();
@@ -23293,6 +23332,7 @@ index 0000000..0e8c10b
 +    // ---------- envio / API ----------
 +
 +    private void sendCurrentInput() {
++        stopVoiceInput();
 +        if (sending) return;
 +        if (compiling || autoFixLoop) {
 +            addMessage(false, getString(R.string.infinyte_ai_compile_already));
@@ -23834,6 +23874,287 @@ index 0000000..0e8c10b
 +                .setNegativeButton(R.string.infinyte_close, null)
 +                .show();
 +    }
++
++
++    // ---------- ditado por voz: falar e virar texto no campo ----------
++
++    private void toggleVoiceInput() {
++        if (voiceListening) {
++            // Parar mantém o texto no campo para revisar/editar;
++            // nunca envia sozinho.
++            stopVoiceInput();
++            return;
++        }
++        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
++                != PackageManager.PERMISSION_GRANTED) {
++            new MaterialAlertDialogBuilder(this)
++                    .setTitle(R.string.infinyte_ai_voice_permission_title)
++                    .setMessage(R.string.infinyte_ai_voice_permission_message)
++                    .setPositiveButton(R.string.infinyte_ai_voice_permission_allow,
++                            (dialog, which) -> {
++                                try {
++                                    requestPermissions(new String[]{
++                                            Manifest.permission.RECORD_AUDIO},
++                                            REQUEST_RECORD_AUDIO);
++                                } catch (Exception ignored) {
++                                }
++                            })
++                    .setNegativeButton(R.string.common_word_cancel, null)
++                    .show();
++            return;
++        }
++        startVoiceInput();
++    }
++
++    @Override
++    public void onRequestPermissionsResult(int requestCode,
++                                           @NonNull String[] permissions,
++                                           @NonNull int[] grantResults) {
++        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
++        if (requestCode != REQUEST_RECORD_AUDIO) return;
++        if (grantResults.length > 0
++                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
++            startVoiceInput();
++        } else {
++            Toast.makeText(this, R.string.infinyte_ai_voice_permission_denied,
++                    Toast.LENGTH_LONG).show();
++        }
++    }
++
++    private void startVoiceInput() {
++        if (voiceListening) return;
++        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
++            Toast.makeText(this, R.string.infinyte_ai_voice_unavailable,
++                    Toast.LENGTH_LONG).show();
++            return;
++        }
++        // Preserva o que já estava digitado: a fala entra depois,
++        // com espaço, e os resultados parciais substituem só a
++        // parte falada desta sessão.
++        voiceBaseText = value(input.getText() == null
++                ? "" : input.getText().toString());
++        voiceCapturedText = false;
++        voiceStoppingManually = false;
++        if (speechRecognizer == null) {
++            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
++            speechRecognizer.setRecognitionListener(voiceListener);
++        }
++        String language = getResources().getConfiguration().getLocales()
++                .get(0).getLanguage();
++        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
++        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
++                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
++        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE,
++                "pt".equals(language) ? "pt-BR" : "en-US");
++        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
++        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
++        intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
++        try {
++            speechRecognizer.startListening(intent);
++            setVoiceListeningUi(true);
++            input.requestFocus();
++        } catch (Exception e) {
++            setVoiceListeningUi(false);
++            Toast.makeText(this, R.string.infinyte_ai_voice_error,
++                    Toast.LENGTH_LONG).show();
++        }
++    }
++
++    private void stopVoiceInput() {
++        if (!voiceListening) return;
++        voiceStoppingManually = true;
++        setVoiceListeningUi(false);
++        if (speechRecognizer != null) {
++            try {
++                speechRecognizer.stopListening();
++            } catch (Exception ignored) {
++            }
++        }
++    }
++
++    private void destroyVoiceInput() {
++        voiceStoppingManually = true;
++        setVoiceListeningUi(false);
++        if (speechRecognizer != null) {
++            try {
++                speechRecognizer.cancel();
++            } catch (Exception ignored) {
++            }
++            try {
++                speechRecognizer.destroy();
++            } catch (Exception ignored) {
++            }
++            speechRecognizer = null;
++        }
++    }
++
++    private int themeColorByName(String attrName) {
++        int attr = getResources().getIdentifier(attrName, "attr", getPackageName());
++        if (attr == 0) return Color.WHITE;
++        TypedValue value = new TypedValue();
++        getTheme().resolveAttribute(attr, value, true);
++        return value.data;
++    }
++
++    private void setVoiceListeningUi(boolean listening) {
++        voiceListening = listening;
++        if (voiceIndicator != null) {
++            voiceIndicator.setVisibility(listening ? View.VISIBLE : View.GONE);
++        }
++        if (micButton != null) {
++            micButton.setContentDescription(getString(listening
++                    ? R.string.infinyte_ai_voice_stop
++                    : R.string.infinyte_ai_voice_input));
++            micButton.setBackgroundTintList(ColorStateList.valueOf(listening
++                    ? 0xFFFB8C00 : themeColorByName("colorSurface")));
++            // Sem tint parado: o ícone mantém os dois tons de laranja.
++            micButton.setIconTint(listening
++                    ? ColorStateList.valueOf(Color.WHITE) : null);
++        }
++        if (listening) {
++            if (micButton != null && voicePulseAnimator == null) {
++                ObjectAnimator pulseX = ObjectAnimator.ofFloat(
++                        micButton, View.SCALE_X, 1f, 1.12f);
++                ObjectAnimator pulseY = ObjectAnimator.ofFloat(
++                        micButton, View.SCALE_Y, 1f, 1.12f);
++                for (ObjectAnimator pulse : new ObjectAnimator[]{pulseX, pulseY}) {
++                    pulse.setDuration(550);
++                    pulse.setRepeatMode(ValueAnimator.REVERSE);
++                    pulse.setRepeatCount(ValueAnimator.INFINITE);
++                }
++                voicePulseAnimator = new AnimatorSet();
++                voicePulseAnimator.playTogether(pulseX, pulseY);
++            }
++            if (voicePulseAnimator != null && !voicePulseAnimator.isRunning()) {
++                voicePulseAnimator.start();
++            }
++            if (voiceDot != null && voiceDotAnimator == null) {
++                voiceDotAnimator = ObjectAnimator.ofFloat(
++                        voiceDot, View.ALPHA, 1f, 0.25f);
++                voiceDotAnimator.setDuration(550);
++                voiceDotAnimator.setRepeatMode(ValueAnimator.REVERSE);
++                voiceDotAnimator.setRepeatCount(ValueAnimator.INFINITE);
++            }
++            if (voiceDotAnimator != null && !voiceDotAnimator.isRunning()) {
++                voiceDotAnimator.start();
++            }
++        } else {
++            if (voicePulseAnimator != null) voicePulseAnimator.cancel();
++            if (voiceDotAnimator != null) voiceDotAnimator.cancel();
++            if (micButton != null) {
++                micButton.setScaleX(1f);
++                micButton.setScaleY(1f);
++            }
++            if (voiceDot != null) voiceDot.setAlpha(1f);
++        }
++    }
++
++    /** Coloca a fala (parcial ou final) depois do texto já digitado. */
++    private void applyVoiceText(String spoken) {
++        if (spoken == null) return;
++        String text = spoken.trim();
++        if (text.isEmpty()) return;
++        voiceCapturedText = true;
++        String base = voiceBaseText;
++        boolean sentenceStart = base.trim().isEmpty()
++                || base.trim().endsWith(".")
++                || base.trim().endsWith("!")
++                || base.trim().endsWith("?");
++        if (sentenceStart && !text.isEmpty()) {
++            text = Character.toUpperCase(text.charAt(0)) + text.substring(1);
++        }
++        String joined;
++        if (base.isEmpty()) {
++            joined = text;
++        } else if (base.endsWith(" ") || base.endsWith("\n")) {
++            joined = base + text;
++        } else {
++            joined = base + " " + text;
++        }
++        input.setText(joined);
++        input.setSelection(joined.length());
++    }
++
++    private String firstVoiceResult(Bundle results) {
++        if (results == null) return "";
++        ArrayList<String> list = results.getStringArrayList(
++                SpeechRecognizer.RESULTS_RECOGNITION);
++        return list == null || list.isEmpty() ? "" : value(list.get(0));
++    }
++
++    private final RecognitionListener voiceListener = new RecognitionListener() {
++        @Override
++        public void onReadyForSpeech(Bundle params) {
++            setVoiceListeningUi(true);
++        }
++
++        @Override
++        public void onBeginningOfSpeech() {
++        }
++
++        @Override
++        public void onRmsChanged(float rmsdB) {
++        }
++
++        @Override
++        public void onBufferReceived(byte[] buffer) {
++        }
++
++        @Override
++        public void onEndOfSpeech() {
++        }
++
++        @Override
++        public void onError(int error) {
++            boolean manual = voiceStoppingManually;
++            setVoiceListeningUi(false);
++            if (manual && error == SpeechRecognizer.ERROR_CLIENT) return;
++            if (isFinishing() || isDestroyed()) return;
++            int message;
++            switch (error) {
++                case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
++                    message = R.string.infinyte_ai_voice_permission_denied;
++                    break;
++                case SpeechRecognizer.ERROR_NETWORK:
++                case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
++                case SpeechRecognizer.ERROR_SERVER:
++                    message = R.string.infinyte_ai_voice_network_error;
++                    break;
++                case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
++                case SpeechRecognizer.ERROR_AUDIO:
++                    message = R.string.infinyte_ai_voice_busy;
++                    break;
++                case SpeechRecognizer.ERROR_NO_MATCH:
++                case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
++                    // Se já capturou fala nesta sessão, o texto fica
++                    // no campo sem aviso; silêncio total avisa.
++                    if (voiceCapturedText) return;
++                    message = R.string.infinyte_ai_voice_no_speech;
++                    break;
++                default:
++                    if (voiceCapturedText) return;
++                    message = R.string.infinyte_ai_voice_error;
++                    break;
++            }
++            Toast.makeText(AiGenerationActivity.this, message,
++                    Toast.LENGTH_LONG).show();
++        }
++
++        @Override
++        public void onResults(Bundle results) {
++            applyVoiceText(firstVoiceResult(results));
++            setVoiceListeningUi(false);
++        }
++
++        @Override
++        public void onPartialResults(Bundle partialResults) {
++            applyVoiceText(firstVoiceResult(partialResults));
++        }
++
++        @Override
++        public void onEvent(int eventType, Bundle params) {
++        }
++    };
 +
 +    /** Botão enviar vira parar enquanto a IA está gerando. */
 +    private void updateSendButton() {
@@ -24611,6 +24932,7 @@ index 0000000..0e8c10b
 +                    new DrawerLayout.SimpleDrawerListener() {
 +                        @Override
 +                        public void onDrawerOpened(View drawerView) {
++                            stopVoiceInput();
 +                            refreshFilesDrawer();
 +                        }
 +                    });
@@ -31913,6 +32235,32 @@ index 0000000..ae79629
 +        android:pathData="M1.5,0A1.5,1.5 0,0 0,0 1.5v6.14a1.5,1.5 0,0 0,1.5 1.5h42.75a1.5,1.5 0,0 0,1.5 -1.5L45.75,1.5a1.5,1.5 0,0 0,-1.5 -1.5ZM1.5,13.72a1.5,1.5 0,0 0,-1.5 1.5v20.83a9.16,9.16 0,0 0,5.82 8.51l29.83,11.64c0.58,0.22 0.96,0.78 0.96,1.4v5.53c0,0.49 -0.24,0.94 -0.64,1.23l-12.22,8.59a1.5,1.5 0,0 1,-1.73 0l-12.22,-8.59a1.5,1.5 0,0 1,-0.64 -1.23v-6.78a1.5,1.5 0,0 0,-1.5 -1.5L1.5,54.86a1.5,1.5 0,0 0,-1.5 1.5v7.55a9.17,9.17 0,0 0,3.89 7.48l13.78,9.68c0.4,0.28 0.64,0.74 0.64,1.23v4.56a4.57,4.57 0,0 0,4.57 4.64,4.58 4.58,0 0,0 4.25,-2.87 4.58,4.58 0,0 0,0.33 -1.77v-4.56c0,-0.49 0.24,-0.95 0.64,-1.23l13.77,-9.68a9.16,9.16 0,0 0,3.89 -7.48v-7.35a9.16,9.16 0,0 0,-5.82 -8.51L10.1,36.41a1.49,1.49 0,0 1,-0.96 -1.39L9.15,24.36a1.5,1.5 0,0 1,1.5 -1.5h24.45a1.5,1.5 0,0 1,1.5 1.5v10.72a1.5,1.5 0,0 0,1.5 1.5h6.15a1.5,1.5 0,0 0,1.5 -1.5v-19.86a1.5,1.5 0,0 0,-1.5 -1.5ZM1.5,13.72"
 +        android:strokeColor="#00000000" />
 +</vector>
+diff --git a/app/src/main/res/drawable/forge_voice_dot.xml b/app/src/main/res/drawable/forge_voice_dot.xml
+new file mode 100644
+index 0000000..a612024
+--- /dev/null
++++ b/app/src/main/res/drawable/forge_voice_dot.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="oval">
++    <solid android:color="#E65100" />
++</shape>
+diff --git a/app/src/main/res/drawable/forge_voice_pill.xml b/app/src/main/res/drawable/forge_voice_pill.xml
+new file mode 100644
+index 0000000..9d078cc
+--- /dev/null
++++ b/app/src/main/res/drawable/forge_voice_pill.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <corners android:radius="20dp" />
++    <solid android:color="?attr/colorPrimaryContainer" />
++    <stroke
++        android:width="1dp"
++        android:color="?attr/colorPrimary" />
++</shape>
 diff --git a/app/src/main/res/drawable/ic_abc.xml b/app/src/main/res/drawable/ic_abc.xml
 index 99cf82b..ad82ff1 100644
 --- a/app/src/main/res/drawable/ic_abc.xml
@@ -34316,6 +34664,43 @@ index 0000000..bc31b59
 +        android:fillColor="@android:color/white"
 +        android:pathData="M200,240 L760,240 Q800,240 800,280 Q800,320 760,320 L200,320 Q160,320 160,280 Q160,240 200,240 Z M200,440 L760,440 Q800,440 800,480 Q800,520 760,520 L200,520 Q160,520 160,480 Q160,440 200,440 Z M200,640 L760,640 Q800,640 800,680 Q800,720 760,720 L200,720 Q160,720 160,680 Q160,640 200,640 Z" />
 +</vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_mic.xml b/app/src/main/res/drawable/ic_mtrl_mic.xml
+new file mode 100644
+index 0000000..90e851a
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_mic.xml
+@@ -0,0 +1,31 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="26dp"
++    android:height="26dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++  <!-- Microfone em dois tons de laranja, padrão Forge -->
++  <path
++      android:fillColor="#FB8C00"
++      android:pathData="M12,2a3,3 0,0 1,3 3v6a3,3 0,0 1,-6 0V5a3,3 0,0 1,3 -3z"/>
++  <path
++      android:fillColor="#FFCC80"
++      android:pathData="M10.2,4.2a1.1,1.1 0,0 1,1.1 1.1v4.4a1.1,1.1 0,0 1,-2.2 0V5.3a1.1,1.1 0,0 1,1.1 -1.1z"/>
++  <path
++      android:fillColor="#00000000"
++      android:pathData="M5,10.5a7,7 0,0 0,14 0"
++      android:strokeWidth="2"
++      android:strokeColor="#E65100"
++      android:strokeLineCap="round"/>
++  <path
++      android:fillColor="#00000000"
++      android:pathData="M12,17.5v3"
++      android:strokeWidth="2"
++      android:strokeColor="#E65100"
++      android:strokeLineCap="round"/>
++  <path
++      android:fillColor="#00000000"
++      android:pathData="M8.5,21h7"
++      android:strokeWidth="2"
++      android:strokeColor="#C75100"
++      android:strokeLineCap="round"/>
++</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_palette_hide.xml b/app/src/main/res/drawable/ic_mtrl_palette_hide.xml
 new file mode 100644
 index 0000000..2ba216b
@@ -34983,10 +35368,10 @@ index 8e05695..dc68db9 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
 new file mode 100644
-index 0000000..48e11cd
+index 0000000..0b4e25e
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_generation.xml
-@@ -0,0 +1,238 @@
+@@ -0,0 +1,286 @@
 +<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -35087,6 +35472,34 @@ index 0000000..48e11cd
 +        android:layout_marginVertical="8dp"
 +        android:visibility="gone" />
 +    <LinearLayout
++        android:id="@+id/ai_voice_indicator"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_gravity="center_horizontal"
++        android:layout_marginTop="6dp"
++        android:background="@drawable/forge_voice_pill"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingHorizontal="14dp"
++        android:paddingVertical="7dp"
++        android:visibility="gone">
++
++        <View
++            android:id="@+id/ai_voice_dot"
++            android:layout_width="10dp"
++            android:layout_height="10dp"
++            android:background="@drawable/forge_voice_dot" />
++
++        <TextView
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="8dp"
++            android:text="@string/infinyte_ai_voice_listening"
++            android:textAppearance="?attr/textAppearanceLabelLarge"
++            android:textColor="?attr/colorOnPrimaryContainer" />
++    </LinearLayout>
++
++    <LinearLayout
 +        android:layout_width="match_parent"
 +        android:layout_height="wrap_content"
 +        android:gravity="bottom"
@@ -35113,6 +35526,26 @@ index 0000000..48e11cd
 +                android:maxLines="5"
 +                android:minLines="1" />
 +        </com.google.android.material.textfield.TextInputLayout>
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/ai_mic"
++            android:layout_width="48dp"
++            android:layout_height="48dp"
++            android:layout_marginStart="8dp"
++            android:layout_marginBottom="4dp"
++            android:contentDescription="@string/infinyte_ai_voice_input"
++            android:insetLeft="0dp"
++            android:insetTop="0dp"
++            android:insetRight="0dp"
++            android:insetBottom="0dp"
++            app:backgroundTint="?attr/colorSurface"
++            app:cornerRadius="24dp"
++            app:icon="@drawable/ic_mtrl_mic"
++            app:iconGravity="textStart"
++            app:iconPadding="0dp"
++            app:iconSize="24dp"
++            app:strokeColor="?attr/colorPrimary"
++            app:strokeWidth="1dp" />
 +
 +        <com.google.android.material.button.MaterialButton
 +            android:id="@+id/ai_send"
@@ -47961,10 +48394,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..e827bfa
+index 0000000..19631f1
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3872 @@
+@@ -0,0 +1,3884 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -50306,6 +50739,18 @@ index 0000000..e827bfa
 +    <string name="infinyte_ai_prompt_continue">Continue este projeto de onde ele parou. Primeiro me diga o que já existe e o que falta.</string>
 +    <string name="infinyte_ai_input_hint">Peça algo ao agente deste projeto...</string>
 +    <string name="infinyte_ai_send">Enviar</string>
++    <string name="infinyte_ai_voice_input">Entrada por voz</string>
++    <string name="infinyte_ai_voice_stop">Parar entrada por voz</string>
++    <string name="infinyte_ai_voice_listening">Ouvindo... toque no microfone para parar</string>
++    <string name="infinyte_ai_voice_permission_title">Permissão do microfone</string>
++    <string name="infinyte_ai_voice_permission_message">Para transformar tua voz em texto neste chat, o Sketchware Forge precisa da permissão do microfone. A fala é transcrita pelo serviço do Android neste aparelho e nada é enviado até tu tocar em Enviar.</string>
++    <string name="infinyte_ai_voice_permission_allow">Permitir</string>
++    <string name="infinyte_ai_voice_permission_denied">Permissão do microfone negada. Tu pode permitir nas Configurações do Android para usar a entrada por voz.</string>
++    <string name="infinyte_ai_voice_unavailable">O reconhecimento de voz não está disponível neste aparelho. Tu pode continuar digitando normalmente.</string>
++    <string name="infinyte_ai_voice_no_speech">Não ouvi nada. Toque no microfone e tente de novo, falando perto do celular.</string>
++    <string name="infinyte_ai_voice_network_error">O reconhecimento de voz neste aparelho precisa de conexão e ela falhou. Confira tua internet e tente de novo.</string>
++    <string name="infinyte_ai_voice_busy">O microfone está ocupado agora. Espere um instante e tente de novo.</string>
++    <string name="infinyte_ai_voice_error">A entrada por voz parou com um erro. Teu texto foi mantido; toque no microfone para tentar de novo.</string>
 +    <string name="infinyte_ai_welcome">Oi! Eu sou o agente individual do projeto %1$s. Consigo ver todos os arquivos dele e te ajudar a continuar, criar novos recursos e corrigir erros. O que você quer fazer?</string>
 +    <string name="infinyte_ai_no_key">Para falar comigo, adicione sua própria chave de API (ícone de chave no topo). Ela fica criptografada neste aparelho e só é enviada ao serviço que você escolher.</string>
 +    <string name="infinyte_ai_key_ready">Chave de API salva. Agora pode me pedir qualquer coisa sobre este projeto.</string>
@@ -52265,7 +52710,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..4a3b736 100644
+index 8d0ca8a..2a1ea00 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -52310,7 +52755,7 @@ index 8d0ca8a..4a3b736 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1598 @@ Please try again later"</string>
+@@ -2288,4 +2289,1610 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -52378,6 +52823,18 @@ index 8d0ca8a..4a3b736 100644
 +    <string name="infinyte_ai_prompt_continue">Continue this project from where it stopped. First tell me what already exists and what is missing.</string>
 +    <string name="infinyte_ai_input_hint">Ask the agent for this project...</string>
 +    <string name="infinyte_ai_send">Send</string>
++    <string name="infinyte_ai_voice_input">Voice input</string>
++    <string name="infinyte_ai_voice_stop">Stop voice input</string>
++    <string name="infinyte_ai_voice_listening">Listening... tap the microphone to stop</string>
++    <string name="infinyte_ai_voice_permission_title">Microphone permission</string>
++    <string name="infinyte_ai_voice_permission_message">To turn your voice into text in this chat, Sketchware Forge needs microphone permission. Your speech is transcribed by Android on this device service and nothing is sent until you tap Send.</string>
++    <string name="infinyte_ai_voice_permission_allow">Allow</string>
++    <string name="infinyte_ai_voice_permission_denied">Microphone permission denied. You can allow it in Android Settings to use voice input.</string>
++    <string name="infinyte_ai_voice_unavailable">Voice recognition is not available on this device. You can keep typing normally.</string>
++    <string name="infinyte_ai_voice_no_speech">I did not hear anything. Tap the microphone and try again, speaking close to the phone.</string>
++    <string name="infinyte_ai_voice_network_error">Voice recognition needs a connection on this device and it failed. Check your internet and try again.</string>
++    <string name="infinyte_ai_voice_busy">The microphone is busy right now. Wait a moment and try again.</string>
++    <string name="infinyte_ai_voice_error">Voice input stopped with an error. Your text was kept; tap the microphone to try again.</string>
 +    <string name="infinyte_ai_welcome">Hi! I am the individual agent of %1$s. I can see all files of this project and help you continue it, create new features and fix errors. What do you want to do?</string>
 +    <string name="infinyte_ai_no_key">To talk to me, add your own API key (the key icon at the top). It stays encrypted on this device and is only sent to the service you choose.</string>
 +    <string name="infinyte_ai_key_ready">API key saved. Now ask me anything about this project.</string>
