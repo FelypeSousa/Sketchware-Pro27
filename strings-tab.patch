@@ -17632,7 +17632,7 @@ index 0000000..b127f60
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..3872ea5
+index 0000000..4b10804
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 @@ -0,0 +1,3468 @@
@@ -18927,6 +18927,9 @@ index 0000000..3872ea5
 +            String finalRawError = rawError;
 +            boolean finalQuotaError = quotaError;
 +            boolean finalTimeoutError = timeoutError;
++            final List<FileAction> actions = parsedActions;
++            final List<String> invalidPaths = parsedInvalidPaths;
++            final List<String> warnings = parsedWarnings;
 +            runOnUiThread(() -> {
 +                stopProgressTicker();
 +                sending = false;
@@ -18958,9 +18961,6 @@ index 0000000..3872ea5
 +                    }
 +                    return;
 +                }
-+                List<FileAction> actions = parsedActions;
-+                List<String> invalidPaths = parsedInvalidPaths;
-+                List<String> warnings = parsedWarnings;
 +                finishProgress(progress, actions, false);
 +                node.status = "done";
 +                node.reply = finalReply.length() > 30000
