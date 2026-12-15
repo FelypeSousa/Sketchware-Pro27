@@ -32961,6 +32961,19 @@ index 9b5cba0..ff331ae 100644
      </com.google.android.material.textfield.TextInputLayout>
  </LinearLayout>
 \ No newline at end of file
+diff --git a/app/src/main/res/layout/program_info.xml b/app/src/main/res/layout/program_info.xml
+index 33ab2a6..6467bf8 100644
+--- a/app/src/main/res/layout/program_info.xml
++++ b/app/src/main/res/layout/program_info.xml
+@@ -20,7 +20,7 @@
+         android:layout_height="72dp"
+         android:layout_marginStart="20dp"
+         android:layout_marginTop="8dp"
+-        android:src="@drawable/sketch_app_icon"
++        android:src="@drawable/splash_forge_icon"
+         app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
+         app:layout_constraintStart_toStartOf="parent"
+         app:layout_constraintTop_toBottomOf="@id/toolbar" />
 diff --git a/app/src/main/res/layout/project_config_layout.xml b/app/src/main/res/layout/project_config_layout.xml
 index bc4e19b..53fc986 100644
 --- a/app/src/main/res/layout/project_config_layout.xml
