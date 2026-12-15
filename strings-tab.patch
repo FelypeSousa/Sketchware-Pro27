@@ -8417,7 +8417,7 @@ index 6ffa99f..eb64ae6 100644
                  MyProjectButton.create(context, 3, R.drawable.ic_delete_grey_48dp, Helper.getResString(this, R.string.myprojects_list_menu_title_delete)),
                  MyProjectButton.create(context, 4, R.drawable.ic_mtrl_settings, "Config")
 diff --git a/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java b/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
-index 9f6f44f..d1016a1 100644
+index 9f6f44f..7a1db56 100644
 --- a/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
 +++ b/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
 @@ -5,7 +5,9 @@ import static mod.hey.studios.util.ProjectFile.getDefaultColor;
@@ -8807,7 +8807,7 @@ index 9f6f44f..d1016a1 100644
 +        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
 +        connection.setRequestMethod("POST");
 +        connection.setConnectTimeout(30000);
-+        connection.setReadTimeout(180000);
++        connection.setReadTimeout(300000);
 +        connection.setDoOutput(true);
 +        connection.setRequestProperty("Content-Type", "application/json");
 +        if (!apiKey.isEmpty()) {
@@ -17277,10 +17277,10 @@ index 0000000..b127f60
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..b228b6a
+index 0000000..2034b57
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,2622 @@
+@@ -0,0 +1,2750 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.ClipData;
@@ -17407,13 +17407,23 @@ index 0000000..b228b6a
 +    private static final int MAX_FILE_CHARS = 20000;
 +    private static final int MAX_LISTED_FILES = 300;
 +    private static final int MAX_AUTO_FIX_ATTEMPTS = 5;
++    // Modelos grandes/reasoning gerando um projeto inteiro sem
++    // streaming podem levar vários minutos para responder: 120s
++    // estourava timeout com a geração ainda em andamento no
++    // provedor. Conexão continua curta; leitura espera até 10 min.
++    private static final int AI_CONNECT_TIMEOUT_MS = 30000;
++    private static final int AI_READ_TIMEOUT_MS = 600000;
 +
 +    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 +    private final List<Message> messages = new ArrayList<>();
 +    private ChatAdapter adapter;
 +    private RecyclerView chatView;
 +    private TextInputEditText input;
-+    private View sendButton;
++    private com.google.android.material.button.MaterialButton sendButton;
++    // Conexão da geração em andamento, para o botão parar
++    // desconectar de verdade em vez de só mudar o estado da tela.
++    private volatile HttpURLConnection activeConnection;
++    private volatile boolean generationCanceled;
 +    private com.google.android.material.button.MaterialButton modelSelector;
 +    private String scId = "";
 +    private String projectName = "";
@@ -17532,7 +17542,13 @@ index 0000000..b228b6a
 +
 +        input = findViewById(R.id.ai_input);
 +        sendButton = findViewById(R.id.ai_send);
-+        sendButton.setOnClickListener(v -> sendCurrentInput());
++        sendButton.setOnClickListener(v -> {
++            if (sending) {
++                cancelGeneration();
++            } else {
++                sendCurrentInput();
++            }
++        });
 +
 +        findViewById(R.id.ai_shortcut_create).setOnClickListener(v ->
 +                prefill(getString(R.string.infinyte_ai_prompt_create)));
@@ -17619,6 +17635,9 @@ index 0000000..b228b6a
 +
 +    @Override
 +    public void onDestroy() {
++        generationCanceled = true;
++        HttpURLConnection connection = activeConnection;
++        if (connection != null) connection.disconnect();
 +        autoFixStopRequested = true;
 +        autoFixLoop = false;
 +        stopProgressTicker();
@@ -18241,9 +18260,21 @@ index 0000000..b228b6a
 +     * bolha do usuário (correção automática: o log vai só para a IA).
 +     */
 +    private void sendPrompt(String prompt, String displayText, boolean autoFix) {
++        sendPrompt(prompt, displayText, autoFix, -1);
++    }
++
++    /**
++     * retryPromptIndex >= 0: reenvia o mesmo pedido (ex.: depois de
++     * timeout) sem duplicar a bolha do usuário no histórico e usando
++     * o contexto até o pedido original, sem o card de erro no meio.
++     */
++    private void sendPrompt(String prompt, String displayText, boolean autoFix,
++                            int retryPromptIndex) {
 +        if (sending) return;
 +        int promptIndex;
-+        if (displayText != null) {
++        if (retryPromptIndex >= 0) {
++            promptIndex = retryPromptIndex;
++        } else if (displayText != null) {
 +            addMessage(true, displayText);
 +            promptIndex = messages.size() - 1;
 +        } else {
@@ -18275,7 +18306,8 @@ index 0000000..b228b6a
 +        saveTree();
 +
 +        sending = true;
-+        sendButton.setEnabled(false);
++        generationCanceled = false;
++        updateSendButton();
 +        updateCompileButton();
 +
 +        // Progresso ao vivo agrupado, detectando os arquivos do pedido.
@@ -18296,23 +18328,36 @@ index 0000000..b228b6a
 +            String error = null;
 +            String rawError = null;
 +            boolean quotaError = false;
++            boolean timeoutError = false;
 +            try {
 +                reply = callApi(provider, model, apiKey, prompt, promptIndex);
++                if (generationCanceled) {
++                    reply = null;
++                    error = getString(R.string.infinyte_ai_generation_stopped);
++                }
 +            } catch (Exception e) {
 +                rawError = String.valueOf(e.getMessage());
-+                quotaError = isQuotaError(rawError);
-+                error = quotaError
-+                        ? getString(R.string.infinyte_ai_quota_message)
-+                        : getString(R.string.infinyte_ai_error, rawError);
++                if (generationCanceled) {
++                    error = getString(R.string.infinyte_ai_generation_stopped);
++                } else {
++                    quotaError = isQuotaError(rawError);
++                    timeoutError = !quotaError && isTimeoutError(e, rawError);
++                    error = quotaError
++                            ? getString(R.string.infinyte_ai_quota_message)
++                            : timeoutError
++                                    ? getString(R.string.infinyte_ai_timeout_message)
++                                    : getString(R.string.infinyte_ai_error, rawError);
++                }
 +            }
 +            String finalReply = reply;
 +            String finalError = error;
 +            String finalRawError = rawError;
 +            boolean finalQuotaError = quotaError;
++            boolean finalTimeoutError = timeoutError;
 +            runOnUiThread(() -> {
 +                stopProgressTicker();
 +                sending = false;
-+                sendButton.setEnabled(true);
++                updateSendButton();
 +                updateCompileButton();
 +                if (autoFix && autoFixStopRequested) {
 +                    finishProgress(progress, null, true);
@@ -18331,6 +18376,9 @@ index 0000000..b228b6a
 +                    addMessage(false, finalError);
 +                    if (finalQuotaError) {
 +                        showQuotaErrorDialog(provider, finalRawError);
++                    } else if (finalTimeoutError) {
++                        showTimeoutErrorDialog(prompt, promptIndex, autoFix,
++                                finalRawError);
 +                    }
 +                    return;
 +                }
@@ -18705,6 +18753,79 @@ index 0000000..b228b6a
 +                .show();
 +    }
 +
++    /** Botão enviar vira parar enquanto a IA está gerando. */
++    private void updateSendButton() {
++        if (sendButton == null) return;
++        sendButton.setEnabled(true);
++        sendButton.setIconResource(sending
++                ? R.drawable.ic_mtrl_stop : R.drawable.ic_mtrl_send);
++        sendButton.setContentDescription(getString(sending
++                ? R.string.infinyte_ai_generation_stop
++                : R.string.infinyte_ai_send));
++    }
++
++    /** Para a espera de verdade: desconecta a chamada em andamento. */
++    private void cancelGeneration() {
++        if (!sending) return;
++        generationCanceled = true;
++        if (autoFixLoop) autoFixStopRequested = true;
++        HttpURLConnection connection = activeConnection;
++        if (connection != null) connection.disconnect();
++        Toast.makeText(this, R.string.infinyte_ai_generation_stopping,
++                Toast.LENGTH_SHORT).show();
++    }
++
++    private boolean isTimeoutError(Exception e, String raw) {
++        if (e instanceof java.net.SocketTimeoutException) return true;
++        if (raw == null) return false;
++        String text = raw.toLowerCase(Locale.ROOT);
++        return text.contains("timeout") || text.contains("timed out");
++    }
++
++    /**
++     * Timeout não é bug do chat: o modelo demorou mais que o limite
++     * de espera. Explica em linguagem simples e oferece tentar de
++     * novo (só por ação do usuário, sem duplicar o histórico),
++     * trocar para um modelo mais rápido ou trocar de provedor.
++     */
++    private void showTimeoutErrorDialog(String prompt, int promptIndex,
++                                        boolean autoFix, String rawError) {
++        java.util.List<String> actions = new ArrayList<>();
++        actions.add(getString(R.string.infinyte_ai_timeout_retry));
++        actions.add(getString(R.string.infinyte_ai_connect_change_model));
++        actions.add(getString(R.string.infinyte_ai_quota_change_provider));
++        actions.add(getString(R.string.infinyte_ai_quota_copy_details));
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_timeout_title)
++                .setMessage(R.string.infinyte_ai_timeout_message)
++                .setItems(actions.toArray(new CharSequence[0]), (dialog, which) -> {
++                    if (which == 0) {
++                        if (autoFix) {
++                            autoFixLoop = true;
++                            autoFixStopRequested = false;
++                            updateCompileButton();
++                        }
++                        sendPrompt(prompt, null, autoFix, promptIndex);
++                    } else if (which == 1) {
++                        showModelSelector();
++                    } else if (which == 2) {
++                        startActivity(new Intent(this, AiProvidersActivity.class));
++                    } else {
++                        ClipboardManager clipboard = (ClipboardManager)
++                                getSystemService(Context.CLIPBOARD_SERVICE);
++                        if (clipboard != null) {
++                            clipboard.setPrimaryClip(ClipData.newPlainText(
++                                    "ai-error", rawError == null ? "" : rawError));
++                            Toast.makeText(this,
++                                    R.string.infinyte_ai_quota_details_copied,
++                                    Toast.LENGTH_SHORT).show();
++                        }
++                    }
++                })
++                .setNegativeButton(R.string.infinyte_close, null)
++                .show();
++    }
++
 +    private String callApi(AiProviderStore.Provider provider, String model,
 +                           String apiKey, String prompt, int promptIndex) throws Exception {
 +        String endpoint = AiProviderStore.endpoint(
@@ -18740,23 +18861,30 @@ index 0000000..b228b6a
 +                .put("messages", apiMessages);
 +
 +        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-+        connection.setRequestMethod("POST");
-+        connection.setConnectTimeout(30000);
-+        connection.setReadTimeout(120000);
-+        connection.setDoOutput(true);
-+        connection.setRequestProperty("Content-Type", "application/json");
-+        if (!apiKey.isEmpty()) {
-+            connection.setRequestProperty("Authorization", "Bearer " + apiKey);
-+            connection.setRequestProperty("x-api-key", apiKey);
++        activeConnection = connection;
++        String response;
++        int code;
++        try {
++            connection.setRequestMethod("POST");
++            connection.setConnectTimeout(AI_CONNECT_TIMEOUT_MS);
++            connection.setReadTimeout(AI_READ_TIMEOUT_MS);
++            connection.setDoOutput(true);
++            connection.setRequestProperty("Content-Type", "application/json");
++            if (!apiKey.isEmpty()) {
++                connection.setRequestProperty("Authorization", "Bearer " + apiKey);
++                connection.setRequestProperty("x-api-key", apiKey);
++            }
++            try (OutputStream out = connection.getOutputStream()) {
++                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
++            }
++            code = connection.getResponseCode();
++            InputStream stream = code >= 200 && code < 300
++                    ? connection.getInputStream() : connection.getErrorStream();
++            response = readAll(stream);
++        } finally {
++            if (activeConnection == connection) activeConnection = null;
++            connection.disconnect();
 +        }
-+        try (OutputStream out = connection.getOutputStream()) {
-+            out.write(body.toString().getBytes(StandardCharsets.UTF_8));
-+        }
-+
-+        int code = connection.getResponseCode();
-+        InputStream stream = code >= 200 && code < 300
-+                ? connection.getInputStream() : connection.getErrorStream();
-+        String response = readAll(stream);
 +        if (code < 200 || code >= 300) {
 +            throw new Exception("HTTP " + code + ": " + shorten(response, 300));
 +        }
@@ -39997,10 +40125,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..e363be6
+index 0000000..27c5a43
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3679 @@
+@@ -0,0 +1,3685 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -42353,6 +42481,12 @@ index 0000000..e363be6
 +    <string name="infinyte_ai_quota_open_alibaba">Abrir console da Alibaba</string>
 +    <string name="infinyte_ai_quota_copy_details">Copiar detalhes técnicos</string>
 +    <string name="infinyte_ai_quota_details_copied">Detalhes técnicos copiados</string>
++    <string name="infinyte_ai_timeout_title">O modelo demorou demais</string>
++    <string name="infinyte_ai_timeout_message">O modelo demorou mais que o limite de espera para responder. Isso pode acontecer com modelos grandes gerando um projeto inteiro. Tente novamente, troque para um modelo mais rápido ou troque de provedor.</string>
++    <string name="infinyte_ai_timeout_retry">Tentar novamente</string>
++    <string name="infinyte_ai_generation_stop">Parar geração</string>
++    <string name="infinyte_ai_generation_stopping">Parando a geração...</string>
++    <string name="infinyte_ai_generation_stopped">Geração parada.</string>
 +    <string name="infinyte_ai_files_title">Arquivos do projeto</string>
 +    <string name="infinyte_ai_files_empty">Nenhum arquivo encontrado neste projeto ainda.</string>
 +    <string name="infinyte_ai_config_title">Chave de IA</string>
@@ -44108,7 +44242,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..e2a82d7 100644
+index 8d0ca8a..66edb56 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -44153,7 +44287,7 @@ index 8d0ca8a..e2a82d7 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1405 @@ Please try again later"</string>
+@@ -2288,4 +2289,1411 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -44232,6 +44366,12 @@ index 8d0ca8a..e2a82d7 100644
 +    <string name="infinyte_ai_quota_open_alibaba">Open Alibaba console</string>
 +    <string name="infinyte_ai_quota_copy_details">Copy technical details</string>
 +    <string name="infinyte_ai_quota_details_copied">Technical details copied</string>
++    <string name="infinyte_ai_timeout_title">The model took too long</string>
++    <string name="infinyte_ai_timeout_message">The model took longer than the waiting limit to answer. This can happen with large models generating a whole project. Try again, switch to a faster model, or switch provider.</string>
++    <string name="infinyte_ai_timeout_retry">Try again</string>
++    <string name="infinyte_ai_generation_stop">Stop generation</string>
++    <string name="infinyte_ai_generation_stopping">Stopping generation...</string>
++    <string name="infinyte_ai_generation_stopped">Generation stopped.</string>
 +    <string name="infinyte_ai_files_title">Project files</string>
 +    <string name="infinyte_ai_files_empty">No files found for this project yet.</string>
 +    <string name="infinyte_ai_config_title">AI key</string>
