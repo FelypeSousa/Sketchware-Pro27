@@ -16806,6 +16806,1228 @@ index 0000000..9b756fc
 +        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 +    }
 +}
+diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java
+new file mode 100644
+index 0000000..a4ca00e
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java
+@@ -0,0 +1,1216 @@
++package pro.sketchware.activities.ai;
++
++import android.app.Activity;
++import android.content.Context;
++import android.database.Cursor;
++import android.net.Uri;
++import android.provider.DocumentsContract;
++import android.provider.OpenableColumns;
++import android.view.View;
++import android.widget.LinearLayout;
++import android.widget.ProgressBar;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import androidx.appcompat.app.AlertDialog;
++
++import com.google.android.material.bottomsheet.BottomSheetDialog;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.InputStream;
++import java.io.OutputStream;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.Enumeration;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Locale;
++import java.util.Set;
++import java.util.UUID;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.concurrent.atomic.AtomicInteger;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipFile;
++import java.util.zip.ZipInputStream;
++
++import a.a.a.GB;
++import a.a.a.lC;
++import a.a.a.nB;
++import a.a.a.oB;
++import a.a.a.wq;
++import a.a.a.yB;
++import mod.hey.studios.project.ProjectSettings;
++import mod.hey.studios.project.backup.BackupFactory;
++import mod.hey.studios.project.backup.BackupRestoreManager;
++import pro.sketchware.R;
++import pro.sketchware.utility.SketchwareUtil;
++
++/**
++ * Restaurar projeto (abas IA e Projetos): ZIP (backup fonte do
++ * Forge, ZIP de projeto ou .swb clássico) ou pasta fonte
++ * selecionada pelo sistema (SAF). Sempre cria um projeto novo,
++ * sem sobrescrever existente, com a origem da aba onde o
++ * usuário restaurou.
++ */
++public final class ForgeProjectRestore {
++
++    private static final long MAX_TOTAL_BYTES = 1536L * 1024L * 1024L;
++    private static final int MAX_FILES = 20000;
++    private static final Set<String> IGNORED_DIRS = new HashSet<>();
++    static {
++        IGNORED_DIRS.add("build");
++        IGNORED_DIRS.add(".gradle");
++        IGNORED_DIRS.add(".git");
++        IGNORED_DIRS.add(".idea");
++        IGNORED_DIRS.add(".cxx");
++        IGNORED_DIRS.add("captures");
++        IGNORED_DIRS.add("intermediates");
++        IGNORED_DIRS.add("generated");
++        IGNORED_DIRS.add("__MACOSX");
++    }
++
++    public interface Callback {
++        void onRestored(List<Result> results);
++    }
++
++    public static final class Result {
++        public final String scId;
++        public final String name;
++        Result(String scId, String name) {
++            this.scId = scId;
++            this.name = name;
++        }
++    }
++
++    private static final class Cancelled extends Exception {
++    }
++
++    private static final class Progress {
++        final Activity activity;
++        final AlertDialog dialog;
++        final TextView label;
++        final AtomicBoolean cancelled = new AtomicBoolean(false);
++        final AtomicInteger files = new AtomicInteger(0);
++        String currentName = "";
++
++        Progress(Activity activity) {
++            this.activity = activity;
++            LinearLayout box = new LinearLayout(activity);
++            box.setOrientation(LinearLayout.VERTICAL);
++            int pad = (int) SketchwareUtil.getDip(20);
++            box.setPadding(pad, pad, pad, pad);
++            ProgressBar bar = new ProgressBar(activity);
++            bar.setIndeterminate(true);
++            box.addView(bar);
++            label = new TextView(activity);
++            label.setText(R.string.infinyte_restore_project_progress);
++            label.setPadding(0, (int) SketchwareUtil.getDip(14), 0, 0);
++            box.addView(label);
++            dialog = new MaterialAlertDialogBuilder(activity)
++                    .setTitle(R.string.infinyte_restore_project_title)
++                    .setView(box)
++                    .setCancelable(false)
++                    .setNegativeButton(R.string.common_word_cancel,
++                            (d, w) -> cancelled.set(true))
++                    .create();
++        }
++
++        void show() {
++            dialog.show();
++        }
++
++        void dismiss() {
++            if (dialog.isShowing()) dialog.dismiss();
++        }
++
++        void begin(String name) {
++            currentName = name;
++            files.set(0);
++            update();
++        }
++
++        void fileCopied() {
++            int count = files.incrementAndGet();
++            if (count % 25 == 0) update();
++        }
++
++        void update() {
++            final String name = currentName;
++            final int count = files.get();
++            activity.runOnUiThread(() -> label.setText(activity.getString(
++                    R.string.infinyte_restore_project_progress_files, name, count)));
++        }
++
++        void check() throws Cancelled {
++            if (cancelled.get()) throw new Cancelled();
++        }
++    }
++
++    private ForgeProjectRestore() {
++    }
++
++    /** Diálogo com as 2 opções: ZIP ou selecionar pasta fonte. */
++    public static void showOptions(Activity activity, Runnable onZip,
++                                   Runnable onFolder) {
++        BottomSheetDialog dialog = new BottomSheetDialog(activity);
++        View view = activity.getLayoutInflater()
++                .inflate(R.layout.dialog_restore_project, null);
++        dialog.setContentView(view);
++        view.findViewById(R.id.restore_zip_card).setOnClickListener(v -> {
++            dialog.dismiss();
++            onZip.run();
++        });
++        view.findViewById(R.id.restore_folder_card).setOnClickListener(v -> {
++            dialog.dismiss();
++            onFolder.run();
++        });
++        dialog.show();
++    }
++
++    /** Restaura um ou mais ZIP/.swb escolhidos pelo sistema. */
++    public static void importUris(Activity activity, List<Uri> uris,
++                                  String origin, Callback callback) {
++        if (uris == null || uris.isEmpty()) return;
++        ExecutorService executor = Executors.newSingleThreadExecutor();
++        executor.execute(() -> {
++            boolean hasLocalLibs = false;
++            for (Uri uri : uris) {
++                if (zipUriContains(activity, uri, "local_libs")) {
++                    hasLocalLibs = true;
++                    break;
++                }
++            }
++            final boolean askLibs = hasLocalLibs;
++            activity.runOnUiThread(() -> {
++                if (!askLibs) {
++                    startImportUris(activity, uris, origin, false, callback);
++                    return;
++                }
++                new MaterialAlertDialogBuilder(activity)
++                        .setTitle(R.string.common_word_warning)
++                        .setMessage(BackupRestoreManager
++                                .getRestoreIntegratedLocalLibrariesMessage(
++                                        uris.size() > 1, 0, uris.size(), null))
++                        .setPositiveButton(R.string.common_word_copy,
++                                (d, w) -> startImportUris(activity, uris, origin,
++                                        true, callback))
++                        .setNegativeButton(R.string.infinyte_i18n_don_t_copy,
++                                (d, w) -> startImportUris(activity, uris, origin,
++                                        false, callback))
++                        .setNeutralButton(R.string.common_word_cancel, null)
++                        .show();
++            });
++            executor.shutdown();
++        });
++    }
++
++    private static void startImportUris(Activity activity, List<Uri> uris,
++                                        String origin, boolean copyLocalLibs,
++                                        Callback callback) {
++        Progress progress = new Progress(activity);
++        progress.show();
++        ExecutorService executor = Executors.newSingleThreadExecutor();
++        executor.execute(() -> {
++            List<Result> results = new ArrayList<>();
++            String error = null;
++            boolean cancelled = false;
++            for (Uri uri : uris) {
++                try {
++                    progress.check();
++                    String name = displayName(activity, uri);
++                    progress.begin(name);
++                    results.add(importZipUri(activity, uri, name, origin,
++                            copyLocalLibs, progress));
++                } catch (Cancelled e) {
++                    cancelled = true;
++                    break;
++                } catch (Exception e) {
++                    error = messageOf(e);
++                    break;
++                }
++            }
++            final List<Result> done = results;
++            final String failure = error;
++            final boolean wasCancelled = cancelled;
++            activity.runOnUiThread(() -> {
++                progress.dismiss();
++                finish(activity, done, failure, wasCancelled, callback);
++            });
++            executor.shutdown();
++        });
++    }
++
++    /** Restaura uma pasta fonte escolhida pelo sistema (SAF). */
++    public static void importTree(Activity activity, Uri treeUri,
++                                  String origin, Callback callback) {
++        Progress progress = new Progress(activity);
++        progress.show();
++        ExecutorService executor = Executors.newSingleThreadExecutor();
++        executor.execute(() -> {
++            List<Result> results = new ArrayList<>();
++            String error = null;
++            boolean cancelled = false;
++            File staging = stagingDir(activity);
++            try {
++                String rootName = treeDisplayName(activity, treeUri);
++                progress.begin(rootName);
++                File source = new File(staging, "source");
++                copyTree(activity, treeUri,
++                        DocumentsContract.getTreeDocumentId(treeUri),
++                        source, progress, new long[]{0});
++                File root = findProjectRoot(activity, source);
++                results.add(createSourceProject(activity, root, rootName,
++                        origin, progress));
++            } catch (Cancelled e) {
++                cancelled = true;
++            } catch (Exception e) {
++                error = messageOf(e);
++            } finally {
++                deleteRecursive(staging);
++            }
++            final List<Result> done = results;
++            final String failure = error;
++            final boolean wasCancelled = cancelled;
++            activity.runOnUiThread(() -> {
++                progress.dismiss();
++                finish(activity, done, failure, wasCancelled, callback);
++            });
++            executor.shutdown();
++        });
++    }
++
++    private static void finish(Activity activity, List<Result> results,
++                               String error, boolean cancelled,
++                               Callback callback) {
++        if (!results.isEmpty() && callback != null) {
++            callback.onRestored(results);
++        }
++        if (cancelled) {
++            SketchwareUtil.toast(R.string.infinyte_restore_project_cancelled,
++                    Toast.LENGTH_LONG);
++        } else if (error != null) {
++            SketchwareUtil.toastError(activity.getString(
++                    R.string.infinyte_restore_project_failed, error),
++                    Toast.LENGTH_LONG);
++        } else if (results.size() == 1) {
++            SketchwareUtil.toast(activity.getString(
++                    R.string.infinyte_restore_project_success,
++                    results.get(0).name), Toast.LENGTH_LONG);
++        } else if (!results.isEmpty()) {
++            StringBuilder names = new StringBuilder();
++            for (Result result : results) {
++                if (names.length() > 0) names.append(", ");
++                names.append(result.name);
++            }
++            SketchwareUtil.toast(activity.getString(
++                    R.string.infinyte_restore_project_success_many,
++                    results.size(), names.toString()), Toast.LENGTH_LONG);
++        }
++    }
++
++    // ---------- ZIP ----------
++
++    private static Result importZipUri(Activity activity, Uri uri,
++                                       String displayName, String origin,
++                                       boolean copyLocalLibs,
++                                       Progress progress) throws Exception {
++        File staging = stagingDir(activity);
++        try {
++            File zip = new File(staging, "input.zip");
++            copyUriToFile(activity, uri, zip, progress);
++            List<String> entries = zipEntries(activity, zip);
++            File classicRoot = classicRoot(entries);
++            if (classicRoot != null || isClassicRoot(entries)) {
++                File factoryZip = zip;
++                if (classicRoot != null) {
++                    File extracted = new File(staging, "classic");
++                    extractZip(activity, zip, extracted, progress, true);
++                    factoryZip = new File(staging, "classic.zip");
++                    BackupFactory.zipFolder(
++                            new File(extracted, classicRoot.getPath()), factoryZip);
++                }
++                return restoreClassic(activity, factoryZip, displayName,
++                        origin, copyLocalLibs, progress);
++            }
++            File extracted = new File(staging, "source");
++            extractZip(activity, zip, extracted, progress, false);
++            File root = findProjectRoot(activity, extracted);
++            return createSourceProject(activity, root,
++                    stripExtension(displayName), origin, progress);
++        } finally {
++            deleteRecursive(staging);
++        }
++    }
++
++    private static boolean isClassicRoot(List<String> entries) {
++        boolean project = false;
++        boolean data = false;
++        for (String entry : entries) {
++            if (entry.equals("project")) project = true;
++            if (entry.startsWith("data/")) data = true;
++        }
++        return project && data;
++    }
++
++    /** Pasta única dentro do ZIP contendo project + data/, se houver. */
++    private static File classicRoot(List<String> entries) {
++        Set<String> roots = new HashSet<>();
++        for (String entry : entries) {
++            int slash = entry.indexOf('/');
++            if (slash > 0) roots.add(entry.substring(0, slash));
++        }
++        if (roots.size() != 1) return null;
++        String root = roots.iterator().next();
++        boolean project = false;
++        boolean data = false;
++        for (String entry : entries) {
++            if (entry.equals(root + "/project")) project = true;
++            if (entry.startsWith(root + "/data/")) data = true;
++        }
++        return project && data ? new File(root) : null;
++    }
++
++    private static Result restoreClassic(Activity activity, File zip,
++                                         String displayName, String origin,
++                                         boolean copyLocalLibs,
++                                         Progress progress) throws Exception {
++        progress.check();
++        String scId = lC.b();
++        BackupFactory factory = new BackupFactory(scId);
++        factory.setBackupLocalLibs(copyLocalLibs);
++        factory.restore(zip);
++        if (!factory.isRestoreSuccess() || lC.b(scId) == null) {
++            cleanupProject(activity, scId);
++            String detail = factory.getError();
++            throw new Exception(detail == null || detail.isEmpty()
++                    ? activity.getString(R.string.infinyte_restore_project_invalid)
++                    : detail);
++        }
++        try {
++            HashMap<String, Object> data = lC.b(scId);
++            String name = yB.c(data, "my_ws_name");
++            if (name.isEmpty()) name = stripExtension(displayName);
++            String uniqueName = uniqueProjectName(name, scId);
++            String pkg = yB.c(data, "my_sc_pkg_name");
++            String uniquePkg = uniquePackage(pkg, scId);
++            data.put("my_ws_name", uniqueName);
++            if (!uniquePkg.equals(pkg)) data.put("my_sc_pkg_name", uniquePkg);
++            data.put(AiSourceProject.ORIGIN_KEY, origin);
++            lC.a(scId, data);
++            if (AiSourceProject.ORIGIN_AI.equals(origin)) {
++                AiSourceProject.markAiCreated(scId);
++                AiSourceProject.ensureSource(scId, uniqueName,
++                        yB.c(data, "my_app_name"), uniquePkg);
++                AiSourceProject.zipBackup(scId);
++            }
++            return new Result(scId, uniqueName);
++        } catch (Exception e) {
++            cleanupProject(activity, scId);
++            throw e;
++        }
++    }
++
++    private static List<String> zipEntries(Activity activity, File zip)
++            throws Exception {
++        List<String> entries = new ArrayList<>();
++        long total = 0;
++        try (ZipFile zipFile = new ZipFile(zip)) {
++            Enumeration<? extends ZipEntry> enumeration = zipFile.entries();
++            while (enumeration.hasMoreElements()) {
++                ZipEntry entry = enumeration.nextElement();
++                String name = entry.getName().replace('\\', '/');
++                checkSafeEntry(activity, name);
++                entries.add(name);
++                if (entries.size() > MAX_FILES) {
++                    throw new Exception(activity.getString(
++                            R.string.infinyte_restore_project_too_large));
++                }
++                if (entry.getSize() > 0) {
++                    total += entry.getSize();
++                    if (total > MAX_TOTAL_BYTES) {
++                        throw new Exception(activity.getString(
++                                R.string.infinyte_restore_project_too_large));
++                    }
++                }
++            }
++        } catch (java.util.zip.ZipException e) {
++            throw new Exception(activity.getString(
++                    R.string.infinyte_restore_project_invalid));
++        }
++        if (entries.isEmpty()) {
++            throw new Exception(activity.getString(
++                    R.string.infinyte_restore_project_invalid));
++        }
++        return entries;
++    }
++
++    private static void checkSafeEntry(Activity activity, String name)
++            throws Exception {
++        if (name.startsWith("/") || name.contains("../")
++                || name.endsWith("/..") || name.equals("..")
++                || name.matches("^[A-Za-z]:.*")) {
++            throw new Exception(activity.getString(
++                    R.string.infinyte_restore_project_unsafe));
++        }
++    }
++
++    private static void extractZip(Activity activity, File zip, File dest,
++                                   Progress progress, boolean keepAll)
++            throws Exception {
++        String destPath = dest.getCanonicalPath();
++        long total = 0;
++        try (ZipFile zipFile = new ZipFile(zip)) {
++            Enumeration<? extends ZipEntry> enumeration = zipFile.entries();
++            while (enumeration.hasMoreElements()) {
++                progress.check();
++                ZipEntry entry = enumeration.nextElement();
++                String name = entry.getName().replace('\\', '/');
++                checkSafeEntry(activity, name);
++                if (!keepAll && isIgnoredPath(name)) continue;
++                File out = new File(dest, name);
++                if (!out.getCanonicalPath().startsWith(destPath + File.separator)
++                        && !out.getCanonicalPath().equals(destPath)) {
++                    throw new Exception(activity.getString(
++                            R.string.infinyte_restore_project_unsafe));
++                }
++                if (entry.isDirectory()) {
++                    out.mkdirs();
++                    continue;
++                }
++                File parent = out.getParentFile();
++                if (parent != null) parent.mkdirs();
++                try (InputStream in = zipFile.getInputStream(entry);
++                     OutputStream output = new FileOutputStream(out)) {
++                    total += copyStream(in, output, progress);
++                }
++                if (total > MAX_TOTAL_BYTES) {
++                    throw new Exception(activity.getString(
++                            R.string.infinyte_restore_project_too_large));
++                }
++                progress.fileCopied();
++            }
++        }
++    }
++
++    private static boolean zipUriContains(Activity activity, Uri uri,
++                                          String prefix) {
++        try (InputStream input = activity.getContentResolver()
++                .openInputStream(uri)) {
++            if (input == null) return false;
++            ZipInputStream zip = new ZipInputStream(input);
++            ZipEntry entry;
++            while ((entry = zip.getNextEntry()) != null) {
++                String name = entry.getName().replace('\\', '/');
++                if (name.equals(prefix) || name.startsWith(prefix + "/")) {
++                    return true;
++                }
++            }
++        } catch (Exception ignored) {
++        }
++        return false;
++    }
++
++    // ---------- pasta fonte (SAF) ----------
++
++    private static void copyTree(Activity activity, Uri treeUri, String docId,
++                                 File dest, Progress progress, long[] total)
++            throws Exception {
++        progress.check();
++        dest.mkdirs();
++        Uri childrenUri = DocumentsContract
++                .buildChildDocumentsUriUsingTree(treeUri, docId);
++        String[] projection = {
++                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
++                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
++                DocumentsContract.Document.COLUMN_MIME_TYPE
++        };
++        try (Cursor cursor = activity.getContentResolver()
++                .query(childrenUri, projection, null, null, null)) {
++            if (cursor == null) return;
++            while (cursor.moveToNext()) {
++                progress.check();
++                String childId = cursor.getString(0);
++                String name = cursor.getString(1);
++                String mime = cursor.getString(2);
++                if (name == null || name.isEmpty()
++                        || name.contains("/") || name.contains("\\")
++                        || name.equals(".") || name.equals("..")) {
++                    continue;
++                }
++                boolean directory = DocumentsContract.Document
++                        .MIME_TYPE_DIR.equals(mime);
++                if (directory && IGNORED_DIRS.contains(name)) continue;
++                File out = new File(dest, name);
++                if (directory) {
++                    copyTree(activity, treeUri, childId, out, progress, total);
++                } else {
++                    if (progress.files.get() >= MAX_FILES) {
++                        throw new Exception(activity.getString(
++                                R.string.infinyte_restore_project_too_large));
++                    }
++                    Uri docUri = DocumentsContract
++                            .buildDocumentUriUsingTree(treeUri, childId);
++                    try (InputStream in = activity.getContentResolver()
++                            .openInputStream(docUri);
++                         OutputStream output = new FileOutputStream(out)) {
++                        if (in == null) continue;
++                        total[0] += copyStream(in, output, progress);
++                    }
++                    if (total[0] > MAX_TOTAL_BYTES) {
++                        throw new Exception(activity.getString(
++                                R.string.infinyte_restore_project_too_large));
++                    }
++                    progress.fileCopied();
++                }
++            }
++        }
++    }
++
++    private static String treeDisplayName(Activity activity, Uri treeUri) {
++        try {
++            String docId = DocumentsContract.getTreeDocumentId(treeUri);
++            Uri docUri = DocumentsContract
++                    .buildDocumentUriUsingTree(treeUri, docId);
++            String name = queryDisplayName(activity, docUri);
++            if (name != null && !name.isEmpty()) return name;
++        } catch (Exception ignored) {
++        }
++        return "Projeto";
++    }
++
++    // ---------- criar projeto fonte ----------
++
++    private static File findProjectRoot(Activity activity, File staging)
++            throws Exception {
++        List<File> candidates = new ArrayList<>();
++        collectRoots(staging, 0, candidates);
++        if (candidates.isEmpty()) {
++            throw new Exception(activity.getString(
++                    R.string.infinyte_restore_project_invalid));
++        }
++        candidates.sort((a, b) -> Integer.compare(
++                depth(staging, a), depth(staging, b)));
++        File best = candidates.get(0);
++        int bestDepth = depth(staging, best);
++        for (int i = 1; i < candidates.size(); i++) {
++            File other = candidates.get(i);
++            if (depth(staging, other) == bestDepth
++                    && !isAncestor(best, other)
++                    && !isAncestor(other, best)) {
++                throw new Exception(activity.getString(
++                        R.string.infinyte_restore_project_multiple_roots));
++            }
++        }
++        return best;
++    }
++
++    private static void collectRoots(File dir, int depth, List<File> out) {
++        if (dir == null || !dir.isDirectory() || depth > 4) return;
++        if (isProjectRoot(dir)) {
++            out.add(dir);
++            return;
++        }
++        File[] children = dir.listFiles();
++        if (children == null) return;
++        for (File child : children) {
++            if (child.isDirectory() && !IGNORED_DIRS.contains(child.getName())) {
++                collectRoots(child, depth + 1, out);
++            }
++        }
++    }
++
++    private static boolean isProjectRoot(File dir) {
++        if (new File(dir, AiSourceProject.MARKER).isFile()
++                && new File(dir, "app/src/main").isDirectory()) {
++            return true;
++        }
++        if (new File(dir, "app/src/main/AndroidManifest.xml").isFile()) {
++            return true;
++        }
++        if (new File(dir, "src/main/AndroidManifest.xml").isFile()) {
++            return true;
++        }
++        return new File(dir, "AndroidManifest.xml").isFile()
++                && (new File(dir, "java").isDirectory()
++                || new File(dir, "res").isDirectory()
++                || new File(dir, "kotlin").isDirectory());
++    }
++
++    private static int depth(File base, File file) {
++        String relative = file.getAbsolutePath()
++                .substring(base.getAbsolutePath().length());
++        int count = 0;
++        for (int i = 0; i < relative.length(); i++) {
++            if (relative.charAt(i) == File.separatorChar) count++;
++        }
++        return count;
++    }
++
++    private static boolean isAncestor(File ancestor, File file) {
++        return file.getAbsolutePath().startsWith(
++                ancestor.getAbsolutePath() + File.separator);
++    }
++
++    private static Result createSourceProject(Activity activity, File root,
++                                              String fallbackName, String origin,
++                                              Progress progress) throws Exception {
++        Info info = detectInfo(root, fallbackName);
++        String uniqueName = uniqueProjectName(info.projectName, null);
++        String uniquePkg = uniquePackage(info.packageName, null);
++        String scId = lC.b();
++        File projectDir = AiSourceProject.projectDir(scId);
++        try {
++            progress.check();
++            if (projectDir.exists()) deleteRecursive(projectDir);
++            copySourceRoot(root, projectDir, progress);
++            ensureBasicFiles(projectDir, uniqueName, info.appName, uniquePkg);
++            updateApplicationId(projectDir, uniquePkg);
++            updateMarker(projectDir, scId, uniqueName, info.appName,
++                    uniquePkg, origin);
++            File aiMarker = new File(projectDir,
++                    AiSourceProject.AI_CREATED_MARKER);
++            if (AiSourceProject.ORIGIN_AI.equals(origin)) {
++                AiSourceProject.markAiCreated(scId);
++            } else if (aiMarker.exists()) {
++                aiMarker.delete();
++            }
++
++            wq.a(activity, scId);
++            new oB().b(wq.b(scId));
++            ProjectSettings settings = new ProjectSettings(scId);
++            settings.setValue(ProjectSettings.SETTING_NEW_XML_COMMAND,
++                    ProjectSettings.SETTING_GENERIC_VALUE_TRUE);
++            settings.setValue(ProjectSettings.SETTING_ENABLE_VIEWBINDING,
++                    ProjectSettings.SETTING_GENERIC_VALUE_TRUE);
++
++            HashMap<String, Object> data = new HashMap<>();
++            data.put("sc_id", scId);
++            data.put("my_sc_pkg_name", uniquePkg);
++            data.put("my_ws_name", uniqueName);
++            data.put("my_app_name", info.appName);
++            data.put("my_sc_reg_dt", new nB().a("yyyyMMddHHmmss"));
++            data.put("custom_icon", false);
++            data.put("isIconAdaptive", false);
++            data.put("sc_ver_code", info.versionCode);
++            data.put("sc_ver_name", info.versionName);
++            data.put("sketchware_ver", GB.d(activity));
++            data.put(AiSourceProject.ORIGIN_KEY, origin);
++            data.put("color_accent", 0xFFF57C00);
++            data.put("color_primary", 0xFFC75100);
++            data.put("color_primary_dark", 0xFFA84300);
++            data.put("color_control_highlight", 0xFFFFDCC2);
++            data.put("color_control_normal", 0xFFC75100);
++            lC.a(scId, data);
++            if (lC.b(scId) == null) throw new Exception(scId);
++            copyHistory(activity, root, scId);
++            AiSourceProject.zipBackup(scId);
++            return new Result(scId, uniqueName);
++        } catch (Exception e) {
++            cleanupProject(activity, scId);
++            throw e;
++        }
++    }
++
++    private static void copySourceRoot(File root, File dest, Progress progress)
++            throws Exception {
++        dest.mkdirs();
++        if (new File(root, "app/src/main").isDirectory()) {
++            copyDir(root, dest, progress);
++            return;
++        }
++        if (new File(root, "src/main").isDirectory()) {
++            File[] children = root.listFiles();
++            if (children != null) {
++                for (File child : children) {
++                    if (child.getName().equals("src")) {
++                        copyDir(child, new File(dest, "app/src"), progress);
++                    } else {
++                        copyEntry(child, new File(dest, child.getName()), progress);
++                    }
++                }
++            }
++            return;
++        }
++        // AndroidManifest.xml na raiz: monta app/src/main.
++        File main = new File(dest, "app/src/main");
++        main.mkdirs();
++        File[] children = root.listFiles();
++        if (children != null) {
++            for (File child : children) {
++                String name = child.getName();
++                if (name.equals("AndroidManifest.xml")
++                        || name.equals("java") || name.equals("kotlin")
++                        || name.equals("res") || name.equals("assets")
++                        || name.equals("jniLibs")) {
++                    copyEntry(child, new File(main, name), progress);
++                } else if (name.equals("build.gradle")
++                        || name.equals("build.gradle.kts")) {
++                    copyEntry(child, new File(dest, "app/" + name), progress);
++                } else {
++                    copyEntry(child, new File(dest, name), progress);
++                }
++            }
++        }
++    }
++
++    private static void copyDir(File from, File to, Progress progress)
++            throws Exception {
++        progress.check();
++        if (!from.exists()) return;
++        if (from.isDirectory()) {
++            // "generated" fora de build/ pode ser código do usuário;
++            // build/.gradle/.git/.idea já cobrem o conteúdo pesado.
++            if (IGNORED_DIRS.contains(from.getName())
++                    && !from.getName().equals("generated")) {
++                return;
++            }
++            to.mkdirs();
++            File[] children = from.listFiles();
++            if (children != null) {
++                for (File child : children) {
++                    copyDir(child, new File(to, child.getName()), progress);
++                }
++            }
++            return;
++        }
++        File parent = to.getParentFile();
++        if (parent != null) parent.mkdirs();
++        try (InputStream in = new FileInputStream(from);
++             OutputStream out = new FileOutputStream(to)) {
++            copyStream(in, out, progress);
++        }
++        progress.fileCopied();
++    }
++
++    private static void copyEntry(File from, File to, Progress progress)
++            throws Exception {
++        if (from.isDirectory()) {
++            copyDir(from, to, progress);
++        } else {
++            File parent = to.getParentFile();
++            if (parent != null) parent.mkdirs();
++            try (InputStream in = new FileInputStream(from);
++                 OutputStream out = new FileOutputStream(to)) {
++                copyStream(in, out, progress);
++            }
++            progress.fileCopied();
++        }
++    }
++
++    private static final class Info {
++        String projectName;
++        String appName;
++        String packageName;
++        String versionCode = "1";
++        String versionName = "1.0";
++    }
++
++    private static Info detectInfo(File root, String fallbackName) {
++        Info info = new Info();
++        String fallback = sanitizeName(fallbackName);
++        if (fallback.isEmpty() || fallback.matches("\\d+")) {
++            fallback = root.getName();
++        }
++        info.projectName = fallback;
++        info.appName = fallback;
++
++        File marker = new File(root, AiSourceProject.MARKER);
++        if (marker.isFile()) {
++            try {
++                JSONObject json = new JSONObject(readText(marker));
++                info.projectName = firstNonEmpty(
++                        json.optString("project_name", ""), info.projectName);
++                info.appName = firstNonEmpty(
++                        json.optString("app_name", ""), info.appName);
++                info.packageName = json.optString("package_name", "");
++            } catch (Exception ignored) {
++            }
++        }
++
++        File manifest = firstExisting(
++                new File(root, "app/src/main/AndroidManifest.xml"),
++                new File(root, "src/main/AndroidManifest.xml"),
++                new File(root, "AndroidManifest.xml"));
++        String manifestText = manifest == null ? "" : readText(manifest);
++        if (info.packageName == null || info.packageName.isEmpty()) {
++            info.packageName = match(manifestText,
++                    "package\\s*=\\s*\"([A-Za-z][\\w.]*)\"");
++        }
++        String label = match(manifestText,
++                "android:label\\s*=\\s*\"([^\"]+)\"");
++        if (label != null && !label.isEmpty() && !label.startsWith("@")) {
++            info.appName = label;
++        } else if ("@string/app_name".equals(label)) {
++            File strings = firstExisting(
++                    new File(root, "app/src/main/res/values/strings.xml"),
++                    new File(root, "src/main/res/values/strings.xml"),
++                    new File(root, "res/values/strings.xml"));
++            String appName = strings == null ? null : match(readText(strings),
++                    "name\\s*=\\s*\"app_name\"[^>]*>([^<]+)<");
++            if (appName != null && !appName.trim().isEmpty()) {
++                info.appName = appName.trim();
++            }
++        }
++
++        String settings = readText(firstExisting(
++                new File(root, "settings.gradle"),
++                new File(root, "settings.gradle.kts")));
++        String rootName = match(settings,
++                "rootProject\\.name\\s*=\\s*['\"]([^'\"]+)['\"]");
++        if (rootName != null && !rootName.isEmpty()
++                && (info.projectName.equals(fallback))) {
++            info.projectName = rootName;
++        }
++
++        String gradle = readText(firstExisting(
++                new File(root, "app/build.gradle"),
++                new File(root, "app/build.gradle.kts"),
++                new File(root, "build.gradle"),
++                new File(root, "build.gradle.kts")));
++        if (info.packageName == null || info.packageName.isEmpty()) {
++            info.packageName = match(gradle,
++                    "applicationId\\s*=?\\s*['\"]([A-Za-z][\\w.]*)['\"]");
++        }
++        if (info.packageName == null || info.packageName.isEmpty()) {
++            info.packageName = match(gradle,
++                    "namespace\\s*=?\\s*['\"]([A-Za-z][\\w.]*)['\"]");
++        }
++        String versionCode = match(gradle, "versionCode\\s*=?\\s*(\\d+)");
++        if (versionCode != null) info.versionCode = versionCode;
++        String versionName = match(gradle,
++                "versionName\\s*=?\\s*['\"]([^'\"]+)['\"]");
++        if (versionName != null) info.versionName = versionName;
++
++        if (info.packageName == null || info.packageName.isEmpty()
++                || !info.packageName.contains(".")) {
++            String slug = info.projectName.toLowerCase(Locale.US)
++                    .replaceAll("[^a-z0-9]+", "");
++            if (slug.isEmpty() || Character.isDigit(slug.charAt(0))) {
++                slug = "app" + slug;
++            }
++            info.packageName = "com.my." + slug;
++        }
++        info.projectName = sanitizeName(info.projectName);
++        if (info.projectName.isEmpty()) info.projectName = "Projeto restaurado";
++        if (info.appName == null || info.appName.trim().isEmpty()) {
++            info.appName = info.projectName;
++        }
++        return info;
++    }
++
++    private static void ensureBasicFiles(File dir, String projectName,
++                                         String appName, String pkg)
++            throws Exception {
++        writeIfAbsent(dir, "settings.gradle",
++                "pluginManagement {\n    repositories {\n        google()\n"
++                        + "        mavenCentral()\n        gradlePluginPortal()\n    }\n}\n"
++                        + "dependencyResolutionManagement {\n"
++                        + "    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n"
++                        + "    repositories {\n        google()\n        mavenCentral()\n    }\n}\n"
++                        + "rootProject.name = \"" + projectName.replace("\"", "\\\"")
++                        + "\"\ninclude ':app'\n");
++        writeIfAbsent(dir, "build.gradle",
++                "plugins {\n    id 'com.android.application' version '8.12.0' apply false\n}\n");
++        writeIfAbsent(dir, "app/build.gradle",
++                "plugins {\n    id 'com.android.application'\n}\n\nandroid {\n"
++                        + "    namespace '" + pkg + "'\n    compileSdk 36\n\n"
++                        + "    defaultConfig {\n        applicationId '" + pkg
++                        + "'\n        minSdk 26\n        targetSdk 36\n"
++                        + "        versionCode 1\n        versionName '1.0'\n    }\n}\n");
++        writeIfAbsent(dir, "app/src/main/res/values/strings.xml",
++                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n"
++                        + "    <string name=\"app_name\">"
++                        + escapeXml(appName) + "</string>\n</resources>\n");
++        writeIfAbsent(dir, "app/src/main/res/values/themes.xml",
++                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n"
++                        + "    <style name=\"AppTheme\" parent=\"android:Theme.Material.Light.NoActionBar\" />\n"
++                        + "</resources>\n");
++    }
++
++    private static void updateApplicationId(File dir, String pkg)
++            throws Exception {
++        File gradle = firstExisting(new File(dir, "app/build.gradle"),
++                new File(dir, "app/build.gradle.kts"));
++        if (gradle == null) return;
++        String text = readText(gradle);
++        Pattern pattern = Pattern.compile(
++                "(applicationId\\s*=?\\s*)['\"][A-Za-z][\\w.]*['\"]");
++        Matcher matcher = pattern.matcher(text);
++        String updated;
++        if (matcher.find()) {
++            updated = matcher.replaceFirst("$1'" + pkg + "'");
++        } else {
++            updated = text + "\n// Restaurado pelo Sketchware Forge\n"
++                    + "android { defaultConfig { applicationId '" + pkg + "' } }\n";
++        }
++        if (!updated.equals(text)) writeText(gradle, updated);
++    }
++
++    private static void updateMarker(File dir, String scId, String name,
++                                     String appName, String pkg, String origin)
++            throws Exception {
++        File marker = new File(dir, AiSourceProject.MARKER);
++        JSONObject json = new JSONObject();
++        if (marker.isFile()) {
++            try {
++                json = new JSONObject(readText(marker));
++            } catch (Exception ignored) {
++            }
++        }
++        json.put("sc_id", scId);
++        json.put("project_name", name);
++        json.put("app_name", appName);
++        json.put("package_name", pkg);
++        json.put("ai_created", AiSourceProject.ORIGIN_AI.equals(origin));
++        json.put("format", "source");
++        json.put("restored_at", new nB().a("yyyyMMddHHmmss"));
++        writeText(marker, json.toString(2) + "\n");
++    }
++
++    private static void copyHistory(Activity activity, File root, String scId) {
++        copyHistoryFile(activity, root, scId, "ai_chat", "ai_chat_");
++        copyHistoryFile(activity, root, scId, "ai_tree", "ai_tree_");
++    }
++
++    private static void copyHistoryFile(Activity activity, File root,
++                                        String scId, String kind, String prefix) {
++        List<File> found = new ArrayList<>();
++        findHistory(root, 0, kind, found);
++        for (File file : found) {
++            try {
++                String text = readText(file);
++                new JSONArray(text);
++                File dest = new File(activity.getFilesDir(),
++                        prefix + scId + ".json");
++                writeText(dest, text);
++                return;
++            } catch (Exception ignored) {
++            }
++        }
++    }
++
++    private static void findHistory(File dir, int depth, String kind,
++                                    List<File> out) {
++        if (dir == null || depth > 3 || !out.isEmpty()) return;
++        File[] children = dir.listFiles();
++        if (children == null) return;
++        for (File child : children) {
++            String name = child.getName().toLowerCase(Locale.US);
++            if (child.isFile() && name.startsWith(kind)
++                    && name.endsWith(".json")) {
++                out.add(child);
++                return;
++            }
++            if (child.isDirectory() && !IGNORED_DIRS.contains(child.getName())) {
++                findHistory(child, depth + 1, kind, out);
++            }
++        }
++    }
++
++    // ---------- utilidades ----------
++
++    private static String uniqueProjectName(String name, String ownScId) {
++        Set<String> used = new HashSet<>();
++        for (HashMap<String, Object> project : lC.a()) {
++            if (ownScId != null && ownScId.equals(yB.c(project, "sc_id"))) {
++                continue;
++            }
++            used.add(yB.c(project, "my_ws_name").toLowerCase(Locale.US));
++        }
++        if (!used.contains(name.toLowerCase(Locale.US))) return name;
++        int n = 2;
++        while (used.contains((name + " " + n).toLowerCase(Locale.US))) n++;
++        return name + " " + n;
++    }
++
++    private static String uniquePackage(String pkg, String ownScId) {
++        if (pkg == null || pkg.isEmpty()) pkg = "com.my.restored";
++        Set<String> used = new HashSet<>();
++        for (HashMap<String, Object> project : lC.a()) {
++            if (ownScId != null && ownScId.equals(yB.c(project, "sc_id"))) {
++                continue;
++            }
++            used.add(yB.c(project, "my_sc_pkg_name"));
++        }
++        if (!used.contains(pkg)) return pkg;
++        int n = 2;
++        while (used.contains(pkg + ".r" + n)) n++;
++        return pkg + ".r" + n;
++    }
++
++    private static void cleanupProject(Activity activity, String scId) {
++        try {
++            lC.a(activity, scId);
++        } catch (Exception ignored) {
++        }
++        deleteRecursive(AiSourceProject.projectDir(scId));
++        File backup = AiSourceProject.backupZipFile(scId);
++        if (backup.exists()) backup.delete();
++        File history = new File(activity.getFilesDir(),
++                "ai_chat_" + scId + ".json");
++        if (history.exists()) history.delete();
++        File tree = new File(activity.getFilesDir(),
++                "ai_tree_" + scId + ".json");
++        if (tree.exists()) tree.delete();
++    }
++
++    private static File stagingDir(Activity activity) {
++        File dir = new File(activity.getCacheDir(),
++                "forge-restore-" + UUID.randomUUID());
++        dir.mkdirs();
++        return dir;
++    }
++
++    private static void copyUriToFile(Activity activity, Uri uri, File dest,
++                                      Progress progress) throws Exception {
++        try (InputStream in = activity.getContentResolver()
++                .openInputStream(uri);
++             OutputStream out = new FileOutputStream(dest)) {
++            if (in == null) {
++                throw new Exception(activity.getString(
++                        R.string.infinyte_restore_project_invalid));
++            }
++            long total = copyStream(in, out, progress);
++            if (total > MAX_TOTAL_BYTES) {
++                throw new Exception(activity.getString(
++                        R.string.infinyte_restore_project_too_large));
++            }
++        }
++    }
++
++    private static long copyStream(InputStream in, OutputStream out,
++                                   Progress progress) throws Exception {
++        byte[] buffer = new byte[65536];
++        long total = 0;
++        int read;
++        while ((read = in.read(buffer)) > 0) {
++            progress.check();
++            out.write(buffer, 0, read);
++            total += read;
++            if (total > MAX_TOTAL_BYTES) return total;
++        }
++        return total;
++    }
++
++    private static String displayName(Activity activity, Uri uri) {
++        String name = queryDisplayName(activity, uri);
++        return name == null || name.isEmpty() ? "Projeto" : name;
++    }
++
++    private static String queryDisplayName(Activity activity, Uri uri) {
++        try (Cursor cursor = activity.getContentResolver().query(uri,
++                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
++            if (cursor != null && cursor.moveToFirst()) {
++                return cursor.getString(0);
++            }
++        } catch (Exception ignored) {
++        }
++        return null;
++    }
++
++    private static boolean isIgnoredPath(String path) {
++        for (String part : path.split("/")) {
++            if (IGNORED_DIRS.contains(part) && !part.equals("generated")) {
++                return true;
++            }
++            if (part.equals("build") || part.equals(".gradle")
++                    || part.equals(".git") || part.equals(".idea")
++                    || part.equals(".cxx") || part.equals("captures")) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    private static void deleteRecursive(File file) {
++        if (file == null || !file.exists()) return;
++        if (file.isDirectory()) {
++            File[] children = file.listFiles();
++            if (children != null) {
++                for (File child : children) deleteRecursive(child);
++            }
++        }
++        file.delete();
++    }
++
++    private static File firstExisting(File... files) {
++        for (File file : files) {
++            if (file != null && file.isFile()) return file;
++        }
++        return null;
++    }
++
++    private static String readText(File file) {
++        if (file == null || !file.isFile()) return "";
++        try (InputStream in = new FileInputStream(file)) {
++            byte[] data = new byte[(int) Math.min(file.length(), 262144)];
++            int offset = 0;
++            int read;
++            while (offset < data.length
++                    && (read = in.read(data, offset, data.length - offset)) > 0) {
++                offset += read;
++            }
++            return new String(data, 0, offset, StandardCharsets.UTF_8);
++        } catch (Exception e) {
++            return "";
++        }
++    }
++
++    private static void writeIfAbsent(File dir, String relative, String content)
++            throws Exception {
++        File file = new File(dir, relative);
++        if (!file.exists()) writeText(file, content);
++    }
++
++    private static void writeText(File file, String content) throws Exception {
++        File parent = file.getParentFile();
++        if (parent != null) parent.mkdirs();
++        try (OutputStream out = new FileOutputStream(file)) {
++            out.write(content.getBytes(StandardCharsets.UTF_8));
++        }
++    }
++
++    private static String match(String text, String regex) {
++        if (text == null || text.isEmpty()) return null;
++        Matcher matcher = Pattern.compile(regex).matcher(text);
++        return matcher.find() ? matcher.group(1) : null;
++    }
++
++    private static String firstNonEmpty(String value, String fallback) {
++        return value == null || value.trim().isEmpty() ? fallback : value.trim();
++    }
++
++    private static String sanitizeName(String name) {
++        if (name == null) return "";
++        return name.replaceAll("[\\\\/:*?\"<>|]", " ").trim()
++                .replaceAll("\\s+", " ");
++    }
++
++    private static String stripExtension(String name) {
++        if (name == null) return "Projeto";
++        int dot = name.lastIndexOf('.');
++        return dot > 0 ? name.substring(0, dot) : name;
++    }
++
++    private static String escapeXml(String text) {
++        return text.replace("&", "&amp;").replace("<", "&lt;")
++                .replace(">", "&gt;");
++    }
++
++    private static String messageOf(Exception e) {
++        String message = e.getMessage();
++        return message == null || message.isEmpty()
++                ? e.getClass().getSimpleName() : message;
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/appcompat/ManageAppCompatActivity.java b/app/src/main/java/pro/sketchware/activities/appcompat/ManageAppCompatActivity.java
 index 19c2cbc..7b3f89a 100644
 --- a/app/src/main/java/pro/sketchware/activities/appcompat/ManageAppCompatActivity.java
@@ -17823,10 +19045,10 @@ index 0000000..1f739c3
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
 new file mode 100644
-index 0000000..4210c81
+index 0000000..b49adea
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
-@@ -0,0 +1,547 @@
+@@ -0,0 +1,595 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -17875,6 +19097,7 @@ index 0000000..4210c81
 +import mod.hey.studios.util.Helper;
 +import pro.sketchware.R;
 +import pro.sketchware.activities.ai.AiSourceProject;
++import pro.sketchware.activities.ai.ForgeProjectRestore;
 +import pro.sketchware.activities.main.activities.MainActivity;
 +import pro.sketchware.databinding.BottomSheetProjectOptionsBinding;
 +import pro.sketchware.databinding.MyprojectsItemBinding;
@@ -17958,6 +19181,49 @@ index 0000000..4210c81
 +                        });
 +                    });
 +
++    /** Restaurar projeto ZIP (.swb/fonte), igual à aba Projetos. */
++    public final ActivityResultLauncher<String[]> restoreZipLauncher =
++            registerForActivityResult(
++                    new ActivityResultContracts.OpenMultipleDocuments(),
++                    uris -> {
++                        if (uris == null || uris.isEmpty()) return;
++                        ForgeProjectRestore.importUris(requireActivity(), uris,
++                                AiSourceProject.ORIGIN_AI,
++                                results -> {
++                                    if (!results.isEmpty()) {
++                                        refreshProjectsShowingAtTop(
++                                                results.get(0).scId);
++                                    } else {
++                                        refreshProjects();
++                                    }
++                                });
++                    });
++
++    /** Restaurar selecionando a pasta fonte (SAF). */
++    public final ActivityResultLauncher<Uri> restoreFolderLauncher =
++            registerForActivityResult(
++                    new ActivityResultContracts.OpenDocumentTree(),
++                    uri -> {
++                        if (uri == null) return;
++                        ForgeProjectRestore.importTree(requireActivity(), uri,
++                                AiSourceProject.ORIGIN_AI,
++                                results -> {
++                                    if (!results.isEmpty()) {
++                                        refreshProjectsShowingAtTop(
++                                                results.get(0).scId);
++                                    } else {
++                                        refreshProjects();
++                                    }
++                                });
++                    });
++
++    /** Restaurar projeto: ZIP ou selecionar pasta fonte. */
++    public void restoreProject() {
++        ForgeProjectRestore.showOptions(requireActivity(),
++                () -> restoreZipLauncher.launch(new String[]{"*/*"}),
++                () -> restoreFolderLauncher.launch(null));
++    }
++
 +    @Override
 +    public void onCreate(Bundle savedInstanceState) {
 +        super.onCreate(savedInstanceState);
@@ -18009,6 +19275,10 @@ index 0000000..4210c81
 +        projectsListView.setAdapter(adapter);
 +        projectsListView.setHasFixedSize(true);
 +
++        View restoreCard = view.findViewById(R.id.ai_restore_action);
++        if (restoreCard != null) {
++            restoreCard.setOnClickListener(v -> restoreProject());
++        }
 +        swipeRefresh.setOnRefreshListener(this::refreshProjects);
 +        projectsListView.post(this::refreshProjects);
 +        setupCreateButton();
@@ -22654,14 +23924,17 @@ index 0000000..de17aa9
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
-index 54c7f67..a5b218e 100644
+index 54c7f67..c630aeb 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
-@@ -45,6 +45,7 @@ import dev.chrisbanes.insetter.Insetter;
+@@ -43,8 +43,9 @@ import a.a.a.DB;
+ import a.a.a.lC;
+ import dev.chrisbanes.insetter.Insetter;
  import mod.hey.studios.project.ProjectTracker;
- import mod.hey.studios.project.backup.BackupRestoreManager;
+-import mod.hey.studios.project.backup.BackupRestoreManager;
  import pro.sketchware.R;
 +import pro.sketchware.activities.ai.AiSourceProject;
++import pro.sketchware.activities.ai.ForgeProjectRestore;
  import pro.sketchware.activities.main.activities.MainActivity;
  import pro.sketchware.databinding.MyprojectsBinding;
  import pro.sketchware.databinding.SortProjectDialogBinding;
@@ -22684,7 +23957,54 @@ index 54c7f67..a5b218e 100644
      private SearchView projectsSearchView;
      private MenuProvider menuProvider;
  
-@@ -171,6 +177,8 @@ public class ProjectsFragment extends DA {
+@@ -121,8 +127,45 @@ public class ProjectsFragment extends DA {
+         openProjectSettings.launch(intent);
+     }
+ 
++    /** Restaurar projeto: ZIP (.swb/fonte) ou selecionar pasta fonte. */
++    public final ActivityResultLauncher<String[]> restoreZipLauncher =
++            registerForActivityResult(
++                    new ActivityResultContracts.OpenMultipleDocuments(),
++                    uris -> {
++                        if (uris == null || uris.isEmpty()) return;
++                        ForgeProjectRestore.importUris(requireActivity(), uris,
++                                AiSourceProject.ORIGIN_PROJECTS,
++                                results -> {
++                                    if (!results.isEmpty()) {
++                                        refreshProjectsListShowingAtTop(
++                                                results.get(0).scId);
++                                    } else {
++                                        refreshProjectsList();
++                                    }
++                                });
++                    });
++
++    public final ActivityResultLauncher<Uri> restoreFolderLauncher =
++            registerForActivityResult(
++                    new ActivityResultContracts.OpenDocumentTree(),
++                    uri -> {
++                        if (uri == null) return;
++                        ForgeProjectRestore.importTree(requireActivity(), uri,
++                                AiSourceProject.ORIGIN_PROJECTS,
++                                results -> {
++                                    if (!results.isEmpty()) {
++                                        refreshProjectsListShowingAtTop(
++                                                results.get(0).scId);
++                                    } else {
++                                        refreshProjectsList();
++                                    }
++                                });
++                    });
++
+     public void restoreProject() {
+-        new BackupRestoreManager(getActivity(), this).restore();
++        ForgeProjectRestore.showOptions(requireActivity(),
++                () -> restoreZipLauncher.launch(new String[]{"*/*"}),
++                () -> restoreFolderLauncher.launch(null));
+     }
+ 
+     @Override
+@@ -171,6 +214,8 @@ public class ProjectsFragment extends DA {
          menuProvider = new MenuProvider() {
              @Override
              public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
@@ -22693,7 +24013,7 @@ index 54c7f67..a5b218e 100644
                  menuInflater.inflate(R.menu.projects_fragment_menu, menu);
                  projectsSearchView = (SearchView) menu.findItem(R.id.searchProjects).getActionView();
                  if (projectsSearchView != null) {
-@@ -195,6 +203,7 @@ public class ProjectsFragment extends DA {
+@@ -195,6 +240,7 @@ public class ProjectsFragment extends DA {
              }
          };
  
@@ -22701,7 +24021,7 @@ index 54c7f67..a5b218e 100644
          requireActivity().addMenuProvider(menuProvider);
      }
  
-@@ -205,10 +214,22 @@ public class ProjectsFragment extends DA {
+@@ -205,10 +251,22 @@ public class ProjectsFragment extends DA {
          if (hidden) {
              requireActivity().removeMenuProvider(menuProvider);
          } else {
@@ -22724,7 +24044,7 @@ index 54c7f67..a5b218e 100644
      public void refreshProjectsList() {
          // Check if the fragment is still attached to the activity
          if (!isAdded()) return;
-@@ -221,12 +242,27 @@ public class ProjectsFragment extends DA {
+@@ -221,12 +279,27 @@ public class ProjectsFragment extends DA {
          }
  
          executorService.execute(() -> {
@@ -22754,7 +24074,7 @@ index 54c7f67..a5b218e 100644
                  if (binding.swipeRefresh.isRefreshing()) binding.swipeRefresh.setRefreshing(false);
                  if (binding.loadingContainer.getVisibility() == View.VISIBLE) {
                      binding.loadingContainer.setVisibility(View.GONE);
-@@ -234,9 +270,21 @@ public class ProjectsFragment extends DA {
+@@ -234,9 +307,21 @@ public class ProjectsFragment extends DA {
                  }
                  projectsList.clear();
                  projectsList.addAll(loadedProjects);
@@ -22779,7 +24099,7 @@ index 54c7f67..a5b218e 100644
              });
          });
      }
-@@ -269,7 +317,7 @@ public class ProjectsFragment extends DA {
+@@ -269,7 +354,7 @@ public class ProjectsFragment extends DA {
  
      private void showProjectSortingDialog() {
          MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireActivity());
@@ -22788,7 +24108,7 @@ index 54c7f67..a5b218e 100644
  
          SortProjectDialogBinding dialogBinding = SortProjectDialogBinding.inflate(LayoutInflater.from(requireActivity()));
          RadioButton sortByName = dialogBinding.sortByName;
-@@ -290,7 +338,7 @@ public class ProjectsFragment extends DA {
+@@ -290,7 +375,7 @@ public class ProjectsFragment extends DA {
          }
  
          dialog.setView(dialogBinding.getRoot());
@@ -22797,7 +24117,7 @@ index 54c7f67..a5b218e 100644
              int sortValue = 0;
              if (sortByName.isChecked()) {
                  sortValue |= ProjectComparator.SORT_BY_NAME;
-@@ -308,7 +356,7 @@ public class ProjectsFragment extends DA {
+@@ -308,7 +393,7 @@ public class ProjectsFragment extends DA {
              v.dismiss();
              refreshProjectsList();
          });
@@ -30436,6 +31756,38 @@ index df507ed..9c094ce 100644
 +      android:fillColor="#FFE65100"
        android:pathData="M16,14L12,18 8,14z"/>
  </vector>
+diff --git a/app/src/main/res/drawable/ic_restore_folder.xml b/app/src/main/res/drawable/ic_restore_folder.xml
+new file mode 100644
+index 0000000..34066fa
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_restore_folder.xml
+@@ -0,0 +1,10 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M10,4H4C2.9,4 2,4.9 2,6v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V8c0,-1.1 -0.9,-2 -2,-2h-8l-2,-2zM12,17l-3,-3h2v-4h2v4h2l-3,3z"/>
++</vector>
+diff --git a/app/src/main/res/drawable/ic_restore_zip.xml b/app/src/main/res/drawable/ic_restore_zip.xml
+new file mode 100644
+index 0000000..dd1997d
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_restore_zip.xml
+@@ -0,0 +1,10 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M14,2H6C4.9,2 4,2.9 4,4v16c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V8l-6,-6zM13,9h5.5L13,3.5V9zM11,4h2v2h-2zM11,7h2v2h-2zM11,10h2v2h-2zM10,13h4v3h-1.5v3h-1v-3H10z"/>
++</vector>
 diff --git a/app/src/main/res/drawable/ic_sketchware_24.xml b/app/src/main/res/drawable/ic_sketchware_24.xml
 index aeefeb4..d20d865 100644
 --- a/app/src/main/res/drawable/ic_sketchware_24.xml
@@ -33189,6 +34541,177 @@ index 9e97ce9..da82b24 100644
                          android:textAppearance="?attr/textAppearanceBodyMedium"
                          android:textColor="?attr/colorOnSurfaceVariant" />
  
+diff --git a/app/src/main/res/layout/dialog_restore_project.xml b/app/src/main/res/layout/dialog_restore_project.xml
+new file mode 100644
+index 0000000..b246ff2
+--- /dev/null
++++ b/app/src/main/res/layout/dialog_restore_project.xml
+@@ -0,0 +1,165 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:orientation="vertical"
++    android:paddingHorizontal="20dp"
++    android:paddingTop="12dp"
++    android:paddingBottom="24dp">
++
++    <View
++        android:layout_width="40dp"
++        android:layout_height="4dp"
++        android:layout_gravity="center_horizontal"
++        android:layout_marginBottom="16dp"
++        android:background="@drawable/bg_ai_sheet_handle" />
++
++    <TextView
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:text="@string/infinyte_restore_project_title"
++        android:textAppearance="?attr/textAppearanceTitleLargeEmphasized" />
++
++    <TextView
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="6dp"
++        android:layout_marginBottom="16dp"
++        android:text="@string/infinyte_restore_project_subtitle"
++        android:textAppearance="?attr/textAppearanceBodyMedium"
++        android:textColor="?attr/colorOnSurfaceVariant" />
++
++    <com.google.android.material.card.MaterialCardView
++        android:id="@+id/restore_zip_card"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:clickable="true"
++        android:focusable="true"
++        app:cardBackgroundColor="?attr/colorSurface"
++        app:cardCornerRadius="20dp"
++        app:strokeColor="?attr/colorOutlineVariant"
++        app:strokeWidth="1dp">
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:padding="16dp">
++
++            <com.google.android.material.card.MaterialCardView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                app:cardBackgroundColor="?attr/colorPrimaryContainer"
++                app:cardCornerRadius="16dp"
++                app:strokeColor="?attr/colorOutlineVariant"
++                app:strokeWidth="1dp">
++
++                <ImageView
++                    android:layout_width="56dp"
++                    android:layout_height="56dp"
++                    android:contentDescription="@null"
++                    android:padding="14dp"
++                    android:src="@drawable/ic_restore_zip"
++                    app:tint="?attr/colorPrimary" />
++            </com.google.android.material.card.MaterialCardView>
++
++            <LinearLayout
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="16dp"
++                android:layout_weight="1"
++                android:orientation="vertical">
++
++                <TextView
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:text="@string/infinyte_restore_project_zip"
++                    android:textAppearance="?attr/textAppearanceTitleMedium" />
++
++                <TextView
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="4dp"
++                    android:text="@string/infinyte_restore_project_zip_desc"
++                    android:textAppearance="?attr/textAppearanceBodySmall"
++                    android:textColor="?attr/colorOnSurfaceVariant" />
++            </LinearLayout>
++
++            <ImageView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:contentDescription="@null"
++                android:src="@drawable/ic_chevron_right_white_24dp"
++                app:tint="?attr/colorControlNormal" />
++        </LinearLayout>
++    </com.google.android.material.card.MaterialCardView>
++
++    <com.google.android.material.card.MaterialCardView
++        android:id="@+id/restore_folder_card"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="12dp"
++        android:clickable="true"
++        android:focusable="true"
++        app:cardBackgroundColor="?attr/colorSurface"
++        app:cardCornerRadius="20dp"
++        app:strokeColor="?attr/colorOutlineVariant"
++        app:strokeWidth="1dp">
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:padding="16dp">
++
++            <com.google.android.material.card.MaterialCardView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                app:cardBackgroundColor="?attr/colorPrimaryContainer"
++                app:cardCornerRadius="16dp"
++                app:strokeColor="?attr/colorOutlineVariant"
++                app:strokeWidth="1dp">
++
++                <ImageView
++                    android:layout_width="56dp"
++                    android:layout_height="56dp"
++                    android:contentDescription="@null"
++                    android:padding="14dp"
++                    android:src="@drawable/ic_restore_folder"
++                    app:tint="?attr/colorPrimary" />
++            </com.google.android.material.card.MaterialCardView>
++
++            <LinearLayout
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="16dp"
++                android:layout_weight="1"
++                android:orientation="vertical">
++
++                <TextView
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:text="@string/infinyte_restore_project_folder"
++                    android:textAppearance="?attr/textAppearanceTitleMedium" />
++
++                <TextView
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="4dp"
++                    android:text="@string/infinyte_restore_project_folder_desc"
++                    android:textAppearance="?attr/textAppearanceBodySmall"
++                    android:textColor="?attr/colorOnSurfaceVariant" />
++            </LinearLayout>
++
++            <ImageView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:contentDescription="@null"
++                android:src="@drawable/ic_chevron_right_white_24dp"
++                app:tint="?attr/colorControlNormal" />
++        </LinearLayout>
++    </com.google.android.material.card.MaterialCardView>
++</LinearLayout>
 diff --git a/app/src/main/res/layout/dialog_save_icon.xml b/app/src/main/res/layout/dialog_save_icon.xml
 index f4844df..41dd6fe 100644
 --- a/app/src/main/res/layout/dialog_save_icon.xml
@@ -33433,10 +34956,10 @@ index 4ef165e..caaea74 100644
          tools:visibility="visible" />
 diff --git a/app/src/main/res/layout/fragment_ai.xml b/app/src/main/res/layout/fragment_ai.xml
 new file mode 100644
-index 0000000..d036334
+index 0000000..e6fef7c
 --- /dev/null
 +++ b/app/src/main/res/layout/fragment_ai.xml
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,130 @@
 +<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -33498,10 +35021,15 @@ index 0000000..d036334
 +                    android:textAppearance="?attr/textAppearanceBodyMedium"
 +                    android:textColor="?attr/colorOnSurfaceVariant" />
 +
++                <include
++                    android:id="@+id/ai_restore_action"
++                    layout="@layout/myprojects_item_special" />
++
 +                <pro.sketchware.utility.ForgeAdBannerView
 +                    android:layout_width="match_parent"
 +                    android:layout_height="wrap_content"
 +                    android:layout_marginHorizontal="16dp"
++                    android:layout_marginTop="12dp"
 +                    android:layout_marginBottom="8dp"
 +                    android:visibility="gone" />
 +                <FrameLayout
@@ -43248,10 +44776,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..7725d6e
+index 0000000..77cb46e
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3748 @@
+@@ -0,0 +1,3764 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -46999,6 +48527,22 @@ index 0000000..7725d6e
 +    <string name="infinyte_ai_dependencies_install_and_compile">Instalar e compilar</string>
 +    <string name="infinyte_ai_dependencies_compile_anyway">Compilar assim mesmo</string>
 +    <string name="infinyte_ai_dependencies_declared_note">Dependências declaradas pela IA: %1$s</string>
++    <string name="infinyte_restore_project_title">Restaurar projeto</string>
++    <string name="infinyte_restore_project_subtitle">Escolhe como trazer o projeto de volta. Ele é restaurado como projeto novo, sem sobrescrever nada, e fica nesta aba.</string>
++    <string name="infinyte_restore_project_zip">Restaurar projeto ZIP</string>
++    <string name="infinyte_restore_project_zip_desc">Backup fonte do Forge, ZIP do projeto ou backup clássico .swb.</string>
++    <string name="infinyte_restore_project_folder">Selecionar pasta fonte</string>
++    <string name="infinyte_restore_project_folder_desc">Uma pasta fonte do Forge ou do Android Studio neste aparelho. A pasta original não é alterada.</string>
++    <string name="infinyte_restore_project_progress">Restaurando projeto...</string>
++    <string name="infinyte_restore_project_progress_files">Restaurando %1$s — %2$d arquivo(s) copiado(s)</string>
++    <string name="infinyte_restore_project_success">Projeto restaurado: %1$s</string>
++    <string name="infinyte_restore_project_success_many">%1$d projeto(s) restaurado(s): %2$s</string>
++    <string name="infinyte_restore_project_failed">Não foi possível restaurar o projeto: %1$s</string>
++    <string name="infinyte_restore_project_cancelled">Restauração cancelada. Nenhum projeto foi criado.</string>
++    <string name="infinyte_restore_project_invalid">Isso não parece um projeto. Escolhe um ZIP de backup do Forge, um backup .swb ou uma pasta fonte com AndroidManifest.xml / app/src/main.</string>
++    <string name="infinyte_restore_project_too_large">Esse backup é grande demais ou tem arquivos demais pra restaurar com segurança.</string>
++    <string name="infinyte_restore_project_unsafe">Esse ZIP contém caminhos inseguros e não foi restaurado.</string>
++    <string name="infinyte_restore_project_multiple_roots">Foi encontrado mais de um projeto aqui. Seleciona a pasta de um único projeto.</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -47428,7 +48972,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..2ec5da9 100644
+index 8d0ca8a..3442b3e 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -47473,7 +49017,7 @@ index 8d0ca8a..2ec5da9 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1474 @@ Please try again later"</string>
+@@ -2288,4 +2289,1490 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -48947,6 +50491,22 @@ index 8d0ca8a..2ec5da9 100644
 +    <string name="infinyte_ai_dependencies_install_and_compile">Install and compile</string>
 +    <string name="infinyte_ai_dependencies_compile_anyway">Compile anyway</string>
 +    <string name="infinyte_ai_dependencies_declared_note">Dependencies declared by the AI: %1$s</string>
++    <string name="infinyte_restore_project_title">Restore project</string>
++    <string name="infinyte_restore_project_subtitle">Choose how to bring the project back. It is restored as a new project, without overwriting anything, and stays in this tab.</string>
++    <string name="infinyte_restore_project_zip">Restore project ZIP</string>
++    <string name="infinyte_restore_project_zip_desc">Forge source backup, project ZIP or classic .swb backup.</string>
++    <string name="infinyte_restore_project_folder">Select source folder</string>
++    <string name="infinyte_restore_project_folder_desc">A Forge or Android Studio source folder on this device. The original folder is not changed.</string>
++    <string name="infinyte_restore_project_progress">Restoring project...</string>
++    <string name="infinyte_restore_project_progress_files">Restoring %1$s — %2$d file(s) copied</string>
++    <string name="infinyte_restore_project_success">Project restored: %1$s</string>
++    <string name="infinyte_restore_project_success_many">%1$d project(s) restored: %2$s</string>
++    <string name="infinyte_restore_project_failed">Could not restore the project: %1$s</string>
++    <string name="infinyte_restore_project_cancelled">Restore cancelled. No project was created.</string>
++    <string name="infinyte_restore_project_invalid">This does not look like a project. Choose a Forge backup ZIP, a .swb backup, or a source folder with AndroidManifest.xml / app/src/main.</string>
++    <string name="infinyte_restore_project_too_large">This backup is too large or has too many files to restore safely.</string>
++    <string name="infinyte_restore_project_unsafe">This ZIP contains unsafe paths and was not restored.</string>
++    <string name="infinyte_restore_project_multiple_roots">More than one project was found here. Select the folder of a single project.</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
