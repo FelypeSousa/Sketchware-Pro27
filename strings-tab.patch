@@ -13240,6 +13240,141 @@ index 1ad49e6..a1763fe 100644
                  ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("clipboard", data.get(position).get("logRaw").toString()));
                  return true;
              });
+diff --git a/app/src/main/java/mod/pranav/dependency/resolver/DependencyResolver.kt b/app/src/main/java/mod/pranav/dependency/resolver/DependencyResolver.kt
+index 93c42d7..f87202b 100644
+--- a/app/src/main/java/mod/pranav/dependency/resolver/DependencyResolver.kt
++++ b/app/src/main/java/mod/pranav/dependency/resolver/DependencyResolver.kt
+@@ -99,6 +99,16 @@ class DependencyResolver(
+         override fun onDownloadError(artifact: Artifact, error: Throwable) {}
+         open fun unzipping(artifact: Artifact) {}
+         open fun dexing(artifact: Artifact) {}
++
++        /**
++         * Porcentagem real da instalação (0-100), por etapas
++         * concluídas: artefato principal (download, unzip, dex)
++         * vale 0-50; o download das subdependências, 50-75
++         * proporcional à quantidade baixada; o dex delas, 75-95
++         * proporcional à quantidade dexificada. Os últimos pontos
++         * são do registro em local_library, fora daqui.
++         */
++        open fun onProgressPercent(percent: Int) {}
+         open fun onTaskCompleted(artifacts: List<String>) {}
+         open fun dexingFailed(artifact: Artifact, e: Exception) {}
+         open fun invalidPackaging(artifact: Artifact) {}
+@@ -112,6 +122,7 @@ class DependencyResolver(
+             callback.invalidPackaging(dependency)
+             return@runBlocking
+         }
++        callback.onProgressPercent(5)
+ 
+         val libraryJars = listOf(
+             BuiltInLibraries.EXTRACTED_COMPILE_ASSETS_PATH.toPath()
+@@ -137,6 +148,7 @@ class DependencyResolver(
+                     parentFile?.mkdirs()
+                 }
+         )
++        callback.onProgressPercent(30)
+ 
+         if (dependency.extension == "aar") {
+             callback.unzipping(dependency)
+@@ -162,6 +174,7 @@ class DependencyResolver(
+             Paths.get(downloadPath, "${dependency.artifactId}-v${dependency.version}", "config")
+                 .writeText(packageName)
+         }
++        callback.onProgressPercent(35)
+ 
+         val jar = Paths.get(
+             downloadPath,
+@@ -170,29 +183,45 @@ class DependencyResolver(
+         )
+ 
+         callback.dexing(dependency)
++        callback.onProgressPercent(40)
+         try {
+             compileJar(jar, dependencyClasspath, libraryJars)
+             callback.onResolutionComplete(dependency)
+         } catch (e: Exception) {
+             callback.dexingFailed(dependency, e)
+         }
++        callback.onProgressPercent(50)
+ 
+         if (skipDependencies) {
+             callback.onSkippingResolution(dependency)
++            callback.onProgressPercent(95)
+             callback.onTaskCompleted(listOf("${dependency.artifactId}-v${dependency.version}"))
+             return@runBlocking
+         }
+         dependency.resolveDependencyTree()
+ 
+-        dependency.getAllDependencies().forEach { dep ->
++        val allDependencies = dependency.getAllDependencies().toList()
++        val totalDependencies = allDependencies.size
++        var downloadedDependencies = 0
++        fun reportDownloaded() {
++            downloadedDependencies++
++            callback.onProgressPercent(
++                if (totalDependencies == 0) 75
++                else 50 + 25 * downloadedDependencies / totalDependencies
++            )
++        }
++        if (totalDependencies == 0) callback.onProgressPercent(75)
++        allDependencies.forEach { dep ->
+             println("Resolving dependency: ${dep.artifactId} v${dep.version}")
+             if (dep.extension != "jar" && dep.extension != "aar") {
+                 callback.invalidPackaging(dep)
++                reportDownloaded()
+                 return@forEach
+             }
+ 
+             if (dep.version.isEmpty()) {
+                 callback.onVersionNotFound(dep)
++                reportDownloaded()
+                 return@forEach
+             }
+ 
+@@ -220,13 +249,24 @@ class DependencyResolver(
+             )
+             if (Files.notExists(jar)) {
+                 callback.onDependenciesNotFound(dep)
++                reportDownloaded()
+                 return@forEach
+             }
+ 
+             dependencyClasspath.add(jar)
++            reportDownloaded()
+         }
+ 
+-        dependency.getAllDependencies().forEach { dep ->
++        var dexedDependencies = 0
++        fun reportDexed() {
++            dexedDependencies++
++            callback.onProgressPercent(
++                if (totalDependencies == 0) 95
++                else 75 + 20 * dexedDependencies / totalDependencies
++            )
++        }
++        if (totalDependencies == 0) callback.onProgressPercent(95)
++        allDependencies.forEach { dep ->
+             val jar = Paths.get(downloadPath, "${dep.artifactId}-v${dep.version}", "classes.jar")
+ 
+             callback.dexing(dep)
+@@ -237,12 +277,15 @@ class DependencyResolver(
+                 callback.onResolutionComplete(dep)
+             } catch (e: Exception) {
+                 callback.dexingFailed(dep, e)
++                reportDexed()
+                 return@forEach
+             }
++            reportDexed()
+         }
+ 
++        callback.onProgressPercent(95)
+         callback.onTaskCompleted(
+-            dependency.getAllDependencies().map { "${it.artifactId}-v${it.version}" })
++            allDependencies.map { "${it.artifactId}-v${it.version}" })
+     }
+ 
+     private fun findPackageName(path: String, defaultValue: String): String {
 diff --git a/app/src/main/java/pro/sketchware/activities/about/AboutActivity.java b/app/src/main/java/pro/sketchware/activities/about/AboutActivity.java
 index e6ce490..db3190a 100644
 --- a/app/src/main/java/pro/sketchware/activities/about/AboutActivity.java
@@ -13702,10 +13837,10 @@ index 6f89bce..369fa39 100644
          }
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiDependencies.java b/app/src/main/java/pro/sketchware/activities/ai/AiDependencies.java
 new file mode 100644
-index 0000000..29f0cbd
+index 0000000..415b79a
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiDependencies.java
-@@ -0,0 +1,656 @@
+@@ -0,0 +1,690 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -13772,6 +13907,15 @@ index 0000000..29f0cbd
 +
 +    public interface InstallCallback {
 +        void onProgress(String message);
++
++        /**
++         * Porcentagem real da instalação desta dependência
++         * (0-100), por etapas concluídas: download, unzip e dex
++         * do artefato principal e das subdependências (proporcional
++         * à quantidade), registro final em local_library = 100.
++         * Nunca anda sozinha: só muda quando uma etapa termina.
++         */
++        void onPercent(Dep dep, int percent);
 +
 +        void onDone(Dep dep);
 +
@@ -14188,9 +14332,15 @@ index 0000000..29f0cbd
 +                               InstallCallback callback) {
 +        Handler handler = new Handler(Looper.getMainLooper());
 +        if (dep.builtin) {
++            // Embutida: instalar é declarar no Gradle (instantâneo,
++            // sem download). 0% -> 100% de verdade.
++            handler.post(() -> callback.onPercent(dep, 0));
 +            declareInGradle(scId, dep.coordinate);
 +            dep.installed = true;
-+            handler.post(() -> callback.onDone(dep));
++            handler.post(() -> {
++                callback.onPercent(dep, 100);
++                callback.onDone(dep);
++            });
 +            return;
 +        }
 +        String[] parts = dep.coordinate.split(":");
@@ -14200,6 +14350,9 @@ index 0000000..29f0cbd
 +        }
 +        java.util.concurrent.atomic.AtomicBoolean finished =
 +                new java.util.concurrent.atomic.AtomicBoolean(false);
++        java.util.concurrent.atomic.AtomicInteger lastPercent =
++                new java.util.concurrent.atomic.AtomicInteger(0);
++        handler.post(() -> callback.onPercent(dep, 0));
 +        Executors.newSingleThreadExecutor().execute(() -> {
 +            try {
 +                BuiltInLibraries.maybeExtractAndroidJar(
@@ -14211,6 +14364,16 @@ index 0000000..29f0cbd
 +                        new BuildSettings(scId));
 +                resolver.resolveDependency(
 +                        new DependencyResolver.DependencyResolverCallback() {
++                            @Override
++                            public void onProgressPercent(int percent) {
++                                int clamped = Math.max(0,
++                                        Math.min(100, percent));
++                                // Só anda pra frente.
++                                int shown = lastPercent.updateAndGet(
++                                        previous -> Math.max(previous, clamped));
++                                handler.post(() -> callback.onPercent(dep, shown));
++                            }
++
 +                            @Override
 +                            public void onResolving(@NonNull Artifact artifact,
 +                                                    @NonNull Artifact dependency) {
@@ -14305,6 +14468,9 @@ index 0000000..29f0cbd
 +                                if (!finished.compareAndSet(false, true)) {
 +                                    return;
 +                                }
++                                // Download/dex prontos; falta registrar
++                                // em local_library e declarar no Gradle.
++                                handler.post(() -> callback.onPercent(dep, 98));
 +                                try {
 +                                    Gson gson = new Gson();
 +                                    File localLibFile = LocalLibrariesUtil
@@ -14346,7 +14512,10 @@ index 0000000..29f0cbd
 +                                            gson.toJson(enabled));
 +                                    declareInGradle(scId, dep.coordinate);
 +                                    dep.installed = true;
-+                                    handler.post(() -> callback.onDone(dep));
++                                    handler.post(() -> {
++                                        callback.onPercent(dep, 100);
++                                        callback.onDone(dep);
++                                    });
 +                                } catch (Exception e) {
 +                                    handler.post(() -> callback.onError(dep,
 +                                            String.valueOf(e.getMessage())));
@@ -20840,10 +21009,10 @@ index 0000000..5c1e555
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..48eced2
+index 0000000..c24a083
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,4402 @@
+@@ -0,0 +1,4562 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -23908,6 +24077,28 @@ index 0000000..48eced2
 +    /** Instala em sequência, com progresso no chat. */
 +    private void installDependencies(List<AiDependencies.Dep> deps,
 +                                     Runnable onAllDone) {
++        installDependencies(deps, null, null, onAllDone);
++    }
++
++    /**
++     * Instala em sequência; com adapter/status (folha de
++     * dependências), cada item mostra aguardando, a porcentagem
++     * rodando no canto dele, 100% e erro com tentar de novo.
++     */
++    private void installDependencies(List<AiDependencies.Dep> deps,
++                                     DependenciesAdapter adapter,
++                                     TextView status,
++                                     Runnable onAllDone) {
++        if (adapter != null) {
++            for (AiDependencies.Dep dep : deps) adapter.setWaiting(dep);
++        }
++        installDependenciesStep(deps, adapter, status, onAllDone);
++    }
++
++    private void installDependenciesStep(List<AiDependencies.Dep> deps,
++                                         DependenciesAdapter adapter,
++                                         TextView status,
++                                         Runnable onAllDone) {
 +        if (deps.isEmpty()) {
 +            if (onAllDone != null) onAllDone.run();
 +            return;
@@ -23915,6 +24106,13 @@ index 0000000..48eced2
 +        AiDependencies.Dep dep = deps.get(0);
 +        addMessage(false, getString(
 +                R.string.infinyte_ai_dependencies_installing, dep.name));
++        if (adapter != null) adapter.setPercent(dep, 0);
++        if (status != null) {
++            status.setVisibility(View.VISIBLE);
++            status.setText(getString(
++                    R.string.infinyte_ai_dependencies_installing_percent,
++                    dep.name, 0));
++        }
 +        AiDependencies.install(this, scId, dep,
 +                new AiDependencies.InstallCallback() {
 +                    @Override
@@ -23923,22 +24121,49 @@ index 0000000..48eced2
 +                    }
 +
 +                    @Override
++                    public void onPercent(AiDependencies.Dep current,
++                                          int percent) {
++                        if (adapter != null) {
++                            adapter.setPercent(current, percent);
++                        }
++                        if (status != null) {
++                            status.setVisibility(View.VISIBLE);
++                            status.setText(getString(
++                                    R.string.infinyte_ai_dependencies_installing_percent,
++                                    current.name, percent));
++                        }
++                        AiGenerationService.updateStage(getString(
++                                R.string.infinyte_ai_dependencies_installing_percent,
++                                current.name, percent));
++                    }
++
++                    @Override
 +                    public void onDone(AiDependencies.Dep done) {
++                        if (adapter != null) adapter.setPercent(done, 100);
 +                        addMessage(false, getString(
 +                                R.string.infinyte_ai_dependencies_installed_done,
 +                                done.name));
-+                        installDependencies(
-+                                deps.subList(1, deps.size()), onAllDone);
++                        installDependenciesStep(
++                                deps.subList(1, deps.size()), adapter,
++                                status, onAllDone);
 +                    }
 +
 +                    @Override
 +                    public void onError(AiDependencies.Dep failed,
 +                                        String message) {
++                        if (adapter != null) adapter.setFailed(failed);
++                        if (status != null) {
++                            status.setVisibility(View.VISIBLE);
++                            status.setText(getString(
++                                    R.string.infinyte_ai_dependencies_install_failed,
++                                    failed.name, message));
++                        }
 +                        addMessage(false, getString(
 +                                R.string.infinyte_ai_dependencies_install_failed,
 +                                failed.name, message));
-+                        installDependencies(
-+                                deps.subList(1, deps.size()), onAllDone);
++                        installDependenciesStep(
++                                deps.subList(1, deps.size()), adapter,
++                                status, onAllDone);
 +                    }
 +                });
 +    }
@@ -23956,11 +24181,13 @@ index 0000000..48eced2
 +                sheetView.findViewById(R.id.ai_deps_install_all);
 +        TextInputEditText search = sheetView.findViewById(R.id.ai_deps_search);
 +        list.setLayoutManager(new LinearLayoutManager(this));
++        DependenciesAdapter[] adapterHolder = new DependenciesAdapter[1];
 +        DependenciesAdapter adapter = new DependenciesAdapter(
-+                dep -> installOneDependency(dep, status, () -> {
-+                    refreshDependencies(list, count, installAll, status,
-+                            search == null ? "" : String.valueOf(search.getText()));
-+                }));
++                dep -> installOneDependency(dep, status, adapterHolder[0],
++                        () -> refreshDependencies(list, count, installAll,
++                                status, search == null ? ""
++                                        : String.valueOf(search.getText()))));
++        adapterHolder[0] = adapter;
 +        list.setAdapter(adapter);
 +        installAll.setOnClickListener(v -> {
 +            List<AiDependencies.Dep> missing = new ArrayList<>();
@@ -23968,7 +24195,7 @@ index 0000000..48eced2
 +                if (!dep.installed && dep.installable) missing.add(dep);
 +            }
 +            installAll.setEnabled(false);
-+            installDependencies(missing, () -> {
++            installDependencies(missing, adapter, status, () -> {
 +                installAll.setEnabled(true);
 +                refreshDependencies(list, count, installAll, status, "");
 +                if (afterInstallCompile) {
@@ -24048,10 +24275,14 @@ index 0000000..48eced2
 +    }
 +
 +    private void installOneDependency(AiDependencies.Dep dep,
-+                                      TextView status, Runnable onDone) {
++                                      TextView status,
++                                      DependenciesAdapter adapter,
++                                      Runnable onDone) {
 +        status.setVisibility(View.VISIBLE);
 +        status.setText(getString(
-+                R.string.infinyte_ai_dependencies_installing, dep.name));
++                R.string.infinyte_ai_dependencies_installing_percent,
++                dep.name, 0));
++        if (adapter != null) adapter.setPercent(dep, 0);
 +        AiDependencies.install(this, scId, dep,
 +                new AiDependencies.InstallCallback() {
 +                    @Override
@@ -24060,7 +24291,20 @@ index 0000000..48eced2
 +                    }
 +
 +                    @Override
++                    public void onPercent(AiDependencies.Dep current,
++                                          int percent) {
++                        if (adapter != null) {
++                            adapter.setPercent(current, percent);
++                        }
++                        status.setVisibility(View.VISIBLE);
++                        status.setText(getString(
++                                R.string.infinyte_ai_dependencies_installing_percent,
++                                current.name, percent));
++                    }
++
++                    @Override
 +                    public void onDone(AiDependencies.Dep done) {
++                        if (adapter != null) adapter.setPercent(done, 100);
 +                        status.setText(getString(
 +                                R.string.infinyte_ai_dependencies_installed_done,
 +                                done.name));
@@ -24073,6 +24317,7 @@ index 0000000..48eced2
 +                    @Override
 +                    public void onError(AiDependencies.Dep failed,
 +                                        String message) {
++                        if (adapter != null) adapter.setFailed(failed);
 +                        status.setText(getString(
 +                                R.string.infinyte_ai_dependencies_install_failed,
 +                                failed.name, message));
@@ -24087,6 +24332,47 @@ index 0000000..48eced2
 +        private List<AiDependencies.Dep> all = new ArrayList<>();
 +        private final List<AiDependencies.Dep> visible = new ArrayList<>();
 +        private String query = "";
++        // Estado de instalação por dependência (chave: coordenada).
++        private final Map<String, Integer> percents = new HashMap<>();
++        private final Set<String> waiting = new HashSet<>();
++        private final Set<String> failed = new HashSet<>();
++
++        private String key(AiDependencies.Dep dep) {
++            return dep.coordinate == null || dep.coordinate.isEmpty()
++                    ? dep.name : dep.coordinate;
++        }
++
++        private void notifyDep(AiDependencies.Dep dep) {
++            String depKey = key(dep);
++            for (int i = 0; i < visible.size(); i++) {
++                if (depKey.equals(key(visible.get(i)))) {
++                    notifyItemChanged(i);
++                    return;
++                }
++            }
++        }
++
++        void setWaiting(AiDependencies.Dep dep) {
++            waiting.add(key(dep));
++            failed.remove(key(dep));
++            percents.put(key(dep), 0);
++            notifyDep(dep);
++        }
++
++        void setPercent(AiDependencies.Dep dep, int percent) {
++            waiting.remove(key(dep));
++            failed.remove(key(dep));
++            percents.put(key(dep),
++                    Math.max(0, Math.min(100, percent)));
++            notifyDep(dep);
++        }
++
++        void setFailed(AiDependencies.Dep dep) {
++            waiting.remove(key(dep));
++            percents.remove(key(dep));
++            failed.add(key(dep));
++            notifyDep(dep);
++        }
 +
 +        DependenciesAdapter(
 +                java.util.function.Consumer<AiDependencies.Dep> onInstall) {
@@ -24099,6 +24385,15 @@ index 0000000..48eced2
 +
 +        void setDeps(List<AiDependencies.Dep> deps) {
 +            all = deps;
++            // Instalada de verdade: limpa o estado de instalação
++            // (o 100% já foi mostrado antes da atualização).
++            for (AiDependencies.Dep dep : deps) {
++                if (dep.installed) {
++                    percents.remove(key(dep));
++                    waiting.remove(key(dep));
++                    failed.remove(key(dep));
++                }
++            }
 +            filter(query);
 +        }
 +
@@ -24152,12 +24447,42 @@ index 0000000..48eced2
 +                        dep.detail == null ? "" : dep.detail);
 +            }
 +            holder.source.setText(source);
-+            holder.badge.setText(dep.installed
-+                    ? R.string.infinyte_ai_dependencies_installed
-+                    : R.string.infinyte_ai_dependencies_missing);
++            Integer percent = percents.get(key(dep));
++            boolean isWaiting = waiting.contains(key(dep));
++            boolean isFailed = failed.contains(key(dep));
++            boolean installing = percent != null && !isWaiting
++                    && (!dep.installed || percent < 100);
++            if (isWaiting) {
++                holder.badge.setText(
++                        R.string.infinyte_ai_dependencies_waiting);
++            } else if (isFailed) {
++                holder.badge.setText(
++                        R.string.infinyte_ai_dependencies_error_badge);
++            } else if (installing) {
++                holder.badge.setText(
++                        R.string.infinyte_ai_dependencies_installing_badge);
++            } else {
++                holder.badge.setText(dep.installed
++                        ? R.string.infinyte_ai_dependencies_installed
++                        : R.string.infinyte_ai_dependencies_missing);
++            }
++            boolean showPercent = percent != null
++                    && (!dep.installed || percent == 100);
++            holder.percent.setVisibility(
++                    showPercent ? View.VISIBLE : View.GONE);
++            holder.progress.setVisibility(
++                    showPercent ? View.VISIBLE : View.GONE);
++            if (showPercent) {
++                holder.percent.setText(percent + "%");
++                holder.progress.setProgress(percent);
++            }
 +            holder.install.setVisibility(
-+                    !dep.installed && dep.installable
++                    !dep.installed && dep.installable && percent == null
 +                            ? View.VISIBLE : View.GONE);
++            holder.install.setEnabled(true);
++            holder.install.setText(isFailed
++                    ? R.string.infinyte_ai_dependencies_retry
++                    : R.string.infinyte_ai_dependencies_install);
 +            holder.install.setOnClickListener(v -> {
 +                holder.install.setEnabled(false);
 +                onInstall.accept(dep);
@@ -24174,6 +24499,8 @@ index 0000000..48eced2
 +            final TextView coord;
 +            final TextView source;
 +            final TextView badge;
++            final TextView percent;
++            final com.google.android.material.progressindicator.LinearProgressIndicator progress;
 +            final com.google.android.material.button.MaterialButton install;
 +
 +            Holder(View view) {
@@ -24182,6 +24509,8 @@ index 0000000..48eced2
 +                coord = view.findViewById(R.id.ai_dep_coord);
 +                source = view.findViewById(R.id.ai_dep_source);
 +                badge = view.findViewById(R.id.ai_dep_badge);
++                percent = view.findViewById(R.id.ai_dep_percent);
++                progress = view.findViewById(R.id.ai_dep_progress);
 +                install = view.findViewById(R.id.ai_dep_install);
 +            }
 +        }
@@ -37251,10 +37580,10 @@ index 6d2f661..aecf627 100644
  
 diff --git a/app/src/main/res/layout/item_ai_dependency.xml b/app/src/main/res/layout/item_ai_dependency.xml
 new file mode 100644
-index 0000000..b759516
+index 0000000..fce55f1
 --- /dev/null
 +++ b/app/src/main/res/layout/item_ai_dependency.xml
-@@ -0,0 +1,82 @@
+@@ -0,0 +1,112 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -37270,71 +37599,101 @@ index 0000000..b759516
 +    <LinearLayout
 +        android:layout_width="match_parent"
 +        android:layout_height="wrap_content"
-+        android:gravity="center_vertical"
-+        android:orientation="horizontal"
++        android:orientation="vertical"
 +        android:padding="14dp">
 +
-+        <ImageView
-+            android:layout_width="26dp"
-+            android:layout_height="26dp"
-+            android:contentDescription="@null"
-+            android:src="@drawable/ic_mtrl_library"
-+            app:tint="?attr/colorPrimary" />
-+
 +        <LinearLayout
-+            android:layout_width="0dp"
++            android:layout_width="match_parent"
 +            android:layout_height="wrap_content"
-+            android:layout_marginStart="12dp"
-+            android:layout_weight="1"
-+            android:orientation="vertical">
++            android:gravity="center_vertical"
++            android:orientation="horizontal">
++
++            <ImageView
++                android:layout_width="26dp"
++                android:layout_height="26dp"
++                android:contentDescription="@null"
++                android:src="@drawable/ic_mtrl_library"
++                app:tint="?attr/colorPrimary" />
++
++            <LinearLayout
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="12dp"
++                android:layout_weight="1"
++                android:orientation="vertical">
++
++                <TextView
++                    android:id="@+id/ai_dep_name"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:ellipsize="end"
++                    android:maxLines="1"
++                    android:textAppearance="?attr/textAppearanceTitleSmall"
++                    android:textColor="?attr/colorOnSurface" />
++
++                <TextView
++                    android:id="@+id/ai_dep_coord"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:ellipsize="end"
++                    android:maxLines="1"
++                    android:textAppearance="?attr/textAppearanceBodySmall"
++                    android:textColor="?attr/colorOnSurfaceVariant" />
++
++                <TextView
++                    android:id="@+id/ai_dep_source"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:ellipsize="end"
++                    android:maxLines="2"
++                    android:textAppearance="?attr/textAppearanceBodySmall"
++                    android:textColor="?attr/colorOnSurfaceVariant" />
++            </LinearLayout>
 +
 +            <TextView
-+                android:id="@+id/ai_dep_name"
-+                android:layout_width="match_parent"
++                android:id="@+id/ai_dep_badge"
++                android:layout_width="wrap_content"
 +                android:layout_height="wrap_content"
-+                android:ellipsize="end"
-+                android:maxLines="1"
-+                android:textAppearance="?attr/textAppearanceTitleSmall"
-+                android:textColor="?attr/colorOnSurface" />
++                android:layout_marginStart="8dp"
++                android:background="@drawable/bg_ai_badge"
++                android:paddingHorizontal="9dp"
++                android:paddingVertical="3dp"
++                android:textAppearance="?attr/textAppearanceLabelSmall"
++                android:textColor="?attr/colorOnPrimaryContainer" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_dep_install"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="8dp"
++                android:minWidth="0dp"
++                android:text="@string/infinyte_ai_dependencies_install"
++                app:cornerRadius="18dp" />
 +
 +            <TextView
-+                android:id="@+id/ai_dep_coord"
-+                android:layout_width="match_parent"
++                android:id="@+id/ai_dep_percent"
++                android:layout_width="wrap_content"
 +                android:layout_height="wrap_content"
-+                android:ellipsize="end"
-+                android:maxLines="1"
-+                android:textAppearance="?attr/textAppearanceBodySmall"
-+                android:textColor="?attr/colorOnSurfaceVariant" />
-+
-+            <TextView
-+                android:id="@+id/ai_dep_source"
-+                android:layout_width="match_parent"
-+                android:layout_height="wrap_content"
-+                android:ellipsize="end"
-+                android:maxLines="2"
-+                android:textAppearance="?attr/textAppearanceBodySmall"
-+                android:textColor="?attr/colorOnSurfaceVariant" />
++                android:layout_marginStart="8dp"
++                android:minWidth="52dp"
++                android:gravity="end"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?attr/colorPrimary"
++                android:textStyle="bold"
++                android:visibility="gone" />
 +        </LinearLayout>
 +
-+        <TextView
-+            android:id="@+id/ai_dep_badge"
-+            android:layout_width="wrap_content"
++        <com.google.android.material.progressindicator.LinearProgressIndicator
++            android:id="@+id/ai_dep_progress"
++            android:layout_width="match_parent"
 +            android:layout_height="wrap_content"
-+            android:layout_marginStart="8dp"
-+            android:background="@drawable/bg_ai_badge"
-+            android:paddingHorizontal="9dp"
-+            android:paddingVertical="3dp"
-+            android:textAppearance="?attr/textAppearanceLabelSmall"
-+            android:textColor="?attr/colorOnPrimaryContainer" />
-+
-+        <com.google.android.material.button.MaterialButton
-+            android:id="@+id/ai_dep_install"
-+            android:layout_width="wrap_content"
-+            android:layout_height="wrap_content"
-+            android:layout_marginStart="8dp"
-+            android:minWidth="0dp"
-+            android:text="@string/infinyte_ai_dependencies_install"
-+            app:cornerRadius="18dp" />
++            android:layout_marginTop="10dp"
++            android:max="100"
++            android:progress="0"
++            android:visibility="gone"
++            app:indicatorColor="?attr/colorPrimary"
++            app:trackColor="?attr/colorPrimaryContainer"
++            app:trackCornerRadius="3dp" />
 +    </LinearLayout>
 +</com.google.android.material.card.MaterialCardView>
 diff --git a/app/src/main/res/layout/item_ai_file_node.xml b/app/src/main/res/layout/item_ai_file_node.xml
@@ -46493,10 +46852,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..f12d147
+index 0000000..3e783df
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3839 @@
+@@ -0,0 +1,3844 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -50243,6 +50602,11 @@ index 0000000..f12d147
 +    <string name="infinyte_ai_dependencies_install_and_compile">Instalar e compilar</string>
 +    <string name="infinyte_ai_dependencies_compile_anyway">Compilar assim mesmo</string>
 +    <string name="infinyte_ai_dependencies_declared_note">Dependências declaradas pela IA: %1$s</string>
++    <string name="infinyte_ai_dependencies_installing_percent">Instalando %1$s... %2$d%%</string>
++    <string name="infinyte_ai_dependencies_installing_badge">Instalando</string>
++    <string name="infinyte_ai_dependencies_waiting">Aguardando</string>
++    <string name="infinyte_ai_dependencies_error_badge">Erro</string>
++    <string name="infinyte_ai_dependencies_retry">Tentar de novo</string>
 +    <string name="infinyte_restore_project_title">Restaurar projeto</string>
 +    <string name="infinyte_restore_project_subtitle">Escolhe como trazer o projeto de volta. Ele é restaurado como projeto novo, sem sobrescrever nada, e fica nesta aba.</string>
 +    <string name="infinyte_restore_project_zip">Restaurar projeto ZIP</string>
@@ -50764,7 +51128,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..31dd157 100644
+index 8d0ca8a..bc4ba7a 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -50809,7 +51173,7 @@ index 8d0ca8a..31dd157 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1565 @@ Please try again later"</string>
+@@ -2288,4 +2289,1570 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -52282,6 +52646,11 @@ index 8d0ca8a..31dd157 100644
 +    <string name="infinyte_ai_dependencies_install_and_compile">Install and compile</string>
 +    <string name="infinyte_ai_dependencies_compile_anyway">Compile anyway</string>
 +    <string name="infinyte_ai_dependencies_declared_note">Dependencies declared by the AI: %1$s</string>
++    <string name="infinyte_ai_dependencies_installing_percent">Installing %1$s... %2$d%%</string>
++    <string name="infinyte_ai_dependencies_installing_badge">Installing</string>
++    <string name="infinyte_ai_dependencies_waiting">Waiting</string>
++    <string name="infinyte_ai_dependencies_error_badge">Error</string>
++    <string name="infinyte_ai_dependencies_retry">Retry</string>
 +    <string name="infinyte_restore_project_title">Restore project</string>
 +    <string name="infinyte_restore_project_subtitle">Choose how to bring the project back. It is restored as a new project, without overwriting anything, and stays in this tab.</string>
 +    <string name="infinyte_restore_project_zip">Restore project ZIP</string>
