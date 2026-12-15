@@ -4482,6 +4482,28 @@ index de94866..dd55b19 100644
      }
  
      public BuiltInLibraryManager getBuiltInLibraryManager() {
+diff --git a/app/src/main/java/a/a/a/Yv.java b/app/src/main/java/a/a/a/Yv.java
+index f5d27bc..8e6b83b 100644
+--- a/app/src/main/java/a/a/a/Yv.java
++++ b/app/src/main/java/a/a/a/Yv.java
+@@ -7,7 +7,7 @@ import android.os.Handler;
+ import android.view.LayoutInflater;
+ import android.view.View;
+ import android.view.ViewGroup;
+-import android.widget.ProgressBar;
++import com.google.android.material.progressindicator.LinearProgressIndicator;
+ import android.widget.TextView;
+ 
+ import androidx.activity.result.ActivityResultLauncher;
+@@ -240,7 +240,7 @@ public class Yv extends qA {
+             }
+ 
+             @Override
+-            protected ProgressBar getPlaybackProgress() {
++            protected LinearProgressIndicator getPlaybackProgress() {
+                 return binding.progPlaytime;
+             }
+         }
 diff --git a/app/src/main/java/a/a/a/br.java b/app/src/main/java/a/a/a/br.java
 index caacfd7..36f1078 100644
 --- a/app/src/main/java/a/a/a/br.java
@@ -4865,6 +4887,28 @@ index dbc344d..b1b22b8 100644
          }
  
          if (classInfo.a("CalendarView")) {
+diff --git a/app/src/main/java/a/a/a/ow.java b/app/src/main/java/a/a/a/ow.java
+index 7e44fba..bb6d205 100644
+--- a/app/src/main/java/a/a/a/ow.java
++++ b/app/src/main/java/a/a/a/ow.java
+@@ -10,7 +10,7 @@ import android.view.MenuInflater;
+ import android.view.MenuItem;
+ import android.view.View;
+ import android.view.ViewGroup;
+-import android.widget.ProgressBar;
++import com.google.android.material.progressindicator.LinearProgressIndicator;
+ import android.widget.TextView;
+ 
+ import androidx.annotation.NonNull;
+@@ -429,7 +429,7 @@ public class ow extends qA {
+             }
+ 
+             @Override
+-            protected ProgressBar getPlaybackProgress() {
++            protected LinearProgressIndicator getPlaybackProgress() {
+                 return binding.progPlaytime;
+             }
+         }
 diff --git a/app/src/main/java/a/a/a/rs.java b/app/src/main/java/a/a/a/rs.java
 index f2f0b2b..4fdb097 100644
 --- a/app/src/main/java/a/a/a/rs.java
@@ -6746,6 +6790,37 @@ index 33cf4ec..2bd72bc 100644
          componentsVariableList.add(new VariableItem("m", "texttospeech", R.drawable.widget_text_to_speech));
          componentsVariableList.add(new VariableItem("m", "speechtotext", R.drawable.widget_speech_to_text));
          componentsVariableList.add(new VariableItem("m", "locationmanager", R.drawable.widget_location));
+diff --git a/app/src/main/java/com/besome/sketch/editor/manage/ManageCollectionActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/ManageCollectionActivity.java
+index dae6a30..ad887d0 100644
+--- a/app/src/main/java/com/besome/sketch/editor/manage/ManageCollectionActivity.java
++++ b/app/src/main/java/com/besome/sketch/editor/manage/ManageCollectionActivity.java
+@@ -12,7 +12,7 @@ import android.view.ViewGroup;
+ import android.widget.CheckBox;
+ import android.widget.ImageView;
+ import android.widget.LinearLayout;
+-import android.widget.ProgressBar;
++import com.google.android.material.progressindicator.LinearProgressIndicator;
+ import android.widget.RelativeLayout;
+ import android.widget.TextView;
+ 
+@@ -1020,7 +1020,7 @@ public class ManageCollectionActivity extends BaseAppCompatActivity implements V
+         }
+ 
+         private class SoundCollectionViewHolder extends SoundPlayingAdapter.ViewHolder {
+-            public final ProgressBar playbackProgress;
++            public final LinearProgressIndicator playbackProgress;
+             public final TextView totalDuration;
+             public final LinearLayout deleteContainer;
+             public final MaterialCardView cardView;
+@@ -1076,7 +1076,7 @@ public class ManageCollectionActivity extends BaseAppCompatActivity implements V
+             }
+ 
+             @Override
+-            protected ProgressBar getPlaybackProgress() {
++            protected LinearProgressIndicator getPlaybackProgress() {
+                 return playbackProgress;
+             }
+         }
 diff --git a/app/src/main/java/com/besome/sketch/editor/manage/ShowBlockCollectionActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/ShowBlockCollectionActivity.java
 index ae1c462..6ba2741 100644
 --- a/app/src/main/java/com/besome/sketch/editor/manage/ShowBlockCollectionActivity.java
@@ -13141,9 +13216,18 @@ index 4e3302e..041fc9e 100644
          }
      }
 diff --git a/app/src/main/java/mod/jbk/util/SoundPlayingAdapter.java b/app/src/main/java/mod/jbk/util/SoundPlayingAdapter.java
-index 5cd6071..032df8c 100644
+index 5cd6071..c8aa89d 100644
 --- a/app/src/main/java/mod/jbk/util/SoundPlayingAdapter.java
 +++ b/app/src/main/java/mod/jbk/util/SoundPlayingAdapter.java
+@@ -2,7 +2,7 @@ package mod.jbk.util;
+ 
+ import android.media.MediaPlayer;
+ import android.view.View;
+-import android.widget.ProgressBar;
++import com.google.android.material.progressindicator.LinearProgressIndicator;
+ import android.widget.TextView;
+ 
+ import androidx.annotation.NonNull;
 @@ -19,6 +19,7 @@ import java.util.Timer;
  import java.util.TimerTask;
  
@@ -13152,6 +13236,24 @@ index 5cd6071..032df8c 100644
  
  public abstract class SoundPlayingAdapter<VH extends SoundPlayingAdapter.ViewHolder> extends RecyclerView.Adapter<VH> {
      protected final SoundPlayer soundPlayer;
+@@ -69,7 +70,7 @@ public abstract class SoundPlayingAdapter<VH extends SoundPlayingAdapter.ViewHol
+ 
+         protected abstract TextView getCurrentPosition();
+ 
+-        protected abstract ProgressBar getPlaybackProgress();
++        protected abstract LinearProgressIndicator getPlaybackProgress();
+     }
+ 
+     public static class SoundlessViewHolder extends ViewHolder {
+@@ -83,7 +84,7 @@ public abstract class SoundPlayingAdapter<VH extends SoundPlayingAdapter.ViewHol
+         }
+ 
+         @Override
+-        protected ProgressBar getPlaybackProgress() {
++        protected LinearProgressIndicator getPlaybackProgress() {
+             return null;
+         }
+     }
 @@ -157,7 +158,7 @@ public abstract class SoundPlayingAdapter<VH extends SoundPlayingAdapter.ViewHol
                      nowPlayingPosition = -1;
  
@@ -18588,10 +18690,10 @@ index 0000000..7a94d01
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java
 new file mode 100644
-index 0000000..a4ca00e
+index 0000000..da51f3a
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java
-@@ -0,0 +1,1216 @@
+@@ -0,0 +1,1220 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.app.Activity;
@@ -18602,7 +18704,7 @@ index 0000000..a4ca00e
 +import android.provider.OpenableColumns;
 +import android.view.View;
 +import android.widget.LinearLayout;
-+import android.widget.ProgressBar;
++import com.google.android.material.progressindicator.CircularProgressIndicator;
 +import android.widget.TextView;
 +import android.widget.Toast;
 +
@@ -18704,9 +18806,13 @@ index 0000000..a4ca00e
 +            box.setOrientation(LinearLayout.VERTICAL);
 +            int pad = (int) SketchwareUtil.getDip(20);
 +            box.setPadding(pad, pad, pad, pad);
-+            ProgressBar bar = new ProgressBar(activity);
++            CircularProgressIndicator bar = new CircularProgressIndicator(activity);
 +            bar.setIndeterminate(true);
-+            box.addView(bar);
++            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
++                    LinearLayout.LayoutParams.WRAP_CONTENT,
++                    LinearLayout.LayoutParams.WRAP_CONTENT);
++            barParams.gravity = android.view.Gravity.CENTER_HORIZONTAL;
++            box.addView(bar, barParams);
 +            label = new TextView(activity);
 +            label.setText(R.string.infinyte_restore_project_progress);
 +            label.setPadding(0, (int) SketchwareUtil.getDip(14), 0, 0);
@@ -34525,6 +34631,29 @@ index fa5df48..52f4883 100644
          android:id="@+id/fab"
          android:layout_width="wrap_content"
          android:layout_height="wrap_content"
+diff --git a/app/src/main/res/layout/about_commit_adapter_item_progress.xml b/app/src/main/res/layout/about_commit_adapter_item_progress.xml
+index ecdbeb2..365a05f 100644
+--- a/app/src/main/res/layout/about_commit_adapter_item_progress.xml
++++ b/app/src/main/res/layout/about_commit_adapter_item_progress.xml
+@@ -1,12 +1,16 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:gravity="center">
+ 
+     <com.google.android.material.progressindicator.CircularProgressIndicator
++        style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+-        android:indeterminate="true" />
++        android:indeterminate="true"
++        app:waveAmplitude="2dp"
++        app:wavelength="15dp" />
+ 
+ </LinearLayout>
+\ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_about_app.xml b/app/src/main/res/layout/activity_about_app.xml
 index 8e05695..dc68db9 100644
 --- a/app/src/main/res/layout/activity_about_app.xml
@@ -34811,10 +34940,10 @@ index 0000000..48e11cd
 +</androidx.drawerlayout.widget.DrawerLayout>
 diff --git a/app/src/main/res/layout/activity_ai_provider_config.xml b/app/src/main/res/layout/activity_ai_provider_config.xml
 new file mode 100644
-index 0000000..a42dec0
+index 0000000..f11f79c
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_provider_config.xml
-@@ -0,0 +1,348 @@
+@@ -0,0 +1,351 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -35048,13 +35177,16 @@ index 0000000..a42dec0
 +                </com.google.android.material.textfield.TextInputLayout>
 +
 +                <com.google.android.material.progressindicator.LinearProgressIndicator
++                    style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
 +                    android:id="@+id/ai_provider_progress"
 +                    android:layout_width="match_parent"
 +                    android:layout_height="wrap_content"
 +                    android:layout_marginTop="18dp"
 +                    android:indeterminate="true"
 +                    android:visibility="gone"
-+                    app:trackCornerRadius="4dp" />
++                    app:trackCornerRadius="4dp"
++                    app:waveAmplitude="2dp"
++                    app:wavelength="20dp" />
 +
 +                <com.google.android.material.button.MaterialButton
 +                    android:id="@+id/ai_provider_test"
@@ -35804,12 +35936,13 @@ index 3efaf30..974db38 100644
          android:layout_height="wrap_content"
 diff --git a/app/src/main/res/layout/activity_splash_forge.xml b/app/src/main/res/layout/activity_splash_forge.xml
 new file mode 100644
-index 0000000..8413d28
+index 0000000..99c1133
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_splash_forge.xml
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,46 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    android:layout_width="match_parent"
 +    android:layout_height="match_parent"
 +    android:background="#FFFFFF"
@@ -35842,13 +35975,16 @@ index 0000000..8413d28
 +        android:textColor="#7A5A44"
 +        android:textSize="17sp" />
 +
-+    <ProgressBar
-+        style="?android:attr/progressBarStyleHorizontal"
++    <com.google.android.material.progressindicator.LinearProgressIndicator
++        style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
 +        android:layout_width="140dp"
 +        android:layout_height="wrap_content"
 +        android:layout_marginTop="42dp"
 +        android:indeterminate="true"
-+        android:indeterminateTint="#E85D00" />
++        app:indicatorColor="#E85D00"
++        app:trackColor="#FCE3D3"
++        app:waveAmplitude="2dp"
++        app:wavelength="20dp" />
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/add_custom_list.xml b/app/src/main/res/layout/add_custom_list.xml
 index 783a286..6b1aaa0 100644
@@ -36358,7 +36494,7 @@ index 72c2c0d..222d824 100644
          <EditText
              android:id="@+id/input_value"
 diff --git a/app/src/main/res/layout/design.xml b/app/src/main/res/layout/design.xml
-index 56d1aa9..363dfb8 100644
+index 56d1aa9..792dd28 100644
 --- a/app/src/main/res/layout/design.xml
 +++ b/app/src/main/res/layout/design.xml
 @@ -19,6 +19,7 @@
@@ -36387,7 +36523,7 @@ index 56d1aa9..363dfb8 100644
                  android:orientation="vertical"
                  android:visibility="gone"
                  tools:visibility="visible">
-@@ -77,25 +78,34 @@
+@@ -77,25 +78,37 @@
                      android:paddingTop="10dp"
                      android:paddingBottom="8dp"
                      android:singleLine="true"
@@ -36397,6 +36533,7 @@ index 56d1aa9..363dfb8 100644
 +                    tools:text="Generating source code..." />
  
                  <com.google.android.material.progressindicator.LinearProgressIndicator
++                    style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
                      android:id="@+id/progress"
                      android:layout_width="match_parent"
                      android:layout_height="wrap_content"
@@ -36409,7 +36546,9 @@ index 56d1aa9..363dfb8 100644
 +                    app:indicatorColor="?attr/colorPrimary"
 +                    app:trackColor="?attr/colorPrimaryContainer"
 +                    app:trackStopIndicatorSize="0dp"
-+                    app:trackThickness="6dp" />
++                    app:trackThickness="6dp"
++                    app:waveAmplitude="2dp"
++                    app:wavelength="20dp" />
              </LinearLayout>
  
 +            <pro.sketchware.utility.ForgeAdBannerView
@@ -36427,7 +36566,7 @@ index 56d1aa9..363dfb8 100644
                  android:gravity="center_vertical"
                  android:orientation="horizontal"
                  android:paddingVertical="4dp">
-@@ -146,6 +156,7 @@
+@@ -146,6 +159,7 @@
                      </LinearLayout>
                  </com.google.android.material.card.MaterialCardView>
  
@@ -36435,7 +36574,7 @@ index 56d1aa9..363dfb8 100644
                  <com.google.android.material.button.MaterialSplitButton
                      android:layout_width="wrap_content"
                      android:layout_height="wrap_content"
-@@ -155,14 +166,18 @@
+@@ -155,14 +169,18 @@
  
                      <com.google.android.material.button.MaterialButton
                          android:id="@+id/btn_run"
@@ -36455,7 +36594,7 @@ index 56d1aa9..363dfb8 100644
                          style="?attr/materialSplitButtonIconFilledStyle"
                          android:layout_width="wrap_content"
                          android:layout_height="wrap_content"
-@@ -175,6 +190,8 @@
+@@ -175,6 +193,8 @@
  
          <com.besome.sketch.editor.view.ViewProperty
              android:id="@+id/view_property"
@@ -37471,6 +37610,25 @@ index 4ef165e..caaea74 100644
          android:src="@drawable/ic_mtrl_add_circle"
          android:visibility="gone"
          tools:visibility="visible" />
+diff --git a/app/src/main/res/layout/fragment_about_app.xml b/app/src/main/res/layout/fragment_about_app.xml
+index 84de96d..7392454 100644
+--- a/app/src/main/res/layout/fragment_about_app.xml
++++ b/app/src/main/res/layout/fragment_about_app.xml
+@@ -6,10 +6,13 @@
+     android:orientation="vertical">
+ 
+     <com.google.android.material.progressindicator.CircularProgressIndicator
++        style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:layout_centerInParent="true"
+-        android:indeterminate="true" />
++        android:indeterminate="true"
++        app:waveAmplitude="2dp"
++        app:wavelength="15dp" />
+ 
+     <androidx.recyclerview.widget.RecyclerView
+         android:id="@+id/list"
 diff --git a/app/src/main/res/layout/fragment_ai.xml b/app/src/main/res/layout/fragment_ai.xml
 new file mode 100644
 index 0000000..024723a
@@ -37626,10 +37784,10 @@ index 0000000..024723a
 +    </RelativeLayout>
 +</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 diff --git a/app/src/main/res/layout/fragment_beta_changes.xml b/app/src/main/res/layout/fragment_beta_changes.xml
-index 84de96d..5f774ae 100644
+index 84de96d..0ebd677 100644
 --- a/app/src/main/res/layout/fragment_beta_changes.xml
 +++ b/app/src/main/res/layout/fragment_beta_changes.xml
-@@ -1,15 +1,17 @@
+@@ -1,15 +1,20 @@
 +<?xml version="1.0" encoding="utf-8"?>
  <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
      xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -37640,17 +37798,20 @@ index 84de96d..5f774ae 100644
 +    android:layout_height="match_parent">
  
      <com.google.android.material.progressindicator.CircularProgressIndicator
++        style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
 +        android:id="@+id/beta_progress"
          android:layout_width="wrap_content"
          android:layout_height="wrap_content"
          android:layout_centerInParent="true"
 -        android:indeterminate="true" />
 +        android:indeterminate="true"
++        app:waveAmplitude="2dp"
++        app:wavelength="15dp"
 +        android:visibility="gone" />
  
      <androidx.recyclerview.widget.RecyclerView
          android:id="@+id/list"
-@@ -17,6 +19,46 @@
+@@ -17,6 +22,46 @@
          android:layout_height="match_parent"
          android:clipToPadding="false"
          android:paddingBottom="90dp"
@@ -38165,10 +38326,10 @@ index 6d2f661..aecf627 100644
  
 diff --git a/app/src/main/res/layout/item_ai_dependency.xml b/app/src/main/res/layout/item_ai_dependency.xml
 new file mode 100644
-index 0000000..fce55f1
+index 0000000..a94d934
 --- /dev/null
 +++ b/app/src/main/res/layout/item_ai_dependency.xml
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,115 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -38269,6 +38430,7 @@ index 0000000..fce55f1
 +        </LinearLayout>
 +
 +        <com.google.android.material.progressindicator.LinearProgressIndicator
++            style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
 +            android:id="@+id/ai_dep_progress"
 +            android:layout_width="match_parent"
 +            android:layout_height="wrap_content"
@@ -38278,7 +38440,9 @@ index 0000000..fce55f1
 +            android:visibility="gone"
 +            app:indicatorColor="?attr/colorPrimary"
 +            app:trackColor="?attr/colorPrimaryContainer"
-+            app:trackCornerRadius="3dp" />
++            app:trackCornerRadius="3dp"
++            app:waveAmplitude="2dp"
++            app:wavelength="20dp" />
 +    </LinearLayout>
 +</com.google.android.material.card.MaterialCardView>
 diff --git a/app/src/main/res/layout/item_ai_file_node.xml b/app/src/main/res/layout/item_ai_file_node.xml
@@ -38558,10 +38722,10 @@ index 0000000..7045373
 +</com.google.android.material.card.MaterialCardView>
 diff --git a/app/src/main/res/layout/item_ai_progress.xml b/app/src/main/res/layout/item_ai_progress.xml
 new file mode 100644
-index 0000000..e01b675
+index 0000000..3f39609
 --- /dev/null
 +++ b/app/src/main/res/layout/item_ai_progress.xml
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,63 @@
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    android:layout_width="match_parent"
@@ -38604,6 +38768,7 @@ index 0000000..e01b675
 +                android:textColor="?attr/colorPrimary" />
 +
 +            <com.google.android.material.progressindicator.LinearProgressIndicator
++                style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
 +                android:id="@+id/ai_progress_bar"
 +                android:layout_width="match_parent"
 +                android:layout_height="wrap_content"
@@ -38611,7 +38776,9 @@ index 0000000..e01b675
 +                android:indeterminate="true"
 +                app:indicatorColor="?attr/colorPrimary"
 +                app:trackColor="?attr/colorPrimaryContainer"
-+                app:trackCornerRadius="3dp" />
++                app:trackCornerRadius="3dp"
++                app:waveAmplitude="2dp"
++                app:wavelength="20dp" />
 +
 +            <LinearLayout
 +                android:id="@+id/ai_progress_steps"
@@ -40518,10 +40685,35 @@ index 7d7a531..aa732ea 100644
              android:textStyle="bold"
              tools:text="@string/common_word_import" />
 diff --git a/app/src/main/res/layout/manage_sound_list_item.xml b/app/src/main/res/layout/manage_sound_list_item.xml
-index 3c95fa3..16074a7 100644
+index 3c95fa3..54e212f 100644
 --- a/app/src/main/res/layout/manage_sound_list_item.xml
 +++ b/app/src/main/res/layout/manage_sound_list_item.xml
-@@ -122,7 +122,7 @@
+@@ -93,16 +93,18 @@
+                         android:textSize="12sp"
+                         tools:text="00:00" />
+ 
+-                    <ProgressBar
++                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                         android:id="@+id/prog_playtime"
+-                        style="@android:style/Widget.ProgressBar.Horizontal"
++                        style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
+                         android:layout_width="0dp"
+                         android:layout_height="wrap_content"
+                         android:layout_weight="1"
+-                        android:indeterminateOnly="false"
+-                        android:maxHeight="5dp"
+-                        android:minHeight="3dp"
+-                        android:progressDrawable="?attr/colorPrimary" />
++                        android:indeterminate="false"
++                        app:indicatorColor="?attr/colorPrimary"
++                        app:trackColor="?attr/colorPrimaryContainer"
++                        app:trackThickness="4dp"
++                        app:waveAmplitude="2dp"
++                        app:wavelength="20dp" />
+ 
+                     <TextView
+                         android:id="@+id/tv_endtime"
+@@ -122,7 +124,7 @@
                  android:layout_height="40dp"
                  android:layout_marginRight="8dp"
                  android:padding="4dp"
@@ -40737,10 +40929,10 @@ index e394cc2..97eee9f 100644
                          android:singleLine="true"
                          android:textColor="#ff000000"
 diff --git a/app/src/main/res/layout/myproject_setting.xml b/app/src/main/res/layout/myproject_setting.xml
-index b32ed6b..47f6c77 100644
+index b32ed6b..e5cc546 100644
 --- a/app/src/main/res/layout/myproject_setting.xml
 +++ b/app/src/main/res/layout/myproject_setting.xml
-@@ -108,6 +108,116 @@
+@@ -108,6 +108,119 @@
                      android:inputType="text" />
              </com.google.android.material.textfield.TextInputLayout>
  
@@ -40839,11 +41031,14 @@ index b32ed6b..47f6c77 100644
 +                            android:text="@string/infinyte_ai_icon_generate" />
 +
 +                        <com.google.android.material.progressindicator.LinearProgressIndicator
++                            style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
 +                            android:id="@+id/progress_ai_icon"
 +                            android:layout_width="match_parent"
 +                            android:layout_height="wrap_content"
 +                            android:layout_marginTop="12dp"
-+                            android:visibility="gone" />
++                            android:visibility="gone"
++                            app:waveAmplitude="2dp"
++                            app:wavelength="20dp" />
 +                    </LinearLayout>
 +                </LinearLayout>
 +            </com.google.android.material.card.MaterialCardView>
@@ -40857,7 +41052,7 @@ index b32ed6b..47f6c77 100644
              <com.google.android.material.card.MaterialCardView
                  android:layout_width="match_parent"
                  android:layout_height="wrap_content"
-@@ -199,7 +309,7 @@
+@@ -199,7 +312,7 @@
                              android:layout_height="wrap_content"
                              android:layout_marginEnd="8dp"
                              android:src="@drawable/ic_mtrl_palette"
@@ -40866,7 +41061,7 @@ index b32ed6b..47f6c77 100644
  
                          <TextView
                              android:layout_width="0dp"
-@@ -285,7 +395,7 @@
+@@ -285,7 +398,7 @@
                              android:layout_height="wrap_content"
                              android:layout_marginTop="4dp"
                              android:gravity="center"
@@ -40875,7 +41070,7 @@ index b32ed6b..47f6c77 100644
                              android:textSize="12sp" />
                      </LinearLayout>
  
-@@ -326,7 +436,7 @@
+@@ -326,7 +439,7 @@
                              android:layout_height="wrap_content"
                              android:layout_marginTop="4dp"
                              android:gravity="center"
@@ -41119,6 +41314,27 @@ index 33ab2a6..6467bf8 100644
          app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
          app:layout_constraintStart_toStartOf="parent"
          app:layout_constraintTop_toBottomOf="@id/toolbar" />
+diff --git a/app/src/main/res/layout/progress_msg_box.xml b/app/src/main/res/layout/progress_msg_box.xml
+index 33ac8ef..71f9835 100644
+--- a/app/src/main/res/layout/progress_msg_box.xml
++++ b/app/src/main/res/layout/progress_msg_box.xml
+@@ -14,6 +14,7 @@
+         android:orientation="horizontal">
+ 
+         <com.google.android.material.progressindicator.CircularProgressIndicator
++            style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
+             android:id="@+id/progressBar"
+             android:layout_width="40dp"
+             android:layout_height="40dp"
+@@ -21,6 +22,8 @@
+             android:indeterminate="true"
+             app:trackCornerRadius="10dp"
+             app:trackThickness="5dp"
++            app:waveAmplitude="2dp"
++            app:wavelength="15dp"
+             tools:indeterminate="false"
+             tools:progress="60" />
+ 
 diff --git a/app/src/main/res/layout/project_config_layout.xml b/app/src/main/res/layout/project_config_layout.xml
 index bc4e19b..53fc986 100644
 --- a/app/src/main/res/layout/project_config_layout.xml
@@ -41749,6 +41965,27 @@ index f4a42a2..32373db 100644
  
          <com.google.android.material.textfield.TextInputEditText
              android:id="@+id/string_header_input"
+diff --git a/app/src/main/res/layout/view_used_custom_blocks.xml b/app/src/main/res/layout/view_used_custom_blocks.xml
+index 8036cf9..63da10b 100644
+--- a/app/src/main/res/layout/view_used_custom_blocks.xml
++++ b/app/src/main/res/layout/view_used_custom_blocks.xml
+@@ -17,12 +17,15 @@
+         tools:text="You haven't used any custom blocks in this project." />
+ 
+     <com.google.android.material.progressindicator.CircularProgressIndicator
++        style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
+         android:id="@+id/progressIndicator"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:paddingTop="10dp"
+         android:layout_centerInParent="true"
+-        android:indeterminate="true" />
++        android:indeterminate="true"
++        app:waveAmplitude="2dp"
++        app:wavelength="15dp" />
+ 
+     <androidx.recyclerview.widget.RecyclerView
+         android:id="@+id/recyclerView"
 diff --git a/app/src/main/res/layout/webview_advanced_settings.xml b/app/src/main/res/layout/webview_advanced_settings.xml
 new file mode 100644
 index 0000000..06d9d37
@@ -53535,11 +53772,16 @@ index 7ba91d5..9e0deca 100644
 +    </style>
  </resources>
 diff --git a/app/src/main/res/values/themes.xml b/app/src/main/res/values/themes.xml
-index 1c45448..4a5a64d 100644
+index 1c45448..d82055b 100644
 --- a/app/src/main/res/values/themes.xml
 +++ b/app/src/main/res/values/themes.xml
-@@ -14,10 +14,19 @@
+@@ -12,12 +12,24 @@
+             @style/Preference.SketchwarePro.SwitchPreferenceCompat
+         </item>
          <item name="tabStyle">@style/Widget.SketchwarePro.TabLayout</item>
++        <!-- Progress do Forge: reto = Linear Wavy, redondo = Circular Wavy (Material 3 Expressive) -->
++        <item name="linearProgressIndicatorStyle">@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy</item>
++        <item name="circularProgressIndicatorStyle">@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy</item>
          <item name="alertDialogTheme">@style/ThemeOverlay.SketchwarePro.AlertDialog</item>
          <item name="materialAlertDialogTheme">@style/ThemeOverlay.SketchwarePro.AlertDialog</item>
 -        <item name="popupMenuStyle">@style/Widget.Material3.PopupMenu</item>
@@ -53560,7 +53802,17 @@ index 1c45448..4a5a64d 100644
          <!-- Type styles. -->
          <item name="textAppearanceDisplayLarge">@style/TextAppearance.SketchwarePro.DisplayLarge</item>
          <item name="textAppearanceDisplayMedium">@style/TextAppearance.SketchwarePro.DisplayMedium</item>
-@@ -52,15 +61,14 @@
+@@ -43,6 +55,9 @@
+     <style name="Theme.SketchwarePro.ProjectPreview">
+         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.SketchwarePro.BottomSheetDialog
+         </item>
++        <!-- Previa do projeto do usuario: progress como no app gerado, sem onda do Forge -->
++        <item name="linearProgressIndicatorStyle">@style/Widget.Material3.LinearProgressIndicator</item>
++        <item name="circularProgressIndicatorStyle">@style/Widget.Material3.CircularProgressIndicator</item>
+     </style>
+ 
+     <style name="Theme.SketchwarePro.SmallToolbar">
+@@ -52,15 +67,14 @@
  
      <style name="Theme.SketchwarePro.Starting.Base" parent="Theme.SplashScreen">
          <item name="windowSplashScreenAnimationDuration">850</item>
