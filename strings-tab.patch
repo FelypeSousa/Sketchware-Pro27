@@ -17277,12 +17277,15 @@ index 0000000..b127f60
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..10ee4e3
+index 0000000..b228b6a
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,2536 @@
+@@ -0,0 +1,2622 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
++import android.content.ClipData;
++import android.content.ClipboardManager;
++import android.content.Context;
 +import android.content.Intent;
 +import android.content.SharedPreferences;
 +import android.net.Uri;
@@ -18291,13 +18294,21 @@ index 0000000..10ee4e3
 +        executor.execute(() -> {
 +            String reply = null;
 +            String error = null;
++            String rawError = null;
++            boolean quotaError = false;
 +            try {
 +                reply = callApi(provider, model, apiKey, prompt, promptIndex);
 +            } catch (Exception e) {
-+                error = getString(R.string.infinyte_ai_error, String.valueOf(e.getMessage()));
++                rawError = String.valueOf(e.getMessage());
++                quotaError = isQuotaError(rawError);
++                error = quotaError
++                        ? getString(R.string.infinyte_ai_quota_message)
++                        : getString(R.string.infinyte_ai_error, rawError);
 +            }
 +            String finalReply = reply;
 +            String finalError = error;
++            String finalRawError = rawError;
++            boolean finalQuotaError = quotaError;
 +            runOnUiThread(() -> {
 +                stopProgressTicker();
 +                sending = false;
@@ -18318,6 +18329,9 @@ index 0000000..10ee4e3
 +                    saveTree();
 +                    if (autoFix) endAutoFixLoop();
 +                    addMessage(false, finalError);
++                    if (finalQuotaError) {
++                        showQuotaErrorDialog(provider, finalRawError);
++                    }
 +                    return;
 +                }
 +                List<FileAction> actions = new ArrayList<>();
@@ -18617,6 +18631,78 @@ index 0000000..10ee4e3
 +            if (text.contains(word)) return true;
 +        }
 +        return false;
++    }
++
++    /**
++     * Quota/crédito esgotado não é erro do projeto: o JSON bruto do
++     * provedor não ajuda o usuário. Detecta pelos códigos e termos que
++     * os provedores integrados usam (Qwen, OpenAI, Anthropic, Gemini,
++     * DeepSeek, OpenRouter, Groq, Mistral, xAI).
++     */
++    private boolean isQuotaError(String raw) {
++        if (raw == null) return false;
++        String text = raw.toLowerCase(Locale.ROOT);
++        boolean quotaWords = containsAny(text,
++                "free quota", "quota has been exhausted", "quota exhausted",
++                "insufficient_quota", "insufficient quota",
++                "insufficient balance", "insufficient credit",
++                "insufficient funds", "use free tier only",
++                "free tier", "billing", "payment information",
++                "add credits", "out of credits", "credit balance",
++                "exceeded your current quota", "quota exceeded",
++                "resource_exhausted", "resource exhausted",
++                "rate limit", "rate_limit", "too many requests");
++        if (!quotaWords) return false;
++        return text.contains("http 402") || text.contains("http 403")
++                || text.contains("http 429") || !text.startsWith("http ");
++    }
++
++    /** Ações úteis quando a cota acaba, sem repetir a chamada que falhou. */
++    private void showQuotaErrorDialog(AiProviderStore.Provider provider,
++                                      String rawError) {
++        java.util.List<String> actions = new ArrayList<>();
++        actions.add(getString(R.string.infinyte_ai_connect_change_model));
++        actions.add(getString(R.string.infinyte_ai_quota_change_provider));
++        final boolean hasConsole = provider != null
++                && provider.officialPage != null
++                && !provider.officialPage.isEmpty();
++        if (hasConsole) {
++            actions.add(AiProviderStore.QWEN_PROVIDER_ID.equals(provider.id)
++                    ? getString(R.string.infinyte_ai_quota_open_alibaba)
++                    : getString(R.string.infinyte_ai_quota_open_console,
++                            provider.name));
++        }
++        actions.add(getString(R.string.infinyte_ai_quota_copy_details));
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_quota_title)
++                .setMessage(R.string.infinyte_ai_quota_message)
++                .setItems(actions.toArray(new CharSequence[0]), (dialog, which) -> {
++                    if (which == 0) {
++                        showModelSelector();
++                    } else if (which == 1) {
++                        startActivity(new Intent(this, AiProvidersActivity.class));
++                    } else if (hasConsole && which == 2) {
++                        try {
++                            startActivity(new Intent(Intent.ACTION_VIEW,
++                                    Uri.parse(provider.officialPage)));
++                        } catch (Exception e) {
++                            Toast.makeText(this, provider.officialPage,
++                                    Toast.LENGTH_LONG).show();
++                        }
++                    } else {
++                        ClipboardManager clipboard = (ClipboardManager)
++                                getSystemService(Context.CLIPBOARD_SERVICE);
++                        if (clipboard != null) {
++                            clipboard.setPrimaryClip(ClipData.newPlainText(
++                                    "ai-error", rawError == null ? "" : rawError));
++                            Toast.makeText(this,
++                                    R.string.infinyte_ai_quota_details_copied,
++                                    Toast.LENGTH_SHORT).show();
++                        }
++                    }
++                })
++                .setNegativeButton(R.string.infinyte_close, null)
++                .show();
 +    }
 +
 +    private String callApi(AiProviderStore.Provider provider, String model,
@@ -39911,10 +39997,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..e9697a9
+index 0000000..e363be6
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3672 @@
+@@ -0,0 +1,3679 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -42260,6 +42346,13 @@ index 0000000..e9697a9
 +    <string name="infinyte_ai_key_ready">Chave de API salva. Agora pode me pedir qualquer coisa sobre este projeto.</string>
 +    <string name="infinyte_ai_thinking">Pensando...</string>
 +    <string name="infinyte_ai_error">Algo deu errado: %1$s</string>
++    <string name="infinyte_ai_quota_title">Cota esgotada</string>
++    <string name="infinyte_ai_quota_message">A cota grátis deste modelo acabou. Troque de modelo ou provedor, ou adicione pagamento/desative o modo somente gratuito no console do provedor.</string>
++    <string name="infinyte_ai_quota_change_provider">Trocar provedor</string>
++    <string name="infinyte_ai_quota_open_console">Abrir console do %1$s</string>
++    <string name="infinyte_ai_quota_open_alibaba">Abrir console da Alibaba</string>
++    <string name="infinyte_ai_quota_copy_details">Copiar detalhes técnicos</string>
++    <string name="infinyte_ai_quota_details_copied">Detalhes técnicos copiados</string>
 +    <string name="infinyte_ai_files_title">Arquivos do projeto</string>
 +    <string name="infinyte_ai_files_empty">Nenhum arquivo encontrado neste projeto ainda.</string>
 +    <string name="infinyte_ai_config_title">Chave de IA</string>
@@ -44015,7 +44108,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..ceb5412 100644
+index 8d0ca8a..e2a82d7 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -44060,7 +44153,7 @@ index 8d0ca8a..ceb5412 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1398 @@ Please try again later"</string>
+@@ -2288,4 +2289,1405 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -44132,6 +44225,13 @@ index 8d0ca8a..ceb5412 100644
 +    <string name="infinyte_ai_key_ready">API key saved. Now ask me anything about this project.</string>
 +    <string name="infinyte_ai_thinking">Thinking...</string>
 +    <string name="infinyte_ai_error">Something went wrong: %1$s</string>
++    <string name="infinyte_ai_quota_title">Quota used up</string>
++    <string name="infinyte_ai_quota_message">The free quota for this model has run out. Switch the model or provider, or add payment / turn off free-tier-only mode in the provider console.</string>
++    <string name="infinyte_ai_quota_change_provider">Switch provider</string>
++    <string name="infinyte_ai_quota_open_console">Open %1$s console</string>
++    <string name="infinyte_ai_quota_open_alibaba">Open Alibaba console</string>
++    <string name="infinyte_ai_quota_copy_details">Copy technical details</string>
++    <string name="infinyte_ai_quota_details_copied">Technical details copied</string>
 +    <string name="infinyte_ai_files_title">Project files</string>
 +    <string name="infinyte_ai_files_empty">No files found for this project yet.</string>
 +    <string name="infinyte_ai_config_title">AI key</string>
