@@ -17277,10 +17277,10 @@ index 0000000..b127f60
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..2034b57
+index 0000000..3848812
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,2750 @@
+@@ -0,0 +1,3240 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.ClipData;
@@ -17297,6 +17297,7 @@ index 0000000..2034b57
 +import android.security.keystore.KeyProperties;
 +import android.text.InputType;
 +import android.util.Base64;
++import android.util.Xml;
 +import android.view.LayoutInflater;
 +import android.view.MenuItem;
 +import android.view.View;
@@ -17333,7 +17334,9 @@ index 0000000..2034b57
 +import java.io.InputStream;
 +import java.io.InputStreamReader;
 +import java.io.OutputStream;
++import java.io.StringReader;
 +import java.net.HttpURLConnection;
++import java.net.SocketTimeoutException;
 +import java.net.URL;
 +import java.nio.charset.StandardCharsets;
 +import java.security.KeyStore;
@@ -17403,16 +17406,27 @@ index 0000000..2034b57
 +    private static final String KEY_ALIAS = "sketchware_forge_ai_key";
 +    private static final String DEFAULT_BASE_URL = "https://api.openai.com/v1";
 +    private static final String DEFAULT_MODEL = "gpt-4o-mini";
-+    private static final int MAX_CONTEXT_CHARS = 60000;
-+    private static final int MAX_FILE_CHARS = 20000;
++    // Orçamento de contexto por tipo de pedido: enviar o projeto
++    // inteiro em toda chamada deixava cada resposta lenta e cara.
++    // Arquivos centrais e os relevantes ao pedido/erros entram
++    // primeiro; o resto fica só listado pelo caminho.
++    private static final int CONTEXT_BUDGET_QUESTION = 16000;
++    private static final int CONTEXT_BUDGET_CHANGE = 28000;
++    private static final int CONTEXT_BUDGET_BIG = 48000;
++    private static final int CONTEXT_BUDGET_AUTOFIX = 24000;
++    private static final int MAX_FILE_CHARS = 14000;
 +    private static final int MAX_LISTED_FILES = 300;
++    private static final int MAX_PROMPT_LISTED_FILES = 120;
++    private static final int MAX_HISTORY_MESSAGES = 10;
++    private static final int MAX_HISTORY_CHARS = 12000;
++    private static final int MAX_HISTORY_MESSAGE_CHARS = 3000;
 +    private static final int MAX_AUTO_FIX_ATTEMPTS = 5;
-+    // Modelos grandes/reasoning gerando um projeto inteiro sem
-+    // streaming podem levar vários minutos para responder: 120s
-+    // estourava timeout com a geração ainda em andamento no
-+    // provedor. Conexão continua curta; leitura espera até 10 min.
++    // Teto de espera de uma geração: 30 minutos. É teto, não meta:
++    // contexto enxuto + streaming fazem a resposta chegar bem antes
++    // no uso normal. Conexão continua curta.
 +    private static final int AI_CONNECT_TIMEOUT_MS = 30000;
-+    private static final int AI_READ_TIMEOUT_MS = 600000;
++    private static final int AI_READ_TIMEOUT_MS = 1800000;
++    private static final long AI_GENERATION_DEADLINE_MS = 1800000L;
 +
 +    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 +    private final List<Message> messages = new ArrayList<>();
@@ -17452,6 +17466,12 @@ index 0000000..2034b57
 +    private Progress activeProgress;
 +    private int activeProgressIndex = -1;
 +    private Runnable progressTicker;
++    // Cache de conteúdo por caminho+mtime+tamanho: reler o projeto
++    // inteiro do disco a cada mensagem é trabalho local repetido.
++    private final Map<String, String> fileContentCache = new HashMap<>();
++    // Blocos <<<FILE:...>>> já mostrados no progresso via streaming.
++    private int streamedFilesShown;
++    private long lastStreamProgressAt;
 +
 +    private static class Message {
 +        final boolean user;
@@ -18143,9 +18163,9 @@ index 0000000..2034b57
 +
 +    private String autoFixPrompt(String errorLog) {
 +        String log = errorLog == null ? "" : errorLog.trim();
-+        if (log.length() > 12000) {
-+            log = log.substring(0, 4000) + "\n...\n"
-+                    + log.substring(log.length() - 8000);
++        if (log.length() > 9000) {
++            log = log.substring(0, 3000) + "\n...\n"
++                    + log.substring(log.length() - 6000);
 +        }
 +        return "The project just failed to compile in the Sketchware Forge engine. "
 +                + "Fix the cause automatically. Reply with a very short explanation and "
@@ -18323,17 +18343,33 @@ index 0000000..2034b57
 +        saveHistory();
 +        startProgressTicker();
 +
++        streamedFilesShown = 0;
 +        executor.execute(() -> {
 +            String reply = null;
 +            String error = null;
 +            String rawError = null;
 +            boolean quotaError = false;
 +            boolean timeoutError = false;
++            // Parsing e validação local fora da thread da tela:
++            // resposta grande não trava a interface ao chegar.
++            List<FileAction> parsedActions = new ArrayList<>();
++            List<String> parsedInvalidPaths = new ArrayList<>();
++            List<String> parsedWarnings = new ArrayList<>();
 +            try {
-+                reply = callApi(provider, model, apiKey, prompt, promptIndex);
++                reply = callApi(provider, model, apiKey, prompt, promptIndex, autoFix);
 +                if (generationCanceled) {
 +                    reply = null;
 +                    error = getString(R.string.infinyte_ai_generation_stopped);
++                } else {
++                    for (FileAction action : parseActions(reply)) {
++                        try {
++                            resolveActionPath(action.path);
++                            parsedActions.add(action);
++                        } catch (Exception e) {
++                            parsedInvalidPaths.add(action.path);
++                        }
++                    }
++                    parsedWarnings = validateActions(parsedActions);
 +                }
 +            } catch (Exception e) {
 +                rawError = String.valueOf(e.getMessage());
@@ -18382,16 +18418,8 @@ index 0000000..2034b57
 +                    }
 +                    return;
 +                }
-+                List<FileAction> actions = new ArrayList<>();
-+                List<String> invalidPaths = new ArrayList<>();
-+                for (FileAction action : parseActions(finalReply)) {
-+                    try {
-+                        resolveActionPath(action.path);
-+                        actions.add(action);
-+                    } catch (Exception e) {
-+                        invalidPaths.add(action.path);
-+                    }
-+                }
++                List<FileAction> actions = parsedActions;
++                List<String> invalidPaths = parsedInvalidPaths;
 +                finishProgress(progress, actions, false);
 +                node.status = "done";
 +                node.reply = finalReply.length() > 30000
@@ -18403,6 +18431,11 @@ index 0000000..2034b57
 +                    addMessage(false, getString(
 +                            R.string.infinyte_ai_invalid_paths,
 +                            String.join(", ", invalidPaths)));
++                }
++                if (!parsedWarnings.isEmpty()) {
++                    addMessage(false, getString(
++                            R.string.infinyte_ai_validation_warning,
++                            String.join(", ", parsedWarnings)));
 +                }
 +                if (!actions.isEmpty()) {
 +                    confirmActions(actions, autoFix);
@@ -18826,50 +18859,148 @@ index 0000000..2034b57
 +                .show();
 +    }
 +
++    /**
++     * Chamada principal da geração. Streaming primeiro: a resposta
++     * começa a chegar em segundos, o progresso mostra cada arquivo
++     * assim que o bloco fecha e o timeout de leitura vira tempo sem
++     * receber nada (com teto total de 30 min). Se o provedor não
++     * aceitar streaming/temperature (HTTP 400/404/405/422) ou a
++     * resposta vier vazia/quebrada antes de qualquer arquivo
++     * completo, tenta uma vez sem streaming e sem parâmetros
++     * opcionais. Quota/autenticação nunca repetem a chamada.
++     */
 +    private String callApi(AiProviderStore.Provider provider, String model,
-+                           String apiKey, String prompt, int promptIndex) throws Exception {
++                           String apiKey, String prompt, int promptIndex,
++                           boolean autoFix) throws Exception {
 +        String endpoint = AiProviderStore.endpoint(
 +                AiProviderStore.baseUrl(this, provider), "/chat/completions");
++        JSONArray apiMessages = buildApiMessages(prompt, promptIndex, autoFix);
++        boolean temperature = temperatureSafe(model);
++        try {
++            return executeChat(endpoint, apiKey, model, apiMessages,
++                    true, temperature);
++        } catch (Exception e) {
++            if (generationCanceled || !canFallback(e)) throw e;
++            return executeChat(endpoint, apiKey, model, apiMessages,
++                    false, false);
++        }
++    }
 +
++    /** Erro em que vale tentar de novo sem streaming/parâmetros. */
++    private boolean canFallback(Exception e) {
++        if (e instanceof ApiException) {
++            int code = ((ApiException) e).code;
++            if (code == 400 || code == 404 || code == 405 || code == 422) {
++                return true;
++            }
++            // Resposta 2xx vazia/ilegível também pode ser formato
++            // de streaming que este provedor não segue.
++            return code >= 200 && code < 300;
++        }
++        // Falha de rede antes de qualquer conteúdo: uma tentativa
++        // sem streaming. Timeout e cancelamento não repetem.
++        return !(e instanceof SocketTimeoutException)
++                && streamedFilesShown == 0;
++    }
++
++    private static class ApiException extends Exception {
++        final int code;
++
++        ApiException(int code, String message) {
++            super(message);
++            this.code = code;
++        }
++    }
++
++    /**
++     * Temperature baixa deixa o código mais consistente. Modelos de
++     * reasoning conhecidos rejeitam temperature diferente do padrão
++     * (HTTP 400), então neles o parâmetro nem é enviado; qualquer
++     * outro provedor que rejeitar cai no fallback sem parâmetros.
++     * max_tokens e reasoning_effort não são enviados: o limite de
++     * saída varia por modelo (valor alto dá 400, baixo trunca
++     * projeto inteiro) e reasoning_effort só existe em parte dos
++     * provedores.
++     */
++    private boolean temperatureSafe(String model) {
++        String name = model == null ? "" : model.toLowerCase(Locale.US);
++        return !name.startsWith("o1") && !name.startsWith("o3")
++                && !name.startsWith("o4") && !name.contains("gpt-5")
++                && !name.contains("reasoner") && !name.contains("reasoning")
++                && !name.startsWith("qwq") && !name.contains("thinking");
++    }
++
++    private JSONArray buildApiMessages(String prompt, int promptIndex,
++                                       boolean autoFix) throws Exception {
 +        JSONArray apiMessages = new JSONArray();
 +        apiMessages.put(new JSONObject()
 +                .put("role", "system")
-+                .put("content", systemPrompt()));
-+        int start = Math.max(0, promptIndex - 12);
-+        for (int i = start; i < promptIndex; i++) {
++                .put("content", systemPrompt(prompt, autoFix)));
++        // Histórico enxuto: últimas mensagens, cada uma limitada e
++        // com teto total, sem cards de erro nem arquivos antigos
++        // inteiros (o conteúdo atual já vai no contexto).
++        List<JSONObject> history = new ArrayList<>();
++        int historyChars = 0;
++        int start = Math.max(0, promptIndex - MAX_HISTORY_MESSAGES);
++        for (int i = promptIndex - 1; i >= start; i--) {
 +            Message message = messages.get(i);
 +            if (message.progress != null) continue;
-+            if (message.text.equals(getString(R.string.infinyte_ai_thinking))) continue;
++            if (message.text.equals(getString(R.string.infinyte_ai_thinking))
++                    || message.text.equals(getString(R.string.infinyte_ai_quota_message))
++                    || message.text.equals(getString(R.string.infinyte_ai_timeout_message))
++                    || message.text.equals(getString(R.string.infinyte_ai_generation_stopped))) {
++                continue;
++            }
 +            String content = message.text;
 +            if (!message.user && content.contains("<<<FILE:")) {
-+                // Não reenvia arquivos inteiros antigos: resume os
-+                // caminhos (o conteúdo atual já vai no contexto).
 +                StringBuilder summary = new StringBuilder("[Files proposed:");
 +                for (FileAction action : parseActions(content)) {
 +                    summary.append(' ').append(action.path);
 +                }
 +                content = summary.append(']').toString();
 +            }
-+            apiMessages.put(new JSONObject()
++            if (content.length() > MAX_HISTORY_MESSAGE_CHARS) {
++                int head = MAX_HISTORY_MESSAGE_CHARS * 2 / 3;
++                int tail = MAX_HISTORY_MESSAGE_CHARS - head;
++                content = content.substring(0, head) + "\n... [trimmed] ...\n"
++                        + content.substring(content.length() - tail);
++            }
++            if (historyChars + content.length() > MAX_HISTORY_CHARS
++                    && !history.isEmpty()) {
++                break;
++            }
++            historyChars += content.length();
++            history.add(0, new JSONObject()
 +                    .put("role", message.user ? "user" : "assistant")
 +                    .put("content", content));
 +        }
++        for (JSONObject item : history) apiMessages.put(item);
 +        apiMessages.put(new JSONObject().put("role", "user").put("content", prompt));
++        return apiMessages;
++    }
 +
++    private String executeChat(String endpoint, String apiKey, String model,
++                               JSONArray apiMessages, boolean stream,
++                               boolean temperature) throws Exception {
 +        JSONObject body = new JSONObject()
 +                .put("model", model)
 +                .put("messages", apiMessages);
++        if (stream) body.put("stream", true);
++        if (temperature) body.put("temperature", 0.2);
 +
-+        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
++        HttpURLConnection connection =
++                (HttpURLConnection) new URL(endpoint).openConnection();
 +        activeConnection = connection;
-+        String response;
-+        int code;
++        long startedAt = System.currentTimeMillis();
 +        try {
 +            connection.setRequestMethod("POST");
 +            connection.setConnectTimeout(AI_CONNECT_TIMEOUT_MS);
 +            connection.setReadTimeout(AI_READ_TIMEOUT_MS);
 +            connection.setDoOutput(true);
 +            connection.setRequestProperty("Content-Type", "application/json");
++            if (stream) {
++                connection.setRequestProperty("Accept", "text/event-stream");
++            }
 +            if (!apiKey.isEmpty()) {
 +                connection.setRequestProperty("Authorization", "Bearer " + apiKey);
 +                connection.setRequestProperty("x-api-key", apiKey);
@@ -18877,31 +19008,145 @@ index 0000000..2034b57
 +            try (OutputStream out = connection.getOutputStream()) {
 +                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
 +            }
-+            code = connection.getResponseCode();
-+            InputStream stream = code >= 200 && code < 300
-+                    ? connection.getInputStream() : connection.getErrorStream();
-+            response = readAll(stream);
++            int code = connection.getResponseCode();
++            if (code < 200 || code >= 300) {
++                String response = readAll(connection.getErrorStream());
++                throw new ApiException(code,
++                        "HTTP " + code + ": " + shorten(response, 300));
++            }
++            String content = stream
++                    ? readStreamedContent(connection, startedAt)
++                    : readPlainContent(connection);
++            if (content.trim().isEmpty()) {
++                throw new ApiException(code, "HTTP " + code + ": empty reply");
++            }
++            return content.trim();
 +        } finally {
 +            if (activeConnection == connection) activeConnection = null;
 +            connection.disconnect();
 +        }
-+        if (code < 200 || code >= 300) {
-+            throw new Exception("HTTP " + code + ": " + shorten(response, 300));
-+        }
++    }
++
++    /** Resposta sem streaming: JSON único com choices[0].message. */
++    private String readPlainContent(HttpURLConnection connection) throws Exception {
++        String response = readAll(connection.getInputStream());
++        return contentFromJson(response);
++    }
++
++    private String contentFromJson(String response) throws Exception {
 +        JSONObject json = new JSONObject(response);
 +        JSONArray choices = json.optJSONArray("choices");
 +        if (choices == null || choices.length() == 0) {
-+            throw new Exception(shorten(response, 300));
++            throw new ApiException(200, shorten(response, 300));
 +        }
-+        String content = choices.getJSONObject(0).optJSONObject("message") == null
-+                ? "" : choices.getJSONObject(0).getJSONObject("message").optString("content", "");
-+        if (content.trim().isEmpty()) {
-+            throw new Exception(shorten(response, 300));
-+        }
-+        return content.trim();
++        JSONObject message = choices.getJSONObject(0).optJSONObject("message");
++        return message == null ? "" : message.optString("content", "");
 +    }
 +
-+    private String systemPrompt() {
++    /**
++     * Lê a resposta em streaming (SSE no formato OpenAI, usado por
++     * todos os provedores integrados; delta.text do formato nativo
++     * da Anthropic também é aceito). Se o provedor ignorar o
++     * streaming e devolver JSON único, ele é aproveitado do mesmo
++     * jeito. Reasoning/thinking separado (reasoning_content) é
++     * ignorado: só o conteúdo final entra no chat.
++     */
++    private String readStreamedContent(HttpURLConnection connection,
++                                       long startedAt) throws Exception {
++        StringBuilder content = new StringBuilder();
++        StringBuilder plainJson = null;
++        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
++                connection.getInputStream(), StandardCharsets.UTF_8))) {
++            String line;
++            while ((line = reader.readLine()) != null) {
++                if (generationCanceled) {
++                    throw new Exception(
++                            getString(R.string.infinyte_ai_generation_stopped));
++                }
++                if (System.currentTimeMillis() - startedAt
++                        > AI_GENERATION_DEADLINE_MS) {
++                    throw new SocketTimeoutException(
++                            "timeout after 30 minutes");
++                }
++                String trimmed = line.trim();
++                if (trimmed.isEmpty() || trimmed.startsWith("event:")
++                        || trimmed.startsWith(":")) {
++                    continue;
++                }
++                if (!trimmed.startsWith("data:")) {
++                    // Sem SSE: provedor devolveu JSON único.
++                    if (plainJson == null) plainJson = new StringBuilder();
++                    plainJson.append(line).append('\n');
++                    continue;
++                }
++                String data = trimmed.substring(5).trim();
++                if ("[DONE]".equals(data)) break;
++                String piece = streamDelta(data);
++                if (!piece.isEmpty()) {
++                    content.append(piece);
++                    reportStreamProgress(content);
++                }
++            }
++        }
++        if (content.length() == 0 && plainJson != null) {
++            return contentFromJson(plainJson.toString());
++        }
++        return content.toString();
++    }
++
++    /** Extrai o texto de um evento SSE; vazio se não houver texto. */
++    private String streamDelta(String data) {
++        try {
++            JSONObject json = new JSONObject(data);
++            JSONArray choices = json.optJSONArray("choices");
++            if (choices != null && choices.length() > 0) {
++                JSONObject choice = choices.getJSONObject(0);
++                JSONObject delta = choice.optJSONObject("delta");
++                if (delta != null) return delta.optString("content", "");
++                JSONObject message = choice.optJSONObject("message");
++                if (message != null) return message.optString("content", "");
++                return choice.optString("text", "");
++            }
++            // Formato nativo Anthropic: content_block_delta/delta.text.
++            JSONObject delta = json.optJSONObject("delta");
++            if (delta != null) return delta.optString("text", "");
++        } catch (Exception ignored) {
++        }
++        return "";
++    }
++
++    /**
++     * Progresso real: cada bloco <<<FILE:...>>> que fecha no
++     * streaming vira um passo concluído no card, na hora.
++     */
++    private void reportStreamProgress(CharSequence content) {
++        long now = System.currentTimeMillis();
++        if (now - lastStreamProgressAt < 400) return;
++        lastStreamProgressAt = now;
++        List<String> completed = new ArrayList<>();
++        Matcher matcher = Pattern.compile(
++                "<<<\\s*FILE\\s*:\\s*([^>]+?)\\s*>>>.*?<<<\\s*END\\s*>>>",
++                Pattern.DOTALL).matcher(content);
++        while (matcher.find()) completed.add(matcher.group(1).trim());
++        if (completed.size() <= streamedFilesShown) return;
++        List<String> fresh = new ArrayList<>(
++                completed.subList(streamedFilesShown, completed.size()));
++        streamedFilesShown = completed.size();
++        runOnUiThread(() -> {
++            Progress progress = activeProgress;
++            if (progress == null || progress.finished) return;
++            for (String path : fresh) {
++                String normalized = normalizeActionPath(path);
++                Step step = new Step(groupOf(normalized),
++                        stepLabel(new FileAction(false, normalized, "")));
++                step.state = Step.DONE;
++                progress.steps.add(step);
++            }
++            refreshProgress();
++        });
++    }
++
++    private String systemPrompt(String userPrompt, boolean autoFix) {
 +        String pkgPath = packageName.replace('.', '/');
 +        StringBuilder prompt = new StringBuilder();
 +        prompt.append("You are the individual AI agent of one Sketchware Forge project. ")
@@ -18946,7 +19191,20 @@ index 0000000..2034b57
 +                        + "data/files/resource/values/, data/files/resource/layout/ and "
 +                        + "custom Java in data/files/java/, but prefer source/ for the app "
 +                        + "itself.\n\n")
-+                .append(projectContext());
++                .append("SPEED AND QUALITY: work as fast as possible without "
++                        + "losing quality. Think briefly internally; never output "
++                        + "your plan or reasoning. Start directly: at most two short "
++                        + "lines of explanation, then the FILE blocks. Output ONLY "
++                        + "the files that must be created or changed for this "
++                        + "request; never repeat unchanged files. Each file must be "
++                        + "complete but minimal: no placeholders, no TODO, no extra "
++                        + "features that were not requested, no long comments. Before "
++                        + "answering, check consistency yourself (layout ids, R "
++                        + "references, imports, manifest activities/permissions, "
++                        + "well-formed XML) so it compiles on the first try. For a "
++                        + "plain question with no change requested, answer in a few "
++                        + "short lines and output no FILE blocks.\n\n")
++                .append(projectContext(userPrompt, autoFix));
 +        return prompt.toString();
 +    }
 +
@@ -19004,48 +19262,212 @@ index 0000000..2034b57
 +        return file.getName();
 +    }
 +
-+    private String projectContext() {
++    /**
++     * Contexto enxuto e relevante: lista de caminhos limitada e
++     * conteúdo só dos arquivos centrais e dos relacionados ao
++     * pedido (nome citado, palavras do pedido no caminho/conteúdo,
++     * arquivo nomeado no erro de compilação), dentro de um
++     * orçamento por tipo de pedido. Antes iam até 60 mil
++     * caracteres em toda chamada, inclusive pergunta simples e
++     * cada tentativa do auto-fix.
++     */
++    private String projectContext(String userPrompt, boolean autoFix) {
 +        List<File> files = listProjectFiles();
-+        // Prioridade: código/telas da IA primeiro, para o contexto
-+        // não encher com arquivos secundários antes do essencial.
-+        files.sort((a, b) -> Integer.compare(
-+                contextPriority(relativePath(a)),
-+                contextPriority(relativePath(b))));
-+        StringBuilder context = new StringBuilder(
-+                "Project files (source/ = real app code applied at compile; "
-+                        + "generated mysc/ is excluded):\n");
++        Map<File, String> relatives = new HashMap<>();
++        for (File file : files) relatives.put(file, relativePath(file));
++
++        int budget = contextBudget(userPrompt, autoFix);
++        Set<String> tokens = promptTokens(userPrompt);
++        String promptLower = userPrompt == null ? ""
++                : userPrompt.toLowerCase(Locale.US);
++
++        // Conteúdo (limitado, com cache) só de texto editável:
++        // source/ e data/files/. Internos de data/ não são texto
++        // comum e não devem ser editados nem gastar contexto.
++        Map<File, String> contents = new HashMap<>();
++        Map<File, Integer> scores = new HashMap<>();
 +        for (File file : files) {
-+            context.append("- ").append(relativePath(file))
-+                    .append(" (").append(file.length()).append(" bytes)\n");
-+        }
-+        context.append("\nFile contents (text files, truncated):\n");
-+        int total = 0;
-+        for (File file : files) {
-+            if (total >= MAX_CONTEXT_CHARS) break;
-+            String relative = relativePath(file);
-+            // Só texto editável: source/ e data/files/. Os arquivos
-+            // internos de data/ (logic/view/library) não são texto
-+            // comum e não devem ser editados nem gastar contexto.
++            String relative = relatives.get(file);
 +            if (!relative.startsWith("source/")
 +                    && !relative.startsWith("data/files/")) continue;
 +            if (!isTextFile(file)) continue;
-+            try {
-+                String content = readAll(new FileInputStream(file));
-+                if (content.length() > MAX_FILE_CHARS) {
-+                    content = content.substring(0, MAX_FILE_CHARS)
-+                            + "\n... [truncated]";
-+                }
-+                if (total + content.length() > MAX_CONTEXT_CHARS) {
-+                    content = content.substring(0,
-+                            Math.max(0, MAX_CONTEXT_CHARS - total));
-+                }
-+                total += content.length();
-+                context.append("\n--- ").append(relative).append(" ---\n")
-+                        .append(content).append("\n");
-+            } catch (Exception ignored) {
++            String content = readTextCapped(file, MAX_FILE_CHARS);
++            if (content == null) continue;
++            contents.put(file, content);
++            scores.put(file, relevanceScore(relative, content,
++                    promptLower, tokens));
++        }
++
++        List<File> ordered = new ArrayList<>(contents.keySet());
++        ordered.sort((a, b) -> {
++            int byScore = Integer.compare(scores.get(b), scores.get(a));
++            if (byScore != 0) return byScore;
++            int byPriority = Integer.compare(
++                    contextPriority(relatives.get(a)),
++                    contextPriority(relatives.get(b)));
++            if (byPriority != 0) return byPriority;
++            return Long.compare(a.length(), b.length());
++        });
++
++        StringBuilder context = new StringBuilder(
++                "Project files (source/ = real app code applied at compile; "
++                        + "generated mysc/ is excluded):\n");
++        List<File> listed = new ArrayList<>(files);
++        listed.sort((a, b) -> Integer.compare(
++                contextPriority(relatives.get(a)),
++                contextPriority(relatives.get(b))));
++        int shown = 0;
++        for (File file : listed) {
++            if (shown >= MAX_PROMPT_LISTED_FILES) break;
++            context.append("- ").append(relatives.get(file))
++                    .append(" (").append(file.length()).append(" bytes)\n");
++            shown++;
++        }
++        if (listed.size() > shown) {
++            context.append("- ... and ").append(listed.size() - shown)
++                    .append(" more files\n");
++        }
++
++        context.append("\nFile contents (most relevant first; contents of "
++                + "less relevant files are omitted to answer faster, "
++                + "but they exist as listed above):\n");
++        int total = 0;
++        Set<String> seenContents = new HashSet<>();
++        for (File file : ordered) {
++            String relative = relatives.get(file);
++            String content = contents.get(file);
++            boolean core = isCoreFile(relative);
++            // Arquivo citado pelo nome no pedido/erro entra mesmo
++            // se os centrais já estouraram o orçamento.
++            boolean named = scores.get(file) >= 500 && !core;
++            if (!core && !named && total >= budget) continue;
++            // Mesmo conteúdo em dois caminhos (ex.: source/ e
++            // data/files/): manda uma vez só.
++            String fingerprint = content.length() + ":" + content.hashCode();
++            if (!seenContents.add(fingerprint)) continue;
++            if (content.length() > MAX_FILE_CHARS) {
++                content = content.substring(0, MAX_FILE_CHARS)
++                        + "\n... [truncated]";
 +            }
++            if (!core && !named && total + content.length() > budget) {
++                int room = budget - total;
++                if (room < 800) continue;
++                content = content.substring(0, room) + "\n... [truncated]";
++            }
++            total += content.length();
++            context.append("\n--- ").append(relative).append(" ---\n")
++                    .append(content).append("\n");
 +        }
 +        return context.toString();
++    }
++
++    /** Orçamento de caracteres de conteúdo conforme o pedido. */
++    private int contextBudget(String userPrompt, boolean autoFix) {
++        if (autoFix) return CONTEXT_BUDGET_AUTOFIX;
++        String prompt = userPrompt == null ? "" : userPrompt;
++        if (!isChangeRequest(prompt)) return CONTEXT_BUDGET_QUESTION;
++        String lower = prompt.toLowerCase(Locale.US);
++        boolean big = prompt.length() > 600 || containsAny(lower,
++                "app completo", "aplicativo completo", "projeto inteiro",
++                "do zero", "cria um app", "crie um app", "criar um app",
++                "cria um aplicativo", "novo app", "complete app",
++                "whole app", "entire app", "from scratch",
++                "create an app", "new app", "full app");
++        return big ? CONTEXT_BUDGET_BIG : CONTEXT_BUDGET_CHANGE;
++    }
++
++    /** Arquivos que sempre entram: são a base de qualquer app. */
++    private boolean isCoreFile(String relative) {
++        String name = relative.substring(relative.lastIndexOf('/') + 1);
++        return name.equals("AndroidManifest.xml")
++                || name.equals("MainActivity.java")
++                || name.equals("activity_main.xml")
++                || name.equals("strings.xml");
++    }
++
++    /**
++     * Relevância do arquivo para este pedido: arquivo central,
++     * nome citado no pedido/erro, palavras do pedido no caminho
++     * ou no conteúdo.
++     */
++    private int relevanceScore(String relative, String content,
++                               String promptLower, Set<String> tokens) {
++        int score = 0;
++        if (isCoreFile(relative)) score += 1000;
++        String name = relative.substring(relative.lastIndexOf('/') + 1)
++                .toLowerCase(Locale.US);
++        String base = name.contains(".")
++                ? name.substring(0, name.lastIndexOf('.')) : name;
++        if (!promptLower.isEmpty()
++                && (promptLower.contains(name)
++                        || (base.length() >= 4 && promptLower.contains(base)))) {
++            score += 500;
++        }
++        String relativeLower = relative.toLowerCase(Locale.US);
++        String contentLower = null;
++        for (String token : tokens) {
++            if (relativeLower.contains(token)) score += 40;
++            if (contentLower == null) {
++                contentLower = content.toLowerCase(Locale.US);
++            }
++            int at = contentLower.indexOf(token);
++            int hits = 0;
++            while (at >= 0 && hits < 5) {
++                hits++;
++                at = contentLower.indexOf(token, at + token.length());
++            }
++            score += hits * 4;
++        }
++        return score;
++    }
++
++    /** Palavras úteis do pedido (sem conectivos PT/EN comuns). */
++    private Set<String> promptTokens(String userPrompt) {
++        Set<String> tokens = new HashSet<>();
++        if (userPrompt == null) return tokens;
++        String[] stop = {"para", "como", "esse", "essa", "este", "esta",
++                "isso", "quero", "preciso", "fazer", "criar", "crie",
++                "cria", "adicionar", "adicione", "mudar", "mude",
++                "alterar", "altere", "corrigir", "corrija", "quando",
++                "onde", "tambem", "também", "mais", "muito", "with",
++                "that", "this", "from", "have", "make", "create",
++                "change", "please", "want", "need", "should", "would"};
++        Set<String> stopSet = new HashSet<>(java.util.Arrays.asList(stop));
++        for (String word : userPrompt.toLowerCase(Locale.US)
++                .split("[^a-z0-9_à-ÿ]+")) {
++            if (word.length() >= 4 && !stopSet.contains(word)) {
++                tokens.add(word);
++            }
++            if (tokens.size() >= 40) break;
++        }
++        return tokens;
++    }
++
++    /**
++     * Lê no máximo cap+1 caracteres de texto (o +1 detecta
++     * truncamento), com cache por caminho+mtime+tamanho.
++     */
++    private String readTextCapped(File file, int cap) {
++        String key = file.getAbsolutePath() + "|" + file.lastModified()
++                + "|" + file.length();
++        String cached = fileContentCache.get(key);
++        if (cached != null) return cached;
++        StringBuilder builder = new StringBuilder();
++        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
++                new FileInputStream(file), StandardCharsets.UTF_8))) {
++            char[] buffer = new char[4096];
++            int read;
++            while (builder.length() <= cap
++                    && (read = reader.read(buffer)) > 0) {
++                builder.append(buffer, 0, read);
++            }
++        } catch (Exception e) {
++            return null;
++        }
++        String content = builder.toString();
++        if (fileContentCache.size() > 200) fileContentCache.clear();
++        fileContentCache.put(key, content);
++        return content;
 +    }
 +
 +    private int contextPriority(String relative) {
@@ -19091,6 +19513,74 @@ index 0000000..2034b57
 +                        .show();
 +            });
 +        });
++    }
++
++    /**
++     * Validação local barata antes da proposta: XML bem formado,
++     * JSON válido e chaves balanceadas no Java. Não bloqueia a
++     * confirmação (quem decide é o usuário) e não gasta chamada
++     * extra de revisão: só avisa o que provavelmente quebraria a
++     * compilação.
++     */
++    private List<String> validateActions(List<FileAction> actions) {
++        List<String> warnings = new ArrayList<>();
++        for (FileAction action : actions) {
++            if (action.delete) continue;
++            String lower = action.path.toLowerCase(Locale.US);
++            try {
++                if (lower.endsWith(".xml")) {
++                    org.xmlpull.v1.XmlPullParser parser = Xml.newPullParser();
++                    parser.setFeature(
++                            org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_NAMESPACES,
++                            false);
++                    parser.setInput(new StringReader(action.content));
++                    int event = parser.getEventType();
++                    while (event != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
++                        event = parser.next();
++                    }
++                } else if (lower.endsWith(".json")) {
++                    String trimmed = action.content.trim();
++                    if (trimmed.startsWith("[")) {
++                        new JSONArray(trimmed);
++                    } else {
++                        new JSONObject(trimmed);
++                    }
++                } else if (lower.endsWith(".java") || lower.endsWith(".kt")) {
++                    if (!balancedBraces(action.content)) {
++                        warnings.add(action.path);
++                    }
++                }
++            } catch (Exception e) {
++                warnings.add(action.path);
++            }
++        }
++        return warnings;
++    }
++
++    /** Chaves balanceadas fora de strings/comentários simples. */
++    private boolean balancedBraces(String code) {
++        int depth = 0;
++        boolean inString = false;
++        boolean inChar = false;
++        boolean escaped = false;
++        for (int i = 0; i < code.length(); i++) {
++            char c = code.charAt(i);
++            if (escaped) {
++                escaped = false;
++                continue;
++            }
++            if (c == '\\' && (inString || inChar)) {
++                escaped = true;
++            } else if (c == '"' && !inChar) {
++                inString = !inString;
++            } else if (c == '\'' && !inString) {
++                inChar = !inChar;
++            } else if (!inString && !inChar) {
++                if (c == '{') depth++;
++                else if (c == '}' && --depth < 0) return false;
++            }
++        }
++        return depth == 0;
 +    }
 +
 +    private List<FileAction> parseActions(String reply) {
@@ -40125,10 +40615,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..27c5a43
+index 0000000..6949518
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3685 @@
+@@ -0,0 +1,3686 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -42511,6 +43001,7 @@ index 0000000..27c5a43
 +    <string name="infinyte_ai_no_files_final">A IA não gerou nenhum arquivo, então nada foi alterado no projeto. Tenta de novo, pede de outro jeito ou troca o modelo.</string>
 +    <string name="infinyte_ai_pending_compile">Tem alterações da IA esperando tua confirmação. Confirma ou cancela primeiro, senão o APK sai sem elas.</string>
 +    <string name="infinyte_ai_invalid_paths">Estes caminhos foram ignorados porque estão fora dos arquivos editáveis do projeto: %1$s</string>
++    <string name="infinyte_ai_validation_warning">Aviso: estes arquivos propostos parecem inválidos (XML/JSON mal formado ou chaves do Java desbalanceadas) e podem falhar na compilação: %1$s</string>
 +    <string name="infinyte_ai_compile_source">Aplicando %1$d arquivo(s) da IA na compilação...</string>
 +    <string name="infinyte_ai_settings_title">Configuração da IA</string>
 +    <string name="infinyte_ai_settings_desc">Provedores, chaves de API e modelos do agente de IA</string>
@@ -44242,7 +44733,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..66edb56 100644
+index 8d0ca8a..34fc1ed 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -44287,7 +44778,7 @@ index 8d0ca8a..66edb56 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1411 @@ Please try again later"</string>
+@@ -2288,4 +2289,1412 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -44396,6 +44887,7 @@ index 8d0ca8a..66edb56 100644
 +    <string name="infinyte_ai_no_files_final">The AI did not generate any file, so nothing was changed in the project. Try again, ask in another way or switch the model.</string>
 +    <string name="infinyte_ai_pending_compile">There are AI changes waiting for your confirmation. Confirm or cancel them first, otherwise the APK will not include them.</string>
 +    <string name="infinyte_ai_invalid_paths">These paths were ignored because they are outside the editable project files: %1$s</string>
++    <string name="infinyte_ai_validation_warning">Warning: these proposed files look invalid (malformed XML/JSON or unbalanced Java braces) and may fail to compile: %1$s</string>
 +    <string name="infinyte_ai_compile_source">Applying %1$d AI source file(s) to the build...</string>
 +    <string name="infinyte_ai_settings_title">AI configuration</string>
 +    <string name="infinyte_ai_settings_desc">Providers, API keys and models of the AI agent</string>
