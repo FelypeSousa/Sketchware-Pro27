@@ -13636,10 +13636,10 @@ index 6f89bce..369fa39 100644
          }
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
 new file mode 100644
-index 0000000..8724ea0
+index 0000000..3d04026
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
-@@ -0,0 +1,664 @@
+@@ -0,0 +1,844 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.ActivityNotFoundException;
@@ -13649,6 +13649,8 @@ index 0000000..8724ea0
 +import android.content.Intent;
 +import android.net.Uri;
 +import android.os.Bundle;
++import android.text.Editable;
++import android.text.TextWatcher;
 +import android.view.LayoutInflater;
 +import android.view.View;
 +import android.view.ViewGroup;
@@ -13702,18 +13704,19 @@ index 0000000..8724ea0
 +    private MaterialButton testButton;
 +    private MaterialButton useButton;
 +    private MaterialButton removeButton;
-+    private View qwenConnectCard;
-+    private TextView qwenConnectDescription;
-+    private MaterialButton qwenConnectButton;
-+    private MaterialButton qwenGuideButton;
-+    private MaterialButton qwenCheckClipboardButton;
++    private View connectCard;
++    private TextView connectTitle;
++    private TextView connectDescription;
++    private MaterialButton connectButton;
++    private MaterialButton guideButton;
++    private MaterialButton checkClipboardButton;
 +    private TextView modelsCount;
 +    private TextView modelsEmpty;
 +    private ModelsAdapter modelsAdapter;
 +    private final List<String> models = new ArrayList<>();
 +    private final Set<String> selected = new LinkedHashSet<>();
 +    private boolean testing;
-+    private boolean qwenDialogShowing;
++    private boolean connectDialogShowing;
 +
 +    @Override
 +    public void onCreate(Bundle savedInstanceState) {
@@ -13762,15 +13765,30 @@ index 0000000..8724ea0
 +        testButton = findViewById(R.id.ai_provider_test);
 +        useButton = findViewById(R.id.ai_provider_use);
 +        removeButton = findViewById(R.id.ai_provider_remove);
-+        qwenConnectCard = findViewById(R.id.ai_qwen_connect_card);
-+        qwenConnectDescription = findViewById(R.id.ai_qwen_connect_description);
-+        qwenConnectButton = findViewById(R.id.ai_qwen_connect_button);
-+        qwenGuideButton = findViewById(R.id.ai_qwen_guide_button);
-+        qwenCheckClipboardButton = findViewById(R.id.ai_qwen_check_clipboard_button);
++        connectCard = findViewById(R.id.ai_connect_card);
++        connectTitle = findViewById(R.id.ai_connect_title);
++        connectDescription = findViewById(R.id.ai_connect_description);
++        connectButton = findViewById(R.id.ai_connect_button);
++        guideButton = findViewById(R.id.ai_connect_guide_button);
++        checkClipboardButton = findViewById(R.id.ai_connect_check_clipboard_button);
 +        modelsCount = findViewById(R.id.ai_models_count);
 +        modelsEmpty = findViewById(R.id.ai_models_empty);
 +
 +        baseUrlField.setText(AiProviderStore.baseUrl(this, provider));
++        baseUrlField.addTextChangedListener(new TextWatcher() {
++            @Override
++            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
++            }
++
++            @Override
++            public void onTextChanged(CharSequence text, int start, int before, int count) {
++            }
++
++            @Override
++            public void afterTextChanged(Editable text) {
++                refreshConnectCard();
++            }
++        });
 +        if (AiProviderStore.hasKey(this, provider)) {
 +            keyField.setHint(R.string.infinyte_ai_key_saved_hint);
 +        }
@@ -13783,10 +13801,15 @@ index 0000000..8724ea0
 +        modelsAdapter = new ModelsAdapter();
 +        modelsList.setAdapter(modelsAdapter);
 +
-+        qwenConnectCard.setVisibility(isQwen() ? View.VISIBLE : View.GONE);
-+        qwenConnectButton.setOnClickListener(v -> showQwenSteps());
-+        qwenGuideButton.setOnClickListener(v -> showQwenSteps());
-+        qwenCheckClipboardButton.setOnClickListener(v -> checkClipboardForQwenKey(true));
++        connectButton.setOnClickListener(v -> {
++            if (isOllama()) {
++                connectOllama();
++            } else {
++                showConnectSteps();
++            }
++        });
++        guideButton.setOnClickListener(v -> showConnectSteps());
++        checkClipboardButton.setOnClickListener(v -> checkClipboardForKey(true));
 +        testButton.setOnClickListener(v -> testConnection());
 +        useButton.setOnClickListener(v -> {
 +            AiProviderStore.setActiveProvider(this, provider);
@@ -13799,7 +13822,7 @@ index 0000000..8724ea0
 +                .setMessage(R.string.infinyte_ai_remove_key_message)
 +                .setPositiveButton(R.string.common_word_delete, (d, w) -> {
 +                    AiProviderStore.removeKey(this, provider);
-+                    if (isQwen()) AiProviderStore.setQwenConnectPending(this, false);
++                    AiProviderStore.setConnectPending(this, provider.id, false);
 +                    keyField.setText("");
 +                    keyField.setHint(R.string.infinyte_ai_api_key);
 +                    models.clear();
@@ -13829,11 +13852,12 @@ index 0000000..8724ea0
 +    @Override
 +    public void onResume() {
 +        super.onResume();
-+        refreshQwenConnectCard();
-+        if (isQwen() && AiProviderStore.isQwenConnectPending(this) && !testing) {
++        refreshConnectCard();
++        if (hasGuidedConnect() && !isOllama()
++                && AiProviderStore.isConnectPending(this, provider.id) && !testing) {
 +            // Espera a janela ganhar foco: a área de transferência só pode
 +            // ser lida com o app em primeiro plano.
-+            scheduleQwenClipboardCheck(0);
++            scheduleClipboardCheck(0);
 +        }
 +    }
 +
@@ -13880,7 +13904,7 @@ index 0000000..8724ea0
 +        removeButton.setVisibility(
 +                AiProviderStore.hasKey(this, provider) || enabled ? View.VISIBLE : View.GONE);
 +        updateModelsCount();
-+        refreshQwenConnectCard();
++        refreshConnectCard();
 +    }
 +
 +    private int resolveAttr(int attr) {
@@ -13903,13 +13927,13 @@ index 0000000..8724ea0
 +        return field.getText() == null ? "" : field.getText().toString().trim();
 +    }
 +
-+    private void scheduleQwenClipboardCheck(int attempt) {
++    private void scheduleClipboardCheck(int attempt) {
 +        getWindow().getDecorView().postDelayed(() -> {
 +            if (isFinishing() || isDestroyed() || testing) return;
 +            if (hasWindowFocus()) {
-+                checkClipboardForQwenKey(false);
++                checkClipboardForKey(false);
 +            } else if (attempt < 2) {
-+                scheduleQwenClipboardCheck(attempt + 1);
++                scheduleClipboardCheck(attempt + 1);
 +            }
 +        }, attempt == 0 ? 350 : 700);
 +    }
@@ -13918,46 +13942,125 @@ index 0000000..8724ea0
 +        return provider != null && AiProviderStore.QWEN_PROVIDER_ID.equals(provider.id);
 +    }
 +
-+    private void refreshQwenConnectCard() {
-+        if (qwenConnectCard == null) return;
-+        boolean pending = isQwen() && AiProviderStore.isQwenConnectPending(this);
-+        qwenConnectCard.setVisibility(isQwen() ? View.VISIBLE : View.GONE);
-+        qwenConnectDescription.setText(pending
-+                ? R.string.infinyte_ai_qwen_connect_waiting
-+                : R.string.infinyte_ai_qwen_connect_description);
-+        qwenCheckClipboardButton.setVisibility(pending ? View.VISIBLE : View.GONE);
-+        qwenConnectButton.setEnabled(!testing);
-+        qwenGuideButton.setEnabled(!testing);
-+        qwenCheckClipboardButton.setEnabled(!testing);
++    private boolean isOllama() {
++        return provider != null && AiProviderStore.OLLAMA_PROVIDER_ID.equals(provider.id);
 +    }
 +
-+    private void showQwenSteps() {
-+        if (!isQwen() || testing || qwenDialogShowing) return;
-+        qwenDialogShowing = true;
++    /** Provedor integrado com site oficial, ou customizado com URL informada. */
++    private boolean hasGuidedConnect() {
++        return provider != null && !officialPage().isEmpty();
++    }
++
++    private String officialPage() {
++        if (provider == null) return "";
++        if (!provider.officialPage.isEmpty()) return provider.officialPage;
++        // Provedor do usuário: só abre a URL que ele mesmo informou.
++        String typed = baseUrlField == null ? "" : textOf(baseUrlField);
++        return typed.startsWith("http://") || typed.startsWith("https://") ? typed : "";
++    }
++
++    private String providerDisplayName() {
++        return "custom".equals(provider.id)
++                ? getString(R.string.infinyte_ai_provider_custom) : provider.name;
++    }
++
++    private void refreshConnectCard() {
++        if (connectCard == null) return;
++        boolean guided = hasGuidedConnect();
++        boolean pending = guided && !isOllama()
++                && AiProviderStore.isConnectPending(this, provider.id);
++        connectCard.setVisibility(guided ? View.VISIBLE : View.GONE);
++        if (!guided) return;
++        String name = providerDisplayName();
++        if (isOllama()) {
++            connectTitle.setText(R.string.infinyte_ai_ollama_connect_title);
++            connectDescription.setText(R.string.infinyte_ai_ollama_connect_description);
++            connectButton.setText(R.string.infinyte_ai_ollama_connect_button);
++        } else {
++            connectTitle.setText(getString(
++                    R.string.infinyte_ai_connect_title, name));
++            connectDescription.setText(pending
++                    ? getString(R.string.infinyte_ai_connect_waiting, name)
++                    : getString(R.string.infinyte_ai_connect_description, name));
++            connectButton.setText(getString(
++                    R.string.infinyte_ai_connect_button, name));
++        }
++        guideButton.setText(R.string.infinyte_ai_connect_guide_button);
++        checkClipboardButton.setText(R.string.infinyte_ai_connect_check_copied_key);
++        checkClipboardButton.setVisibility(pending ? View.VISIBLE : View.GONE);
++        connectButton.setEnabled(!testing);
++        guideButton.setEnabled(!testing);
++        checkClipboardButton.setEnabled(!testing);
++    }
++
++    /** Onde clicar no site oficial de cada provedor integrado. */
++    private String stepsDetail() {
++        switch (provider.id) {
++            case "openai":
++                return getString(R.string.infinyte_ai_steps_openai);
++            case "anthropic":
++                return getString(R.string.infinyte_ai_steps_anthropic);
++            case "gemini":
++                return getString(R.string.infinyte_ai_steps_gemini);
++            case "qwen":
++                return getString(R.string.infinyte_ai_steps_qwen);
++            case "deepseek":
++                return getString(R.string.infinyte_ai_steps_deepseek);
++            case "openrouter":
++                return getString(R.string.infinyte_ai_steps_openrouter);
++            case "groq":
++                return getString(R.string.infinyte_ai_steps_groq);
++            case "mistral":
++                return getString(R.string.infinyte_ai_steps_mistral);
++            case "xai":
++                return getString(R.string.infinyte_ai_steps_xai);
++            default:
++                return getString(R.string.infinyte_ai_steps_custom);
++        }
++    }
++
++    private void showConnectSteps() {
++        if (!hasGuidedConnect() || testing || connectDialogShowing) return;
++        connectDialogShowing = true;
++        if (isOllama()) {
++            new MaterialAlertDialogBuilder(this)
++                    .setTitle(R.string.infinyte_ai_ollama_steps_title)
++                    .setMessage(R.string.infinyte_ai_ollama_steps_message)
++                    .setPositiveButton(R.string.infinyte_ai_connect_open_official_site,
++                            (dialog, which) -> openOfficialSite())
++                    .setNegativeButton(R.string.common_word_cancel, null)
++                    .setOnDismissListener(dialog -> connectDialogShowing = false)
++                    .show();
++            return;
++        }
 +        new MaterialAlertDialogBuilder(this)
-+                .setTitle(R.string.infinyte_ai_qwen_steps_title)
-+                .setMessage(R.string.infinyte_ai_qwen_steps_message)
-+                .setPositiveButton(R.string.infinyte_ai_qwen_open_official_site,
-+                        (dialog, which) -> openQwenOfficialSite())
++                .setTitle(getString(R.string.infinyte_ai_connect_steps_title,
++                        providerDisplayName()))
++                .setMessage(getString(R.string.infinyte_ai_connect_steps_message,
++                        providerDisplayName(), stepsDetail()))
++                .setPositiveButton(R.string.infinyte_ai_connect_open_official_site,
++                        (dialog, which) -> openOfficialSite())
 +                .setNegativeButton(R.string.common_word_cancel, null)
-+                .setOnDismissListener(dialog -> qwenDialogShowing = false)
++                .setOnDismissListener(dialog -> connectDialogShowing = false)
 +                .show();
 +    }
 +
-+    private void openQwenOfficialSite() {
-+        if (!isQwen()) return;
-+        // A partir daqui, e só porque o usuário iniciou o fluxo, o Forge
-+        // pode procurar uma chave copiada quando ele voltar ao app.
-+        AiProviderStore.setQwenConnectPending(this, true);
-+        refreshQwenConnectCard();
++    private void openOfficialSite() {
++        String page = officialPage();
++        if (page.isEmpty()) return;
++        if (!isOllama()) {
++            // A partir daqui, e só porque o usuário iniciou o fluxo, o Forge
++            // pode procurar uma chave copiada quando ele voltar ao app.
++            AiProviderStore.setConnectPending(this, provider.id, true);
++            refreshConnectCard();
++        }
 +        try {
-+            startActivity(new Intent(Intent.ACTION_VIEW,
-+                    Uri.parse(AiProviderStore.QWEN_API_KEY_PAGE)));
++            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page)));
 +        } catch (ActivityNotFoundException e) {
-+            AiProviderStore.setQwenConnectPending(this, false);
-+            refreshQwenConnectCard();
-+            Toast.makeText(this, R.string.infinyte_ai_qwen_browser_error,
-+                    Toast.LENGTH_LONG).show();
++            AiProviderStore.setConnectPending(this, provider.id, false);
++            refreshConnectCard();
++            Toast.makeText(this, getString(R.string.infinyte_ai_connect_browser_error,
++                    providerDisplayName()), Toast.LENGTH_LONG).show();
 +        }
 +    }
 +
@@ -13975,60 +14078,108 @@ index 0000000..8724ea0
 +        }
 +    }
 +
-+    private boolean looksLikeQwenKey(String value) {
-+        return value != null
-+                && value.startsWith("sk-")
-+                && value.length() >= 20
-+                && value.length() <= 512
-+                && value.matches("sk-[A-Za-z0-9._-]+");
++    /** Formato plausível da chave de cada provedor, sem fingir certeza. */
++    private boolean looksLikeProviderKey(String value) {
++        if (value == null || value.length() < 16 || value.length() > 512
++                || value.contains(" ") || value.contains("\n")) {
++            return false;
++        }
++        switch (provider.id) {
++            case "anthropic":
++                return value.matches("sk-ant-[A-Za-z0-9._-]+");
++            case "openrouter":
++                return value.matches("sk-or-[A-Za-z0-9._-]+");
++            case "groq":
++                return value.matches("gsk_[A-Za-z0-9._-]+");
++            case "xai":
++                return value.matches("xai-[A-Za-z0-9._-]+");
++            case "gemini":
++                return value.matches("AIza[A-Za-z0-9._-]+")
++                        || value.matches("AQ\\.[A-Za-z0-9._-]+");
++            case "openai":
++            case "deepseek":
++            case "qwen":
++                return value.matches("sk-[A-Za-z0-9._-]+");
++            default:
++                // Mistral e customizados não têm prefixo conhecido:
++                // aceita um token único plausível e pede confirmação.
++                return value.matches("[A-Za-z0-9._-]{24,}");
++        }
 +    }
 +
-+    private void checkClipboardForQwenKey(boolean manualCheck) {
-+        if (!isQwen() || testing || qwenDialogShowing
-+                || !AiProviderStore.isQwenConnectPending(this)) {
++    private String maskedKey(String value) {
++        int dash = value.indexOf('-');
++        if (dash > 0 && dash <= 8) return value.substring(0, dash) + "-••••";
++        return value.substring(0, Math.min(4, value.length())) + "••••";
++    }
++
++    private void checkClipboardForKey(boolean manualCheck) {
++        if (!hasGuidedConnect() || isOllama() || testing || connectDialogShowing
++                || !AiProviderStore.isConnectPending(this, provider.id)) {
 +            return;
 +        }
 +        String copied = clipboardText();
-+        if (!looksLikeQwenKey(copied)) {
++        if (!looksLikeProviderKey(copied)) {
 +            if (manualCheck) {
-+                qwenDialogShowing = true;
++                connectDialogShowing = true;
 +                new MaterialAlertDialogBuilder(this)
-+                        .setTitle(R.string.infinyte_ai_qwen_no_key_title)
-+                        .setMessage(R.string.infinyte_ai_qwen_no_key_message)
-+                        .setPositiveButton(R.string.infinyte_ai_qwen_open_site_again,
-+                                (dialog, which) -> openQwenOfficialSite())
++                        .setTitle(R.string.infinyte_ai_connect_no_key_title)
++                        .setMessage(getString(R.string.infinyte_ai_connect_no_key_message,
++                                providerDisplayName()))
++                        .setPositiveButton(R.string.infinyte_ai_connect_open_site_again,
++                                (dialog, which) -> openOfficialSite())
 +                        .setNegativeButton(R.string.common_word_cancel, null)
-+                        .setOnDismissListener(dialog -> qwenDialogShowing = false)
++                        .setOnDismissListener(dialog -> connectDialogShowing = false)
 +                        .show();
 +            }
 +            return;
 +        }
-+        qwenDialogShowing = true;
++        connectDialogShowing = true;
 +        new MaterialAlertDialogBuilder(this)
-+                .setTitle(R.string.infinyte_ai_qwen_detected_title)
-+                .setMessage(R.string.infinyte_ai_qwen_detected_message)
-+                .setPositiveButton(R.string.infinyte_ai_qwen_connect_now,
-+                        (dialog, which) -> connectQwenAutomatically(copied))
-+                .setNegativeButton(R.string.infinyte_ai_qwen_not_now,
++                .setTitle(R.string.infinyte_ai_connect_detected_title)
++                .setMessage(getString(R.string.infinyte_ai_connect_detected_message,
++                        maskedKey(copied), providerDisplayName()))
++                .setPositiveButton(R.string.infinyte_ai_connect_now,
++                        (dialog, which) -> connectAutomatically(copied))
++                .setNegativeButton(R.string.infinyte_ai_connect_not_now,
 +                        (dialog, which) -> {
-+                            AiProviderStore.setQwenConnectPending(this, false);
-+                            refreshQwenConnectCard();
++                            AiProviderStore.setConnectPending(this, provider.id, false);
++                            refreshConnectCard();
 +                        })
-+                .setOnDismissListener(dialog -> qwenDialogShowing = false)
++                .setOnDismissListener(dialog -> connectDialogShowing = false)
 +                .show();
 +    }
 +
-+    private void connectQwenAutomatically(String apiKey) {
-+        if (!isQwen() || testing) return;
-+        if (apiKey.startsWith("sk-sp-")) {
-+            AiProviderStore.setQwenConnectPending(this, false);
-+            refreshQwenConnectCard();
-+            showQwenError(getString(R.string.infinyte_ai_qwen_error_plan_key), true);
++    private void connectAutomatically(String apiKey) {
++        if (!hasGuidedConnect() || isOllama() || testing) return;
++        if (isQwen() && apiKey.startsWith("sk-sp-")) {
++            AiProviderStore.setConnectPending(this, provider.id, false);
++            refreshConnectCard();
++            showConnectError(getString(R.string.infinyte_ai_qwen_error_plan_key), true);
 +            return;
 +        }
-+        baseUrlField.setText(provider.defaultBaseUrl);
-+        status.setText(R.string.infinyte_ai_qwen_connecting);
-+        connect(provider.defaultBaseUrl, apiKey, true);
++        String baseUrl = provider.defaultBaseUrl.isEmpty()
++                ? textOf(baseUrlField) : provider.defaultBaseUrl;
++        baseUrlField.setText(baseUrl);
++        status.setText(getString(R.string.infinyte_ai_connect_connecting,
++                providerDisplayName()));
++        connect(baseUrl, apiKey, true);
++    }
++
++    /** Ollama não tem chave: testa o endereço local e busca os modelos. */
++    private void connectOllama() {
++        if (!isOllama() || testing) return;
++        String address = textOf(baseUrlField);
++        if (address.isEmpty()) address = provider.defaultBaseUrl;
++        if (!address.startsWith("http://") && !address.startsWith("https://")) {
++            address = "http://" + address;
++        }
++        address = address.replaceAll("/+$", "");
++        if (!address.endsWith("/v1")) address = address + "/v1";
++        baseUrlField.setText(address);
++        status.setText(getString(R.string.infinyte_ai_connect_connecting,
++                providerDisplayName()));
++        connect(address, "", true);
 +    }
 +
 +    private void testConnection() {
@@ -14049,12 +14200,12 @@ index 0000000..8724ea0
 +        connect(baseUrl, apiKey, false);
 +    }
 +
-+    private void connect(String baseUrl, String apiKey, boolean automaticQwen) {
++    private void connect(String baseUrl, String apiKey, boolean automaticConnect) {
 +        if (testing) return;
 +        testing = true;
 +        progress.setVisibility(View.VISIBLE);
 +        testButton.setEnabled(false);
-+        refreshQwenConnectCard();
++        refreshConnectCard();
 +        executor.execute(() -> {
 +            List<String> fetched = null;
 +            Exception failure = null;
@@ -14076,24 +14227,15 @@ index 0000000..8724ea0
 +                        AiProviderStore.setEnabled(this, provider, false);
 +                    }
 +                    refreshState();
-+                    refreshQwenConnectCard();
-+                    if (isQwen()) {
-+                        showQwenError(qwenErrorMessage(finalFailure), true);
-+                    } else {
-+                        new MaterialAlertDialogBuilder(this)
-+                                .setTitle(R.string.infinyte_ai_connection_failed)
-+                                .setMessage(finalFailure == null
-+                                        ? getString(R.string.infinyte_ai_models_empty_on)
-+                                        : String.valueOf(finalFailure.getMessage()))
-+                                .setPositiveButton(R.string.common_word_accept, null)
-+                                .show();
-+                    }
++                    refreshConnectCard();
++                    showConnectError(connectErrorMessage(finalFailure),
++                            hasGuidedConnect());
 +                    return;
 +                }
 +                if (!apiKey.isEmpty()
 +                        && !AiProviderStore.saveKey(this, provider, apiKey)) {
 +                    refreshState();
-+                    refreshQwenConnectCard();
++                    refreshConnectCard();
 +                    Toast.makeText(this, R.string.infinyte_ai_key_error,
 +                            Toast.LENGTH_LONG).show();
 +                    return;
@@ -14107,7 +14249,7 @@ index 0000000..8724ea0
 +                models.addAll(finalFetched);
 +                AiProviderStore.setAllModels(this, provider, models);
 +                selected.retainAll(models);
-+                String recommended = isQwen() ? recommendedQwenModel(models) : "";
++                String recommended = recommendedModel(models);
 +                if (selected.isEmpty() && !models.isEmpty()) {
 +                    selected.add(recommended.isEmpty() ? models.get(0) : recommended);
 +                }
@@ -14119,14 +14261,14 @@ index 0000000..8724ea0
 +                    current = recommended;
 +                }
 +                modelsAdapter.notifyDataSetChanged();
-+                if (automaticQwen) {
-+                    AiProviderStore.setQwenConnectPending(this, false);
++                if (automaticConnect) {
++                    AiProviderStore.setConnectPending(this, provider.id, false);
 +                    clearClipboardIfItContains(apiKey);
 +                }
 +                refreshState();
-+                refreshQwenConnectCard();
-+                if (automaticQwen) {
-+                    showQwenSuccess(recommended);
++                refreshConnectCard();
++                if (automaticConnect) {
++                    showConnectSuccess(recommended);
 +                } else {
 +                    Toast.makeText(this, getString(R.string.infinyte_ai_connection_success,
 +                            models.size()), Toast.LENGTH_LONG).show();
@@ -14149,42 +14291,47 @@ index 0000000..8724ea0
 +        }
 +    }
 +
-+    private void showQwenSuccess(String currentModel) {
-+        qwenDialogShowing = true;
++    private void showConnectSuccess(String currentModel) {
++        connectDialogShowing = true;
++        String name = providerDisplayName();
 +        String message = currentModel == null || currentModel.isEmpty()
-+                ? getString(R.string.infinyte_ai_qwen_success_no_model_message, models.size())
-+                : getString(R.string.infinyte_ai_qwen_success_message,
-+                        models.size(), currentModel);
++                ? getString(R.string.infinyte_ai_connect_success_no_model_message,
++                        name, models.size())
++                : getString(R.string.infinyte_ai_connect_success_message,
++                        name, models.size(), currentModel);
 +        new MaterialAlertDialogBuilder(this)
-+                .setTitle(R.string.infinyte_ai_qwen_success_title)
++                .setTitle(getString(R.string.infinyte_ai_connect_success_title, name))
 +                .setMessage(message)
-+                .setPositiveButton(R.string.infinyte_ai_qwen_change_model,
++                .setPositiveButton(R.string.infinyte_ai_connect_change_model,
 +                        (dialog, which) -> {
 +                            TabLayout.Tab modelsTab = tabs.getTabAt(1);
 +                            if (modelsTab != null) modelsTab.select();
 +                        })
 +                .setNegativeButton(R.string.common_word_accept, null)
-+                .setOnDismissListener(dialog -> qwenDialogShowing = false)
++                .setOnDismissListener(dialog -> connectDialogShowing = false)
 +                .show();
 +    }
 +
-+    private void showQwenError(String message, boolean offerOfficialSite) {
-+        qwenDialogShowing = true;
++    private void showConnectError(String message, boolean offerOfficialSite) {
++        connectDialogShowing = true;
 +        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
 +                .setTitle(R.string.infinyte_ai_connection_failed)
 +                .setMessage(message)
 +                .setNegativeButton(R.string.common_word_accept, null)
-+                .setOnDismissListener(dialog -> qwenDialogShowing = false);
++                .setOnDismissListener(dialog -> connectDialogShowing = false);
 +        if (offerOfficialSite) {
-+            builder.setPositiveButton(R.string.infinyte_ai_qwen_open_site_again,
-+                    (dialog, which) -> openQwenOfficialSite());
++            builder.setPositiveButton(R.string.infinyte_ai_connect_open_site_again,
++                    (dialog, which) -> openOfficialSite());
 +        }
 +        builder.show();
 +    }
 +
-+    private String qwenErrorMessage(Exception failure) {
++    private String connectErrorMessage(Exception failure) {
++        String name = providerDisplayName();
 +        if (failure == null) {
-+            return getString(R.string.infinyte_ai_qwen_error_no_models);
++            return isQwen()
++                    ? getString(R.string.infinyte_ai_qwen_error_no_models)
++                    : getString(R.string.infinyte_ai_connect_error_no_models, name);
 +        }
 +        String detail = String.valueOf(failure.getMessage());
 +        String lower = detail.toLowerCase(Locale.US);
@@ -14194,29 +14341,47 @@ index 0000000..8724ea0
 +                || lower.contains("unable to resolve host")
 +                || lower.contains("failed to connect")
 +                || lower.contains("network is unreachable")) {
-+            return getString(R.string.infinyte_ai_qwen_error_network);
++            if (isOllama()) {
++                return getString(R.string.infinyte_ai_ollama_error_unreachable);
++            }
++            return isQwen()
++                    ? getString(R.string.infinyte_ai_qwen_error_network)
++                    : getString(R.string.infinyte_ai_connect_error_network, name);
 +        }
 +        if (detail.contains("HTTP 401") || lower.contains("invalid_api_key")
-+                || lower.contains("invalid api key")) {
-+            return getString(R.string.infinyte_ai_qwen_error_invalid_key);
++                || lower.contains("invalid api key")
++                || lower.contains("incorrect api key")
++                || lower.contains("authentication")) {
++            return isQwen()
++                    ? getString(R.string.infinyte_ai_qwen_error_invalid_key)
++                    : getString(R.string.infinyte_ai_connect_error_invalid_key, name);
 +        }
-+        if (detail.contains("HTTP 429") || lower.contains("quota")
-+                || lower.contains("rate limit") || lower.contains("insufficient")) {
-+            return getString(R.string.infinyte_ai_qwen_error_quota);
++        if (detail.contains("HTTP 402") || detail.contains("HTTP 429")
++                || lower.contains("quota") || lower.contains("rate limit")
++                || lower.contains("insufficient") || lower.contains("billing")
++                || lower.contains("credit")) {
++            return isQwen()
++                    ? getString(R.string.infinyte_ai_qwen_error_quota)
++                    : getString(R.string.infinyte_ai_connect_error_quota, name);
 +        }
 +        if (detail.contains("HTTP 403") || lower.contains("permission")
 +                || lower.contains("access denied") || lower.contains("forbidden")) {
-+            return getString(R.string.infinyte_ai_qwen_error_permission);
++            return isQwen()
++                    ? getString(R.string.infinyte_ai_qwen_error_permission)
++                    : getString(R.string.infinyte_ai_connect_error_permission, name);
 +        }
-+        return getString(R.string.infinyte_ai_qwen_error_generic,
-+                AiProviderStore.shorten(detail, 220));
++        return isQwen()
++                ? getString(R.string.infinyte_ai_qwen_error_generic,
++                        AiProviderStore.shorten(detail, 220))
++                : getString(R.string.infinyte_ai_connect_error_generic, name,
++                        AiProviderStore.shorten(detail, 220));
 +    }
 +
 +    /**
 +     * Sugere um modelo de texto/código somente entre os modelos que a
 +     * própria API retornou. Nenhum nome é inventado ou forçado.
 +     */
-+    private String recommendedQwenModel(List<String> available) {
++    private String recommendedModel(List<String> available) {
 +        String best = "";
 +        int bestScore = Integer.MIN_VALUE;
 +        for (String model : available) {
@@ -14224,18 +14389,33 @@ index 0000000..8724ea0
 +            if (name.contains("image") || name.contains("audio")
 +                    || name.contains("video") || name.contains("embedding")
 +                    || name.contains("rerank") || name.contains("tts")
-+                    || name.contains("asr") || name.contains("wan")
++                    || name.contains("asr") || name.contains("whisper")
++                    || name.contains("moderation") || name.contains("wan")
 +                    || name.contains("cosyvoice") || name.contains("paraformer")) {
 +                continue;
 +            }
 +            int score = 0;
 +            if (name.contains("coder")) score += 100;
++            if (name.contains("codestral")) score += 100;
 +            if (name.contains("code")) score += 70;
++            if (name.contains("sonnet")) score += 60;
++            if (name.contains("opus")) score += 55;
++            if (name.contains("gpt-5") || name.contains("gpt-4")) score += 50;
++            if (name.contains("gemini") && name.contains("pro")) score += 50;
++            if (name.contains("deepseek")) score += 40;
++            if (name.contains("grok")) score += 40;
 +            if (name.contains("qwen")) score += 30;
++            if (name.contains("mistral") && name.contains("large")) score += 45;
++            if (name.contains("llama") || name.contains("gpt-oss")) score += 30;
 +            if (name.contains("max")) score += 25;
 +            if (name.contains("plus")) score += 20;
 +            if (name.contains("turbo")) score += 10;
 +            if (name.contains("flash")) score += 8;
++            if (name.contains("120b")) score += 20;
++            if (name.contains("70b")) score += 15;
++            if (name.contains("mini") || name.contains("nano")
++                    || name.contains("haiku") || name.contains("lite")
++                    || name.contains("small")) score -= 10;
 +            if (name.contains("vision") || name.contains("-vl")) score -= 15;
 +            if (score > bestScore) {
 +                bestScore = score;
@@ -14306,10 +14486,10 @@ index 0000000..8724ea0
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java
 new file mode 100644
-index 0000000..afc5441
+index 0000000..4f7eff8
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java
-@@ -0,0 +1,438 @@
+@@ -0,0 +1,479 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -14351,40 +14531,61 @@ index 0000000..afc5441
 +
 +    public static final String PREFS = "ai_providers_config";
 +    public static final String QWEN_PROVIDER_ID = "qwen";
++    public static final String OLLAMA_PROVIDER_ID = "ollama";
 +    /** Página oficial de API Keys do Model Studio, região de Singapura. */
 +    public static final String QWEN_API_KEY_PAGE =
 +            "https://modelstudio.console.alibabacloud.com/ap-southeast-1/settings/api-key";
 +    private static final String KEY_ALIAS = "sketchware_forge_ai_key";
++    private static final String CONNECT_PENDING_PROVIDER = "connect_pending_provider";
++    private static final String CONNECT_PENDING_AT = "connect_pending_at";
 +    private static final String QWEN_CONNECT_PENDING_AT = "qwen_connect_pending_at";
-+    private static final long QWEN_CONNECT_PENDING_TIMEOUT_MS = 30L * 60L * 1000L;
++    private static final long CONNECT_PENDING_TIMEOUT_MS = 30L * 60L * 1000L;
 +
 +    public static class Provider {
 +        public final String id;
 +        public final String name;
 +        public final String defaultBaseUrl;
 +        public final boolean keyRequired;
++        /** Página oficial para criar a chave (ou baixar, no Ollama). */
++        public final String officialPage;
 +
 +        Provider(String id, String name, String defaultBaseUrl, boolean keyRequired) {
++            this(id, name, defaultBaseUrl, keyRequired, "");
++        }
++
++        Provider(String id, String name, String defaultBaseUrl, boolean keyRequired,
++                 String officialPage) {
 +            this.id = id;
 +            this.name = name;
 +            this.defaultBaseUrl = defaultBaseUrl;
 +            this.keyRequired = keyRequired;
++            this.officialPage = officialPage;
 +        }
 +    }
 +
 +    public static final Provider[] PROVIDERS = {
-+            new Provider("openai", "OpenAI", "https://api.openai.com/v1", true),
-+            new Provider("anthropic", "Anthropic", "https://api.anthropic.com/v1", true),
++            new Provider("openai", "OpenAI", "https://api.openai.com/v1", true,
++                    "https://platform.openai.com/api-keys"),
++            new Provider("anthropic", "Anthropic", "https://api.anthropic.com/v1", true,
++                    "https://platform.claude.com/settings/keys"),
 +            new Provider("gemini", "Google Gemini",
-+                    "https://generativelanguage.googleapis.com/v1beta/openai", true),
++                    "https://generativelanguage.googleapis.com/v1beta/openai", true,
++                    "https://aistudio.google.com/api-keys"),
 +            new Provider("qwen", "Alibaba / Qwen",
-+                    "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", true),
-+            new Provider("deepseek", "DeepSeek", "https://api.deepseek.com", true),
-+            new Provider("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", true),
-+            new Provider("groq", "Groq", "https://api.groq.com/openai/v1", true),
-+            new Provider("mistral", "Mistral", "https://api.mistral.ai/v1", true),
-+            new Provider("xai", "xAI", "https://api.x.ai/v1", true),
-+            new Provider("ollama", "Ollama / Local", "http://localhost:11434/v1", false),
++                    "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", true,
++                    QWEN_API_KEY_PAGE),
++            new Provider("deepseek", "DeepSeek", "https://api.deepseek.com", true,
++                    "https://platform.deepseek.com/api_keys"),
++            new Provider("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", true,
++                    "https://openrouter.ai/settings/keys"),
++            new Provider("groq", "Groq", "https://api.groq.com/openai/v1", true,
++                    "https://console.groq.com/keys"),
++            new Provider("mistral", "Mistral", "https://api.mistral.ai/v1", true,
++                    "https://console.mistral.ai/api-keys"),
++            new Provider("xai", "xAI", "https://api.x.ai/v1", true,
++                    "https://console.x.ai/team/default/api-keys"),
++            new Provider("ollama", "Ollama / Local", "http://localhost:11434/v1", false,
++                    "https://ollama.com/download"),
 +            new Provider("custom", "Custom", "", true),
 +    };
 +
@@ -14413,28 +14614,47 @@ index 0000000..afc5441
 +    }
 +
 +    /**
-+     * Marca que o usuário iniciou a conexão guiada da Qwen. Só nesse
-+     * estado o Forge pode verificar a área de transferência ao voltar
-+     * para o primeiro plano; expira sozinho depois de 30 minutos.
++     * Marca que o usuário iniciou a conexão guiada de um provedor. Só
++     * nesse estado o Forge pode verificar a área de transferência ao
++     * voltar para o primeiro plano; expira sozinho depois de 30 minutos.
 +     */
-+    public static void setQwenConnectPending(Context context, boolean pending) {
++    public static void setConnectPending(Context context, String providerId,
++                                         boolean pending) {
 +        SharedPreferences.Editor editor = prefs(context).edit();
 +        if (pending) {
-+            editor.putLong(QWEN_CONNECT_PENDING_AT, System.currentTimeMillis());
++            editor.putString(CONNECT_PENDING_PROVIDER, providerId);
++            editor.putLong(CONNECT_PENDING_AT, System.currentTimeMillis());
 +        } else {
++            editor.remove(CONNECT_PENDING_PROVIDER);
++            editor.remove(CONNECT_PENDING_AT);
 +            editor.remove(QWEN_CONNECT_PENDING_AT);
 +        }
 +        editor.apply();
 +    }
 +
-+    public static boolean isQwenConnectPending(Context context) {
-+        long startedAt = prefs(context).getLong(QWEN_CONNECT_PENDING_AT, 0L);
-+        if (startedAt <= 0L) return false;
-+        if (System.currentTimeMillis() - startedAt > QWEN_CONNECT_PENDING_TIMEOUT_MS) {
-+            setQwenConnectPending(context, false);
++    public static boolean isConnectPending(Context context, String providerId) {
++        SharedPreferences prefs = prefs(context);
++        long startedAt = prefs.getLong(CONNECT_PENDING_AT, 0L);
++        String pendingProvider = prefs.getString(CONNECT_PENDING_PROVIDER, "");
++        if (startedAt <= 0L && QWEN_PROVIDER_ID.equals(providerId)) {
++            // Compatibilidade com o fluxo da Qwen do build anterior.
++            startedAt = prefs.getLong(QWEN_CONNECT_PENDING_AT, 0L);
++            pendingProvider = QWEN_PROVIDER_ID;
++        }
++        if (startedAt <= 0L || !providerId.equals(pendingProvider)) return false;
++        if (System.currentTimeMillis() - startedAt > CONNECT_PENDING_TIMEOUT_MS) {
++            setConnectPending(context, providerId, false);
 +            return false;
 +        }
 +        return true;
++    }
++
++    public static void setQwenConnectPending(Context context, boolean pending) {
++        setConnectPending(context, QWEN_PROVIDER_ID, pending);
++    }
++
++    public static boolean isQwenConnectPending(Context context) {
++        return isConnectPending(context, QWEN_PROVIDER_ID);
 +    }
 +
 +    public static boolean isCustomProvider(Provider provider) {
@@ -14711,6 +14931,7 @@ index 0000000..afc5441
 +        if (apiKey != null && !apiKey.isEmpty()) {
 +            connection.setRequestProperty("Authorization", "Bearer " + apiKey);
 +            connection.setRequestProperty("x-api-key", apiKey);
++            connection.setRequestProperty("anthropic-version", "2023-06-01");
 +        }
 +        int code = connection.getResponseCode();
 +        String response = readAll(code >= 200 && code < 300
@@ -27789,10 +28010,10 @@ index 0000000..14c5e26
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/activity_ai_provider_config.xml b/app/src/main/res/layout/activity_ai_provider_config.xml
 new file mode 100644
-index 0000000..8e4cdb5
+index 0000000..a42dec0
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_provider_config.xml
-@@ -0,0 +1,347 @@
+@@ -0,0 +1,348 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -27915,7 +28136,7 @@ index 0000000..8e4cdb5
 +                    android:textColor="?attr/colorOnSurfaceVariant" />
 +
 +                <com.google.android.material.card.MaterialCardView
-+                    android:id="@+id/ai_qwen_connect_card"
++                    android:id="@+id/ai_connect_card"
 +                    android:layout_width="match_parent"
 +                    android:layout_height="wrap_content"
 +                    android:layout_marginTop="16dp"
@@ -27933,49 +28154,50 @@ index 0000000..8e4cdb5
 +                        android:padding="16dp">
 +
 +                        <TextView
++                            android:id="@+id/ai_connect_title"
 +                            android:layout_width="match_parent"
 +                            android:layout_height="wrap_content"
-+                            android:text="@string/infinyte_ai_qwen_connect_title"
++                            android:text="@string/infinyte_ai_connect_title"
 +                            android:textAppearance="?attr/textAppearanceTitleMedium"
 +                            android:textColor="?attr/colorOnSurface"
 +                            android:textStyle="bold" />
 +
 +                        <TextView
-+                            android:id="@+id/ai_qwen_connect_description"
++                            android:id="@+id/ai_connect_description"
 +                            android:layout_width="match_parent"
 +                            android:layout_height="wrap_content"
 +                            android:layout_marginTop="6dp"
-+                            android:text="@string/infinyte_ai_qwen_connect_description"
++                            android:text="@string/infinyte_ai_connect_description"
 +                            android:textAppearance="?attr/textAppearanceBodyMedium"
 +                            android:textColor="?attr/colorOnSurfaceVariant" />
 +
 +                        <com.google.android.material.button.MaterialButton
-+                            android:id="@+id/ai_qwen_connect_button"
++                            android:id="@+id/ai_connect_button"
 +                            android:layout_width="match_parent"
 +                            android:layout_height="56dp"
 +                            android:layout_marginTop="14dp"
-+                            android:text="@string/infinyte_ai_qwen_connect_button"
++                            android:text="@string/infinyte_ai_connect_button"
 +                            android:textStyle="bold"
 +                            app:cornerRadius="28dp"
 +                            app:icon="@drawable/ic_mtrl_ai"
 +                            app:iconTint="?attr/colorOnPrimary" />
 +
 +                        <com.google.android.material.button.MaterialButton
-+                            android:id="@+id/ai_qwen_guide_button"
++                            android:id="@+id/ai_connect_guide_button"
 +                            style="@style/Widget.Material3.Button.OutlinedButton"
 +                            android:layout_width="match_parent"
 +                            android:layout_height="52dp"
 +                            android:layout_marginTop="10dp"
-+                            android:text="@string/infinyte_ai_qwen_guide_button"
++                            android:text="@string/infinyte_ai_connect_guide_button"
 +                            app:cornerRadius="26dp" />
 +
 +                        <com.google.android.material.button.MaterialButton
-+                            android:id="@+id/ai_qwen_check_clipboard_button"
++                            android:id="@+id/ai_connect_check_clipboard_button"
 +                            style="@style/Widget.Material3.Button.OutlinedButton"
 +                            android:layout_width="match_parent"
 +                            android:layout_height="52dp"
 +                            android:layout_marginTop="10dp"
-+                            android:text="@string/infinyte_ai_qwen_check_copied_key"
++                            android:text="@string/infinyte_ai_connect_check_copied_key"
 +                            android:visibility="gone"
 +                            app:cornerRadius="26dp" />
 +                    </LinearLayout>
@@ -39689,10 +39911,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..a633638
+index 0000000..e9697a9
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3628 @@
+@@ -0,0 +1,3672 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -43320,6 +43542,50 @@ index 0000000..a633638
 +    <string name="infinyte_ai_qwen_error_generic">A conexão com a Qwen falhou: %1$s</string>
 +    <string name="infinyte_ai_qwen_browser_error">Nenhum navegador foi encontrado para abrir a página oficial da Alibaba.</string>
 +    <string name="infinyte_ai_qwen_guide_button">Ver guia passo a passo</string>
++    <string name="infinyte_ai_connect_title">Conectar %1$s automaticamente</string>
++    <string name="infinyte_ai_connect_description">O Forge abre a página oficial de chaves de API do %1$s. Tu entra, cria a chave e copia; quando voltar, o Forge detecta a chave copiada e termina a configuração sozinho.</string>
++    <string name="infinyte_ai_connect_button">Conectar %1$s automaticamente</string>
++    <string name="infinyte_ai_connect_guide_button">Ver guia passo a passo</string>
++    <string name="infinyte_ai_connect_check_copied_key">Já copiei a chave</string>
++    <string name="infinyte_ai_connect_waiting">Esperando a chave copiada. Cria e copia ela na página oficial do %1$s e volta pro Forge. Também dá pra colar manualmente aqui embaixo.</string>
++    <string name="infinyte_ai_connect_steps_title">Conectar tua conta do %1$s</string>
++    <string name="infinyte_ai_connect_steps_message">1. O Forge vai abrir a página oficial de chaves de API do %1$s.\n\n2. %2$s\n\n3. Volta pro Forge. Se a chave copiada for detectada, o Forge pede confirmação e depois configura a URL, salva a chave criptografada, testa a conexão, carrega os modelos e ativa o %1$s automaticamente.\n\nO Forge nunca vê tua senha e não cria nem copia a chave por ti.</string>
++    <string name="infinyte_ai_connect_open_official_site">Abrir site oficial</string>
++    <string name="infinyte_ai_connect_detected_title">Chave copiada detectada</string>
++    <string name="infinyte_ai_connect_detected_message">Detectei uma chave copiada (%1$s). Conectar o %2$s agora? O Forge configura tudo automaticamente.</string>
++    <string name="infinyte_ai_connect_now">Conectar agora</string>
++    <string name="infinyte_ai_connect_not_now">Agora não</string>
++    <string name="infinyte_ai_connect_no_key_title">Nenhuma chave copiada encontrada</string>
++    <string name="infinyte_ai_connect_no_key_message">Não encontrei uma chave do %1$s na área de transferência. Na página oficial, cria a chave e toca em Copiar, depois volta aqui. Também dá pra colar manualmente no campo da chave.</string>
++    <string name="infinyte_ai_connect_open_site_again">Abrir o site de novo</string>
++    <string name="infinyte_ai_connect_connecting">Conectando o %1$s e carregando os modelos...</string>
++    <string name="infinyte_ai_connect_success_title">%1$s conectado</string>
++    <string name="infinyte_ai_connect_success_message">O %1$s está ativo com %2$d modelo(s) carregado(s). Modelo sugerido pra programar: %3$s. Dá pra trocar quando quiser.</string>
++    <string name="infinyte_ai_connect_success_no_model_message">O %1$s está ativo com %2$d modelo(s) carregado(s). Escolhe o modelo que tu quer usar.</string>
++    <string name="infinyte_ai_connect_change_model">Trocar modelo</string>
++    <string name="infinyte_ai_connect_error_invalid_key">A chave não foi aceita pelo %1$s. Ela pode estar incompleta, revogada ou ser de outra conta. Cria/copia uma chave nova na página oficial e tenta de novo.</string>
++    <string name="infinyte_ai_connect_error_permission">O %1$s recusou a conexão. Confere a permissão da chave, o plano/cobrança da conta e se o acesso à API está ativado.</string>
++    <string name="infinyte_ai_connect_error_quota">A quota, o crédito ou o limite do %1$s foi atingido. Espera um pouco, confere o saldo/créditos no site oficial ou escolhe outro modelo/conta.</string>
++    <string name="infinyte_ai_connect_error_network">O Forge não conseguiu alcançar o %1$s. Confere tua internet e tenta de novo.</string>
++    <string name="infinyte_ai_connect_error_no_models">A conexão respondeu, mas nenhum modelo foi retornado pra essa chave do %1$s. Confere a permissão da chave e tenta de novo.</string>
++    <string name="infinyte_ai_connect_error_generic">A conexão com o %1$s falhou: %2$s</string>
++    <string name="infinyte_ai_connect_browser_error">Nenhum navegador foi encontrado pra abrir a página oficial do %1$s.</string>
++    <string name="infinyte_ai_steps_openai">Entra na conta, escolhe teu projeto, toca em Create new secret key, confirma e copia a chave completa. A cobrança da API é separada do ChatGPT: a conta precisa de créditos.</string>
++    <string name="infinyte_ai_steps_anthropic">Entra no Claude Console, toca em Create key, escolhe nome e validade, confirma e copia a chave completa. A cobrança da API é separada da assinatura do Claude.</string>
++    <string name="infinyte_ai_steps_gemini">Entra com tua conta Google, aceita os termos se pedir, toca em Create API key, escolhe o projeto e copia a chave completa.</string>
++    <string name="infinyte_ai_steps_qwen">Entra no Alibaba Cloud Model Studio (região de Singapura), toca em Create API Key, confirma e copia a chave completa.</string>
++    <string name="infinyte_ai_steps_deepseek">Entra na conta, toca em Create new API key, dá um nome, confirma e copia a chave completa. A conta precisa de saldo pra API responder.</string>
++    <string name="infinyte_ai_steps_openrouter">Entra na conta, toca em New Key (ou Create Key), dá um nome e um limite de crédito opcional, confirma e copia a chave completa.</string>
++    <string name="infinyte_ai_steps_groq">Entra no GroqCloud, escolhe teu projeto, toca em Create API Key, dá um nome, envia e copia a chave completa.</string>
++    <string name="infinyte_ai_steps_mistral">Entra no Mistral Studio, toca em New key, dá nome e validade, confirma e copia a chave completa. A organização precisa de um plano com acesso à API.</string>
++    <string name="infinyte_ai_steps_xai">Entra no console da xAI, escolhe tua equipe, toca em Create API Key, dá um nome, confirma e copia a chave completa. A equipe precisa de créditos de API.</string>
++    <string name="infinyte_ai_steps_custom">Entra no site do provedor que tu informou, cria uma chave de API lá e copia a chave completa.</string>
++    <string name="infinyte_ai_ollama_connect_title">Conectar Ollama / Local</string>
++    <string name="infinyte_ai_ollama_connect_description">O Ollama roda num computador e não precisa de chave de API. Instala ele lá, baixa um modelo, depois coloca o endereço do computador aqui embaixo e conecta. No celular, localhost é o próprio celular: usa o IP do computador na mesma rede Wi-Fi, por exemplo 192.168.0.10:11434.</string>
++    <string name="infinyte_ai_ollama_connect_button">Conectar e carregar modelos</string>
++    <string name="infinyte_ai_ollama_steps_title">Usar o Ollama com o Forge</string>
++    <string name="infinyte_ai_ollama_steps_message">1. No computador, abre o site oficial do Ollama e baixa/instala o Ollama.\n\n2. Baixa um modelo lá, por exemplo com o comando: ollama pull llama3.1\n\n3. Mantém o celular e o computador na mesma rede Wi-Fi. No campo de endereço aqui embaixo, coloca o IP do computador com a porta, por exemplo 192.168.0.10:11434. Não usa localhost no celular: localhost é o próprio celular.\n\n4. Toca em Conectar e carregar modelos. O Forge testa a conexão, lista os modelos instalados e ativa o Ollama automaticamente. Não precisa de chave de API.</string>
++    <string name="infinyte_ai_ollama_error_unreachable">O Forge não conseguiu alcançar o Ollama nesse endereço. Confere se o Ollama está rodando no computador, se celular e computador estão no mesmo Wi-Fi e se o endereço é o IP do computador com a porta 11434 (não localhost).</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -43749,7 +44015,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..8beaffd 100644
+index 8d0ca8a..ceb5412 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -43794,7 +44060,7 @@ index 8d0ca8a..8beaffd 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1354 @@ Please try again later"</string>
+@@ -2288,4 +2289,1398 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -45148,6 +45414,50 @@ index 8d0ca8a..8beaffd 100644
 +    <string name="infinyte_ai_qwen_error_generic">Qwen connection failed: %1$s</string>
 +    <string name="infinyte_ai_qwen_browser_error">No browser was found to open Alibaba\'s official page.</string>
 +    <string name="infinyte_ai_qwen_guide_button">View step-by-step guide</string>
++    <string name="infinyte_ai_connect_title">Connect %1$s automatically</string>
++    <string name="infinyte_ai_connect_description">Forge opens %1$s\'s official API Keys page. You sign in, create the key and copy it; when you return, Forge detects the copied key and finishes the setup by itself.</string>
++    <string name="infinyte_ai_connect_button">Connect %1$s automatically</string>
++    <string name="infinyte_ai_connect_guide_button">View step-by-step guide</string>
++    <string name="infinyte_ai_connect_check_copied_key">I already copied the key</string>
++    <string name="infinyte_ai_connect_waiting">Waiting for the copied key. Create and copy it on %1$s\'s official page, then return to Forge. You can also paste it manually below.</string>
++    <string name="infinyte_ai_connect_steps_title">Connect your %1$s account</string>
++    <string name="infinyte_ai_connect_steps_message">1. Forge will open %1$s\'s official API Keys page.\n\n2. %2$s\n\n3. Return to Forge. If the copied key is detected, Forge asks for confirmation and then configures the URL, saves the key encrypted, tests the connection, loads the models and activates %1$s automatically.\n\nForge never sees your password and does not create or copy the key for you.</string>
++    <string name="infinyte_ai_connect_open_official_site">Open official site</string>
++    <string name="infinyte_ai_connect_detected_title">Copied key detected</string>
++    <string name="infinyte_ai_connect_detected_message">I detected a copied key (%1$s). Connect %2$s now? Forge will configure everything automatically.</string>
++    <string name="infinyte_ai_connect_now">Connect now</string>
++    <string name="infinyte_ai_connect_not_now">Not now</string>
++    <string name="infinyte_ai_connect_no_key_title">No copied key found</string>
++    <string name="infinyte_ai_connect_no_key_message">I did not find a %1$s key in the clipboard. On the official page, create the key and tap Copy, then return here. You can also paste it manually in the API key field.</string>
++    <string name="infinyte_ai_connect_open_site_again">Open site again</string>
++    <string name="infinyte_ai_connect_connecting">Connecting %1$s and loading models...</string>
++    <string name="infinyte_ai_connect_success_title">%1$s connected</string>
++    <string name="infinyte_ai_connect_success_message">%1$s is active with %2$d model(s) loaded. Suggested model for programming: %3$s. You can change it whenever you want.</string>
++    <string name="infinyte_ai_connect_success_no_model_message">%1$s is active with %2$d model(s) loaded. Choose the model you want to use.</string>
++    <string name="infinyte_ai_connect_change_model">Change model</string>
++    <string name="infinyte_ai_connect_error_invalid_key">The key was not accepted by %1$s. It may be incomplete, revoked, or from another account. Create/copy a new key on the official page and try again.</string>
++    <string name="infinyte_ai_connect_error_permission">%1$s refused the connection. Check the key permission, account plan/billing and whether API access is activated.</string>
++    <string name="infinyte_ai_connect_error_quota">The %1$s quota, credit or rate limit was reached. Wait a little, check the balance/credits on the official site, or choose another model/account.</string>
++    <string name="infinyte_ai_connect_error_network">Forge could not reach %1$s. Check your internet connection and try again.</string>
++    <string name="infinyte_ai_connect_error_no_models">The connection answered, but no models were returned for this %1$s key. Check the key permission and try again.</string>
++    <string name="infinyte_ai_connect_error_generic">%1$s connection failed: %2$s</string>
++    <string name="infinyte_ai_connect_browser_error">No browser was found to open %1$s\'s official page.</string>
++    <string name="infinyte_ai_steps_openai">Sign in, choose your project, tap Create new secret key, confirm, and copy the complete key. API billing is separate from ChatGPT: the account needs credits.</string>
++    <string name="infinyte_ai_steps_anthropic">Sign in to the Claude Console, tap Create key, choose a name and expiration, confirm, and copy the complete key. API billing is separate from the Claude subscription.</string>
++    <string name="infinyte_ai_steps_gemini">Sign in with your Google account, accept the terms if asked, tap Create API key, choose the project, and copy the complete key.</string>
++    <string name="infinyte_ai_steps_qwen">Sign in to Alibaba Cloud Model Studio (Singapore region), tap Create API Key, confirm, and copy the complete key.</string>
++    <string name="infinyte_ai_steps_deepseek">Sign in, tap Create new API key, give it a name, confirm, and copy the complete key. The account needs balance for the API to answer.</string>
++    <string name="infinyte_ai_steps_openrouter">Sign in, tap New Key (or Create Key), give it a name and an optional credit limit, confirm, and copy the complete key.</string>
++    <string name="infinyte_ai_steps_groq">Sign in to GroqCloud, choose your project, tap Create API Key, give it a name, submit, and copy the complete key.</string>
++    <string name="infinyte_ai_steps_mistral">Sign in to Mistral Studio, tap New key, give it a name and expiration, confirm, and copy the complete key. The organization needs a plan with API access.</string>
++    <string name="infinyte_ai_steps_xai">Sign in to the xAI Console, choose your team, tap Create API Key, give it a name, confirm, and copy the complete key. The team needs API credits.</string>
++    <string name="infinyte_ai_steps_custom">Sign in on the provider site you informed, create an API key there, and copy the complete key.</string>
++    <string name="infinyte_ai_ollama_connect_title">Connect Ollama / Local</string>
++    <string name="infinyte_ai_ollama_connect_description">Ollama runs on a computer and needs no API key. Install it there, download a model, then enter the computer address below and connect. On the phone, localhost is the phone itself: use the computer IP on the same Wi-Fi network, for example 192.168.0.10:11434.</string>
++    <string name="infinyte_ai_ollama_connect_button">Connect and load models</string>
++    <string name="infinyte_ai_ollama_steps_title">Use Ollama with Forge</string>
++    <string name="infinyte_ai_ollama_steps_message">1. On the computer, open Ollama\'s official site and download/install Ollama.\n\n2. Download a model there, for example with the command: ollama pull llama3.1\n\n3. Keep the phone and the computer on the same Wi-Fi network. In the address field below, enter the computer IP and port, for example 192.168.0.10:11434. Do not use localhost on the phone: localhost is the phone itself.\n\n4. Tap Connect and load models. Forge tests the connection, lists the installed models and activates Ollama automatically. No API key is needed.</string>
++    <string name="infinyte_ai_ollama_error_unreachable">Forge could not reach Ollama at that address. Check that Ollama is running on the computer, that phone and computer are on the same Wi-Fi, and that the address is the computer IP with port 11434 (not localhost).</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
