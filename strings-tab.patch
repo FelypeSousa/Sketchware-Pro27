@@ -17273,10 +17273,10 @@ index 0000000..75df2eb
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java
 new file mode 100644
-index 0000000..c68e038
+index 0000000..7a94d01
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java
-@@ -0,0 +1,724 @@
+@@ -0,0 +1,1309 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Intent;
@@ -17305,12 +17305,18 @@ index 0000000..c68e038
 +import org.json.JSONObject;
 +
 +import java.io.BufferedReader;
++import java.io.ByteArrayOutputStream;
 +import java.io.InputStream;
 +import java.io.InputStreamReader;
 +import java.net.HttpURLConnection;
 +import java.net.URL;
 +import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
 +import java.util.HashMap;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
 +import java.util.Map;
 +import java.util.concurrent.ExecutorService;
 +import java.util.concurrent.Executors;
@@ -17334,6 +17340,11 @@ index 0000000..c68e038
 +    private String projectName = "";
 +    private String packageName = "";
 +    private LinearLayout listView;
++
++    private static final int REQUEST_IMPORT_FILE = 7301;
++    private ConnectorInfo pendingImportInfo;
++    private Map<String, TextInputEditText> pendingImportInputs;
++    private TextView pendingImportStatus;
 +
 +    private static class ConnectorInfo {
 +        final String id;
@@ -17548,6 +17559,15 @@ index 0000000..c68e038
 +        root.addView(desc);
 +
 +        Map<String, TextInputEditText> inputs = new HashMap<>();
++        TextView status = new TextView(this);
++        status.setTextAppearance(com.google.android.material.R.style
++                .TextAppearance_Material3_BodyMedium);
++        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        statusParams.topMargin = dp(14);
++        status.setLayoutParams(statusParams);
++        addEasyActions(root, info, inputs, status);
 +        String[] fields = ApiConnectorStore.FIELDS.get(info.id);
 +        for (String field : fields) {
 +            TextInputLayout layout = new TextInputLayout(this);
@@ -17583,18 +17603,57 @@ index 0000000..c68e038
 +        if (info.id.equals(ApiConnectorStore.MERCADOPAGO)) {
 +            root.addView(noteText(R.string.infinyte_connector_mp_warning));
 +        }
++        if (info.id.equals(ApiConnectorStore.GITHUB)) {
++            String repo = values.get("repo");
++            if (repo != null && repo.contains("/")
++                    && (values.get("owner") == null
++                    || values.get("owner").isEmpty())) {
++                String[] parts = repo.split("/", 2);
++                values.put("owner", parts[0].trim());
++                values.put("repo", parts[1].trim());
++                setInputText(inputs, "owner", values.get("owner"));
++                setInputText(inputs, "repo", values.get("repo"));
++            }
++        }
++        if (info.id.equals(ApiConnectorStore.MERCADOPAGO)) {
++            String publicKey = values.get("public_key");
++            if (publicKey != null && (publicKey.matches(
++                    "APP_USR-\\d+-\\d+-[A-Za-z0-9]+-\\d+")
++                    || publicKey.toLowerCase().startsWith("bearer "))) {
++                status.setText(R.string.infinyte_connector_mp_access_token_refused);
++                return false;
++            }
++        }
++        if (info.id.equals(ApiConnectorStore.ADMOB)) {
++            String appId = values.get("app_id");
++            if (appId != null && !appId.isEmpty()
++                    && !appId.matches("ca-app-pub-\\d+~\\d+")) {
++                status.setText(R.string.infinyte_connector_test_admob_invalid);
++                return false;
++            }
++            String unit = values.get("ad_unit_id");
++            if (unit != null && !unit.isEmpty()
++                    && !unit.matches("ca-app-pub-\\d+/\\d+")) {
++                status.setText(R.string.infinyte_connector_admob_unit_invalid);
++                return false;
++            }
++        }
++        if (info.id.equals(ApiConnectorStore.CUSTOM)) {
++            String baseUrl = values.get("base_url");
++            if (baseUrl != null && !baseUrl.isEmpty()
++                    && !baseUrl.startsWith("http://")
++                    && !baseUrl.startsWith("https://")) {
++                values.put("base_url", "https://" + baseUrl);
++                setInputText(inputs, "base_url", values.get("base_url"));
++            }
++        }
 +        if (info.id.equals(ApiConnectorStore.SUPABASE)) {
++            splitSupabasePaste(values);
++            setInputText(inputs, "project_url", values.get("project_url"));
++            setInputText(inputs, "anon_key", values.get("anon_key"));
 +            root.addView(noteText(R.string.infinyte_connector_supabase_warning));
 +        }
 +
-+        TextView status = new TextView(this);
-+        status.setTextAppearance(com.google.android.material.R.style
-+                .TextAppearance_Material3_BodyMedium);
-+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
-+                LinearLayout.LayoutParams.MATCH_PARENT,
-+                LinearLayout.LayoutParams.WRAP_CONTENT);
-+        statusParams.topMargin = dp(14);
-+        status.setLayoutParams(statusParams);
 +        root.addView(status);
 +
 +        MaterialButton integrate = button(R.string.infinyte_connector_integrate, true);
@@ -17658,6 +17717,526 @@ index 0000000..c68e038
 +
 +        sheet.setContentView(scroll);
 +        sheet.show();
++    }
++
++
++    // ---------- jeito fácil: arquivo, só token, importar ----------
++
++    private String inputText(Map<String, TextInputEditText> inputs, String field) {
++        TextInputEditText input = inputs.get(field);
++        if (input == null || input.getText() == null) return "";
++        return input.getText().toString().trim();
++    }
++
++    private void setInputText(Map<String, TextInputEditText> inputs,
++                              String field, String value) {
++        TextInputEditText input = inputs.get(field);
++        if (input != null) input.setText(value == null ? "" : value);
++    }
++
++    private void addEasyActions(LinearLayout root, ConnectorInfo info,
++                                Map<String, TextInputEditText> inputs,
++                                TextView status) {
++        switch (info.id) {
++            case ApiConnectorStore.FIREBASE: {
++                MaterialButton pick = button(
++                        R.string.infinyte_connector_firebase_pick_file, true);
++                pick.setOnClickListener(v -> pickImportFile(info, inputs, status));
++                root.addView(pick);
++                root.addView(noteText(R.string.infinyte_connector_firebase_pick_hint));
++                break;
++            }
++            case ApiConnectorStore.GITHUB: {
++                MaterialButton connect = button(
++                        R.string.infinyte_connector_github_connect_token, true);
++                connect.setOnClickListener(v -> connectGithub(inputs, status));
++                root.addView(connect);
++                MaterialButton branch = button(
++                        R.string.infinyte_connector_github_choose_branch, false);
++                branch.setOnClickListener(v -> chooseGithubBranch(inputs, status));
++                root.addView(branch);
++                break;
++            }
++            case ApiConnectorStore.SUPABASE: {
++                root.addView(noteText(R.string.infinyte_connector_supabase_not_file));
++                MaterialButton importFile = button(
++                        R.string.infinyte_connector_import_env, false);
++                importFile.setOnClickListener(
++                        v -> pickImportFile(info, inputs, status));
++                root.addView(importFile);
++                break;
++            }
++            case ApiConnectorStore.TELEGRAM: {
++                MaterialButton connect = button(
++                        R.string.infinyte_connector_telegram_connect_bot, true);
++                connect.setOnClickListener(v -> connectTelegram(inputs, status));
++                root.addView(connect);
++                MaterialButton findChat = button(
++                        R.string.infinyte_connector_telegram_find_chat, false);
++                findChat.setOnClickListener(v -> findTelegramChat(inputs, status));
++                root.addView(findChat);
++                break;
++            }
++            case ApiConnectorStore.ADMOB: {
++                MaterialButton fromFirebase = button(
++                        R.string.infinyte_connector_admob_from_firebase, false);
++                fromFirebase.setOnClickListener(
++                        v -> admobFromFirebase(inputs, status));
++                root.addView(fromFirebase);
++                break;
++            }
++            case ApiConnectorStore.CUSTOM: {
++                MaterialButton importFile = button(
++                        R.string.infinyte_connector_import_env, false);
++                importFile.setOnClickListener(
++                        v -> pickImportFile(info, inputs, status));
++                root.addView(importFile);
++                break;
++            }
++            default:
++                break;
++        }
++    }
++
++    private void pickImportFile(ConnectorInfo info,
++                                Map<String, TextInputEditText> inputs,
++                                TextView status) {
++        pendingImportInfo = info;
++        pendingImportInputs = inputs;
++        pendingImportStatus = status;
++        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
++        intent.addCategory(Intent.CATEGORY_OPENABLE);
++        intent.setType("*/*");
++        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
++                "application/json", "text/plain", "*/*"});
++        try {
++            startActivityForResult(intent, REQUEST_IMPORT_FILE);
++        } catch (Exception e) {
++            status.setText(R.string.infinyte_connector_import_failed);
++        }
++    }
++
++    @Override
++    public void onActivityResult(int requestCode, int resultCode, Intent data) {
++        super.onActivityResult(requestCode, resultCode, data);
++        if (requestCode != REQUEST_IMPORT_FILE || resultCode != RESULT_OK
++                || data == null || data.getData() == null
++                || pendingImportInfo == null) {
++            return;
++        }
++        Uri uri = data.getData();
++        ConnectorInfo info = pendingImportInfo;
++        Map<String, TextInputEditText> inputs = pendingImportInputs;
++        TextView status = pendingImportStatus;
++        pendingImportInfo = null;
++        status.setText(R.string.infinyte_connector_importing);
++        executor.execute(() -> {
++            String text = null;
++            try (InputStream in = getContentResolver().openInputStream(uri)) {
++                if (in != null) {
++                    ByteArrayOutputStream out = new ByteArrayOutputStream();
++                    byte[] buffer = new byte[8192];
++                    int read;
++                    while ((read = in.read(buffer)) != -1
++                            && out.size() < 2 * 1024 * 1024) {
++                        out.write(buffer, 0, read);
++                    }
++                    text = new String(out.toByteArray(), StandardCharsets.UTF_8);
++                }
++            } catch (Exception ignored) {
++            }
++            String imported = text;
++            runOnUiThread(() -> {
++                if (imported == null || imported.trim().isEmpty()) {
++                    status.setText(R.string.infinyte_connector_import_failed);
++                    return;
++                }
++                handleImportedFile(info, inputs, status, imported.trim());
++            });
++        });
++    }
++
++    private void handleImportedFile(ConnectorInfo info,
++                                    Map<String, TextInputEditText> inputs,
++                                    TextView status, String text) {
++        if (info.id.equals(ApiConnectorStore.FIREBASE)) {
++            setInputText(inputs, "google_services_json", text);
++            if (!saveFromInputs(info, inputs, status)) return;
++            Map<String, String> values =
++                    ApiConnectorStore.values(this, scId, info.id);
++            status.setText(getString(
++                    R.string.infinyte_connector_firebase_imported,
++                    values.get("project_id"), packageName));
++            executor.execute(() -> {
++                String result = testConnection(info.id, values);
++                runOnUiThread(() -> {
++                    status.setText(getString(
++                            R.string.infinyte_connector_firebase_imported,
++                            values.get("project_id"), packageName)
++                            + "\n" + result);
++                    refreshList();
++                });
++            });
++            return;
++        }
++        Map<String, String> parsed = parseEnvOrJson(text);
++        boolean filled = false;
++        if (info.id.equals(ApiConnectorStore.SUPABASE)) {
++            Map<String, String> values = new HashMap<>();
++            values.put("project_url", firstValue(parsed,
++                    "supabase_url", "project_url", "url"));
++            values.put("anon_key", firstValue(parsed,
++                    "supabase_anon_key", "anon_key", "supabase_key"));
++            if (values.get("project_url").isEmpty()
++                    && values.get("anon_key").isEmpty()) {
++                values.put("project_url", text);
++            }
++            splitSupabasePaste(values);
++            if (!values.get("project_url").isEmpty()) {
++                setInputText(inputs, "project_url", values.get("project_url"));
++                filled = true;
++            }
++            if (!values.get("anon_key").isEmpty()) {
++                setInputText(inputs, "anon_key", values.get("anon_key"));
++                filled = true;
++            }
++        } else if (info.id.equals(ApiConnectorStore.CUSTOM)) {
++            filled = fillFromParsed(inputs, "name", parsed,
++                    "name", "api_name", "connector_name");
++            filled |= fillFromParsed(inputs, "base_url", parsed,
++                    "base_url", "api_url", "url", "endpoint");
++            filled |= fillFromParsed(inputs, "api_key", parsed,
++                    "api_key", "key", "token", "access_token");
++            filled |= fillFromParsed(inputs, "header_name", parsed,
++                    "header_name", "header");
++        }
++        status.setText(filled
++                ? R.string.infinyte_connector_imported_check
++                : R.string.infinyte_connector_import_failed);
++    }
++
++    private boolean fillFromParsed(Map<String, TextInputEditText> inputs,
++                                   String field, Map<String, String> parsed,
++                                   String... keys) {
++        String value = firstValue(parsed, keys);
++        if (value.isEmpty()) return false;
++        setInputText(inputs, field, value);
++        return true;
++    }
++
++    private String firstValue(Map<String, String> parsed, String... keys) {
++        for (String key : keys) {
++            String value = parsed.get(key);
++            if (value != null && !value.trim().isEmpty()) return value.trim();
++        }
++        return "";
++    }
++
++    /** Lê .env (CHAVE=valor) ou JSON simples, chaves em minúsculas. */
++    private Map<String, String> parseEnvOrJson(String text) {
++        Map<String, String> result = new LinkedHashMap<>();
++        String trimmed = text.trim();
++        if (trimmed.startsWith("{")) {
++            try {
++                JSONObject json = new JSONObject(trimmed);
++                java.util.Iterator<String> keys = json.keys();
++                while (keys.hasNext()) {
++                    String key = keys.next();
++                    result.put(key.toLowerCase(), json.optString(key));
++                }
++                return result;
++            } catch (Exception ignored) {
++            }
++        }
++        for (String line : trimmed.split("\\n")) {
++            String clean = line.trim();
++            if (clean.isEmpty() || clean.startsWith("#")) continue;
++            if (clean.startsWith("export ")) clean = clean.substring(7).trim();
++            int equals = clean.indexOf('=');
++            if (equals <= 0) continue;
++            String key = clean.substring(0, equals).trim().toLowerCase();
++            String value = clean.substring(equals + 1).trim();
++            if (value.length() >= 2
++                    && ((value.startsWith("\"") && value.endsWith("\""))
++                    || (value.startsWith("'") && value.endsWith("'")))) {
++                value = value.substring(1, value.length() - 1);
++            }
++            result.put(key, value);
++        }
++        return result;
++    }
++
++    /** Se colar URL + chave juntas (ou .env), separa sozinho. */
++    private void splitSupabasePaste(Map<String, String> values) {
++        String combined = value(values.get("project_url")) + "\n"
++                + value(values.get("anon_key"));
++        Matcher urlMatcher = Pattern.compile(
++                "https://[a-z0-9-]+\\.supabase\\.co").matcher(combined);
++        if (urlMatcher.find()) {
++            values.put("project_url", urlMatcher.group());
++        }
++        Matcher keyMatcher = Pattern.compile(
++                "eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+")
++                .matcher(combined);
++        if (keyMatcher.find()) {
++            values.put("anon_key", keyMatcher.group());
++        }
++    }
++
++    private void showPicker(int titleRes, List<String> items,
++                            java.util.function.IntConsumer onPick) {
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(titleRes)
++                .setItems(items.toArray(new CharSequence[0]),
++                        (dialog, which) -> onPick.accept(which))
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show();
++    }
++
++    private Map<String, String> githubHeaders(String token) {
++        Map<String, String> headers = new HashMap<>();
++        headers.put("Authorization", "Bearer " + token);
++        headers.put("Accept", "application/vnd.github+json");
++        return headers;
++    }
++
++    private String friendlyError(Exception e) {
++        if (e instanceof HttpError) {
++            int code = ((HttpError) e).code;
++            if (code == 401 || code == 403) {
++                return getString(R.string.infinyte_connector_test_unauthorized);
++            }
++            if (code == 404) {
++                return getString(R.string.infinyte_connector_test_not_found);
++            }
++            return getString(R.string.infinyte_connector_test_http_error, code);
++        }
++        return getString(R.string.infinyte_connector_test_network_error);
++    }
++
++    /** GitHub só com o token: conta, repositórios e branch padrão. */
++    private void connectGithub(Map<String, TextInputEditText> inputs,
++                               TextView status) {
++        String token = inputText(inputs, "token");
++        if (token.isEmpty()) {
++            status.setText(getString(R.string.infinyte_connector_error_missing,
++                    getString(R.string.infinyte_connector_field_github_token)));
++            return;
++        }
++        status.setText(R.string.infinyte_connector_testing);
++        executor.execute(() -> {
++            try {
++                Map<String, String> headers = githubHeaders(token);
++                String login = new JSONObject(httpGet(
++                        "https://api.github.com/user", headers))
++                        .optString("login");
++                List<String> names = new ArrayList<>();
++                List<String[]> repos = new ArrayList<>();
++                for (int page = 1; page <= 3; page++) {
++                    JSONArray array = new JSONArray(httpGet(
++                            "https://api.github.com/user/repos?per_page=100"
++                                    + "&sort=updated&page=" + page, headers));
++                    for (int i = 0; i < array.length(); i++) {
++                        JSONObject repo = array.optJSONObject(i);
++                        if (repo == null) continue;
++                        JSONObject owner = repo.optJSONObject("owner");
++                        String ownerLogin = owner == null ? login
++                                : owner.optString("login", login);
++                        repos.add(new String[]{ownerLogin,
++                                repo.optString("name"),
++                                repo.optString("default_branch", "main")});
++                        names.add(repo.optString("full_name"));
++                    }
++                    if (array.length() < 100) break;
++                }
++                runOnUiThread(() -> {
++                    setInputText(inputs, "owner", login);
++                    if (repos.isEmpty()) {
++                        status.setText(getString(
++                                R.string.infinyte_connector_github_no_repos,
++                                login));
++                        return;
++                    }
++                    status.setText(getString(
++                            R.string.infinyte_connector_github_connected_pick,
++                            login, repos.size()));
++                    showPicker(R.string.infinyte_connector_github_pick_repo,
++                            names, which -> {
++                                String[] repo = repos.get(which);
++                                setInputText(inputs, "owner", repo[0]);
++                                setInputText(inputs, "repo", repo[1]);
++                                setInputText(inputs, "branch", repo[2]);
++                                status.setText(getString(
++                                        R.string.infinyte_connector_github_repo_ready,
++                                        repo[0] + "/" + repo[1], repo[2])
++                                        + (repos.size() == 1
++                                        ? "\n" + getString(
++                                        R.string.infinyte_connector_github_one_repo)
++                                        : ""));
++                            });
++                });
++            } catch (Exception e) {
++                String message = friendlyError(e);
++                runOnUiThread(() -> status.setText(message));
++            }
++        });
++    }
++
++    private void chooseGithubBranch(Map<String, TextInputEditText> inputs,
++                                    TextView status) {
++        String token = inputText(inputs, "token");
++        String owner = inputText(inputs, "owner");
++        String repo = inputText(inputs, "repo");
++        if (token.isEmpty() || owner.isEmpty() || repo.isEmpty()) {
++            status.setText(R.string.infinyte_connector_github_branch_first);
++            return;
++        }
++        status.setText(R.string.infinyte_connector_testing);
++        executor.execute(() -> {
++            try {
++                JSONArray array = new JSONArray(httpGet(
++                        "https://api.github.com/repos/" + owner + "/" + repo
++                                + "/branches?per_page=100",
++                        githubHeaders(token)));
++                List<String> branches = new ArrayList<>();
++                for (int i = 0; i < array.length(); i++) {
++                    JSONObject branch = array.optJSONObject(i);
++                    if (branch != null) branches.add(branch.optString("name"));
++                }
++                runOnUiThread(() -> {
++                    if (branches.isEmpty()) {
++                        status.setText(
++                                R.string.infinyte_connector_test_not_found);
++                        return;
++                    }
++                    showPicker(R.string.infinyte_connector_github_choose_branch,
++                            branches, which -> {
++                                setInputText(inputs, "branch",
++                                        branches.get(which));
++                                status.setText(getString(
++                                        R.string.infinyte_connector_github_repo_ready,
++                                        owner + "/" + repo, branches.get(which)));
++                            });
++                });
++            } catch (Exception e) {
++                String message = friendlyError(e);
++                runOnUiThread(() -> status.setText(message));
++            }
++        });
++    }
++
++    /** Telegram só com o token: mostra o bot e ajuda a achar o chat. */
++    private void connectTelegram(Map<String, TextInputEditText> inputs,
++                                 TextView status) {
++        String token = inputText(inputs, "bot_token");
++        if (token.isEmpty()) {
++            status.setText(getString(R.string.infinyte_connector_error_missing,
++                    getString(R.string.infinyte_connector_field_telegram_token)));
++            return;
++        }
++        status.setText(R.string.infinyte_connector_testing);
++        executor.execute(() -> {
++            try {
++                JSONObject result = new JSONObject(httpGet(
++                        "https://api.telegram.org/bot" + token + "/getMe", null))
++                        .optJSONObject("result");
++                String name = result == null ? ""
++                        : result.optString("first_name");
++                String username = result == null ? ""
++                        : result.optString("username");
++                runOnUiThread(() -> status.setText(getString(
++                        R.string.infinyte_connector_telegram_bot_ready,
++                        name, username)));
++            } catch (Exception e) {
++                String message = friendlyError(e);
++                runOnUiThread(() -> status.setText(message));
++            }
++        });
++    }
++
++    private void findTelegramChat(Map<String, TextInputEditText> inputs,
++                                  TextView status) {
++        String token = inputText(inputs, "bot_token");
++        if (token.isEmpty()) {
++            status.setText(getString(R.string.infinyte_connector_error_missing,
++                    getString(R.string.infinyte_connector_field_telegram_token)));
++            return;
++        }
++        status.setText(R.string.infinyte_connector_testing);
++        executor.execute(() -> {
++            try {
++                JSONArray updates = new JSONObject(httpGet(
++                        "https://api.telegram.org/bot" + token
++                                + "/getUpdates?limit=100", null))
++                        .optJSONArray("result");
++                Map<String, String> chats = new LinkedHashMap<>();
++                if (updates != null) {
++                    for (int i = 0; i < updates.length(); i++) {
++                        JSONObject update = updates.optJSONObject(i);
++                        if (update == null) continue;
++                        for (String key : new String[]{"message",
++                                "channel_post", "my_chat_member",
++                                "edited_message"}) {
++                            JSONObject holder = update.optJSONObject(key);
++                            JSONObject chat = holder == null ? null
++                                    : holder.optJSONObject("chat");
++                            if (chat == null) continue;
++                            String id = String.valueOf(chat.optLong("id"));
++                            String title = chat.optString("title");
++                            if (title.isEmpty()) {
++                                title = (chat.optString("first_name") + " "
++                                        + chat.optString("last_name")).trim();
++                            }
++                            if (title.isEmpty()) {
++                                title = "@" + chat.optString("username");
++                            }
++                            chats.put(id, title + " (" + id + ")");
++                        }
++                    }
++                }
++                List<String> ids = new ArrayList<>(chats.keySet());
++                List<String> labels = new ArrayList<>(chats.values());
++                runOnUiThread(() -> {
++                    if (ids.isEmpty()) {
++                        status.setText(
++                                R.string.infinyte_connector_telegram_no_chat);
++                        return;
++                    }
++                    showPicker(R.string.infinyte_connector_telegram_pick_chat,
++                            labels, which -> {
++                                setInputText(inputs, "chat_id", ids.get(which));
++                                status.setText(getString(
++                                        R.string.infinyte_connector_telegram_chat_ready,
++                                        labels.get(which)));
++                            });
++                });
++            } catch (Exception e) {
++                String message = friendlyError(e);
++                runOnUiThread(() -> status.setText(message));
++            }
++        });
++    }
++
++    private void admobFromFirebase(Map<String, TextInputEditText> inputs,
++                                   TextView status) {
++        String appId = ApiConnectorStore.get(this, scId,
++                ApiConnectorStore.ADMOB, "app_id");
++        if (appId.isEmpty()) {
++            String json = ApiConnectorStore.get(this, scId,
++                    ApiConnectorStore.FIREBASE, "google_services_json");
++            try {
++                JSONObject info = new JSONObject(json)
++                        .optJSONObject("project_info");
++                if (info != null) appId = info.optString("admob_app_id");
++            } catch (Exception ignored) {
++            }
++        }
++        if (appId == null || appId.isEmpty()) {
++            status.setText(R.string.infinyte_connector_admob_no_firebase_id);
++            return;
++        }
++        setInputText(inputs, "app_id", appId);
++        status.setText(R.string.infinyte_connector_admob_filled);
 +    }
 +
 +    private TextView noteText(int res) {
@@ -17726,6 +18305,10 @@ index 0000000..c68e038
 +                if (error != null) {
 +                    status.setText(error);
 +                    return false;
++                }
++                String admobAppId = values.remove("_admob_app_id");
++                if (admobAppId != null && !admobAppId.isEmpty()) {
++                    putIfEmpty(ApiConnectorStore.ADMOB, "app_id", admobAppId);
 +                }
 +                for (Map.Entry<String, TextInputEditText> entry : inputs.entrySet()) {
 +                    entry.getValue().setText(values.get(entry.getKey()));
@@ -17823,6 +18406,8 @@ index 0000000..c68e038
 +                putJson(values, "storage_bucket",
 +                        projectInfo.optString("storage_bucket"));
 +                putJson(values, "database_url", projectInfo.optString("firebase_url"));
++                putJson(values, "_admob_app_id",
++                        projectInfo.optString("admob_app_id"));
 +            }
 +            JSONArray clients = root.optJSONArray("client");
 +            boolean packageFound = packageName.isEmpty();
@@ -46852,10 +47437,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..3e783df
+index 0000000..b0760db
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3844 @@
+@@ -0,0 +1,3871 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -50640,15 +51225,15 @@ index 0000000..3e783df
 +    <string name="infinyte_connector_error_missing">Preenche %1$s para conectar.</string>
 +    <string name="infinyte_connector_github">GitHub</string>
 +    <string name="infinyte_connector_github_desc">Repositório, commits e releases pelo seu app</string>
-+    <string name="infinyte_connector_github_guide">1. Abre o GitHub e entra na tua conta.\n2. Vai em Settings, depois Developer settings, depois Personal access tokens.\n3. Cria um token com acesso ao repositório que este projeto vai usar.\n4. Copia o token e cola aqui, com o dono (usuário ou organização), o nome do repositório e a branch.\n5. Salva e testa: o Forge confere teu usuário e o repositório de verdade.</string>
++    <string name="infinyte_connector_github_guide">1. Abre o GitHub e entra na tua conta.\n2. Vai em Settings, depois Developer settings, depois Personal access tokens.\n3. Cria um token com acesso ao repositório que este projeto vai usar.\n4. Cola só o token aqui e toca em Conectar só com o token: o Forge acha tua conta e teus repositórios, tu escolhe um, e dono, repositório e branch padrão são preenchidos pra ti.\n5. Salva e testa: o Forge confere teu usuário e o repositório de verdade.</string>
 +    <string name="infinyte_connector_firebase">Firebase</string>
 +    <string name="infinyte_connector_firebase_desc">Autenticação, banco de dados, armazenamento e mais</string>
-+    <string name="infinyte_connector_firebase_guide">1. Abre o console do Firebase e abre (ou cria) teu projeto.\n2. Adiciona um app Android com o pacote deste projeto.\n3. Baixa o google-services.json.\n4. Cola o conteúdo inteiro do arquivo aqui: o Forge extrai os campos e confere o pacote pra ti.\n5. Salva e testa, depois integra com IA.</string>
++    <string name="infinyte_connector_firebase_guide">1. Abre o console do Firebase e abre (ou cria) teu projeto.\n2. Adiciona um app Android com o pacote deste projeto.\n3. Baixa o google-services.json.\n4. Toca em Selecionar google-services.json e escolhe o arquivo: o Forge extrai todos os campos, confere o pacote e testa a conexão. Colar o conteúdo do arquivo também funciona.\n5. Salva e testa, depois integra com IA.</string>
 +    <string name="infinyte_connector_firebase_invalid_json">Isso não parece um google-services.json válido. Cola o conteúdo inteiro do arquivo.</string>
 +    <string name="infinyte_connector_firebase_package_mismatch">Esse google-services.json não tem app Android com o pacote %1$s. Adiciona esse pacote no console do Firebase e baixa o arquivo de novo.</string>
 +    <string name="infinyte_connector_supabase">Supabase</string>
 +    <string name="infinyte_connector_supabase_desc">Banco de dados, autenticação e armazenamento</string>
-+    <string name="infinyte_connector_supabase_guide">1. Abre o painel do Supabase e abre teu projeto.\n2. Vai em Project Settings, depois API.\n3. Copia a Project URL e a chave pública anon.\n4. Cola as duas aqui. Nunca usa a chave service_role dentro de um app.\n5. Salva e testa: o Forge confere o projeto de verdade.</string>
++    <string name="infinyte_connector_supabase_guide">1. Abre o painel do Supabase e abre teu projeto.\n2. Vai em Project Settings, depois API.\n3. Copia a Project URL e a chave pública anon.\n4. Cola as duas aqui, até juntas ou como um .env inteiro: o Forge separa. Nunca usa a chave service_role dentro de um app.\n5. Salva e testa: o Forge confere o projeto de verdade.</string>
 +    <string name="infinyte_connector_supabase_warning">Usa só a chave pública anon. A chave service_role nunca pode ir dentro de um app.</string>
 +    <string name="infinyte_connector_supabase_service_role">Essa é uma chave service_role e foi recusada. Cola a chave pública anon no lugar.</string>
 +    <string name="infinyte_connector_mercadopago">Mercado Pago</string>
@@ -50657,7 +51242,7 @@ index 0000000..3e783df
 +    <string name="infinyte_connector_mp_warning">Só a Public Key vai no app. O Access Token é segredo de servidor: guarda ele no teu backend e passa pro Forge só a URL do backend. Nunca embute o Access Token no APK.</string>
 +    <string name="infinyte_connector_telegram">Telegram</string>
 +    <string name="infinyte_connector_telegram_desc">Envia mensagens com teu bot</string>
-+    <string name="infinyte_connector_telegram_guide">1. Abre o Telegram e fala com o @BotFather.\n2. Envia /newbot e segue os passos, ou /mybots para escolher um bot existente.\n3. Copia o token do bot e cola aqui.\n4. Opcional: adiciona o chat_id do grupo ou conversa que vai receber as mensagens (adiciona o bot no grupo antes).\n5. Salva e testa: o Forge confere o bot de verdade.</string>
++    <string name="infinyte_connector_telegram_guide">1. Abre o Telegram e fala com o @BotFather.\n2. Envia /newbot e segue os passos, ou /mybots para escolher um bot existente.\n3. Cola só o token do bot aqui e toca em Conectar bot: o Forge mostra teu bot.\n4. Opcional: manda uma mensagem pro bot ou grupo, toca em Descobrir chat ID e escolhe a conversa (adiciona o bot no grupo antes).\n5. Salva e testa: o Forge confere o bot de verdade.</string>
 +    <string name="infinyte_connector_admob">AdMob</string>
 +    <string name="infinyte_connector_admob_desc">Anúncios no teu app</string>
 +    <string name="infinyte_connector_admob_guide">1. Abre o AdMob e entra na tua conta.\n2. Adiciona teu app (ou abre ele) e copia o App ID (ca-app-pub-...~...).\n3. Cria um bloco de anúncio e copia o ID dele (ca-app-pub-.../...).\n4. Cola os dois aqui.\n5. Salva e testa, depois integra com IA.</string>
@@ -50698,6 +51283,33 @@ index 0000000..3e783df
 +    <string name="infinyte_connector_test_not_found">Não encontrado. Confere os nomes/URL e tenta de novo.</string>
 +    <string name="infinyte_connector_test_http_error">O serviço respondeu com erro %1$d. Confere os dados e tenta de novo.</string>
 +    <string name="infinyte_connector_test_network_error">Sem resposta do serviço. Confere tua internet e tenta de novo.</string>
++    <string name="infinyte_connector_importing">Importando arquivo...</string>
++    <string name="infinyte_connector_import_failed">Não consegui importar esse arquivo. Confere se é o arquivo certo e tenta de novo.</string>
++    <string name="infinyte_connector_imported_check">Importado e preenchido. Confere os campos, depois salva e testa.</string>
++    <string name="infinyte_connector_import_env">Importar de arquivo .env / JSON</string>
++    <string name="infinyte_connector_firebase_pick_file">Selecionar google-services.json</string>
++    <string name="infinyte_connector_firebase_pick_hint">Jeito mais fácil: seleciona o arquivo que tu baixou do Firebase. O Forge preenche todos os campos, confere o pacote e testa a conexão. Colar o conteúdo do arquivo abaixo também funciona.</string>
++    <string name="infinyte_connector_firebase_imported">Importado: projeto %1$s, pacote %2$s conferido. Campos preenchidos automaticamente.</string>
++    <string name="infinyte_connector_github_connect_token">Conectar só com o token</string>
++    <string name="infinyte_connector_github_choose_branch">Escolher branch</string>
++    <string name="infinyte_connector_github_pick_repo">Escolhe o repositório</string>
++    <string name="infinyte_connector_github_connected_pick">Conectado como %1$s. Achei %2$d repositórios: escolhe um que o Forge preenche dono, repositório e branch padrão.</string>
++    <string name="infinyte_connector_github_no_repos">Conectado como %1$s, mas nenhum repositório está visível para esse token. Token fine-grained só enxerga os repositórios que tu selecionou pra ele.</string>
++    <string name="infinyte_connector_github_repo_ready">Pronto: %1$s na branch %2$s. Salva e testa, ou integra com IA.</string>
++    <string name="infinyte_connector_github_one_repo">Só um repositório está visível: token fine-grained só enxerga o repositório que tu selecionou.</string>
++    <string name="infinyte_connector_github_branch_first">Conecta com o token e escolhe um repositório primeiro, depois escolhe a branch.</string>
++    <string name="infinyte_connector_supabase_not_file">Supabase não tem arquivo para importar: é só a URL do projeto mais a chave anon. Cola as duas juntas, ou um .env inteiro, que o Forge separa pra ti.</string>
++    <string name="infinyte_connector_telegram_connect_bot">Conectar bot só com o token</string>
++    <string name="infinyte_connector_telegram_find_chat">Descobrir chat ID</string>
++    <string name="infinyte_connector_telegram_pick_chat">Escolhe a conversa</string>
++    <string name="infinyte_connector_telegram_bot_ready">Bot conectado: %1$s (@%2$s). Agora descobre o chat ID ou salva e testa.</string>
++    <string name="infinyte_connector_telegram_no_chat">Nenhuma conversa recente encontrada. Manda qualquer mensagem pro bot (ou adiciona ele no grupo e manda uma mensagem lá), depois toca em Descobrir chat ID de novo. Também pode digitar o chat ID manualmente.</string>
++    <string name="infinyte_connector_telegram_chat_ready">Conversa selecionada: %1$s. Salva e testa, ou integra com IA.</string>
++    <string name="infinyte_connector_mp_access_token_refused">Isso parece um Access Token e foi recusado: é segredo de servidor e nunca pode ir no app. Cola a Public Key no lugar.</string>
++    <string name="infinyte_connector_admob_from_firebase">Usar App ID do arquivo do Firebase</string>
++    <string name="infinyte_connector_admob_no_firebase_id">Nenhum App ID do AdMob encontrado no arquivo do Firebase. Conecta o Firebase primeiro (seleciona o google-services.json) ou cola o App ID manualmente.</string>
++    <string name="infinyte_connector_admob_filled">App ID preenchido do teu arquivo do Firebase. Adiciona o ID do bloco de anúncio, depois salva e testa.</string>
++    <string name="infinyte_connector_admob_unit_invalid">O ID do bloco de anúncio precisa ser tipo ca-app-pub-1234567890123456/1234567890.</string>
 +    <string name="infinyte_connector_integrate_display">Integrar o conector %1$s neste projeto</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
@@ -51128,7 +51740,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..bc4ba7a 100644
+index 8d0ca8a..d6fa236 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -51173,7 +51785,7 @@ index 8d0ca8a..bc4ba7a 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1570 @@ Please try again later"</string>
+@@ -2288,4 +2289,1597 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -52684,15 +53296,15 @@ index 8d0ca8a..bc4ba7a 100644
 +    <string name="infinyte_connector_error_missing">Fill in %1$s to connect.</string>
 +    <string name="infinyte_connector_github">GitHub</string>
 +    <string name="infinyte_connector_github_desc">Repository, commits and releases from your app</string>
-+    <string name="infinyte_connector_github_guide">1. Open GitHub and sign in.\n2. Go to Settings, then Developer settings, then Personal access tokens.\n3. Create a token with access to the repository this project will use.\n4. Copy the token and paste it here, with the owner (user or organization), the repository name and the branch.\n5. Save and test: Forge checks your user and the repository for real.</string>
++    <string name="infinyte_connector_github_guide">1. Open GitHub and sign in.\n2. Go to Settings, then Developer settings, then Personal access tokens.\n3. Create a token with access to the repository this project will use.\n4. Paste only the token here and tap Connect with token only: Forge finds your account and repositories, you pick one, and owner, repository and default branch are filled for you.\n5. Save and test: Forge checks your user and the repository for real.</string>
 +    <string name="infinyte_connector_firebase">Firebase</string>
 +    <string name="infinyte_connector_firebase_desc">Authentication, database, storage and more</string>
-+    <string name="infinyte_connector_firebase_guide">1. Open the Firebase console and open (or create) your project.\n2. Add an Android app with this project\'s package name.\n3. Download google-services.json.\n4. Paste the whole file content here: Forge extracts the fields and checks the package for you.\n5. Save and test, then integrate with AI.</string>
++    <string name="infinyte_connector_firebase_guide">1. Open the Firebase console and open (or create) your project.\n2. Add an Android app with this project\'s package name.\n3. Download google-services.json.\n4. Tap Select google-services.json and pick the file: Forge extracts every field, checks the package and tests the connection. Pasting the file content also works.\n5. Save and test, then integrate with AI.</string>
 +    <string name="infinyte_connector_firebase_invalid_json">This does not look like a valid google-services.json. Paste the whole file content.</string>
 +    <string name="infinyte_connector_firebase_package_mismatch">This google-services.json has no Android app with package %1$s. Add this package in the Firebase console and download the file again.</string>
 +    <string name="infinyte_connector_supabase">Supabase</string>
 +    <string name="infinyte_connector_supabase_desc">Database, authentication and storage</string>
-+    <string name="infinyte_connector_supabase_guide">1. Open the Supabase dashboard and open your project.\n2. Go to Project Settings, then API.\n3. Copy the Project URL and the anon public key.\n4. Paste both here. Never use the service_role key in an app.\n5. Save and test: Forge checks the project for real.</string>
++    <string name="infinyte_connector_supabase_guide">1. Open the Supabase dashboard and open your project.\n2. Go to Project Settings, then API.\n3. Copy the Project URL and the anon public key.\n4. Paste both here, even together or as a whole .env: Forge separates them. Never use the service_role key in an app.\n5. Save and test: Forge checks the project for real.</string>
 +    <string name="infinyte_connector_supabase_warning">Use only the anon public key. The service_role key must never go inside an app.</string>
 +    <string name="infinyte_connector_supabase_service_role">This is a service_role key and it was refused. Paste the anon public key instead.</string>
 +    <string name="infinyte_connector_mercadopago">Mercado Pago</string>
@@ -52701,7 +53313,7 @@ index 8d0ca8a..bc4ba7a 100644
 +    <string name="infinyte_connector_mp_warning">Only the Public Key goes in the app. The Access Token is a server secret: keep it on your own backend and give Forge only the backend URL. Never embed the Access Token in the APK.</string>
 +    <string name="infinyte_connector_telegram">Telegram</string>
 +    <string name="infinyte_connector_telegram_desc">Send messages with your bot</string>
-+    <string name="infinyte_connector_telegram_guide">1. Open Telegram and talk to @BotFather.\n2. Send /newbot and follow the steps, or /mybots to pick an existing bot.\n3. Copy the bot token and paste it here.\n4. Optional: add the chat_id of the group or chat that will receive messages (add the bot to the group first).\n5. Save and test: Forge checks the bot for real.</string>
++    <string name="infinyte_connector_telegram_guide">1. Open Telegram and talk to @BotFather.\n2. Send /newbot and follow the steps, or /mybots to pick an existing bot.\n3. Paste only the bot token here and tap Connect bot: Forge shows your bot.\n4. Optional: send a message to the bot or group, tap Find chat ID and pick the chat (add the bot to the group first).\n5. Save and test: Forge checks the bot for real.</string>
 +    <string name="infinyte_connector_admob">AdMob</string>
 +    <string name="infinyte_connector_admob_desc">Ads in your app</string>
 +    <string name="infinyte_connector_admob_guide">1. Open AdMob and sign in.\n2. Add your app (or open it) and copy the App ID (ca-app-pub-...~...).\n3. Create an ad unit and copy its ID (ca-app-pub-.../...).\n4. Paste both here.\n5. Save and test, then integrate with AI.</string>
@@ -52742,6 +53354,33 @@ index 8d0ca8a..bc4ba7a 100644
 +    <string name="infinyte_connector_test_not_found">Not found. Check the names/URL and try again.</string>
 +    <string name="infinyte_connector_test_http_error">The service answered with error %1$d. Check the data and try again.</string>
 +    <string name="infinyte_connector_test_network_error">No answer from the service. Check your internet and try again.</string>
++    <string name="infinyte_connector_importing">Importing file...</string>
++    <string name="infinyte_connector_import_failed">Could not import that file. Check if it is the right file and try again.</string>
++    <string name="infinyte_connector_imported_check">Imported and filled in. Check the fields, then save and test.</string>
++    <string name="infinyte_connector_import_env">Import from .env / JSON file</string>
++    <string name="infinyte_connector_firebase_pick_file">Select google-services.json</string>
++    <string name="infinyte_connector_firebase_pick_hint">Easiest way: pick the file you downloaded from Firebase. Forge fills every field, checks the package and tests the connection. Pasting the file content below also works.</string>
++    <string name="infinyte_connector_firebase_imported">Imported: project %1$s, package %2$s checked. Fields filled automatically.</string>
++    <string name="infinyte_connector_github_connect_token">Connect with token only</string>
++    <string name="infinyte_connector_github_choose_branch">Choose branch</string>
++    <string name="infinyte_connector_github_pick_repo">Choose the repository</string>
++    <string name="infinyte_connector_github_connected_pick">Connected as %1$s. Found %2$d repositories: pick one and Forge fills owner, repository and default branch.</string>
++    <string name="infinyte_connector_github_no_repos">Connected as %1$s, but no repository is visible to this token. A fine-grained token only sees the repositories you selected for it.</string>
++    <string name="infinyte_connector_github_repo_ready">Ready: %1$s on branch %2$s. Save and test, or integrate with AI.</string>
++    <string name="infinyte_connector_github_one_repo">Only one repository is visible: fine-grained tokens only see the repository you selected.</string>
++    <string name="infinyte_connector_github_branch_first">Connect with the token and pick a repository first, then choose the branch.</string>
++    <string name="infinyte_connector_supabase_not_file">Supabase has no file to import: it is just the Project URL plus the anon key. Paste both together, or a whole .env, and Forge separates them for you.</string>
++    <string name="infinyte_connector_telegram_connect_bot">Connect bot with token only</string>
++    <string name="infinyte_connector_telegram_find_chat">Find chat ID</string>
++    <string name="infinyte_connector_telegram_pick_chat">Choose the chat</string>
++    <string name="infinyte_connector_telegram_bot_ready">Bot connected: %1$s (@%2$s). Now find the chat ID or save and test.</string>
++    <string name="infinyte_connector_telegram_no_chat">No recent chat found. Send any message to the bot (or add it to the group and send a message there), then tap Find chat ID again. You can also type the chat ID manually.</string>
++    <string name="infinyte_connector_telegram_chat_ready">Chat selected: %1$s. Save and test, or integrate with AI.</string>
++    <string name="infinyte_connector_mp_access_token_refused">That looks like an Access Token, and it was refused: it is a server secret and must never go in the app. Paste the Public Key instead.</string>
++    <string name="infinyte_connector_admob_from_firebase">Use App ID from Firebase file</string>
++    <string name="infinyte_connector_admob_no_firebase_id">No AdMob App ID found in the Firebase file. Connect Firebase first (select google-services.json) or paste the App ID manually.</string>
++    <string name="infinyte_connector_admob_filled">App ID filled from your Firebase file. Add the ad unit ID, then save and test.</string>
++    <string name="infinyte_connector_admob_unit_invalid">The ad unit ID must look like ca-app-pub-1234567890123456/1234567890.</string>
 +    <string name="infinyte_connector_integrate_display">Integrate the %1$s connector into this project</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
