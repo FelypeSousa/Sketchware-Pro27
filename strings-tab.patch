@@ -4416,10 +4416,18 @@ index 2ad4856..1e743ad 100644
                      componentName + ".setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {\r\n"
                              + eventLogic + "\r\n"
 diff --git a/app/src/main/java/a/a/a/ProjectBuilder.java b/app/src/main/java/a/a/a/ProjectBuilder.java
-index de94866..f0ba4dd 100644
+index de94866..dd55b19 100644
 --- a/app/src/main/java/a/a/a/ProjectBuilder.java
 +++ b/app/src/main/java/a/a/a/ProjectBuilder.java
-@@ -80,6 +80,7 @@ import proguard.Configuration;
+@@ -18,6 +18,7 @@ import android.util.Log;
+ import android.widget.Toast;
+ 
+ import com.android.sdklib.build.ApkBuilder;
++import pro.sketchware.activities.ai.AiDependencies;
+ import com.android.sdklib.build.ApkCreationException;
+ import com.android.sdklib.build.DuplicateFileException;
+ import com.android.sdklib.build.SealedApkException;
+@@ -80,6 +81,7 @@ import proguard.Configuration;
  import proguard.ConfigurationParser;
  import proguard.ParseException;
  import proguard.ProGuard;
@@ -4427,7 +4435,7 @@ index de94866..f0ba4dd 100644
  
  public class ProjectBuilder {
      public static final String TAG = "AppBuilder";
-@@ -116,7 +117,7 @@ public class ProjectBuilder {
+@@ -116,7 +118,7 @@ public class ProjectBuilder {
          try {
              PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
  
@@ -4436,7 +4444,7 @@ index de94866..f0ba4dd 100644
  
              ApplicationInfo applicationInfo = context.getPackageManager().getApplicationInfo(context.getPackageName(), 0);
  
-@@ -216,7 +217,7 @@ public class ProjectBuilder {
+@@ -216,7 +218,7 @@ public class ProjectBuilder {
      }
  
      public String getDxRunningText() {
@@ -4445,7 +4453,7 @@ index de94866..f0ba4dd 100644
      }
  
      /**
-@@ -708,10 +709,10 @@ public class ProjectBuilder {
+@@ -708,10 +710,10 @@ public class ProjectBuilder {
                          }
                      }
                  } else {
@@ -4458,6 +4466,18 @@ index de94866..f0ba4dd 100644
              }
          }
  
+@@ -794,6 +796,11 @@ public class ProjectBuilder {
+         KotlinCompilerBridge.maybeAddKotlinBuiltInLibraryDependenciesIfPossible(this, builtInLibraryManager);
+ 
+         ExtLibSelected.addUsedDependencies(yq.N.x, builtInLibraryManager);
++
++        // Dependências embutidas declaradas no Gradle do projeto
++        // fonte da IA (chat > Dependências > Instalar) entram no
++        // classpath e no dex como as demais bibliotecas embutidas.
++        AiDependencies.addDeclaredBuiltIns(yq.sc_id, builtInLibraryManager);
+     }
+ 
+     public BuiltInLibraryManager getBuiltInLibraryManager() {
 diff --git a/app/src/main/java/a/a/a/br.java b/app/src/main/java/a/a/a/br.java
 index caacfd7..36f1078 100644
 --- a/app/src/main/java/a/a/a/br.java
@@ -13649,6 +13669,668 @@ index 6f89bce..369fa39 100644
          public String getTitle() {
              return title;
          }
+diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiDependencies.java b/app/src/main/java/pro/sketchware/activities/ai/AiDependencies.java
+new file mode 100644
+index 0000000..29f0cbd
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/ai/AiDependencies.java
+@@ -0,0 +1,656 @@
++package pro.sketchware.activities.ai;
++
++import android.content.Context;
++import android.os.Environment;
++import android.os.Handler;
++import android.os.Looper;
++
++import androidx.annotation.NonNull;
++
++import com.google.gson.Gson;
++
++import org.cosmic.ide.dependency.resolver.api.Artifact;
++
++import java.io.File;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Locale;
++import java.util.Map;
++import java.util.concurrent.Executors;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++import a.a.a.lC;
++import dev.aldi.sayuti.editor.manage.LocalLibrariesUtil;
++import mod.hey.studios.build.BuildSettings;
++import mod.hey.studios.util.Helper;
++import mod.jbk.build.BuiltInLibraries;
++import mod.pranav.dependency.resolver.DependencyResolver;
++import pro.sketchware.util.library.BuiltInLibraryManager;
++import pro.sketchware.utility.FileUtil;
++
++/**
++ * Dependências do projeto no chat de IA.
++ *
++ * Detecção: coordenadas declaradas nos arquivos Gradle do projeto
++ * fonte, bibliotecas locais já ligadas ao projeto (local_library)
++ * e imports/classes usados no código gerado, mapeados para
++ * coordenadas conhecidas.
++ *
++ * Instalação de verdade, pelo mesmo caminho que a compilação
++ * enxerga:
++ * - biblioteca embutida no Forge: a coordenada fica declarada em
++ *   app/build.gradle e o ProjectBuilder liga a biblioteca embutida
++ *   correspondente ao compilar (addDeclaredBuiltIns);
++ * - biblioteca externa: o DependencyResolver existente baixa do
++ *   Maven, dexifica e registra em local_library, que o motor já
++ *   coloca no classpath e no dex do APK.
++ */
++public class AiDependencies {
++
++    public static class Dep {
++        public String name;
++        public String coordinate; // group:artifact:version ou ""
++        public String source;     // gradle | code | ai | library
++        public String detail;     // import/classe detectada
++        public boolean installed;
++        public boolean builtin;
++        public boolean installable;
++    }
++
++    public interface InstallCallback {
++        void onProgress(String message);
++
++        void onDone(Dep dep);
++
++        void onError(Dep dep, String message);
++    }
++
++    private static class Catalog {
++        final String prefix;
++        final String name;
++        final String coordinate;
++        final String builtinName; // nome em libs.zip ou null
++
++        Catalog(String prefix, String name, String coordinate, String builtinName) {
++            this.prefix = prefix;
++            this.name = name;
++            this.coordinate = coordinate;
++            this.builtinName = builtinName;
++        }
++    }
++
++    private static final Catalog[] CATALOG = {
++            new Catalog("androidx.appcompat", "AndroidX AppCompat",
++                    "androidx.appcompat:appcompat:1.7.1", "appcompat-1.7.1"),
++            new Catalog("com.google.android.material", "Material Components",
++                    "com.google.android.material:material:1.13.0", "material-1.13.0"),
++            new Catalog("androidx.recyclerview", "AndroidX RecyclerView",
++                    "androidx.recyclerview:recyclerview:1.4.0", "recyclerview-1.4.0"),
++            new Catalog("androidx.constraintlayout", "AndroidX ConstraintLayout",
++                    "androidx.constraintlayout:constraintlayout:2.2.1", "constraintlayout-2.2.1"),
++            new Catalog("androidx.cardview", "AndroidX CardView",
++                    "androidx.cardview:cardview:1.0.0", "cardview-1.0.0"),
++            new Catalog("androidx.coordinatorlayout", "AndroidX CoordinatorLayout",
++                    "androidx.coordinatorlayout:coordinatorlayout:1.3.0", "coordinatorlayout-1.3.0"),
++            new Catalog("androidx.drawerlayout", "AndroidX DrawerLayout",
++                    "androidx.drawerlayout:drawerlayout:1.1.1", "drawerlayout-1.1.1"),
++            new Catalog("androidx.viewpager2", "AndroidX ViewPager2",
++                    "androidx.viewpager2:viewpager2:1.1.0", "viewpager2-1.1.0-beta02"),
++            new Catalog("androidx.swiperefreshlayout", "AndroidX SwipeRefreshLayout",
++                    "androidx.swiperefreshlayout:swiperefreshlayout:1.0.0", "swiperefreshlayout-1.0.0"),
++            new Catalog("androidx.fragment", "AndroidX Fragment",
++                    "androidx.fragment:fragment:1.6.1", "fragment-1.6.1"),
++            new Catalog("androidx.lifecycle", "AndroidX Lifecycle",
++                    "androidx.lifecycle:lifecycle-runtime:2.6.2", "lifecycle-runtime-2.6.2"),
++            new Catalog("androidx.core", "AndroidX Core",
++                    "androidx.core:core:1.17.0", "core-1.17.0"),
++            new Catalog("com.bumptech.glide", "Glide",
++                    "com.github.bumptech.glide:glide:5.0.4", "glide-5.0.4"),
++            new Catalog("com.google.gson", "Gson",
++                    "com.google.code.gson:gson:2.13.1", "gson-2.13.1"),
++            new Catalog("okhttp3", "OkHttp",
++                    "com.squareup.okhttp3:okhttp:5.1.0", "okhttp-android-5.1.0"),
++            new Catalog("com.airbnb.lottie", "Lottie",
++                    "com.airbnb.android:lottie:6.6.10", "lottie-6.6.10"),
++            new Catalog("androidx.room", "AndroidX Room",
++                    "androidx.room:room-runtime:2.2.5", "room-runtime-2.2.5"),
++            new Catalog("androidx.work", "AndroidX WorkManager",
++                    "androidx.work:work-runtime:2.7.0", "work-runtime-2.7.0"),
++            new Catalog("kotlinx.coroutines", "Kotlin Coroutines",
++                    "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1",
++                    "kotlinx-coroutines-android-1.8.1"),
++            new Catalog("de.hdodenhof.circleimageview", "CircleImageView",
++                    "de.hdodenhof:circleimageview:3.1.0", "circleimageview-3.1.0"),
++            new Catalog("com.google.firebase", "Firebase",
++                    "com.google.firebase:firebase-common:19.3.0", "firebase-common-19.3.0"),
++            new Catalog("androidx.activity", "AndroidX Activity",
++                    "androidx.activity:activity:1.11.0", "activity-1.11.0"),
++            new Catalog("androidx.annotation", "AndroidX Annotation",
++                    "androidx.annotation:annotation:1.9.1", "annotation-jvm-1.9.1"),
++            new Catalog("androidx.savedstate", "AndroidX SavedState",
++                    "androidx.savedstate:savedstate:1.2.1", "savedstate-1.2.1"),
++            new Catalog("androidx.transition", "AndroidX Transition",
++                    "androidx.transition:transition:1.5.0", "transition-1.5.0"),
++            new Catalog("androidx.viewpager", "AndroidX ViewPager",
++                    "androidx.viewpager:viewpager:1.0.0", "viewpager-1.0.0"),
++            new Catalog("androidx.multidex", "AndroidX MultiDex",
++                    "androidx.multidex:multidex:2.0.1", "multidex-2.0.1"),
++            new Catalog("androidx.exifinterface", "AndroidX ExifInterface",
++                    "androidx.exifinterface:exifinterface:1.3.6", "exifinterface-1.3.6"),
++            new Catalog("androidx.browser", "AndroidX Browser",
++                    "androidx.browser:browser:1.4.0", "browser-1.4.0"),
++            new Catalog("androidx.slidingpanelayout", "AndroidX SlidingPaneLayout",
++                    "androidx.slidingpanelayout:slidingpanelayout:1.0.0",
++                    "slidingpanelayout-1.0.0"),
++            new Catalog("retrofit2", "Retrofit",
++                    "com.squareup.retrofit2:retrofit:2.11.0", null),
++            new Catalog("com.squareup.picasso", "Picasso",
++                    "com.squareup.picasso:picasso:2.8", null),
++            new Catalog("com.squareup.moshi", "Moshi",
++                    "com.squareup.moshi:moshi:1.15.2", null),
++            new Catalog("androidx.navigation", "AndroidX Navigation",
++                    "androidx.navigation:navigation-fragment:2.8.5", null),
++            new Catalog("io.coil-kt", "Coil",
++                    "io.coil-kt:coil:2.7.0", null),
++            new Catalog("io.github.jan-tennert.supabase", "Supabase (Kotlin)",
++                    "io.github.jan-tennert.supabase:postgrest-kt:3.0.3", null),
++            new Catalog("org.jsoup", "Jsoup",
++                    "org.jsoup:jsoup:1.18.1", null),
++            new Catalog("com.google.zxing", "ZXing",
++                    "com.google.zxing:core:3.5.3", null),
++            new Catalog("io.reactivex", "RxJava",
++                    "io.reactivex.rxjava3:rxjava:3.1.10", null),
++    };
++
++    private static final Pattern COORDINATE = Pattern.compile(
++            "([A-Za-z0-9_.-]+):([A-Za-z0-9_.-]+):([A-Za-z0-9_.+\\-]+)");
++    private static final Pattern IMPORT = Pattern.compile(
++            "(?m)^\\s*import\\s+(?:static\\s+)?([A-Za-z0-9_.]+)\\s*;?");
++    private static final Pattern LAYOUT_CLASS = Pattern.compile(
++            "<([a-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)+)[\\s>]");
++
++    /** Coordenadas declaradas pela IA num bloco de resposta. */
++    public static List<String> parseDeclared(String reply) {
++        List<String> out = new ArrayList<>();
++        if (reply == null) return out;
++        Matcher matcher = Pattern.compile(
++                "<<<\\s*DEPENDENCY\\s*:\\s*([^>]+?)\\s*>>>").matcher(reply);
++        while (matcher.find()) {
++            String coordinate = matcher.group(1).trim()
++                    .replaceAll("^[`'\"\\s]+", "")
++                    .replaceAll("[`'\"\\s]+$", "");
++            if (COORDINATE.matcher(coordinate).matches()
++                    && !out.contains(coordinate)) {
++                out.add(coordinate);
++            }
++        }
++        return out;
++    }
++
++    private static Catalog catalogForCoordinate(String coordinate) {
++        String[] parts = coordinate.split(":");
++        if (parts.length != 3) return null;
++        for (Catalog catalog : CATALOG) {
++            String[] known = catalog.coordinate.split(":");
++            if (known[0].equals(parts[0]) && known[1].equals(parts[1])) {
++                return catalog;
++            }
++        }
++        return null;
++    }
++
++    private static Catalog catalogForImport(String imported) {
++        Catalog best = null;
++        for (Catalog catalog : CATALOG) {
++            if (imported.equals(catalog.prefix)
++                    || imported.startsWith(catalog.prefix + ".")) {
++                if (best == null
++                        || catalog.prefix.length() > best.prefix.length()) {
++                    best = catalog;
++                }
++            }
++        }
++        return best;
++    }
++
++    private static String readQuiet(File file) {
++        try {
++            if (file == null || !file.isFile() || file.length() > 2_000_000) {
++                return "";
++            }
++            return new String(Files.readAllBytes(file.toPath()),
++                    StandardCharsets.UTF_8);
++        } catch (Exception e) {
++            return "";
++        }
++    }
++
++    private static void collect(File file, List<File> out, int depth) {
++        if (file == null || depth > 12 || out.size() > 800) return;
++        if (file.isDirectory()) {
++            File[] children = file.listFiles();
++            if (children != null) {
++                for (File child : children) collect(child, out, depth + 1);
++            }
++        } else {
++            out.add(file);
++        }
++    }
++
++    /** Bibliotecas locais já ligadas ao projeto (local_library). */
++    private static List<Map<String, Object>> linkedLibraries(String scId) {
++        List<Map<String, Object>> out = new ArrayList<>();
++        try {
++            ArrayList<HashMap<String, Object>> libs =
++                    LocalLibrariesUtil.getLocalLibraries(scId);
++            if (libs != null) out.addAll(libs);
++        } catch (Exception ignored) {
++        }
++        return out;
++    }
++
++    private static boolean isLinked(List<Map<String, Object>> linked,
++                                    String coordinate, String builtinName) {
++        String[] parts = coordinate.split(":");
++        for (Map<String, Object> lib : linked) {
++            Object dependency = lib.get("dependency");
++            if (dependency != null
++                    && coordinate.equals(String.valueOf(dependency))) {
++                return true;
++            }
++            Object name = lib.get("name");
++            if (name != null) {
++                String libName = String.valueOf(name);
++                if (parts.length == 3 && libName.startsWith(parts[1] + "-")) {
++                    return true;
++                }
++                if (builtinName != null && libName.equals(builtinName)) {
++                    return true;
++                }
++            }
++        }
++        return false;
++    }
++
++    /**
++     * Detecta dependências do projeto. extraDeclared são as
++     * coordenadas que a IA declarou na proposta atual.
++     */
++    public static List<Dep> detect(String scId, List<String> extraDeclared) {
++        Map<String, Dep> byCoordinate = new LinkedHashMap<>();
++        File projectDir = AiSourceProject.projectDir(scId);
++        List<Map<String, Object>> linked = linkedLibraries(scId);
++
++        // 1) Declaradas nos Gradle do projeto fonte.
++        List<String> gradleDeclared = new ArrayList<>();
++        for (String relative : new String[]{"app/build.gradle", "build.gradle",
++                "app/build.gradle.kts", "build.gradle.kts"}) {
++            String text = readQuiet(new File(projectDir, relative));
++            Matcher matcher = COORDINATE.matcher(text);
++            while (matcher.find()) {
++                String coordinate = matcher.group();
++                // Plugins e o próprio Android Gradle Plugin não são
++                // dependências do app.
++                if (coordinate.startsWith("com.android.")
++                        || coordinate.contains("gradle")) continue;
++                if (!gradleDeclared.contains(coordinate)) {
++                    gradleDeclared.add(coordinate);
++                }
++            }
++        }
++        for (String coordinate : gradleDeclared) {
++            addDep(byCoordinate, coordinate, "gradle", "", linked);
++        }
++
++        // 2) Declaradas pela IA na proposta.
++        if (extraDeclared != null) {
++            for (String coordinate : extraDeclared) {
++                addDep(byCoordinate, coordinate, "ai", "", linked);
++            }
++        }
++
++        // 3) Bibliotecas já ligadas ao projeto.
++        for (Map<String, Object> lib : linked) {
++            Object dependency = lib.get("dependency");
++            if (dependency != null
++                    && COORDINATE.matcher(String.valueOf(dependency)).matches()) {
++                addDep(byCoordinate, String.valueOf(dependency),
++                        "library", "", linked);
++            }
++        }
++
++        // Pacote do próprio projeto não é dependência.
++        String ownPackage = "";
++        try {
++            HashMap<String, Object> metadata = lC.b(scId);
++            if (metadata != null && metadata.get("my_sc_pkg_name") != null) {
++                ownPackage = String.valueOf(metadata.get("my_sc_pkg_name"));
++            }
++        } catch (Exception ignored) {
++        }
++
++        // 4) Imports e classes de layout usados no código.
++        List<File> files = new ArrayList<>();
++        collect(new File(projectDir, "app/src/main"), files, 0);
++        for (File file : files) {
++            String name = file.getName().toLowerCase(Locale.US);
++            boolean code = name.endsWith(".java") || name.endsWith(".kt");
++            boolean layout = name.endsWith(".xml")
++                    && file.getAbsolutePath().replace(File.separator, "/")
++                    .contains("/res/layout");
++            if (!code && !layout) continue;
++            String text = readQuiet(file);
++            Matcher matcher = code ? IMPORT.matcher(text)
++                    : LAYOUT_CLASS.matcher(text);
++            while (matcher.find()) {
++                String imported = matcher.group(1);
++                if (imported.startsWith("android.")
++                        || imported.startsWith("java.")
++                        || imported.startsWith("javax.")
++                        || imported.startsWith("kotlin.")
++                        || (!ownPackage.isEmpty()
++                        && (imported.equals(ownPackage)
++                        || imported.startsWith(ownPackage + ".")))) {
++                    continue;
++                }
++                Catalog catalog = catalogForImport(imported);
++                if (catalog != null) {
++                    Dep dep = addDep(byCoordinate, catalog.coordinate,
++                            "code", imported, linked);
++                    if (dep.detail == null || dep.detail.isEmpty()) {
++                        dep.detail = imported;
++                    }
++                } else if (code && imported.contains(".")) {
++                    // Import desconhecido: mostra sem prometer
++                    // instalação automática.
++                    String key = "unknown:" + imported.split("\\.")[0]
++                            + "." + imported.split("\\.")[1];
++                    if (!byCoordinate.containsKey(key)) {
++                        Dep dep = new Dep();
++                        dep.name = imported;
++                        dep.coordinate = "";
++                        dep.source = "code";
++                        dep.detail = imported;
++                        dep.installed = false;
++                        dep.builtin = false;
++                        dep.installable = false;
++                        byCoordinate.put(key, dep);
++                    }
++                }
++            }
++        }
++
++        List<Dep> out = new ArrayList<>(byCoordinate.values());
++        out.sort((a, b) -> {
++            if (a.installed != b.installed) return a.installed ? 1 : -1;
++            return a.name.compareToIgnoreCase(b.name);
++        });
++        return out;
++    }
++
++    private static Dep addDep(Map<String, Dep> map, String coordinate,
++                              String source, String detail,
++                              List<Map<String, Object>> linked) {
++        Dep existing = map.get(coordinate);
++        if (existing != null) return existing;
++        Catalog catalog = catalogForCoordinate(coordinate);
++        Dep dep = new Dep();
++        dep.coordinate = coordinate;
++        dep.source = source;
++        dep.detail = detail;
++        dep.builtin = catalog != null && catalog.builtinName != null;
++        dep.name = catalog != null ? catalog.name
++                : coordinate.split(":")[1];
++        dep.installable = true;
++        // Embutida só conta instalada se já estiver declarada no
++        // Gradle (o ProjectBuilder liga) ou ligada como local.
++        // Detectada só pelo código, ainda falta ligar.
++        boolean declared = "gradle".equals(source)
++                || "library".equals(source);
++        dep.installed = isLinked(linked, coordinate,
++                catalog == null ? null : catalog.builtinName)
++                || (dep.builtin && declared);
++        map.put(coordinate, dep);
++        return dep;
++    }
++
++    /** Grava a coordenada em app/build.gradle (declaração real). */
++    public static void declareInGradle(String scId, String coordinate) {
++        try {
++            File projectDir = AiSourceProject.projectDir(scId);
++            File gradle = new File(projectDir, "app/build.gradle");
++            String text = readQuiet(gradle);
++            if (text.contains(coordinate)) return;
++            String line = "    implementation '" + coordinate + "'\n";
++            int dependencies = text.indexOf("dependencies {");
++            if (dependencies >= 0) {
++                int insert = text.indexOf('\n', dependencies) + 1;
++                text = text.substring(0, insert) + line
++                        + text.substring(insert);
++            } else {
++                if (!text.isEmpty() && !text.endsWith("\n")) text += "\n";
++                text += "\ndependencies {\n" + line + "}\n";
++            }
++            File parent = gradle.getParentFile();
++            if (parent != null && !parent.exists()) parent.mkdirs();
++            Files.write(gradle.toPath(), text.getBytes(StandardCharsets.UTF_8));
++        } catch (Exception ignored) {
++        }
++    }
++
++    /**
++     * Liga as bibliotecas embutidas declaradas no Gradle do projeto
++     * fonte. Chamado pelo ProjectBuilder ao montar a lista de
++     * bibliotecas da compilação.
++     */
++    public static void addDeclaredBuiltIns(String scId,
++                                           BuiltInLibraryManager manager) {
++        try {
++            File projectDir = new File(
++                    Environment.getExternalStorageDirectory(),
++                    ".sketchware_forge/" + scId);
++            for (String relative : new String[]{"app/build.gradle",
++                    "build.gradle"}) {
++                String text = readQuiet(new File(projectDir, relative));
++                Matcher matcher = COORDINATE.matcher(text);
++                while (matcher.find()) {
++                    Catalog catalog = catalogForCoordinate(matcher.group());
++                    if (catalog != null && catalog.builtinName != null
++                            && BuiltInLibraries.BuiltInLibrary
++                            .ofName(catalog.builtinName).isPresent()) {
++                        manager.addLibrary(catalog.builtinName);
++                    }
++                }
++            }
++        } catch (Exception ignored) {
++        }
++    }
++
++    /**
++     * Instala de verdade: embutida é declarada e ligada na próxima
++     * compilação; externa é baixada/dexificada pelo resolvedor
++     * existente e registrada em local_library.
++     */
++    public static void install(Context context, String scId, Dep dep,
++                               InstallCallback callback) {
++        Handler handler = new Handler(Looper.getMainLooper());
++        if (dep.builtin) {
++            declareInGradle(scId, dep.coordinate);
++            dep.installed = true;
++            handler.post(() -> callback.onDone(dep));
++            return;
++        }
++        String[] parts = dep.coordinate.split(":");
++        if (parts.length != 3) {
++            handler.post(() -> callback.onError(dep, dep.coordinate));
++            return;
++        }
++        java.util.concurrent.atomic.AtomicBoolean finished =
++                new java.util.concurrent.atomic.AtomicBoolean(false);
++        Executors.newSingleThreadExecutor().execute(() -> {
++            try {
++                BuiltInLibraries.maybeExtractAndroidJar(
++                        (message, progress) -> handler.post(
++                                () -> callback.onProgress(message)));
++                BuiltInLibraries.maybeExtractCoreLambdaStubsJar();
++                DependencyResolver resolver = new DependencyResolver(
++                        parts[0], parts[1], parts[2], false,
++                        new BuildSettings(scId));
++                resolver.resolveDependency(
++                        new DependencyResolver.DependencyResolverCallback() {
++                            @Override
++                            public void onResolving(@NonNull Artifact artifact,
++                                                    @NonNull Artifact dependency) {
++                                handler.post(() -> callback.onProgress(
++                                        "Resolving " + dependency + "..."));
++                            }
++
++                            @Override
++                            public void onResolutionComplete(@NonNull Artifact resolved) {
++                            }
++
++                            @Override
++                            public void onArtifactNotFound(@NonNull Artifact missing) {
++                                if (finished.compareAndSet(false, true)) {
++                                    handler.post(() -> callback.onError(dep,
++                                            "Not found: " + missing));
++                                }
++                            }
++
++                            @Override
++                            public void onSkippingResolution(@NonNull Artifact skipped) {
++                            }
++
++                            @Override
++                            public void onVersionNotFound(@NonNull Artifact missing) {
++                                if (finished.compareAndSet(false, true)) {
++                                    handler.post(() -> callback.onError(dep,
++                                            "Version not found: " + missing));
++                                }
++                            }
++
++                            @Override
++                            public void onDependenciesNotFound(@NonNull Artifact missing) {
++                            }
++
++                            @Override
++                            public void onInvalidScope(@NonNull Artifact artifact,
++                                                       @NonNull String scope) {
++                            }
++
++                            @Override
++                            public void invalidPackaging(@NonNull Artifact artifact) {
++                                if (finished.compareAndSet(false, true)) {
++                                    handler.post(() -> callback.onError(dep,
++                                            "Invalid packaging: " + artifact));
++                                }
++                            }
++
++                            @Override
++                            public void onDownloadStart(@NonNull Artifact downloading) {
++                                handler.post(() -> callback.onProgress(
++                                        "Downloading " + downloading + "..."));
++                            }
++
++                            @Override
++                            public void onDownloadEnd(@NonNull Artifact downloaded) {
++                            }
++
++                            @Override
++                            public void onDownloadError(@NonNull Artifact failed,
++                                                        @NonNull Throwable error) {
++                                if (finished.compareAndSet(false, true)) {
++                                    handler.post(() -> callback.onError(dep,
++                                            String.valueOf(error.getMessage())));
++                                }
++                            }
++
++                            @Override
++                            public void unzipping(@NonNull Artifact artifact) {
++                                handler.post(() -> callback.onProgress(
++                                        "Unzipping " + artifact + "..."));
++                            }
++
++                            @Override
++                            public void dexing(@NonNull Artifact dexing) {
++                                handler.post(() -> callback.onProgress(
++                                        "Dexing " + dexing + "..."));
++                            }
++
++                            @Override
++                            public void dexingFailed(@NonNull Artifact failed,
++                                                     @NonNull Exception error) {
++                                if (finished.compareAndSet(false, true)) {
++                                    handler.post(() -> callback.onError(dep,
++                                            String.valueOf(error.getMessage())));
++                                }
++                            }
++
++                            @Override
++                            public void onTaskCompleted(
++                                    @NonNull List<String> dependencies) {
++                                if (!finished.compareAndSet(false, true)) {
++                                    return;
++                                }
++                                try {
++                                    Gson gson = new Gson();
++                                    File localLibFile = LocalLibrariesUtil
++                                            .getLocalLibFile(scId);
++                                    String content = FileUtil.readFile(
++                                            localLibFile.getAbsolutePath());
++                                    ArrayList<HashMap<String, Object>> enabled =
++                                            content == null || content.isEmpty()
++                                                    ? new ArrayList<>()
++                                                    : gson.fromJson(content,
++                                                    Helper.TYPE_MAP_LIST);
++                                    if (enabled == null) enabled = new ArrayList<>();
++                                    // O resolvedor devolve as
++                                    // subdependências; o artefato
++                                    // principal também entra.
++                                    List<String> all = new ArrayList<>(
++                                            dependencies);
++                                    String mainName = parts[1] + "-v" + parts[2];
++                                    if (!all.contains(mainName)) {
++                                        all.add(0, mainName);
++                                    }
++                                    for (String name : all) {
++                                        boolean present = false;
++                                        for (HashMap<String, Object> lib : enabled) {
++                                            if (name.equals(String.valueOf(
++                                                    lib.get("name")))) {
++                                                present = true;
++                                                break;
++                                            }
++                                        }
++                                        if (!present) {
++                                            enabled.add(LocalLibrariesUtil
++                                                    .createLibraryMap(name,
++                                                            dep.coordinate));
++                                        }
++                                    }
++                                    FileUtil.writeFile(
++                                            localLibFile.getAbsolutePath(),
++                                            gson.toJson(enabled));
++                                    declareInGradle(scId, dep.coordinate);
++                                    dep.installed = true;
++                                    handler.post(() -> callback.onDone(dep));
++                                } catch (Exception e) {
++                                    handler.post(() -> callback.onError(dep,
++                                            String.valueOf(e.getMessage())));
++                                }
++                            }
++                        });
++            } catch (Exception e) {
++                if (finished.compareAndSet(false, true)) {
++                    handler.post(() -> callback.onError(dep,
++                            String.valueOf(e.getMessage())));
++                }
++            }
++        });
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiGenerationService.java b/app/src/main/java/pro/sketchware/activities/ai/AiGenerationService.java
 new file mode 100644
 index 0000000..1c6a7b2
@@ -15595,10 +16277,10 @@ index 0000000..d677593
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java b/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java
 new file mode 100644
-index 0000000..f25e745
+index 0000000..9b756fc
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java
-@@ -0,0 +1,466 @@
+@@ -0,0 +1,525 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -15643,6 +16325,14 @@ index 0000000..f25e745
 +    public static final String MARKER = ".sketchware_forge_project.json";
 +    /** Marcador de origem: projeto criado na aba IA. */
 +    public static final String AI_CREATED_MARKER = ".ai_created";
++    /**
++     * Origem do projeto nos metadados: "ai" (aba IA) ou
++     * "projects" (aba Projetos). Cada projeto aparece somente
++     * na aba onde foi criado.
++     */
++    public static final String ORIGIN_KEY = "forge_origin";
++    public static final String ORIGIN_AI = "ai";
++    public static final String ORIGIN_PROJECTS = "projects";
 +    /** Nome antigo do backup dentro da pasta do projeto (legado). */
 +    public static final String BACKUP_ZIP = "backup.zip";
 +    public static final String BACKUPS_DIR = "Backups Fontes";
@@ -15697,6 +16387,55 @@ index 0000000..f25e745
 +        }
 +    }
 +
++    /** Grava a origem (aba) do projeto nos metadados dele. */
++    public static void setOrigin(String scId, String origin) {
++        try {
++            HashMap<String, Object> data = lC.b(scId);
++            if (data == null) return;
++            data.put(ORIGIN_KEY, origin);
++            lC.a(scId, data);
++            if (ORIGIN_AI.equals(origin)) markAiCreated(scId);
++        } catch (Exception ignored) {
++        }
++    }
++
++    /**
++     * Origem do projeto. Projetos antigos (sem a chave) são
++     * classificados pelo marcador de projeto IA e a origem é
++     * gravada na hora (migração), para nunca sumirem de uma aba
++     * nem aparecerem nas duas.
++     */
++    public static String originOf(HashMap<String, Object> project) {
++        Object stored = project.get(ORIGIN_KEY);
++        if (ORIGIN_AI.equals(stored) || ORIGIN_PROJECTS.equals(stored)) {
++            return String.valueOf(stored);
++        }
++        String scId = String.valueOf(project.get("sc_id"));
++        String origin = isAiCreated(scId) ? ORIGIN_AI : ORIGIN_PROJECTS;
++        project.put(ORIGIN_KEY, origin);
++        try {
++            HashMap<String, Object> data = lC.b(scId);
++            if (data != null) {
++                data.put(ORIGIN_KEY, origin);
++                lC.a(scId, data);
++            }
++        } catch (Exception ignored) {
++        }
++        return origin;
++    }
++
++    /** Só os projetos da aba pedida, migrando os antigos. */
++    public static java.util.List<HashMap<String, Object>> filterByOrigin(
++            java.util.List<HashMap<String, Object>> projects, boolean aiTab) {
++        java.util.List<HashMap<String, Object>> filtered =
++                new java.util.ArrayList<>();
++        for (HashMap<String, Object> project : projects) {
++            boolean isAi = ORIGIN_AI.equals(originOf(project));
++            if (isAi == aiTab) filtered.add(project);
++        }
++        return filtered;
++    }
++
 +    /**
 +     * Cria o projeto: registro no Sketchware (mesmo motor de
 +     * compilação) + pasta enumerada com código-fonte + backup ZIP.
@@ -15716,6 +16455,7 @@ index 0000000..f25e745
 +        data.put("sc_ver_code", "1");
 +        data.put("sc_ver_name", "1.0");
 +        data.put("sketchware_ver", GB.d(context));
++        data.put(ORIGIN_KEY, ORIGIN_AI);
 +        // Branco e laranja do Sketchware Forge
 +        data.put("color_accent", 0xFFF57C00);
 +        data.put("color_primary", 0xFFC75100);
@@ -15892,6 +16632,7 @@ index 0000000..f25e745
 +        }
 +        String newScId = lC.b();
 +        HashMap<String, Object> data = new HashMap<>(metadata);
++        data.put(ORIGIN_KEY, originOf(metadata));
 +        data.put("sc_id", newScId);
 +        data.put("my_ws_name", copyName);
 +        data.put("my_sc_reg_dt", new nB().a("yyyyMMddHHmmss"));
@@ -17082,10 +17823,10 @@ index 0000000..1f739c3
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
 new file mode 100644
-index 0000000..b127f60
+index 0000000..4210c81
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
-@@ -0,0 +1,544 @@
+@@ -0,0 +1,547 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -17141,11 +17882,10 @@ index 0000000..b127f60
 +/**
 + * Aba IA da navegação principal.
 + *
-+ * A lista é exatamente a mesma da aba Projetos: mesmo item
-+ * (myprojects_item), mesmo fundo agrupado, mesma ordenação e os
-+ * mesmos dados (ícone, nome, versão, pacote e id). A única
-+ * diferença é o destino do toque: abre a tela IA Generation
-+ * daquele projeto, com o agente individual dele.
++ * Mesmo item (myprojects_item), mesmo fundo agrupado e mesma
++ * ordenação da aba Projetos, mas a lista é separada por origem:
++ * aqui aparecem SOMENTE os projetos criados na aba IA. Tocar
++ * abre a tela IA Generation daquele projeto.
 + */
 +public class AiFragment extends DA {
 +    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
@@ -17186,7 +17926,8 @@ index 0000000..b127f60
 +                                String wsName = yB.c(metadata, "my_ws_name");
 +                                String appName = yB.c(metadata, "my_app_name");
 +                                String pkg = yB.c(metadata, "my_sc_pkg_name");
-+                                AiSourceProject.markAiCreated(scId);
++                                AiSourceProject.setOrigin(scId,
++                                        AiSourceProject.ORIGIN_AI);
 +                                AiSourceProject.ensureSource(scId,
 +                                        wsName.isEmpty() ? appName : wsName,
 +                                        appName.isEmpty() ? wsName : appName,
@@ -17397,7 +18138,10 @@ index 0000000..b127f60
 +        }
 +
 +        executorService.execute(() -> {
-+            List<HashMap<String, Object>> loaded = lC.a();
++            // Somente projetos criados na aba IA (antigos são
++            // classificados pelo marcador IA e migrados).
++            List<HashMap<String, Object>> loaded =
++                    AiSourceProject.filterByOrigin(lC.a(), true);
 +            // Mesma ordenação escolhida na aba Projetos
 +            loaded.sort(new ProjectComparator(preference.d("sortBy")));
 +
@@ -17632,10 +18376,10 @@ index 0000000..b127f60
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..4b10804
+index 0000000..de17aa9
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,3468 @@
+@@ -0,0 +1,4273 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -17653,7 +18397,11 @@ index 0000000..4b10804
 +import android.os.Looper;
 +import android.security.keystore.KeyGenParameterSpec;
 +import android.security.keystore.KeyProperties;
++import android.text.Editable;
 +import android.text.InputType;
++import android.text.TextWatcher;
++import android.graphics.BitmapFactory;
++import android.widget.ImageView;
 +import android.util.Base64;
 +import android.util.Xml;
 +import android.view.LayoutInflater;
@@ -17671,6 +18419,8 @@ index 0000000..4b10804
 +import androidx.recyclerview.widget.LinearLayoutManager;
 +import androidx.recyclerview.widget.RecyclerView;
 +import androidx.core.content.FileProvider;
++import androidx.core.view.GravityCompat;
++import androidx.drawerlayout.widget.DrawerLayout;
 +
 +import com.besome.sketch.lib.base.BaseAppCompatActivity;
 +import com.google.android.material.appbar.MaterialToolbar;
@@ -17738,6 +18488,7 @@ index 0000000..4b10804
 +import mod.jbk.diagnostic.MissingFileException;
 +import pro.sketchware.utility.CompileErrorIdentifier;
 +import pro.sketchware.utility.FileUtil;
++import pro.sketchware.activities.ai.AiDependencies;
 +import pro.sketchware.activities.ai.AiGenerationService;
 +import pro.sketchware.activities.ai.AiProviderStore;
 +import pro.sketchware.activities.ai.AiProvidersActivity;
@@ -17836,6 +18587,20 @@ index 0000000..4b10804
 +    private int interruptedPromptIndex = -1;
 +    // Proposta pronta enquanto a tela não existia mais: volta para
 +    // confirmação quando o usuário reabrir o chat do projeto.
++    // Drawer lateral de arquivos do projeto.
++    private DrawerLayout drawerLayout;
++    private RecyclerView filesTreeView;
++    private TextView filesCountView;
++    private FileTreeAdapter fileTreeAdapter;
++    private final List<FileNode> fileTreeRoots = new ArrayList<>();
++    private final Set<String> expandedDirs = new HashSet<>();
++    private String filesSearchQuery = "";
++    private int totalProjectFiles;
++    private int totalProjectFolders;
++    private final Set<String> lastChangedPaths = new HashSet<>();
++    private final Set<String> lastNewPaths = new HashSet<>();
++    private List<String> pendingDependencies = new ArrayList<>();
++    private static List<String> orphanedPendingDependencies;
 +    private static List<FileAction> orphanedPending;
 +    private static boolean orphanedPendingAutoFix;
 +    private static String orphanedScId = "";
@@ -17921,6 +18686,7 @@ index 0000000..4b10804
 +        toolbar.setNavigationOnClickListener(v -> leaveChat());
 +        toolbar.inflateMenu(R.menu.ai_generation_menu);
 +        toolbar.setOnMenuItemClickListener(this::onToolbarItem);
++        setupFilesDrawer();
 +
 +        chatView = findViewById(R.id.ai_chat);
 +        chatView.setLayoutManager(new LinearLayoutManager(this));
@@ -17984,6 +18750,11 @@ index 0000000..4b10804
 +
 +    @Override
 +    public void onBackPressed() {
++        if (drawerLayout != null
++                && drawerLayout.isDrawerOpen(GravityCompat.START)) {
++            drawerLayout.closeDrawer(GravityCompat.START);
++            return;
++        }
 +        leaveChat();
 +    }
 +
@@ -18077,6 +18848,10 @@ index 0000000..4b10804
 +        }
 +        if (item.getItemId() == R.id.ai_menu_files) {
 +            showProjectFiles();
++            return true;
++        }
++        if (item.getItemId() == R.id.ai_menu_dependencies) {
++            showDependencies(false);
 +            return true;
 +        }
 +        if (item.getItemId() == R.id.ai_menu_key) {
@@ -18484,6 +19259,7 @@ index 0000000..4b10804
 +
 +    private void finishCompileInChat(Progress progress, String apkPath, String error) {
 +        compiling = false;
++        refreshFilesDrawer();
 +        updateCompileButton();
 +        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 +        progress.finished = true;
@@ -18764,6 +19540,9 @@ index 0000000..4b10804
 +        }
 +        List<FileAction> actions = orphanedPending;
 +        boolean autoFix = orphanedPendingAutoFix;
++        pendingDependencies = orphanedPendingDependencies == null
++                ? new ArrayList<>() : orphanedPendingDependencies;
++        orphanedPendingDependencies = null;
 +        orphanedPending = null;
 +        orphanedScId = "";
 +        confirmActions(actions, autoFix);
@@ -18907,6 +19686,7 @@ index 0000000..4b10804
 +                        }
 +                    }
 +                    parsedWarnings = validateActions(parsedActions);
++                    pendingDependencies = AiDependencies.parseDeclared(reply);
 +                }
 +            } catch (Exception e) {
 +                rawError = String.valueOf(e.getMessage());
@@ -19732,10 +20512,17 @@ index 0000000..4b10804
 +                .append("- source/app/src/main/res/values/strings.xml when you add texts\n")
 +                .append("If any of these is missing or still the empty template, create it. "
 +                        + "Keep Java, layout ids, R references and manifest consistent. "
-+                        + "Use only the Android framework (android.app.Activity, "
-+                        + "findViewById, no AndroidX, no Material, no ViewBinding, no "
-+                        + "external libraries) unless the existing project files already "
-+                        + "use them, so it compiles on the phone.\n")
++                        + "Prefer the Android framework (android.app.Activity, "
++                        + "findViewById) so it compiles on the phone. You MAY use "
++                        + "AndroidX, Material and external libraries when they really "
++                        + "help, but then you MUST declare each one on its own line "
++                        + "exactly as <<<DEPENDENCY:group:artifact:version>>> so the "
++                        + "app can show and install it before compiling. Never use a "
++                        + "library without declaring it. Already built into Sketchware "
++                        + "Forge (still declare them): AndroidX AppCompat, Material, "
++                        + "RecyclerView, ConstraintLayout, CardView, Fragment, "
++                        + "Lifecycle, Glide, Gson, OkHttp, Lottie, Room, WorkManager, "
++                        + "Kotlin Coroutines and Firebase.\n")
 +                .append("NEVER write under mysc/ or list/: mysc/ is generated code that is "
 +                        + "deleted and regenerated on every build, so edits there vanish "
 +                        + "and the app compiles empty. Internal Sketchware data files "
@@ -20041,32 +20828,772 @@ index 0000000..4b10804
 +                || name.endsWith(".md") || name.endsWith(".pro");
 +    }
 +
++    // ---------- drawer lateral de arquivos ----------
++
++    /** Nó da árvore de arquivos do drawer. */
++    private static class FileNode {
++        String name;
++        String relative;
++        File file;
++        boolean directory;
++        boolean group;
++        int depth;
++        final List<FileNode> children = new ArrayList<>();
++    }
++
++    private void setupFilesDrawer() {
++        drawerLayout = findViewById(R.id.ai_drawer_layout);
++        filesTreeView = findViewById(R.id.ai_files_tree);
++        filesCountView = findViewById(R.id.ai_files_count);
++        if (filesTreeView != null) {
++            filesTreeView.setLayoutManager(new LinearLayoutManager(this));
++            fileTreeAdapter = new FileTreeAdapter();
++            filesTreeView.setAdapter(fileTreeAdapter);
++        }
++        TextInputEditText search = findViewById(R.id.ai_files_search);
++        if (search != null) {
++            search.addTextChangedListener(new TextWatcher() {
++                @Override
++                public void beforeTextChanged(CharSequence text, int start,
++                                              int count, int after) {
++                }
++
++                @Override
++                public void onTextChanged(CharSequence text, int start,
++                                          int before, int count) {
++                    filesSearchQuery = text == null ? ""
++                            : text.toString().trim().toLowerCase(Locale.US);
++                    if (fileTreeAdapter != null) fileTreeAdapter.refresh();
++                }
++
++                @Override
++                public void afterTextChanged(Editable text) {
++                }
++            });
++        }
++        View refresh = findViewById(R.id.ai_files_refresh);
++        if (refresh != null) {
++            refresh.setOnClickListener(v -> refreshFilesDrawer());
++        }
++        if (drawerLayout != null) {
++            drawerLayout.addDrawerListener(
++                    new DrawerLayout.SimpleDrawerListener() {
++                        @Override
++                        public void onDrawerOpened(View drawerView) {
++                            refreshFilesDrawer();
++                        }
++                    });
++        }
++    }
++
 +    private void showProjectFiles() {
++        if (drawerLayout != null) {
++            refreshFilesDrawer();
++            drawerLayout.openDrawer(GravityCompat.START);
++        }
++    }
++
++    /** Recarrega a árvore fora da thread da tela. */
++    private void refreshFilesDrawer() {
++        if (fileTreeAdapter == null) return;
 +        executor.execute(() -> {
-+            List<File> files = listProjectFiles();
-+            StringBuilder list = new StringBuilder();
-+            for (File file : files) {
-+                list.append(relativePath(file))
-+                        .append("  (").append(file.length()).append(" B)\n");
-+            }
-+            String text = files.isEmpty()
-+                    ? getString(R.string.infinyte_ai_files_empty) : list.toString();
++            List<FileNode> roots = buildFileTree();
++            final int files = totalProjectFiles;
++            final int folders = totalProjectFolders;
 +            runOnUiThread(() -> {
++                fileTreeRoots.clear();
++                fileTreeRoots.addAll(roots);
++                if (filesCountView != null) {
++                    filesCountView.setText(getString(
++                            R.string.infinyte_ai_files_count, files, folders));
++                }
++                fileTreeAdapter.refresh();
++            });
++        });
++    }
++
++    private String fileGroupOf(String relative) {
++        String lower = relative.toLowerCase(Locale.US);
++        if (lower.endsWith("androidmanifest.xml")
++                || lower.endsWith(".gradle")
++                || lower.endsWith(".gradle.kts")
++                || lower.endsWith("gradle.properties")) {
++            return getString(R.string.infinyte_ai_files_group_manifest);
++        }
++        if (lower.contains("/res/layout")) {
++            return getString(R.string.infinyte_ai_files_group_layouts);
++        }
++        if (lower.contains("/res/")
++                || lower.contains("/assets/")
++                || lower.endsWith(".png") || lower.endsWith(".jpg")
++                || lower.endsWith(".webp") || lower.endsWith(".svg")) {
++            return getString(R.string.infinyte_ai_files_group_resources);
++        }
++        if (lower.endsWith(".java") || lower.endsWith(".kt")
++                || lower.contains("/java/")) {
++            return getString(R.string.infinyte_ai_files_group_source);
++        }
++        if (lower.startsWith("data/")) {
++            return getString(R.string.infinyte_ai_files_group_data);
++        }
++        return getString(R.string.infinyte_ai_files_group_other);
++    }
++
++    /**
++     * Árvore completa: grupos inteligentes no topo e, dentro de
++     * cada grupo, a árvore real de pastas do projeto, sem esconder
++     * arquivo nenhum (só marcadores internos e backup.zip).
++     */
++    private List<FileNode> buildFileTree() {
++        List<File> all = new ArrayList<>();
++        for (File root : projectRoots()) collectAllFiles(root, all);
++        totalProjectFiles = all.size();
++        Set<String> folders = new HashSet<>();
++        Map<String, FileNode> groups = new LinkedHashMap<>();
++        String[] groupOrder = {
++                getString(R.string.infinyte_ai_files_group_source),
++                getString(R.string.infinyte_ai_files_group_layouts),
++                getString(R.string.infinyte_ai_files_group_resources),
++                getString(R.string.infinyte_ai_files_group_manifest),
++                getString(R.string.infinyte_ai_files_group_data),
++                getString(R.string.infinyte_ai_files_group_other)};
++        for (String groupName : groupOrder) {
++            FileNode group = new FileNode();
++            group.name = groupName;
++            group.relative = "group:" + groupName;
++            group.directory = true;
++            group.group = true;
++            groups.put(groupName, group);
++        }
++        all.sort((a, b) -> relativePath(a).compareToIgnoreCase(relativePath(b)));
++        for (File file : all) {
++            String relative = relativePath(file);
++            FileNode parent = groups.get(fileGroupOf(relative));
++            String[] parts = relative.split("/");
++            StringBuilder path = new StringBuilder();
++            for (int i = 0; i < parts.length; i++) {
++                if (path.length() > 0) path.append('/');
++                path.append(parts[i]);
++                boolean last = i == parts.length - 1;
++                FileNode node = null;
++                for (FileNode child : parent.children) {
++                    if (child.name.equals(parts[i])
++                            && child.directory == !last) {
++                        node = child;
++                        break;
++                    }
++                }
++                if (node == null) {
++                    node = new FileNode();
++                    node.name = parts[i];
++                    node.relative = path.toString();
++                    node.directory = !last;
++                    node.depth = i + 1;
++                    if (last) node.file = file;
++                    parent.children.add(node);
++                    if (!last) folders.add(node.relative);
++                }
++                parent = node;
++            }
++        }
++        totalProjectFolders = folders.size();
++        List<FileNode> roots = new ArrayList<>();
++        for (FileNode group : groups.values()) {
++            if (!group.children.isEmpty()) {
++                sortNodes(group.children);
++                roots.add(group);
++            }
++        }
++        return roots;
++    }
++
++    private void sortNodes(List<FileNode> nodes) {
++        nodes.sort((a, b) -> {
++            if (a.directory != b.directory) return a.directory ? -1 : 1;
++            return a.name.compareToIgnoreCase(b.name);
++        });
++        for (FileNode node : nodes) sortNodes(node.children);
++    }
++
++    private void collectAllFiles(File file, List<File> out) {
++        if (file == null || !file.exists() || out.size() >= 2000) return;
++        if (file.isDirectory()) {
++            File[] children = file.listFiles();
++            if (children != null) {
++                for (File child : children) collectAllFiles(child, out);
++            }
++        } else if (!AiSourceProject.BACKUP_ZIP.equals(file.getName())
++                && !".gitkeep".equals(file.getName())
++                && !AiSourceProject.MARKER.equals(file.getName())
++                && !AiSourceProject.AI_CREATED_MARKER.equals(file.getName())) {
++            out.add(file);
++        }
++    }
++
++    private int fileIconOf(FileNode node) {
++        if (node.directory) return R.drawable.ic_mtrl_folder;
++        String name = node.name.toLowerCase(Locale.US);
++        if (name.endsWith(".java") || name.endsWith(".kt")) {
++            return R.drawable.ic_mtrl_code;
++        }
++        if (name.endsWith(".png") || name.endsWith(".jpg")
++                || name.endsWith(".jpeg") || name.endsWith(".webp")
++                || name.endsWith(".gif") || name.endsWith(".svg")) {
++            return R.drawable.ic_mtrl_image;
++        }
++        if (name.equals("androidmanifest.xml")) {
++            return R.drawable.ic_mtrl_android;
++        }
++        if (name.endsWith(".gradle") || name.endsWith(".properties")) {
++            return R.drawable.ic_mtrl_settings;
++        }
++        if (name.endsWith(".json")) return R.drawable.ic_mtrl_database_added;
++        if (name.endsWith(".xml")) return R.drawable.ic_mtrl_code;
++        return R.drawable.ic_mtrl_file;
++    }
++
++    private String formatSize(long bytes) {
++        if (bytes < 1024) return bytes + " B";
++        if (bytes < 1024 * 1024) {
++            return String.format(Locale.US, "%.1f KB", bytes / 1024f);
++        }
++        return String.format(Locale.US, "%.1f MB", bytes / 1048576f);
++    }
++
++    private class FileTreeAdapter
++            extends RecyclerView.Adapter<FileTreeAdapter.Holder> {
++        private final List<FileNode> visible = new ArrayList<>();
++
++        void refresh() {
++            visible.clear();
++            if (filesSearchQuery.isEmpty()) {
++                for (FileNode root : fileTreeRoots) addVisible(root);
++            } else {
++                for (FileNode root : fileTreeRoots) addMatching(root);
++            }
++            notifyDataSetChanged();
++        }
++
++        private void addVisible(FileNode node) {
++            visible.add(node);
++            if (node.directory
++                    && (node.group || expandedDirs.contains(node.relative))) {
++                for (FileNode child : node.children) addVisible(child);
++            }
++        }
++
++        private void addMatching(FileNode node) {
++            if (!node.group && node.relative.toLowerCase(Locale.US)
++                    .contains(filesSearchQuery)) {
++                visible.add(node);
++            }
++            for (FileNode child : node.children) addMatching(child);
++        }
++
++        @NonNull
++        @Override
++        public Holder onCreateViewHolder(@NonNull ViewGroup parent,
++                                         int viewType) {
++            View view = LayoutInflater.from(parent.getContext()).inflate(
++                    R.layout.item_ai_file_node, parent, false);
++            return new Holder(view);
++        }
++
++        @Override
++        public void onBindViewHolder(@NonNull Holder holder, int position) {
++            final FileNode node = visible.get(position);
++            int indent = (int) ((node.group ? 4 : 4 + node.depth * 14)
++                    * getResources().getDisplayMetrics().density);
++            holder.itemView.setPadding(indent,
++                    holder.itemView.getPaddingTop(),
++                    holder.itemView.getPaddingRight(),
++                    holder.itemView.getPaddingBottom());
++            holder.arrow.setVisibility(node.directory
++                    ? View.VISIBLE : View.INVISIBLE);
++            boolean expanded = node.group
++                    || expandedDirs.contains(node.relative);
++            holder.arrow.setRotation(expanded ? 90f : 0f);
++            holder.icon.setImageResource(fileIconOf(node));
++            holder.name.setText(node.name);
++            if (node.group) {
++                holder.detail.setText(countFiles(node) + " • "
++                        + node.name);
++            } else if (node.directory) {
++                holder.detail.setText(node.relative);
++            } else {
++                holder.detail.setText(formatSize(
++                        node.file == null ? 0 : node.file.length())
++                        + " • " + node.relative);
++            }
++            if (!node.directory && lastNewPaths.contains(node.relative)) {
++                holder.badge.setVisibility(View.VISIBLE);
++                holder.badge.setText(R.string.infinyte_ai_files_badge_new);
++            } else if (!node.directory
++                    && lastChangedPaths.contains(node.relative)) {
++                holder.badge.setVisibility(View.VISIBLE);
++                holder.badge.setText(
++                        R.string.infinyte_ai_files_badge_changed);
++            } else {
++                holder.badge.setVisibility(View.GONE);
++            }
++            holder.itemView.setOnClickListener(v -> {
++                if (node.directory) {
++                    if (!node.group) {
++                        if (expandedDirs.contains(node.relative)) {
++                            expandedDirs.remove(node.relative);
++                        } else {
++                            expandedDirs.add(node.relative);
++                        }
++                        refresh();
++                    }
++                } else if (node.file != null) {
++                    showFilePreview(node);
++                }
++            });
++        }
++
++        private int countFiles(FileNode node) {
++            int count = node.directory ? 0 : 1;
++            for (FileNode child : node.children) count += countFiles(child);
++            return count;
++        }
++
++        @Override
++        public int getItemCount() {
++            return visible.size();
++        }
++
++        class Holder extends RecyclerView.ViewHolder {
++            final ImageView arrow;
++            final ImageView icon;
++            final TextView name;
++            final TextView detail;
++            final TextView badge;
++
++            Holder(View view) {
++                super(view);
++                arrow = view.findViewById(R.id.ai_node_arrow);
++                icon = view.findViewById(R.id.ai_node_icon);
++                name = view.findViewById(R.id.ai_node_name);
++                detail = view.findViewById(R.id.ai_node_detail);
++                badge = view.findViewById(R.id.ai_node_badge);
++            }
++        }
++    }
++
++    /** Prévia somente leitura: texto, imagem ou informações. */
++    private void showFilePreview(FileNode node) {
++        final File file = node.file;
++        String name = node.name.toLowerCase(Locale.US);
++        boolean image = name.endsWith(".png") || name.endsWith(".jpg")
++                || name.endsWith(".jpeg") || name.endsWith(".webp")
++                || name.endsWith(".gif");
++        if (image) {
++            ImageView view = new ImageView(this);
++            view.setAdjustViewBounds(true);
++            view.setImageBitmap(BitmapFactory.decodeFile(
++                    file.getAbsolutePath()));
++            int pad = (int) (16 * getResources().getDisplayMetrics().density);
++            view.setPadding(pad, pad, pad, pad);
++            new MaterialAlertDialogBuilder(this)
++                    .setTitle(node.relative)
++                    .setView(view)
++                    .setPositiveButton(R.string.common_word_accept, null)
++                    .setNeutralButton(
++                            R.string.infinyte_ai_files_preview_copy_path,
++                            (d, w) -> copyToClipboard(node.relative))
++                    .show();
++            return;
++        }
++        executor.execute(() -> {
++            String content = isTextFile(file)
++                    ? readTextCapped(file, 60000) : null;
++            final String shown;
++            if (content == null) {
++                shown = getString(R.string.infinyte_ai_files_preview_binary,
++                        formatSize(file.length()));
++            } else if (content.length() > 60000) {
++                shown = content.substring(0, 60000) + "\n\n"
++                        + getString(
++                        R.string.infinyte_ai_files_preview_truncated);
++            } else {
++                shown = content;
++            }
++            runOnUiThread(() -> {
++                if (!canShowDialog()) return;
 +                TextView view = new TextView(this);
-+                view.setText(text);
++                view.setText(shown);
 +                view.setTextIsSelectable(true);
-+                int pad = (int) (20 * getResources().getDisplayMetrics().density);
++                view.setTypeface(android.graphics.Typeface.MONOSPACE);
++                view.setTextSize(12);
++                int pad = (int) (20
++                        * getResources().getDisplayMetrics().density);
 +                view.setPadding(pad, pad, pad, pad);
 +                ScrollView scroll = new ScrollView(this);
 +                scroll.addView(view);
 +                new MaterialAlertDialogBuilder(this)
-+                        .setTitle(R.string.infinyte_ai_files_title)
++                        .setTitle(node.relative)
 +                        .setView(scroll)
 +                        .setPositiveButton(R.string.common_word_accept, null)
++                        .setNeutralButton(
++                                R.string.infinyte_ai_files_preview_copy_content,
++                                (d, w) -> copyToClipboard(shown))
++                        .setNegativeButton(
++                                R.string.infinyte_ai_files_preview_copy_path,
++                                (d, w) -> copyToClipboard(node.relative))
 +                        .show();
 +            });
 +        });
 +    }
++
++    private void copyToClipboard(String text) {
++        ClipboardManager clipboard = (ClipboardManager)
++                getSystemService(Context.CLIPBOARD_SERVICE);
++        if (clipboard != null) {
++            clipboard.setPrimaryClip(ClipData.newPlainText("forge", text));
++            Toast.makeText(this, R.string.infinyte_ai_files_preview_copied,
++                    Toast.LENGTH_SHORT).show();
++        }
++    }
++
++    // ---------- dependências + compilação automática ----------
++
++    /**
++     * Após aplicar alterações: se faltar dependência instalável,
++     * mostra antes (instalar e compilar / compilar assim mesmo);
++     * senão compila automaticamente.
++     */
++    private void autoCompileAfterApply() {
++        executor.execute(() -> {
++            List<AiDependencies.Dep> deps = AiDependencies.detect(
++                    scId, pendingDependencies);
++            List<AiDependencies.Dep> missing = new ArrayList<>();
++            for (AiDependencies.Dep dep : deps) {
++                if (!dep.installed && dep.installable) missing.add(dep);
++            }
++            runOnUiThread(() -> {
++                if (compiling || sending || autoFixLoop) return;
++                if (!missing.isEmpty() && canShowDialog()) {
++                    StringBuilder list = new StringBuilder();
++                    for (AiDependencies.Dep dep : missing) {
++                        list.append("\n- ").append(dep.name)
++                                .append(" (").append(dep.coordinate)
++                                .append(")");
++                    }
++                    new MaterialAlertDialogBuilder(this)
++                            .setTitle(R.string.infinyte_ai_dependencies_title)
++                            .setMessage(getString(
++                                    R.string.infinyte_ai_dependencies_before_compile,
++                                    missing.size()) + list)
++                            .setPositiveButton(
++                                    R.string.infinyte_ai_dependencies_install_and_compile,
++                                    (d, w) -> installDependencies(missing, () -> {
++                                        addMessage(false, getString(
++                                                R.string.infinyte_ai_auto_compile));
++                                        compileInChat();
++                                    }))
++                            .setNeutralButton(
++                                    R.string.infinyte_ai_dependencies_compile_anyway,
++                                    (d, w) -> {
++                                        addMessage(false, getString(
++                                                R.string.infinyte_ai_auto_compile));
++                                        compileInChat();
++                                    })
++                            .setNegativeButton(R.string.common_word_cancel,
++                                    (d, w) -> finishBackgroundWork(true,
++                                            getString(R.string.infinyte_ai_bg_done_message)))
++                            .show();
++                } else {
++                    addMessage(false, getString(
++                            R.string.infinyte_ai_auto_compile));
++                    compileInChat();
++                }
++            });
++        });
++    }
++
++    /** Instala em sequência, com progresso no chat. */
++    private void installDependencies(List<AiDependencies.Dep> deps,
++                                     Runnable onAllDone) {
++        if (deps.isEmpty()) {
++            if (onAllDone != null) onAllDone.run();
++            return;
++        }
++        AiDependencies.Dep dep = deps.get(0);
++        addMessage(false, getString(
++                R.string.infinyte_ai_dependencies_installing, dep.name));
++        AiDependencies.install(this, scId, dep,
++                new AiDependencies.InstallCallback() {
++                    @Override
++                    public void onProgress(String message) {
++                        AiGenerationService.updateStage(message);
++                    }
++
++                    @Override
++                    public void onDone(AiDependencies.Dep done) {
++                        addMessage(false, getString(
++                                R.string.infinyte_ai_dependencies_installed_done,
++                                done.name));
++                        installDependencies(
++                                deps.subList(1, deps.size()), onAllDone);
++                    }
++
++                    @Override
++                    public void onError(AiDependencies.Dep failed,
++                                        String message) {
++                        addMessage(false, getString(
++                                R.string.infinyte_ai_dependencies_install_failed,
++                                failed.name, message));
++                        installDependencies(
++                                deps.subList(1, deps.size()), onAllDone);
++                    }
++                });
++    }
++
++    /** Folha de dependências do menu ⋮. */
++    private void showDependencies(boolean afterInstallCompile) {
++        View sheetView = LayoutInflater.from(this).inflate(
++                R.layout.layout_ai_dependencies_sheet, null);
++        BottomSheetDialog dialog = new BottomSheetDialog(this);
++        dialog.setContentView(sheetView);
++        RecyclerView list = sheetView.findViewById(R.id.ai_deps_list);
++        TextView count = sheetView.findViewById(R.id.ai_deps_count);
++        TextView status = sheetView.findViewById(R.id.ai_deps_status);
++        com.google.android.material.button.MaterialButton installAll =
++                sheetView.findViewById(R.id.ai_deps_install_all);
++        TextInputEditText search = sheetView.findViewById(R.id.ai_deps_search);
++        list.setLayoutManager(new LinearLayoutManager(this));
++        DependenciesAdapter adapter = new DependenciesAdapter(
++                dep -> installOneDependency(dep, status, () -> {
++                    refreshDependencies(list, count, installAll, status,
++                            search == null ? "" : String.valueOf(search.getText()));
++                }));
++        list.setAdapter(adapter);
++        installAll.setOnClickListener(v -> {
++            List<AiDependencies.Dep> missing = new ArrayList<>();
++            for (AiDependencies.Dep dep : adapter.allDeps()) {
++                if (!dep.installed && dep.installable) missing.add(dep);
++            }
++            installAll.setEnabled(false);
++            installDependencies(missing, () -> {
++                installAll.setEnabled(true);
++                refreshDependencies(list, count, installAll, status, "");
++                if (afterInstallCompile) {
++                    dialog.dismiss();
++                    addMessage(false, getString(
++                            R.string.infinyte_ai_auto_compile));
++                    compileInChat();
++                }
++            });
++        });
++        if (search != null) {
++            search.addTextChangedListener(new TextWatcher() {
++                @Override
++                public void beforeTextChanged(CharSequence text, int start,
++                                              int count2, int after) {
++                }
++
++                @Override
++                public void onTextChanged(CharSequence text, int start,
++                                          int before, int count2) {
++                    adapter.filter(text == null ? "" : text.toString());
++                }
++
++                @Override
++                public void afterTextChanged(Editable text) {
++                }
++            });
++        }
++        dialog.show();
++        View parent = (View) sheetView.getParent();
++        if (parent != null) {
++            BottomSheetBehavior<View> behavior =
++                    BottomSheetBehavior.from(parent);
++            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
++            behavior.setSkipCollapsed(true);
++        }
++        refreshDependencies(list, count, installAll, status, "");
++    }
++
++    private void refreshDependencies(RecyclerView list, TextView count,
++                                     View installAll, TextView status,
++                                     String query) {
++        executor.execute(() -> {
++            List<AiDependencies.Dep> deps = AiDependencies.detect(
++                    scId, pendingDependencies);
++            int installed = 0;
++            int missing = 0;
++            for (AiDependencies.Dep dep : deps) {
++                if (dep.installed) installed++;
++                else missing++;
++            }
++            final int finalInstalled = installed;
++            final int finalMissing = missing;
++            runOnUiThread(() -> {
++                if (list.getAdapter() instanceof DependenciesAdapter) {
++                    DependenciesAdapter adapter =
++                            (DependenciesAdapter) list.getAdapter();
++                    adapter.setDeps(deps);
++                    adapter.filter(query);
++                }
++                count.setText(getString(
++                        R.string.infinyte_ai_dependencies_count,
++                        finalInstalled, finalMissing));
++                installAll.setVisibility(finalMissing > 0
++                        ? View.VISIBLE : View.GONE);
++                if (deps.isEmpty()) {
++                    status.setVisibility(View.VISIBLE);
++                    status.setText(R.string.infinyte_ai_dependencies_none);
++                } else if (status.getText() == null
++                        || status.getText().length() == 0
++                        || getString(R.string.infinyte_ai_dependencies_none)
++                        .equals(String.valueOf(status.getText()))) {
++                    status.setVisibility(View.GONE);
++                }
++            });
++        });
++    }
++
++    private void installOneDependency(AiDependencies.Dep dep,
++                                      TextView status, Runnable onDone) {
++        status.setVisibility(View.VISIBLE);
++        status.setText(getString(
++                R.string.infinyte_ai_dependencies_installing, dep.name));
++        AiDependencies.install(this, scId, dep,
++                new AiDependencies.InstallCallback() {
++                    @Override
++                    public void onProgress(String message) {
++                        status.setText(message);
++                    }
++
++                    @Override
++                    public void onDone(AiDependencies.Dep done) {
++                        status.setText(getString(
++                                R.string.infinyte_ai_dependencies_installed_done,
++                                done.name));
++                        addMessage(false, getString(
++                                R.string.infinyte_ai_dependencies_installed_done,
++                                done.name));
++                        if (onDone != null) onDone.run();
++                    }
++
++                    @Override
++                    public void onError(AiDependencies.Dep failed,
++                                        String message) {
++                        status.setText(getString(
++                                R.string.infinyte_ai_dependencies_install_failed,
++                                failed.name, message));
++                        if (onDone != null) onDone.run();
++                    }
++                });
++    }
++
++    private class DependenciesAdapter
++            extends RecyclerView.Adapter<DependenciesAdapter.Holder> {
++        private final java.util.function.Consumer<AiDependencies.Dep> onInstall;
++        private List<AiDependencies.Dep> all = new ArrayList<>();
++        private final List<AiDependencies.Dep> visible = new ArrayList<>();
++        private String query = "";
++
++        DependenciesAdapter(
++                java.util.function.Consumer<AiDependencies.Dep> onInstall) {
++            this.onInstall = onInstall;
++        }
++
++        List<AiDependencies.Dep> allDeps() {
++            return all;
++        }
++
++        void setDeps(List<AiDependencies.Dep> deps) {
++            all = deps;
++            filter(query);
++        }
++
++        void filter(String text) {
++            query = text == null ? ""
++                    : text.trim().toLowerCase(Locale.US);
++            visible.clear();
++            for (AiDependencies.Dep dep : all) {
++                if (query.isEmpty()
++                        || dep.name.toLowerCase(Locale.US).contains(query)
++                        || dep.coordinate.toLowerCase(Locale.US)
++                        .contains(query)) {
++                    visible.add(dep);
++                }
++            }
++            notifyDataSetChanged();
++        }
++
++        @NonNull
++        @Override
++        public Holder onCreateViewHolder(@NonNull ViewGroup parent,
++                                         int viewType) {
++            View view = LayoutInflater.from(parent.getContext()).inflate(
++                    R.layout.item_ai_dependency, parent, false);
++            return new Holder(view);
++        }
++
++        @Override
++        public void onBindViewHolder(@NonNull Holder holder, int position) {
++            final AiDependencies.Dep dep = visible.get(position);
++            holder.name.setText(dep.name);
++            holder.coord.setText(dep.coordinate.isEmpty()
++                    ? dep.detail : dep.coordinate);
++            String source;
++            if (!dep.installable) {
++                source = getString(R.string.infinyte_ai_dependencies_unknown);
++            } else if (dep.builtin) {
++                source = getString(R.string.infinyte_ai_dependencies_builtin);
++            } else if ("gradle".equals(dep.source)) {
++                source = getString(
++                        R.string.infinyte_ai_dependencies_source_gradle);
++            } else if ("ai".equals(dep.source)) {
++                source = getString(
++                        R.string.infinyte_ai_dependencies_source_ai);
++            } else if ("library".equals(dep.source)) {
++                source = getString(
++                        R.string.infinyte_ai_dependencies_source_library);
++            } else {
++                source = getString(
++                        R.string.infinyte_ai_dependencies_source_code,
++                        dep.detail == null ? "" : dep.detail);
++            }
++            holder.source.setText(source);
++            holder.badge.setText(dep.installed
++                    ? R.string.infinyte_ai_dependencies_installed
++                    : R.string.infinyte_ai_dependencies_missing);
++            holder.install.setVisibility(
++                    !dep.installed && dep.installable
++                            ? View.VISIBLE : View.GONE);
++            holder.install.setOnClickListener(v -> {
++                holder.install.setEnabled(false);
++                onInstall.accept(dep);
++            });
++        }
++
++        @Override
++        public int getItemCount() {
++            return visible.size();
++        }
++
++        class Holder extends RecyclerView.ViewHolder {
++            final TextView name;
++            final TextView coord;
++            final TextView source;
++            final TextView badge;
++            final com.google.android.material.button.MaterialButton install;
++
++            Holder(View view) {
++                super(view);
++                name = view.findViewById(R.id.ai_dep_name);
++                coord = view.findViewById(R.id.ai_dep_coord);
++                source = view.findViewById(R.id.ai_dep_source);
++                badge = view.findViewById(R.id.ai_dep_badge);
++                install = view.findViewById(R.id.ai_dep_install);
++            }
++        }
++    }
++
 +
 +    /**
 +     * Validação local barata antes da proposta: XML bem formado,
@@ -20276,6 +21803,7 @@ index 0000000..4b10804
 +        if (!canShowDialog()) {
 +            orphanedPending = actions;
 +            orphanedPendingAutoFix = autoFix;
++            orphanedPendingDependencies = pendingDependencies;
 +            orphanedScId = scId;
 +            AiGenerationService.finish(this, true, getString(
 +                    R.string.infinyte_ai_bg_proposal_ready));
@@ -20284,6 +21812,11 @@ index 0000000..4b10804
 +        finishBackgroundWork(true, getString(
 +                R.string.infinyte_ai_bg_proposal_ready));
 +        StringBuilder summary = new StringBuilder();
++        if (pendingDependencies != null && !pendingDependencies.isEmpty()) {
++            summary.append(getString(
++                    R.string.infinyte_ai_dependencies_declared_note,
++                    String.join(", ", pendingDependencies))).append("\n\n");
++        }
 +        for (FileAction action : actions) {
 +            summary.append(action.delete
 +                    ? getString(R.string.infinyte_ai_action_delete)
@@ -20343,6 +21876,7 @@ index 0000000..4b10804
 +                boolean ok = true;
 +                try {
 +                    File target = resolveActionPath(action.path);
++                    boolean existedBefore = target.exists();
 +                    if (target.exists() && target.isFile()) {
 +                        File backup = new File(backupRoot, action.path);
 +                        copyFile(target, backup);
@@ -20375,6 +21909,10 @@ index 0000000..4b10804
 +                    }
 +                    applied++;
 +                    appliedList.append("\n- ").append(action.path);
++                    lastChangedPaths.add(action.path);
++                    if (!existedBefore && !action.delete) {
++                        lastNewPaths.add(action.path);
++                    }
 +                } catch (Exception e) {
 +                    ok = false;
 +                    errors.append("\n").append(action.path).append(": ").append(e.getMessage());
@@ -20386,6 +21924,11 @@ index 0000000..4b10804
 +                        step.state = finalOk ? Step.DONE : Step.ERROR;
 +                        refreshProgress();
 +                    });
++                }
++            }
++            if (applied > 0 && pendingDependencies != null) {
++                for (String coordinate : pendingDependencies) {
++                    AiDependencies.declareInGradle(scId, coordinate);
 +                }
 +            }
 +            if (applied > 0) {
@@ -20441,6 +21984,12 @@ index 0000000..4b10804
 +                        finishBackgroundWork(false, getString(
 +                                R.string.infinyte_ai_apply_partial, finalApplied));
 +                    }
++                } else if (finalErrors.isEmpty() && finalApplied > 0) {
++                    // Projeto/recurso finalizado e aplicado: compila
++                    // automaticamente, sem o usuário tocar em compilar.
++                    // Dependência faltante aparece antes, instalável.
++                    refreshFilesDrawer();
++                    autoCompileAfterApply();
 +                } else {
 +                    finishBackgroundWork(finalErrors.isEmpty(), getString(
 +                            R.string.infinyte_ai_bg_done_message));
@@ -21105,10 +22654,28 @@ index 0000000..4b10804
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
-index 54c7f67..8108fb6 100644
+index 54c7f67..a5b218e 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
-@@ -70,6 +70,8 @@ public class ProjectsFragment extends DA {
+@@ -45,6 +45,7 @@ import dev.chrisbanes.insetter.Insetter;
+ import mod.hey.studios.project.ProjectTracker;
+ import mod.hey.studios.project.backup.BackupRestoreManager;
+ import pro.sketchware.R;
++import pro.sketchware.activities.ai.AiSourceProject;
+ import pro.sketchware.activities.main.activities.MainActivity;
+ import pro.sketchware.databinding.MyprojectsBinding;
+ import pro.sketchware.databinding.SortProjectDialogBinding;
+@@ -61,6 +62,9 @@ public class ProjectsFragment extends DA {
+             if (data != null) {
+                 String sc_id = data.getStringExtra("sc_id");
+                 if (data.getBooleanExtra("is_new", false)) {
++                    // Criado na aba Projetos: aparece só aqui.
++                    AiSourceProject.setOrigin(sc_id,
++                            AiSourceProject.ORIGIN_PROJECTS);
+                     toDesignActivity(sc_id);
+                     addProject(sc_id);
+                 } else {
+@@ -70,6 +74,8 @@ public class ProjectsFragment extends DA {
          }
      });
      private DB preference;
@@ -21117,7 +22684,7 @@ index 54c7f67..8108fb6 100644
      private SearchView projectsSearchView;
      private MenuProvider menuProvider;
  
-@@ -171,6 +173,8 @@ public class ProjectsFragment extends DA {
+@@ -171,6 +177,8 @@ public class ProjectsFragment extends DA {
          menuProvider = new MenuProvider() {
              @Override
              public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
@@ -21126,7 +22693,7 @@ index 54c7f67..8108fb6 100644
                  menuInflater.inflate(R.menu.projects_fragment_menu, menu);
                  projectsSearchView = (SearchView) menu.findItem(R.id.searchProjects).getActionView();
                  if (projectsSearchView != null) {
-@@ -195,6 +199,7 @@ public class ProjectsFragment extends DA {
+@@ -195,6 +203,7 @@ public class ProjectsFragment extends DA {
              }
          };
  
@@ -21134,7 +22701,7 @@ index 54c7f67..8108fb6 100644
          requireActivity().addMenuProvider(menuProvider);
      }
  
-@@ -205,10 +210,22 @@ public class ProjectsFragment extends DA {
+@@ -205,10 +214,22 @@ public class ProjectsFragment extends DA {
          if (hidden) {
              requireActivity().removeMenuProvider(menuProvider);
          } else {
@@ -21157,8 +22724,15 @@ index 54c7f67..8108fb6 100644
      public void refreshProjectsList() {
          // Check if the fragment is still attached to the activity
          if (!isAdded()) return;
-@@ -224,9 +241,21 @@ public class ProjectsFragment extends DA {
-             List<HashMap<String, Object>> loadedProjects = lC.a();
+@@ -221,12 +242,27 @@ public class ProjectsFragment extends DA {
+         }
+ 
+         executorService.execute(() -> {
+-            List<HashMap<String, Object>> loadedProjects = lC.a();
++            // Somente projetos criados na aba Projetos (antigos
++            // sem marcador IA ficam aqui; nenhum some das listas).
++            List<HashMap<String, Object>> loadedProjects =
++                    AiSourceProject.filterByOrigin(lC.a(), false);
              loadedProjects.sort(new ProjectComparator(preference.d("sortBy")));
  
 -            DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(new ProjectDiffCallback(projectsList, loadedProjects));
@@ -21180,13 +22754,19 @@ index 54c7f67..8108fb6 100644
                  if (binding.swipeRefresh.isRefreshing()) binding.swipeRefresh.setRefreshing(false);
                  if (binding.loadingContainer.getVisibility() == View.VISIBLE) {
                      binding.loadingContainer.setVisibility(View.GONE);
-@@ -234,9 +263,15 @@ public class ProjectsFragment extends DA {
+@@ -234,9 +270,21 @@ public class ProjectsFragment extends DA {
                  }
                  projectsList.clear();
                  projectsList.addAll(loadedProjects);
 -                diffResult.dispatchUpdatesTo(projectsAdapter);
 -                if (projectsSearchView != null)
 -                    projectsAdapter.filterData(projectsSearchView.getQuery().toString());
++                View emptyView = binding.getRoot()
++                        .findViewById(R.id.projects_empty);
++                if (emptyView != null) {
++                    emptyView.setVisibility(projectsList.isEmpty()
++                            ? View.VISIBLE : View.GONE);
++                }
 +                // Sempre sincroniza o adapter (antes só sincronizava se a
 +                // busca existisse, e o projeto novo não aparecia).
 +                String query = projectsSearchView != null
@@ -21199,7 +22779,7 @@ index 54c7f67..8108fb6 100644
              });
          });
      }
-@@ -269,7 +304,7 @@ public class ProjectsFragment extends DA {
+@@ -269,7 +317,7 @@ public class ProjectsFragment extends DA {
  
      private void showProjectSortingDialog() {
          MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireActivity());
@@ -21208,7 +22788,7 @@ index 54c7f67..8108fb6 100644
  
          SortProjectDialogBinding dialogBinding = SortProjectDialogBinding.inflate(LayoutInflater.from(requireActivity()));
          RadioButton sortByName = dialogBinding.sortByName;
-@@ -290,7 +325,7 @@ public class ProjectsFragment extends DA {
+@@ -290,7 +338,7 @@ public class ProjectsFragment extends DA {
          }
  
          dialog.setView(dialogBinding.getRoot());
@@ -21217,7 +22797,7 @@ index 54c7f67..8108fb6 100644
              int sortValue = 0;
              if (sortByName.isChecked()) {
                  sortValue |= ProjectComparator.SORT_BY_NAME;
-@@ -308,7 +343,7 @@ public class ProjectsFragment extends DA {
+@@ -308,7 +356,7 @@ public class ProjectsFragment extends DA {
              v.dismiss();
              refreshProjectsList();
          });
@@ -25770,6 +27350,21 @@ index a38919b..f120cbe 100644
          android:startColor="#ffffffff" />
  </shape>
 \ No newline at end of file
+diff --git a/app/src/main/res/drawable/bg_ai_badge.xml b/app/src/main/res/drawable/bg_ai_badge.xml
+new file mode 100644
+index 0000000..afc60b6
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_ai_badge.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <corners android:radius="10dp" />
++    <solid android:color="?attr/colorPrimaryContainer" />
++    <stroke
++        android:width="1dp"
++        android:color="?attr/colorPrimary" />
++</shape>
 diff --git a/app/src/main/res/drawable/bg_ai_sheet_handle.xml b/app/src/main/res/drawable/bg_ai_sheet_handle.xml
 new file mode 100644
 index 0000000..8d25cab
@@ -28538,6 +30133,22 @@ index 0000000..6e1de34
 +        android:fillColor="#FFFFFF"
 +        android:pathData="M19.7,15.9h-1.5v1.6h-0.9v-1.6h-0.6v-0.8h0.6v-0.7c0,-0.9 0.5,-1.4 1.4,-1.4h0.9v0.8h-0.7c-0.4,0 -0.6,0.2 -0.6,0.6v0.7h1.4z"/>
 +</vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_library.xml b/app/src/main/res/drawable/ic_mtrl_library.xml
+new file mode 100644
+index 0000000..272bc49
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_library.xml
+@@ -0,0 +1,10 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M4,6v12c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2H6c-1.1,0 -2,0.9 -2,2zM6,6h3v12H6zM11,6h3v12h-3zM16.6,6.3l2.9,0.8 -3.1,11.6 -2.9,-0.8z" />
++</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_palette_hide.xml b/app/src/main/res/drawable/ic_mtrl_palette_hide.xml
 new file mode 100644
 index 0000000..2ba216b
@@ -29150,16 +30761,21 @@ index 8e05695..dc68db9 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
 new file mode 100644
-index 0000000..14c5e26
+index 0000000..140c8de
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_generation.xml
-@@ -0,0 +1,141 @@
-+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+@@ -0,0 +1,237 @@
++<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
++    android:id="@+id/ai_drawer_layout"
 +    android:layout_width="match_parent"
 +    android:layout_height="match_parent"
-+    android:background="?attr/android:colorBackground"
++    android:background="?attr/android:colorBackground">
++
++<LinearLayout
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
 +    android:orientation="vertical">
 +
 +    <com.google.android.material.appbar.MaterialToolbar
@@ -29294,7 +30910,98 @@ index 0000000..14c5e26
 +            app:strokeColor="?attr/colorPrimary"
 +            app:strokeWidth="1dp" />
 +    </LinearLayout>
-+</LinearLayout>
++
++    </LinearLayout>
++
++    <!-- Drawer lateral: todos os arquivos e pastas do projeto,
++         organizados em árvore, sem sair do chat de IA. -->
++    <LinearLayout
++        android:id="@+id/ai_files_drawer"
++        android:layout_width="320dp"
++        android:layout_height="match_parent"
++        android:layout_gravity="start"
++        android:background="?attr/colorSurface"
++        android:orientation="vertical">
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:paddingStart="16dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="8dp"
++            android:paddingBottom="4dp">
++
++            <ImageView
++                android:layout_width="26dp"
++                android:layout_height="26dp"
++                android:contentDescription="@null"
++                android:src="@drawable/ic_mtrl_folder"
++                app:tint="?attr/colorPrimary" />
++
++            <LinearLayout
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="10dp"
++                android:layout_weight="1"
++                android:orientation="vertical">
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:text="@string/infinyte_ai_files_title"
++                    android:textAppearance="?attr/textAppearanceTitleMedium"
++                    android:textColor="?attr/colorOnSurface" />
++
++                <TextView
++                    android:id="@+id/ai_files_count"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:textAppearance="?attr/textAppearanceBodySmall"
++                    android:textColor="?attr/colorOnSurfaceVariant" />
++            </LinearLayout>
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_files_refresh"
++                style="@style/Widget.Material3.Button.IconButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:contentDescription="@string/infinyte_ai_files_refresh"
++                app:icon="@drawable/ic_mtrl_refresh" />
++        </LinearLayout>
++
++        <com.google.android.material.textfield.TextInputLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginHorizontal="12dp"
++            android:layout_marginVertical="8dp"
++            app:boxCornerRadiusBottomEnd="20dp"
++            app:boxCornerRadiusBottomStart="20dp"
++            app:boxCornerRadiusTopEnd="20dp"
++            app:boxCornerRadiusTopStart="20dp"
++            app:startIconDrawable="@drawable/ic_mtrl_search">
++
++            <com.google.android.material.textfield.TextInputEditText
++                android:id="@+id/ai_files_search"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:hint="@string/infinyte_ai_files_search_hint"
++                android:inputType="text"
++                android:maxLines="1" />
++        </com.google.android.material.textfield.TextInputLayout>
++
++        <androidx.recyclerview.widget.RecyclerView
++            android:id="@+id/ai_files_tree"
++            android:layout_width="match_parent"
++            android:layout_height="0dp"
++            android:layout_weight="1"
++            android:clipToPadding="false"
++            android:paddingHorizontal="8dp"
++            android:paddingBottom="16dp"
++            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
++    </LinearLayout>
++</androidx.drawerlayout.widget.DrawerLayout>
 diff --git a/app/src/main/res/layout/activity_ai_provider_config.xml b/app/src/main/res/layout/activity_ai_provider_config.xml
 new file mode 100644
 index 0000000..a42dec0
@@ -32393,6 +34100,167 @@ index 6d2f661..aecf627 100644
          android:textColor="?colorControlNormal"
          android:textSize="11sp" />
  
+diff --git a/app/src/main/res/layout/item_ai_dependency.xml b/app/src/main/res/layout/item_ai_dependency.xml
+new file mode 100644
+index 0000000..b759516
+--- /dev/null
++++ b/app/src/main/res/layout/item_ai_dependency.xml
+@@ -0,0 +1,82 @@
++<?xml version="1.0" encoding="utf-8"?>
++<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:layout_marginVertical="5dp"
++    app:cardBackgroundColor="?attr/colorSurface"
++    app:cardCornerRadius="18dp"
++    app:cardElevation="0dp"
++    app:strokeColor="?attr/colorOutlineVariant"
++    app:strokeWidth="1dp">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:padding="14dp">
++
++        <ImageView
++            android:layout_width="26dp"
++            android:layout_height="26dp"
++            android:contentDescription="@null"
++            android:src="@drawable/ic_mtrl_library"
++            app:tint="?attr/colorPrimary" />
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="12dp"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <TextView
++                android:id="@+id/ai_dep_name"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:maxLines="1"
++                android:textAppearance="?attr/textAppearanceTitleSmall"
++                android:textColor="?attr/colorOnSurface" />
++
++            <TextView
++                android:id="@+id/ai_dep_coord"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:maxLines="1"
++                android:textAppearance="?attr/textAppearanceBodySmall"
++                android:textColor="?attr/colorOnSurfaceVariant" />
++
++            <TextView
++                android:id="@+id/ai_dep_source"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:maxLines="2"
++                android:textAppearance="?attr/textAppearanceBodySmall"
++                android:textColor="?attr/colorOnSurfaceVariant" />
++        </LinearLayout>
++
++        <TextView
++            android:id="@+id/ai_dep_badge"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="8dp"
++            android:background="@drawable/bg_ai_badge"
++            android:paddingHorizontal="9dp"
++            android:paddingVertical="3dp"
++            android:textAppearance="?attr/textAppearanceLabelSmall"
++            android:textColor="?attr/colorOnPrimaryContainer" />
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/ai_dep_install"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="8dp"
++            android:minWidth="0dp"
++            android:text="@string/infinyte_ai_dependencies_install"
++            app:cornerRadius="18dp" />
++    </LinearLayout>
++</com.google.android.material.card.MaterialCardView>
+diff --git a/app/src/main/res/layout/item_ai_file_node.xml b/app/src/main/res/layout/item_ai_file_node.xml
+new file mode 100644
+index 0000000..fe4975d
+--- /dev/null
++++ b/app/src/main/res/layout/item_ai_file_node.xml
+@@ -0,0 +1,67 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:background="?attr/selectableItemBackground"
++    android:gravity="center_vertical"
++    android:minHeight="44dp"
++    android:orientation="horizontal"
++    android:paddingEnd="8dp"
++    android:paddingVertical="4dp">
++
++    <ImageView
++        android:id="@+id/ai_node_arrow"
++        android:layout_width="20dp"
++        android:layout_height="20dp"
++        android:contentDescription="@null"
++        android:src="@drawable/ic_mtrl_chevron_right_24"
++        app:tint="?attr/colorOnSurfaceVariant" />
++
++    <ImageView
++        android:id="@+id/ai_node_icon"
++        android:layout_width="24dp"
++        android:layout_height="24dp"
++        android:layout_marginStart="2dp"
++        android:contentDescription="@null"
++        android:src="@drawable/ic_mtrl_file"
++        app:tint="?attr/colorPrimary" />
++
++    <LinearLayout
++        android:layout_width="0dp"
++        android:layout_height="wrap_content"
++        android:layout_marginStart="10dp"
++        android:layout_weight="1"
++        android:orientation="vertical">
++
++        <TextView
++            android:id="@+id/ai_node_name"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:ellipsize="end"
++            android:maxLines="1"
++            android:textAppearance="?attr/textAppearanceBodyMedium"
++            android:textColor="?attr/colorOnSurface" />
++
++        <TextView
++            android:id="@+id/ai_node_detail"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:ellipsize="end"
++            android:maxLines="1"
++            android:textAppearance="?attr/textAppearanceBodySmall"
++            android:textColor="?attr/colorOnSurfaceVariant" />
++    </LinearLayout>
++
++    <TextView
++        android:id="@+id/ai_node_badge"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_marginStart="6dp"
++        android:background="@drawable/bg_ai_badge"
++        android:paddingHorizontal="8dp"
++        android:paddingVertical="2dp"
++        android:textAppearance="?attr/textAppearanceLabelSmall"
++        android:textColor="?attr/colorOnPrimaryContainer"
++        android:visibility="gone" />
++</LinearLayout>
 diff --git a/app/src/main/res/layout/item_ai_message_assistant.xml b/app/src/main/res/layout/item_ai_message_assistant.xml
 new file mode 100644
 index 0000000..16d9101
@@ -32743,6 +34611,112 @@ index 0000000..7abd49e
 +            android:textStyle="bold" />
 +    </LinearLayout>
 +</com.google.android.material.card.MaterialCardView>
+diff --git a/app/src/main/res/layout/layout_ai_dependencies_sheet.xml b/app/src/main/res/layout/layout_ai_dependencies_sheet.xml
+new file mode 100644
+index 0000000..51d9461
+--- /dev/null
++++ b/app/src/main/res/layout/layout_ai_dependencies_sheet.xml
+@@ -0,0 +1,100 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:orientation="vertical"
++    android:paddingHorizontal="20dp"
++    android:paddingTop="12dp"
++    android:paddingBottom="20dp">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:gravity="center_vertical"
++        android:orientation="horizontal">
++
++        <ImageView
++            android:layout_width="28dp"
++            android:layout_height="28dp"
++            android:contentDescription="@null"
++            android:src="@drawable/ic_mtrl_library"
++            app:tint="?attr/colorPrimary" />
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="12dp"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="@string/infinyte_ai_dependencies_title"
++                android:textAppearance="?attr/textAppearanceTitleLarge"
++                android:textColor="?attr/colorOnSurface" />
++
++            <TextView
++                android:id="@+id/ai_deps_count"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:textAppearance="?attr/textAppearanceBodySmall"
++                android:textColor="?attr/colorOnSurfaceVariant" />
++        </LinearLayout>
++    </LinearLayout>
++
++    <TextView
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="8dp"
++        android:text="@string/infinyte_ai_dependencies_subtitle"
++        android:textAppearance="?attr/textAppearanceBodyMedium"
++        android:textColor="?attr/colorOnSurfaceVariant" />
++
++    <com.google.android.material.textfield.TextInputLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="12dp"
++        app:boxCornerRadiusBottomEnd="20dp"
++        app:boxCornerRadiusBottomStart="20dp"
++        app:boxCornerRadiusTopEnd="20dp"
++        app:boxCornerRadiusTopStart="20dp"
++        app:startIconDrawable="@drawable/ic_mtrl_search">
++
++        <com.google.android.material.textfield.TextInputEditText
++            android:id="@+id/ai_deps_search"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:hint="@string/infinyte_ai_dependencies_search_hint"
++            android:inputType="text"
++            android:maxLines="1" />
++    </com.google.android.material.textfield.TextInputLayout>
++
++    <TextView
++        android:id="@+id/ai_deps_status"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="10dp"
++        android:textAppearance="?attr/textAppearanceBodyMedium"
++        android:textColor="?attr/colorPrimary"
++        android:visibility="gone" />
++
++    <androidx.recyclerview.widget.RecyclerView
++        android:id="@+id/ai_deps_list"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="8dp"
++        android:nestedScrollingEnabled="true"
++        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
++
++    <com.google.android.material.button.MaterialButton
++        android:id="@+id/ai_deps_install_all"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="14dp"
++        android:text="@string/infinyte_ai_dependencies_install_all"
++        app:cornerRadius="20dp"
++        app:icon="@drawable/ic_mtrl_download"
++        app:iconTint="?attr/colorOnPrimary" />
++</LinearLayout>
 diff --git a/app/src/main/res/layout/layout_ai_model_sheet.xml b/app/src/main/res/layout/layout_ai_model_sheet.xml
 new file mode 100644
 index 0000000..7307d2c
@@ -34722,7 +36696,7 @@ index b32ed6b..47f6c77 100644
                      </LinearLayout>
                  </LinearLayout>
 diff --git a/app/src/main/res/layout/myprojects.xml b/app/src/main/res/layout/myprojects.xml
-index d7dc026..632cb73 100644
+index d7dc026..1150de0 100644
 --- a/app/src/main/res/layout/myprojects.xml
 +++ b/app/src/main/res/layout/myprojects.xml
 @@ -4,6 +4,7 @@
@@ -34767,6 +36741,49 @@ index d7dc026..632cb73 100644
                      <FrameLayout
                          android:id="@+id/loading_container"
                          android:layout_width="match_parent"
+@@ -95,6 +105,42 @@
+                         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                         tools:listitem="@layout/myprojects_item"
+                         tools:visibility="visible" />
++
++                    <LinearLayout
++                        android:id="@+id/projects_empty"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:gravity="center"
++                        android:orientation="vertical"
++                        android:paddingHorizontal="40dp"
++                        android:paddingVertical="64dp"
++                        android:visibility="gone">
++
++                        <ImageView
++                            android:layout_width="72dp"
++                            android:layout_height="72dp"
++                            android:contentDescription="@null"
++                            android:src="@drawable/ic_mtrl_folder"
++                            app:tint="?attr/colorPrimary" />
++
++                        <TextView
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:layout_marginTop="16dp"
++                            android:gravity="center"
++                            android:text="@string/infinyte_projects_empty"
++                            android:textAppearance="?attr/textAppearanceTitleMedium"
++                            android:textColor="?attr/colorOnSurface" />
++
++                        <TextView
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:layout_marginTop="6dp"
++                            android:gravity="center"
++                            android:text="@string/infinyte_projects_empty_desc"
++                            android:textAppearance="?attr/textAppearanceBodyMedium"
++                            android:textColor="?attr/colorOnSurfaceVariant" />
++                    </LinearLayout>
+                 </LinearLayout>
+             </LinearLayout>
+         </androidx.core.widget.NestedScrollView>
 diff --git a/app/src/main/res/layout/myprojects_item.xml b/app/src/main/res/layout/myprojects_item.xml
 index 6e2abef..09af82a 100644
 --- a/app/src/main/res/layout/myprojects_item.xml
@@ -35666,10 +37683,10 @@ index b7f92b4..70e3570 100644
                  android:id="@+id/inject_code"
 diff --git a/app/src/main/res/menu/ai_generation_menu.xml b/app/src/main/res/menu/ai_generation_menu.xml
 new file mode 100644
-index 0000000..896dd1d
+index 0000000..3271909
 --- /dev/null
 +++ b/app/src/main/res/menu/ai_generation_menu.xml
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,35 @@
 +<menu xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto">
 +    <item
@@ -35687,6 +37704,11 @@ index 0000000..896dd1d
 +        android:icon="@drawable/ic_mtrl_key"
 +        android:title="@string/infinyte_ai_config_title"
 +        app:showAsAction="always" />
++    <item
++        android:id="@+id/ai_menu_dependencies"
++        android:icon="@drawable/ic_mtrl_library"
++        android:title="@string/infinyte_ai_dependencies_title"
++        app:showAsAction="never" />
 +    <item
 +        android:id="@+id/ai_menu_compile"
 +        android:title="@string/infinyte_ai_compile"
@@ -41226,10 +43248,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..e0c2551
+index 0000000..7725d6e
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3707 @@
+@@ -0,0 +1,3748 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -43559,8 +45581,10 @@ index 0000000..e0c2551
 +    <string name="infinyte_ai">IA</string>
 +    <string name="infinyte_ai_title">IA</string>
 +    <string name="infinyte_ai_subtitle">Toque em um projeto para abrir a IA Generation dele</string>
-+    <string name="infinyte_ai_empty">Nenhum projeto ainda</string>
-+    <string name="infinyte_ai_empty_desc">Crie um projeto e ele aparece aqui, lindamente.</string>
++    <string name="infinyte_ai_empty">Nenhum projeto de IA ainda</string>
++    <string name="infinyte_ai_empty_desc">Projetos criados na aba IA aparecem só aqui. Toque em + para criar um.</string>
++    <string name="infinyte_projects_empty">Nenhum projeto ainda</string>
++    <string name="infinyte_projects_empty_desc">Projetos criados na aba Projetos aparecem só aqui. Toque em + para criar um.</string>
 +    <string name="infinyte_ai_generation_title">IA Generation</string>
 +    <string name="infinyte_ai_shortcut_create">Criar recurso</string>
 +    <string name="infinyte_ai_shortcut_fix">Corrigir erro</string>
@@ -44936,6 +46960,45 @@ index 0000000..e0c2551
 +    <string name="infinyte_ai_ollama_steps_title">Usar o Ollama com o Forge</string>
 +    <string name="infinyte_ai_ollama_steps_message">1. No computador, abre o site oficial do Ollama e baixa/instala o Ollama.\n\n2. Baixa um modelo lá, por exemplo com o comando: ollama pull llama3.1\n\n3. Mantém o celular e o computador na mesma rede Wi-Fi. No campo de endereço aqui embaixo, coloca o IP do computador com a porta, por exemplo 192.168.0.10:11434. Não usa localhost no celular: localhost é o próprio celular.\n\n4. Toca em Conectar e carregar modelos. O Forge testa a conexão, lista os modelos instalados e ativa o Ollama automaticamente. Não precisa de chave de API.</string>
 +    <string name="infinyte_ai_ollama_error_unreachable">O Forge não conseguiu alcançar o Ollama nesse endereço. Confere se o Ollama está rodando no computador, se celular e computador estão no mesmo Wi-Fi e se o endereço é o IP do computador com a porta 11434 (não localhost).</string>
++    <string name="infinyte_ai_files_count">%1$d arquivo(s) • %2$d pasta(s)</string>
++    <string name="infinyte_ai_files_search_hint">Buscar arquivos e pastas</string>
++    <string name="infinyte_ai_files_refresh">Atualizar arquivos</string>
++    <string name="infinyte_ai_files_group_source">Código-fonte</string>
++    <string name="infinyte_ai_files_group_layouts">Layouts</string>
++    <string name="infinyte_ai_files_group_resources">Recursos</string>
++    <string name="infinyte_ai_files_group_manifest">Manifesto e Gradle</string>
++    <string name="infinyte_ai_files_group_data">Dados do projeto</string>
++    <string name="infinyte_ai_files_group_other">Outros arquivos</string>
++    <string name="infinyte_ai_files_badge_new">Novo</string>
++    <string name="infinyte_ai_files_badge_changed">Alterado</string>
++    <string name="infinyte_ai_files_preview_copy_path">Copiar caminho</string>
++    <string name="infinyte_ai_files_preview_copy_content">Copiar conteúdo</string>
++    <string name="infinyte_ai_files_preview_copied">Copiado</string>
++    <string name="infinyte_ai_files_preview_binary">Arquivo binário (%1$s). A prévia não está disponível, mas o arquivo faz parte do projeto.</string>
++    <string name="infinyte_ai_files_preview_truncated">Prévia cortada. O arquivo completo continua no projeto.</string>
++    <string name="infinyte_ai_auto_compile">Alterações aplicadas. Compilando automaticamente...</string>
++    <string name="infinyte_ai_dependencies_title">Dependências</string>
++    <string name="infinyte_ai_dependencies_subtitle">Bibliotecas que este projeto declara ou que o código dele usa. Instalar baixa a biblioteca e liga ela à compilação do projeto.</string>
++    <string name="infinyte_ai_dependencies_search_hint">Buscar dependências</string>
++    <string name="infinyte_ai_dependencies_count">%1$d instalada(s) • %2$d faltando</string>
++    <string name="infinyte_ai_dependencies_installed">Instalada</string>
++    <string name="infinyte_ai_dependencies_missing">Faltando</string>
++    <string name="infinyte_ai_dependencies_install">Instalar</string>
++    <string name="infinyte_ai_dependencies_install_all">Instalar todas as faltantes</string>
++    <string name="infinyte_ai_dependencies_installing">Instalando %1$s...</string>
++    <string name="infinyte_ai_dependencies_installed_done">%1$s instalada e ligada ao projeto.</string>
++    <string name="infinyte_ai_dependencies_install_failed">Não foi possível instalar %1$s: %2$s</string>
++    <string name="infinyte_ai_dependencies_none">Nenhuma dependência detectada neste projeto ainda. Quando o código da IA usar uma biblioteca, ela aparece aqui.</string>
++    <string name="infinyte_ai_dependencies_source_gradle">Declarada no Gradle</string>
++    <string name="infinyte_ai_dependencies_source_code">Detectada no código: %1$s</string>
++    <string name="infinyte_ai_dependencies_source_ai">Declarada pela IA</string>
++    <string name="infinyte_ai_dependencies_source_library">Biblioteca ligada ao projeto</string>
++    <string name="infinyte_ai_dependencies_builtin">Embutida no Sketchware Forge</string>
++    <string name="infinyte_ai_dependencies_unknown">Detectada, mas ainda não há instalação automática segura para ela.</string>
++    <string name="infinyte_ai_dependencies_before_compile">Faltam %1$d dependência(s) neste projeto. Instalar antes de compilar?</string>
++    <string name="infinyte_ai_dependencies_install_and_compile">Instalar e compilar</string>
++    <string name="infinyte_ai_dependencies_compile_anyway">Compilar assim mesmo</string>
++    <string name="infinyte_ai_dependencies_declared_note">Dependências declaradas pela IA: %1$s</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -45365,7 +47428,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..b441e75 100644
+index 8d0ca8a..2ec5da9 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -45410,7 +47473,7 @@ index 8d0ca8a..b441e75 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1433 @@ Please try again later"</string>
+@@ -2288,4 +2289,1474 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -45466,8 +47529,10 @@ index 8d0ca8a..b441e75 100644
 +    <string name="infinyte_ai">AI</string>
 +    <string name="infinyte_ai_title">AI</string>
 +    <string name="infinyte_ai_subtitle">Tap a project to open its AI Generation</string>
-+    <string name="infinyte_ai_empty">No projects yet</string>
-+    <string name="infinyte_ai_empty_desc">Create a project and it will show up here, beautifully.</string>
++    <string name="infinyte_ai_empty">No AI projects yet</string>
++    <string name="infinyte_ai_empty_desc">Projects created in the AI tab show up only here. Tap + to create one.</string>
++    <string name="infinyte_projects_empty">No projects yet</string>
++    <string name="infinyte_projects_empty_desc">Projects created in the Projects tab show up only here. Tap + to create one.</string>
 +    <string name="infinyte_ai_generation_title">AI Generation</string>
 +    <string name="infinyte_ai_shortcut_create">Create feature</string>
 +    <string name="infinyte_ai_shortcut_fix">Fix error</string>
@@ -46843,6 +48908,45 @@ index 8d0ca8a..b441e75 100644
 +    <string name="infinyte_ai_ollama_steps_title">Use Ollama with Forge</string>
 +    <string name="infinyte_ai_ollama_steps_message">1. On the computer, open Ollama\'s official site and download/install Ollama.\n\n2. Download a model there, for example with the command: ollama pull llama3.1\n\n3. Keep the phone and the computer on the same Wi-Fi network. In the address field below, enter the computer IP and port, for example 192.168.0.10:11434. Do not use localhost on the phone: localhost is the phone itself.\n\n4. Tap Connect and load models. Forge tests the connection, lists the installed models and activates Ollama automatically. No API key is needed.</string>
 +    <string name="infinyte_ai_ollama_error_unreachable">Forge could not reach Ollama at that address. Check that Ollama is running on the computer, that phone and computer are on the same Wi-Fi, and that the address is the computer IP with port 11434 (not localhost).</string>
++    <string name="infinyte_ai_files_count">%1$d file(s) • %2$d folder(s)</string>
++    <string name="infinyte_ai_files_search_hint">Search files and folders</string>
++    <string name="infinyte_ai_files_refresh">Refresh files</string>
++    <string name="infinyte_ai_files_group_source">Source code</string>
++    <string name="infinyte_ai_files_group_layouts">Layouts</string>
++    <string name="infinyte_ai_files_group_resources">Resources</string>
++    <string name="infinyte_ai_files_group_manifest">Manifest and Gradle</string>
++    <string name="infinyte_ai_files_group_data">Project data</string>
++    <string name="infinyte_ai_files_group_other">Other files</string>
++    <string name="infinyte_ai_files_badge_new">New</string>
++    <string name="infinyte_ai_files_badge_changed">Changed</string>
++    <string name="infinyte_ai_files_preview_copy_path">Copy path</string>
++    <string name="infinyte_ai_files_preview_copy_content">Copy content</string>
++    <string name="infinyte_ai_files_preview_copied">Copied</string>
++    <string name="infinyte_ai_files_preview_binary">Binary file (%1$s). Preview is not available, but the file is part of the project.</string>
++    <string name="infinyte_ai_files_preview_truncated">Preview truncated. The full file stays in the project.</string>
++    <string name="infinyte_ai_auto_compile">Changes applied. Compiling automatically...</string>
++    <string name="infinyte_ai_dependencies_title">Dependencies</string>
++    <string name="infinyte_ai_dependencies_subtitle">Libraries this project declares or its code uses. Installing downloads the library and links it to the project build.</string>
++    <string name="infinyte_ai_dependencies_search_hint">Search dependencies</string>
++    <string name="infinyte_ai_dependencies_count">%1$d installed • %2$d missing</string>
++    <string name="infinyte_ai_dependencies_installed">Installed</string>
++    <string name="infinyte_ai_dependencies_missing">Missing</string>
++    <string name="infinyte_ai_dependencies_install">Install</string>
++    <string name="infinyte_ai_dependencies_install_all">Install all missing</string>
++    <string name="infinyte_ai_dependencies_installing">Installing %1$s...</string>
++    <string name="infinyte_ai_dependencies_installed_done">%1$s installed and linked to the project.</string>
++    <string name="infinyte_ai_dependencies_install_failed">Could not install %1$s: %2$s</string>
++    <string name="infinyte_ai_dependencies_none">No dependencies detected in this project yet. When the AI code uses a library, it will show up here.</string>
++    <string name="infinyte_ai_dependencies_source_gradle">Declared in Gradle</string>
++    <string name="infinyte_ai_dependencies_source_code">Detected in code: %1$s</string>
++    <string name="infinyte_ai_dependencies_source_ai">Declared by the AI</string>
++    <string name="infinyte_ai_dependencies_source_library">Linked project library</string>
++    <string name="infinyte_ai_dependencies_builtin">Built into Sketchware Forge</string>
++    <string name="infinyte_ai_dependencies_unknown">Detected, but there is no safe automatic install for it yet.</string>
++    <string name="infinyte_ai_dependencies_before_compile">This project is missing %1$d dependencies. Install before compiling?</string>
++    <string name="infinyte_ai_dependencies_install_and_compile">Install and compile</string>
++    <string name="infinyte_ai_dependencies_compile_anyway">Compile anyway</string>
++    <string name="infinyte_ai_dependencies_declared_note">Dependencies declared by the AI: %1$s</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
