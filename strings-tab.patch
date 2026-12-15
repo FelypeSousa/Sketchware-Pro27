@@ -17104,10 +17104,10 @@ index 0000000..75df2eb
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java
 new file mode 100644
-index 0000000..e866047
+index 0000000..c68e038
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java
-@@ -0,0 +1,726 @@
+@@ -0,0 +1,724 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Intent;
@@ -17368,7 +17368,7 @@ index 0000000..e866047
 +        title.setText(info.nameRes);
 +        title.setTextAppearance(com.google.android.material.R.style
 +                .TextAppearance_Material3_TitleLarge);
-+        title.setTextColor(resolveAttr(com.google.android.material.R.attr.colorPrimary));
++        title.setTextColor(resolveAttr(R.attr.colorPrimary));
 +        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
 +        root.addView(title);
 +
@@ -17384,10 +17384,8 @@ index 0000000..e866047
 +            TextInputLayout layout = new TextInputLayout(this);
 +            layout.setHint(getString(fieldLabelRes(info.id, field)));
 +            layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-+            layout.setBoxCornerRadiusTopStart(dp(16));
-+            layout.setBoxCornerRadiusTopEnd(dp(16));
-+            layout.setBoxCornerRadiusBottomStart(dp(16));
-+            layout.setBoxCornerRadiusBottomEnd(dp(16));
++            float corner = dp(16);
++            layout.setBoxCornerRadii(corner, corner, corner, corner);
 +            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
 +                    LinearLayout.LayoutParams.MATCH_PARENT,
 +                    LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -17519,9 +17517,9 @@ index 0000000..e866047
 +            button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
 +                    resolveAttr(com.google.android.material.R.attr.colorSurface)));
 +            button.setTextColor(resolveAttr(
-+                    com.google.android.material.R.attr.colorPrimary));
++                    R.attr.colorPrimary));
 +            button.setStrokeColor(android.content.res.ColorStateList.valueOf(
-+                    resolveAttr(com.google.android.material.R.attr.colorPrimary)));
++                    resolveAttr(R.attr.colorPrimary)));
 +            button.setStrokeWidth(dp(1));
 +        }
 +        return button;
