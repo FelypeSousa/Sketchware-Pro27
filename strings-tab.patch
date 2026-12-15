@@ -17376,10 +17376,10 @@ index 0000000..75df2eb
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java
 new file mode 100644
-index 0000000..7a94d01
+index 0000000..35677a8
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java
-@@ -0,0 +1,1309 @@
+@@ -0,0 +1,1312 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Intent;
@@ -17706,54 +17706,7 @@ index 0000000..7a94d01
 +        if (info.id.equals(ApiConnectorStore.MERCADOPAGO)) {
 +            root.addView(noteText(R.string.infinyte_connector_mp_warning));
 +        }
-+        if (info.id.equals(ApiConnectorStore.GITHUB)) {
-+            String repo = values.get("repo");
-+            if (repo != null && repo.contains("/")
-+                    && (values.get("owner") == null
-+                    || values.get("owner").isEmpty())) {
-+                String[] parts = repo.split("/", 2);
-+                values.put("owner", parts[0].trim());
-+                values.put("repo", parts[1].trim());
-+                setInputText(inputs, "owner", values.get("owner"));
-+                setInputText(inputs, "repo", values.get("repo"));
-+            }
-+        }
-+        if (info.id.equals(ApiConnectorStore.MERCADOPAGO)) {
-+            String publicKey = values.get("public_key");
-+            if (publicKey != null && (publicKey.matches(
-+                    "APP_USR-\\d+-\\d+-[A-Za-z0-9]+-\\d+")
-+                    || publicKey.toLowerCase().startsWith("bearer "))) {
-+                status.setText(R.string.infinyte_connector_mp_access_token_refused);
-+                return false;
-+            }
-+        }
-+        if (info.id.equals(ApiConnectorStore.ADMOB)) {
-+            String appId = values.get("app_id");
-+            if (appId != null && !appId.isEmpty()
-+                    && !appId.matches("ca-app-pub-\\d+~\\d+")) {
-+                status.setText(R.string.infinyte_connector_test_admob_invalid);
-+                return false;
-+            }
-+            String unit = values.get("ad_unit_id");
-+            if (unit != null && !unit.isEmpty()
-+                    && !unit.matches("ca-app-pub-\\d+/\\d+")) {
-+                status.setText(R.string.infinyte_connector_admob_unit_invalid);
-+                return false;
-+            }
-+        }
-+        if (info.id.equals(ApiConnectorStore.CUSTOM)) {
-+            String baseUrl = values.get("base_url");
-+            if (baseUrl != null && !baseUrl.isEmpty()
-+                    && !baseUrl.startsWith("http://")
-+                    && !baseUrl.startsWith("https://")) {
-+                values.put("base_url", "https://" + baseUrl);
-+                setInputText(inputs, "base_url", values.get("base_url"));
-+            }
-+        }
 +        if (info.id.equals(ApiConnectorStore.SUPABASE)) {
-+            splitSupabasePaste(values);
-+            setInputText(inputs, "project_url", values.get("project_url"));
-+            setInputText(inputs, "anon_key", values.get("anon_key"));
 +            root.addView(noteText(R.string.infinyte_connector_supabase_warning));
 +        }
 +
@@ -18418,6 +18371,56 @@ index 0000000..7a94d01
 +                }
 +            }
 +        }
++        if (info.id.equals(ApiConnectorStore.GITHUB)) {
++            String repo = values.get("repo");
++            if (repo != null && repo.contains("/")
++                    && (values.get("owner") == null
++                    || values.get("owner").isEmpty())) {
++                String[] parts = repo.split("/", 2);
++                values.put("owner", parts[0].trim());
++                values.put("repo", parts[1].trim());
++                setInputText(inputs, "owner", values.get("owner"));
++                setInputText(inputs, "repo", values.get("repo"));
++            }
++        }
++        if (info.id.equals(ApiConnectorStore.MERCADOPAGO)) {
++            String publicKey = values.get("public_key");
++            if (publicKey != null && (publicKey.matches(
++                    "APP_USR-\\d+-\\d+-[A-Za-z0-9]+-\\d+")
++                    || publicKey.toLowerCase().startsWith("bearer "))) {
++                status.setText(R.string.infinyte_connector_mp_access_token_refused);
++                return false;
++            }
++        }
++        if (info.id.equals(ApiConnectorStore.ADMOB)) {
++            String appId = values.get("app_id");
++            if (appId != null && !appId.isEmpty()
++                    && !appId.matches("ca-app-pub-\\d+~\\d+")) {
++                status.setText(R.string.infinyte_connector_test_admob_invalid);
++                return false;
++            }
++            String unit = values.get("ad_unit_id");
++            if (unit != null && !unit.isEmpty()
++                    && !unit.matches("ca-app-pub-\\d+/\\d+")) {
++                status.setText(R.string.infinyte_connector_admob_unit_invalid);
++                return false;
++            }
++        }
++        if (info.id.equals(ApiConnectorStore.CUSTOM)) {
++            String baseUrl = values.get("base_url");
++            if (baseUrl != null && !baseUrl.isEmpty()
++                    && !baseUrl.startsWith("http://")
++                    && !baseUrl.startsWith("https://")) {
++                values.put("base_url", "https://" + baseUrl);
++                setInputText(inputs, "base_url", values.get("base_url"));
++            }
++        }
++        if (info.id.equals(ApiConnectorStore.SUPABASE)) {
++            splitSupabasePaste(values);
++            setInputText(inputs, "project_url", values.get("project_url"));
++            setInputText(inputs, "anon_key", values.get("anon_key"));
++        }
++
 +        if (info.id.equals(ApiConnectorStore.SUPABASE)) {
 +            String anonKey = values.get("anon_key");
 +            if (ApiConnectorStore.isSupabaseServiceRoleKey(anonKey)) {
