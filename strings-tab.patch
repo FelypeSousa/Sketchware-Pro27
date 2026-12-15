@@ -17119,10 +17119,10 @@ index 0000000..8b16639
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorStore.java b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorStore.java
 new file mode 100644
-index 0000000..75df2eb
+index 0000000..f129d75
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorStore.java
-@@ -0,0 +1,259 @@
+@@ -0,0 +1,285 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -17198,6 +17198,7 @@ index 0000000..75df2eb
 +    private static final String PREFS = "forge_api_connectors";
 +    private static final String KEY_ALIAS = "sketchware_forge_connectors_key";
 +    private static final String PENDING_PREFIX = "pending_integrate_";
++    private static final String CLARIFY_PREFIX = "pending_clarification_";
 +
 +    private ApiConnectorStore() {
 +    }
@@ -17265,6 +17266,9 @@ index 0000000..75df2eb
 +                editor.remove(key(scId, connector, field));
 +            }
 +        }
++        if (connector.equals(prefs(context).getString(CLARIFY_PREFIX + scId, ""))) {
++            editor.remove(CLARIFY_PREFIX + scId);
++        }
 +        editor.apply();
 +    }
 +
@@ -17281,6 +17285,28 @@ index 0000000..75df2eb
 +            return connector;
 +        }
 +        return "";
++    }
++
++    // ---------- integração aguardando esclarecimento do usuário ----------
++    // Ao integrar, a IA pode responder só com perguntas (preços, o
++    // que é pago/grátis etc.) antes de propor arquivos. Este estado
++    // guarda, por projeto, qual conector está aguardando a resposta,
++    // para a próxima mensagem do usuário voltar ao agente com o
++    // contexto completo da integração. Só o id do conector é
++    // guardado — nenhum valor/segredo.
++
++    public static void setPendingClarification(Context context, String scId,
++                                               String connector) {
++        prefs(context).edit().putString(CLARIFY_PREFIX + scId, connector).apply();
++    }
++
++    public static String pendingClarification(Context context, String scId) {
++        String connector = prefs(context).getString(CLARIFY_PREFIX + scId, "");
++        return connector == null ? "" : connector;
++    }
++
++    public static void clearPendingClarification(Context context, String scId) {
++        prefs(context).edit().remove(CLARIFY_PREFIX + scId).apply();
 +    }
 +
 +    /**
@@ -21721,10 +21747,10 @@ index 0000000..5f60271
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..cdd2a65
+index 0000000..0d00c2e
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,5143 @@
+@@ -0,0 +1,5348 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -22137,6 +22163,12 @@ index 0000000..cdd2a65
 +        if (connector.isEmpty()) return;
 +        String name = connectorDisplayName(connector);
 +        String prompt = connectorIntegrationPrompt(connector, name);
++        // A IA pode responder só com perguntas de esclarecimento
++        // antes de propor arquivos: guarda qual conector aguarda a
++        // resposta para a próxima mensagem voltar com o contexto
++        // completo da integração (o prompt em si não vai ao
++        // histórico, só a bolha "Integrar ... com IA").
++        ApiConnectorStore.setPendingClarification(this, scId, connector);
 +        ensureBackgroundReady(() -> {
 +            noActionRetries = 0;
 +            sendPrompt(prompt, getString(
@@ -22176,12 +22208,16 @@ index 0000000..cdd2a65
 +            }
 +        }
 +        String specific;
++        String essential;
 +        switch (connector) {
 +            case ApiConnectorStore.GITHUB:
 +                specific = "Build a small GitHub REST client (list repositories, "
 +                        + "read the configured repository, list commits/issues) "
 +                        + "using the token as Bearer auth, and a simple screen or "
 +                        + "entry point in the existing UI to use it.";
++                essential = "what the app should show from GitHub (repositories, "
++                        + "commits, issues, releases, files) and where in the UI "
++                        + "it should appear, if the project does not make it clear";
 +                break;
 +            case ApiConnectorStore.FIREBASE:
 +                specific = "Initialize Firebase with FirebaseOptions built from "
@@ -22190,24 +22226,107 @@ index 0000000..cdd2a65
 +                        + "helpers for Auth and Firestore/Realtime Database as "
 +                        + "fits this project. Declare the Firebase dependencies "
 +                        + "with the DEPENDENCY format.";
++                essential = "whether the app needs login (and by email, Google "
++                        + "or anonymous), what data is saved online, and what "
++                        + "stays only on the device, if not already clear";
 +                break;
 +            case ApiConnectorStore.SUPABASE:
 +                specific = "Build a Supabase REST client (auth sign up/in, select, "
 +                        + "insert, update, delete, storage upload) using the "
 +                        + "project_url and anon_key headers, with a simple usage "
 +                        + "example wired into the existing UI.";
++                essential = "whether the app needs login, which tables/data it "
++                        + "reads and writes, and what is public vs per-user, "
++                        + "if not already clear. Never ask for the service_role key";
 +                break;
 +            case ApiConnectorStore.MERCADOPAGO:
-+                specific = "Integrate Mercado Pago checkout for this app using "
-+                        + "ONLY the public_key in the app. If a backend_url is "
-+                        + "configured, create the payment preference through that "
-+                        + "backend; never embed or request an Access Token in "
-+                        + "the app. Add a pay button/flow in the existing UI.";
++                specific = "Integrate Mercado Pago payment for this app using "
++                        + "ONLY the public_key in the app. Be honest and "
++                        + "professional: the Public Key ALONE does not create a "
++                        + "Pix payment, QR code or copy-and-paste code, and does "
++                        + "not confirm payment. Real payment creation needs a "
++                        + "backend holding the Access Token (secret, server-only, "
++                        + "never in the app or this chat): the app collects the "
++                        + "payer email (validated field in the checkout) and the "
++                        + "amount/plan, calls the backend, the backend creates "
++                        + "the payment on Mercado Pago with amount + payer email "
++                        + "and returns the QR code image and copy-and-paste code, "
++                        + "the app shows both, and confirmation comes from "
++                        + "payment status polling and/or webhook before "
++                        + "unlocking what was paid. If a backend_url is "
++                        + "configured, implement exactly that flow against it. "
++                        + "If there is NO backend yet, say so clearly, offer "
++                        + "the numbered options (1 already have a backend, "
++                        + "2 create the backend on Supabase, the recommended "
++                        + "default path: a free Edge Function holding the "
++                        + "Access Token as a Supabase secret, with ready code "
++                        + "and a short professional step-by-step (create the "
++                        + "Supabase project if needed, create the Edge "
++                        + "Function with the generated code, store the Access "
++                        + "Token in the function secrets, deploy it, copy the "
++                        + "function URL and paste it into the connector "
++                        + "backend_url field), then integrate email + amount "
++                        + "to QR code/copy-and-paste to status confirmation. "
++                        + "Cloudflare Workers (free, no card) and Firebase "
++                        + "Cloud Functions (Blaze plan, registered card even "
++                        + "with free quota; never promise it as 100% free) "
++                        + "stay only as alternatives if the user prefers, "
++                        + "3 checkout screen only for now, "
++                        + "Outro/Other) and never promise real payment working "
++                        + "without it: a screen without backend is visual/test "
++                        + "only. Never embed or request an Access Token in the "
++                        + "app or in this chat. Add the pay button/flow in the "
++                        + "existing UI.";
++                essential = "ALL of these that the project and conversation do "
++                        + "not already answer clearly: (a) what exactly will be "
++                        + "paid for (a product, a service, a subscription/plan, a "
++                        + "donation, unlocking a feature/content); (b) the price "
++                        + "or prices (one fixed price, a list of plans with "
++                        + "values, or a free amount typed by the buyer); "
++                        + "(c) what stays FREE and what is only for paying users; "
++                        + "(d) the payment methods to offer (Pix, card, boleto, "
++                        + "Mercado Pago checkout); (e) what happens right after "
++                        + "paying (unlock what, which success screen, how the app "
++                        + "knows the payment was approved); (f) the payer email: "
++                        + "confirm the checkout collects and validates the "
++                        + "buyer's email, since Mercado Pago needs amount + "
++                        + "payer email to generate the Pix QR code and "
++                        + "copy-and-paste code; (g) the backend: explain that "
++                        + "the Public Key alone does NOT generate the Pix QR "
++                        + "code or confirm payment, a simple backend with the "
++                        + "Access Token stored there (never in the app/chat) is "
++                        + "required, and ask with numbered options: 1) already "
++                        + "has a backend (put its URL in the connector), "
++                        + "2) wants you to generate the ready backend code "
++                        + "(function receiving email + amount, creating the Pix "
++                        + "payment with the Access Token kept as a server "
++                        + "secret, returning QR code + copy-and-paste and "
++                        + "checking status/webhook) with a short step-by-step "
++                        + "of where to paste/publish it and where to store the "
++                        + "Access Token, with Supabase as the recommended "
++                        + "default: free Edge Function, Access Token in the "
++                        + "Supabase function secrets, guide step by step "
++                        + "(create Supabase project if needed, create the Edge "
++                        + "Function with the generated code, save the Access "
++                        + "Token in the secrets, deploy, copy the function URL "
++                        + "into the connector backend_url field), then "
++                        + "integrate email + amount to QR/copy-and-paste to "
++                        + "status confirmation. Cloudflare Workers (free, no "
++                        + "card) and Firebase Cloud Functions (Blaze/card, "
++                        + "never promise 100% free) only as alternatives in "
++                        + "the numbered list, without pushing them; do not "
++                        + "invent exact limits or prices. Then the user pastes "
++                        + "the backend "
++                        + "URL into the connector, 3) checkout screen only "
++                        + "for now, Outro/Other";
 +                break;
 +            case ApiConnectorStore.TELEGRAM:
 +                specific = "Build a Telegram Bot API client (sendMessage to the "
 +                        + "configured chat_id when present, getMe check) and wire "
 +                        + "a simple send action into the existing UI.";
++                essential = "what the app should send to Telegram (alerts, "
++                        + "orders, form answers, reports), when it sends, and "
++                        + "who receives it, if not already clear";
 +                break;
 +            case ApiConnectorStore.ADMOB:
 +                specific = "Integrate AdMob: add the APPLICATION_ID meta-data "
@@ -22216,25 +22335,113 @@ index 0000000..cdd2a65
 +                        + "without reserving empty space when no ad loads. "
 +                        + "Declare the play-services-ads dependency with the "
 +                        + "DEPENDENCY format.";
++                essential = "where ads may appear (which screens) and whether "
++                        + "banner only is enough, if the project does not make "
++                        + "it clear";
 +                break;
 +            default:
 +                specific = "Build a small HTTP client for this custom API using "
 +                        + "base_url and the configured header/key, with a simple "
 +                        + "usage example wired into the existing UI.";
++                essential = "what this API is for, which endpoints the app "
++                        + "should call and what the user sees from it, if not "
++                        + "already clear";
 +                break;
 +        }
-+        return "Integrate the " + name + " API connector into this project now. "
-+                + "Analyze the current project first and reuse its structure, "
-+                + "screens and style. The connector is already configured by "
-+                + "the user in this project: the real values are stored locally "
-+                + "in assets/forge_connectors.properties under these keys: "
-+                + fields + "Read them at runtime with java.util.Properties from "
-+                + "the assets. NEVER hardcode, print, log or ask for the real "
-+                + "values, and never write placeholder keys into the code. "
-+                + specific + " Add the INTERNET permission if missing. Declare "
-+                + "any needed libraries with the <<<DEPENDENCY:group:artifact:"
-+                + "version>>> format. Output the actual files in the required "
-+                + "FILE block format so the integration really lands in the app.";
++        String language = getResources().getConfiguration().getLocales()
++                .get(0).getLanguage();
++        String replyLanguage = "pt".equals(language)
++                ? "Brazilian Portuguese" : "English";
++        return "Integrate the " + name + " API connector into this project. "
++                + "FIRST analyze the current project and this conversation "
++                + "carefully and reuse its structure, screens and style. The "
++                + "connector is already configured by the user in this "
++                + "project: the real values are stored locally in "
++                + "assets/forge_connectors.properties under these keys: "
++                + fields + "Read them at runtime with java.util.Properties "
++                + "from the assets. NEVER hardcode, print, log or ask for the "
++                + "real values, never write placeholder keys into the code, "
++                + "and never ask the user for any secret (Access Token, "
++                + "service_role, private keys) in this chat.\n\n"
++                + "CLARIFY BEFORE INTEGRATING (professional interaction, "
++                + "critical): before proposing any file, check whether you "
++                + "truly know " + essential + ". NEVER invent prices, "
++                + "products, plans or what is free vs paid. If any essential "
++                + "point is missing or ambiguous, do NOT output FILE blocks "
++                + "yet and do NOT guess: reply ONLY with a short, "
++                + "professional clarification message in " + replyLanguage
++                + " containing, in this order: (1) a brief greeting and one "
++                + "line saying you analyzed the project; (2) what you already "
++                + "understood from the project/conversation; (3) explicitly "
++                + "what you did NOT understand or are still unsure about; "
++                + "(4) only the questions that are really missing (few, "
++                + "never a giant interrogation), each question numbered and "
++                + "with numbered answer options like:\n"
++                + "1. <question>?\n"
++                + "   1) <option>\n"
++                + "   2) <option>\n"
++                + "   3) <option>\n"
++                + "   4) Outro — descreva com suas palavras / Other — "
++                + "describe it in your own words\n"
++                + "EVERY question must end with that \"Outro/Other\" option so "
++                + "the user can always describe it freely. Close by telling "
++                + "the user they can answer with just the numbers (for "
++                + "example \"1, 2, outro: ...\"), in free text, or by voice. "
++                + "This clarification reply is the one exception to the "
++                + "output-files rule: questions only, no FILE blocks, no "
++                + "code, nothing to compile yet.\n\n"
++                + "If everything essential is already clear from the project "
++                + "and conversation, do not ask anything: integrate directly "
++                + "now. " + specific + " Add the INTERNET permission if "
++                + "missing. Declare any needed libraries with the "
++                + "<<<DEPENDENCY:group:artifact:version>>> format. Output "
++                + "the actual files in the required FILE block format so the "
++                + "integration really lands in the app.";
++    }
++
++    /**
++     * Resposta do usuário às perguntas de esclarecimento de uma
++     * integração: junta o pedido original completo (que não fica no
++     * histórico) com as respostas, para o agente integrar de verdade
++     * — ou perguntar de novo, dizendo exatamente o que ainda não
++     * entendeu, se restar dúvida essencial. Nunca inventar.
++     */
++    private String clarificationAnswerPrompt(String connector, String answer) {
++        String name = connectorDisplayName(connector);
++        return "The user is answering your clarification questions about "
++                + "integrating the " + name + " API connector into this "
++                + "project. Their answer (numbers refer to the options you "
++                + "offered, \"outro/other\" means their own description):\n\""
++                + answer + "\"\n\n"
++                + "Original integration request, for full context:\n"
++                + connectorIntegrationPrompt(connector, name) + "\n\n"
++                + "Now decide professionally: if the answers plus the "
++                + "project and conversation make every essential point "
++                + "clear, integrate NOW by outputting the actual FILE "
++                + "blocks (the user confirms before applying, a backup is "
++                + "made first, and compilation runs automatically after). "
++                + "Use exactly the prices, products and free-vs-paid rules "
++                + "the user gave — never invent or change them. If an "
++                + "essential point is STILL missing or ambiguous, do not "
++                + "guess and do not output files: reply only with a short "
++                + "professional message saying exactly what you still did "
++                + "not understand, with the remaining questions numbered, "
++                + "numbered options, and the \"Outro/Other — describe it in "
++                + "your own words\" option on every question, in the user's "
++                + "language.";
++    }
++
++    /**
++     * Resposta só de perguntas de esclarecimento (sem arquivos):
++     * é o comportamento pedido na integração, não uma falha — não
++     * deve disparar o retry que força FILE blocks.
++     */
++    private boolean looksLikeClarification(String reply) {
++        if (reply == null || !reply.contains("?")) return false;
++        String text = reply.toLowerCase(Locale.US);
++        return (text.contains("outro") || text.contains("other"))
++                && (text.contains("1)") || text.contains("1.")
++                || text.contains("1 -"));
 +    }
 +
 +    @Override
@@ -23340,10 +23547,17 @@ index 0000000..cdd2a65
 +        }
 +        String prompt = value(input.getText() == null ? "" : input.getText().toString()).trim();
 +        if (prompt.isEmpty()) return;
++        // Integração aguardando esclarecimento: a resposta do
++        // usuário (números, texto livre ou ditado por voz) volta ao
++        // agente junto do pedido de integração completo, porque o
++        // prompt original não fica no histórico — só a bolha.
++        String clarifyConnector = ApiConnectorStore.pendingClarification(this, scId);
++        String effectivePrompt = clarifyConnector.isEmpty() ? prompt
++                : clarificationAnswerPrompt(clarifyConnector, prompt);
 +        ensureBackgroundReady(() -> {
 +            input.setText("");
 +            noActionRetries = 0;
-+            sendPrompt(prompt, prompt, false);
++            sendPrompt(effectivePrompt, prompt, false);
 +        });
 +    }
 +
@@ -23518,8 +23732,11 @@ index 0000000..cdd2a65
 +                            String.join(", ", warnings)));
 +                }
 +                if (!actions.isEmpty()) {
++                    // Integração proposta: o esclarecimento acabou.
++                    ApiConnectorStore.clearPendingClarification(this, scId);
 +                    confirmActions(actions, autoFix);
-+                } else if (!autoFix && isChangeRequest(prompt)) {
++                } else if (!autoFix && isChangeRequest(prompt)
++                        && !looksLikeClarification(finalReply)) {
 +                    // Pedido de criar/editar e a IA só explicou (ou
 +                    // mandou código solto): nada foi aplicado, então
 +                    // pede de novo no formato certo em vez de deixar
@@ -24579,6 +24796,20 @@ index 0000000..cdd2a65
 +                        + "data/files/resource/values/, data/files/resource/layout/ and "
 +                        + "custom Java in data/files/java/, but prefer source/ for the app "
 +                        + "itself.\n\n")
++                .append("CLARIFY ESSENTIAL BUSINESS RULES: for connector "
++                        + "integrations (payments above all) and any request "
++                        + "whose essential business rules are missing — prices, "
++                        + "what is sold, what is free vs paid — never invent "
++                        + "them. If the project and conversation do not answer "
++                        + "them clearly, reply ONLY with a short professional "
++                        + "clarification message in the user's language: what "
++                        + "you understood, what you did not understand, then few "
++                        + "numbered questions with numbered options, every "
++                        + "question ending with an \"Outro/Other — describe it "
++                        + "in your own words\" option, answerable by numbers, "
++                        + "free text or voice. No FILE blocks in that reply. "
++                        + "When everything essential is clear, build directly "
++                        + "without asking.\n\n")
 +                .append("SPEED AND QUALITY: work as fast as possible without "
 +                        + "losing quality. Think briefly internally; never output "
 +                        + "your plan or reasoning. Start directly: at most two short "
