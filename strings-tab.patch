@@ -43,7 +43,7 @@ index c13ebca..c7984d2 100644
  
      implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043..ed64224 100644
+index e8c8043..7a8f086 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -14,6 +14,9 @@
@@ -89,7 +89,7 @@ index e8c8043..ed64224 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
  
-@@ -209,6 +222,28 @@
+@@ -209,6 +222,32 @@
          <activity
              android:name="com.besome.sketch.editor.manage.library.firebase.ManageFirebaseActivity"
              android:configChanges="orientation|screenSize" />
@@ -99,6 +99,10 @@ index e8c8043..ed64224 100644
 +        <activity
 +            android:name="pro.sketchware.activities.ai.AiProvidersActivity"
 +            android:configChanges="orientation|screenSize" />
++        <activity
++            android:name="pro.sketchware.activities.ai.ApiConnectorsActivity"
++            android:configChanges="orientation|screenSize"
++            android:windowSoftInputMode="adjustResize" />
 +        <activity
 +            android:name="pro.sketchware.activities.ai.AiProviderConfigActivity"
 +            android:configChanges="orientation|screenSize"
@@ -16833,6 +16837,1003 @@ index 0000000..9b756fc
 +        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 +    }
 +}
+diff --git a/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorStore.java b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorStore.java
+new file mode 100644
+index 0000000..75df2eb
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorStore.java
+@@ -0,0 +1,259 @@
++package pro.sketchware.activities.ai;
++
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.security.keystore.KeyGenParameterSpec;
++import android.security.keystore.KeyProperties;
++import android.util.Base64;
++
++import java.io.File;
++import java.io.FileOutputStream;
++import java.nio.charset.StandardCharsets;
++import java.security.KeyStore;
++import java.util.LinkedHashMap;
++import java.util.Map;
++
++import javax.crypto.Cipher;
++import javax.crypto.KeyGenerator;
++import javax.crypto.SecretKey;
++import javax.crypto.spec.GCMParameterSpec;
++
++/**
++ * Conectores de API por projeto (GitHub, Firebase, Supabase,
++ * Mercado Pago, Telegram, AdMob e personalizado).
++ *
++ * Cada projeto tem os seus dados, 100% separados dos outros:
++ * a chave de armazenamento leva o sc_id e o conector, e todos os
++ * valores ficam criptografados com o AndroidKeyStore neste
++ * aparelho, do mesmo jeito que as chaves dos provedores de IA.
++ * Nada daqui é enviado ao provedor de IA: na integração, o prompt
++ * referencia os campos só pelo nome e os valores reais vão para um
++ * arquivo de configuração gerado localmente no projeto
++ * (assets/forge_connectors.properties), que fica fora do contexto
++ * enviado à IA.
++ */
++public final class ApiConnectorStore {
++
++    public static final String GITHUB = "github";
++    public static final String FIREBASE = "firebase";
++    public static final String SUPABASE = "supabase";
++    public static final String MERCADOPAGO = "mercadopago";
++    public static final String TELEGRAM = "telegram";
++    public static final String ADMOB = "admob";
++    public static final String CUSTOM = "custom";
++
++    public static final String[] CONNECTORS = {
++            GITHUB, FIREBASE, SUPABASE, MERCADOPAGO, TELEGRAM, ADMOB, CUSTOM
++    };
++
++    /** Campos de cada conector, na ordem da tela. */
++    public static final Map<String, String[]> FIELDS = new LinkedHashMap<>();
++
++    /** Campos obrigatórios para o conector contar como conectado. */
++    public static final Map<String, String[]> REQUIRED = new LinkedHashMap<>();
++
++    static {
++        FIELDS.put(GITHUB, new String[]{"token", "owner", "repo", "branch"});
++        REQUIRED.put(GITHUB, new String[]{"token", "owner", "repo"});
++        FIELDS.put(FIREBASE, new String[]{"google_services_json", "api_key",
++                "project_id", "app_id", "storage_bucket", "database_url"});
++        REQUIRED.put(FIREBASE, new String[]{"api_key", "project_id", "app_id"});
++        FIELDS.put(SUPABASE, new String[]{"project_url", "anon_key"});
++        REQUIRED.put(SUPABASE, new String[]{"project_url", "anon_key"});
++        FIELDS.put(MERCADOPAGO, new String[]{"public_key", "backend_url"});
++        REQUIRED.put(MERCADOPAGO, new String[]{"public_key"});
++        FIELDS.put(TELEGRAM, new String[]{"bot_token", "chat_id"});
++        REQUIRED.put(TELEGRAM, new String[]{"bot_token"});
++        FIELDS.put(ADMOB, new String[]{"app_id", "ad_unit_id"});
++        REQUIRED.put(ADMOB, new String[]{"app_id"});
++        FIELDS.put(CUSTOM, new String[]{"name", "base_url", "api_key", "header_name"});
++        REQUIRED.put(CUSTOM, new String[]{"base_url"});
++    }
++
++    private static final String PREFS = "forge_api_connectors";
++    private static final String KEY_ALIAS = "sketchware_forge_connectors_key";
++    private static final String PENDING_PREFIX = "pending_integrate_";
++
++    private ApiConnectorStore() {
++    }
++
++    private static SharedPreferences prefs(Context context) {
++        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++    }
++
++    private static String key(String scId, String connector, String field) {
++        return scId + "|" + connector + "|" + field;
++    }
++
++    public static String get(Context context, String scId,
++                             String connector, String field) {
++        String stored = prefs(context).getString(key(scId, connector, field), "");
++        if (stored == null || stored.isEmpty()) return "";
++        try {
++            return decrypt(stored);
++        } catch (Exception e) {
++            return "";
++        }
++    }
++
++    public static void put(Context context, String scId, String connector,
++                           String field, String value) {
++        SharedPreferences.Editor editor = prefs(context).edit();
++        if (value == null || value.trim().isEmpty()) {
++            editor.remove(key(scId, connector, field));
++        } else {
++            try {
++                editor.putString(key(scId, connector, field), encrypt(value.trim()));
++            } catch (Exception e) {
++                editor.remove(key(scId, connector, field));
++            }
++        }
++        editor.apply();
++    }
++
++    public static Map<String, String> values(Context context, String scId,
++                                             String connector) {
++        Map<String, String> result = new LinkedHashMap<>();
++        String[] fields = FIELDS.get(connector);
++        if (fields != null) {
++            for (String field : fields) {
++                result.put(field, get(context, scId, connector, field));
++            }
++        }
++        return result;
++    }
++
++    public static boolean isConnected(Context context, String scId, String connector) {
++        String[] required = REQUIRED.get(connector);
++        if (required == null) return false;
++        for (String field : required) {
++            if (get(context, scId, connector, field).isEmpty()) return false;
++        }
++        return true;
++    }
++
++    public static void disconnect(Context context, String scId, String connector) {
++        SharedPreferences.Editor editor = prefs(context).edit();
++        String[] fields = FIELDS.get(connector);
++        if (fields != null) {
++            for (String field : fields) {
++                editor.remove(key(scId, connector, field));
++            }
++        }
++        editor.apply();
++    }
++
++    // ---------- pedido de integração pendente (tela -> chat) ----------
++
++    public static void setPendingIntegrate(Context context, String scId, String connector) {
++        prefs(context).edit().putString(PENDING_PREFIX + scId, connector).apply();
++    }
++
++    public static String takePendingIntegrate(Context context, String scId) {
++        String connector = prefs(context).getString(PENDING_PREFIX + scId, "");
++        if (connector != null && !connector.isEmpty()) {
++            prefs(context).edit().remove(PENDING_PREFIX + scId).apply();
++            return connector;
++        }
++        return "";
++    }
++
++    /**
++     * Gera localmente o arquivo de configuração que o app compilado
++     * lê em tempo de execução. Fica fora do contexto da IA (o chat
++     * ignora este arquivo) e fora do histórico: só o código gerado
++     * sabe que ele existe e quais chaves ler.
++     */
++    public static boolean writeLocalConfig(Context context, String scId) {
++        try {
++            File assets = new File(AiSourceProject.projectDir(scId),
++                    "app/src/main/assets");
++            if (!assets.exists() && !assets.mkdirs()) return false;
++            StringBuilder content = new StringBuilder();
++            content.append("# Sketchware Forge - API connectors (generated locally)\n");
++            content.append("# Do not share this file: it contains this project's keys.\n");
++            for (String connector : CONNECTORS) {
++                for (Map.Entry<String, String> entry
++                        : values(context, scId, connector).entrySet()) {
++                    String value = entry.getValue();
++                    if (value == null || value.isEmpty()) continue;
++                    if ("google_services_json".equals(entry.getKey())) continue;
++                    content.append(connector).append('.').append(entry.getKey())
++                            .append('=').append(escapeProperty(value)).append('\n');
++                }
++            }
++            File target = new File(assets, "forge_connectors.properties");
++            try (FileOutputStream out = new FileOutputStream(target)) {
++                out.write(content.toString().getBytes(StandardCharsets.UTF_8));
++            }
++            String json = get(context, scId, FIREBASE, "google_services_json");
++            if (!json.isEmpty()) {
++                File appDir = new File(AiSourceProject.projectDir(scId), "app");
++                if (!appDir.exists()) appDir.mkdirs();
++                File jsonFile = new File(appDir, "google-services.json");
++                try (FileOutputStream out = new FileOutputStream(jsonFile)) {
++                    out.write(json.getBytes(StandardCharsets.UTF_8));
++                }
++            }
++            return true;
++        } catch (Exception e) {
++            return false;
++        }
++    }
++
++    private static String escapeProperty(String value) {
++        return value.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "");
++    }
++
++    /** Detecta chave service_role do Supabase pelo claim role do JWT. */
++    public static boolean isSupabaseServiceRoleKey(String key) {
++        if (key == null) return false;
++        String[] parts = key.trim().split("\\.");
++        if (parts.length != 3) return false;
++        try {
++            String payload = new String(Base64.decode(parts[1],
++                    Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING),
++                    StandardCharsets.UTF_8);
++            return payload.contains("\"service_role\"");
++        } catch (Exception e) {
++            return false;
++        }
++    }
++
++    // ---------- criptografia (AndroidKeyStore, AES/GCM) ----------
++
++    private static SecretKey secretKey() throws Exception {
++        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
++        store.load(null);
++        if (store.containsAlias(KEY_ALIAS)) {
++            return (SecretKey) store.getKey(KEY_ALIAS, null);
++        }
++        KeyGenerator generator = KeyGenerator.getInstance(
++                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
++        generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,
++                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
++                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
++                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
++                .build());
++        return generator.generateKey();
++    }
++
++    private static String encrypt(String plain) throws Exception {
++        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
++        cipher.init(Cipher.ENCRYPT_MODE, secretKey());
++        byte[] encrypted = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
++        return Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP) + ":"
++                + Base64.encodeToString(encrypted, Base64.NO_WRAP);
++    }
++
++    private static String decrypt(String stored) throws Exception {
++        int separator = stored.indexOf(':');
++        if (separator < 0) return "";
++        byte[] iv = Base64.decode(stored.substring(0, separator), Base64.NO_WRAP);
++        byte[] encrypted = Base64.decode(stored.substring(separator + 1),
++                Base64.NO_WRAP);
++        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
++        cipher.init(Cipher.DECRYPT_MODE, secretKey(), new GCMParameterSpec(128, iv));
++        return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java
+new file mode 100644
+index 0000000..e866047
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java
+@@ -0,0 +1,726 @@
++package pro.sketchware.activities.ai;
++
++import android.content.Intent;
++import android.net.Uri;
++import android.os.Bundle;
++import android.text.InputType;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import com.besome.sketch.beans.ProjectLibraryBean;
++import com.besome.sketch.editor.manage.library.supabase.SupabaseLibraryHelper;
++import com.besome.sketch.lib.base.BaseAppCompatActivity;
++import com.google.android.material.appbar.MaterialToolbar;
++import com.google.android.material.bottomsheet.BottomSheetDialog;
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++import com.google.android.material.textfield.TextInputEditText;
++import com.google.android.material.textfield.TextInputLayout;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.io.BufferedReader;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++import java.util.HashMap;
++import java.util.Map;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++
++import a.a.a.jC;
++import pro.sketchware.R;
++
++/**
++ * Conectores de API do projeto atual, separados um a um: GitHub,
++ * Firebase, Supabase, Mercado Pago, Telegram, AdMob e
++ * personalizado. Os dados são só deste projeto, ficam
++ * criptografados no aparelho e nunca são enviados ao provedor de
++ * IA: ao integrar, a IA recebe só os nomes dos campos e o código
++ * gerado lê os valores do arquivo local
++ * assets/forge_connectors.properties.
++ */
++public class ApiConnectorsActivity extends BaseAppCompatActivity {
++
++    private final ExecutorService executor = Executors.newSingleThreadExecutor();
++    private String scId = "";
++    private String projectName = "";
++    private String packageName = "";
++    private LinearLayout listView;
++
++    private static class ConnectorInfo {
++        final String id;
++        final int nameRes;
++        final int descRes;
++        final int iconRes;
++        final int guideRes;
++        final String officialUrl;
++
++        ConnectorInfo(String id, int nameRes, int descRes, int iconRes,
++                      int guideRes, String officialUrl) {
++            this.id = id;
++            this.nameRes = nameRes;
++            this.descRes = descRes;
++            this.iconRes = iconRes;
++            this.guideRes = guideRes;
++            this.officialUrl = officialUrl;
++        }
++    }
++
++    private static final ConnectorInfo[] CONNECTORS = {
++            new ConnectorInfo(ApiConnectorStore.GITHUB,
++                    R.string.infinyte_connector_github,
++                    R.string.infinyte_connector_github_desc,
++                    R.drawable.ic_github,
++                    R.string.infinyte_connector_github_guide,
++                    "https://github.com/settings/tokens"),
++            new ConnectorInfo(ApiConnectorStore.FIREBASE,
++                    R.string.infinyte_connector_firebase,
++                    R.string.infinyte_connector_firebase_desc,
++                    R.drawable.ic_mtrl_firebase,
++                    R.string.infinyte_connector_firebase_guide,
++                    "https://console.firebase.google.com"),
++            new ConnectorInfo(ApiConnectorStore.SUPABASE,
++                    R.string.infinyte_connector_supabase,
++                    R.string.infinyte_connector_supabase_desc,
++                    R.drawable.ic_mtrl_supabase,
++                    R.string.infinyte_connector_supabase_guide,
++                    "https://supabase.com/dashboard"),
++            new ConnectorInfo(ApiConnectorStore.MERCADOPAGO,
++                    R.string.infinyte_connector_mercadopago,
++                    R.string.infinyte_connector_mercadopago_desc,
++                    R.drawable.ic_connector_mercadopago,
++                    R.string.infinyte_connector_mercadopago_guide,
++                    "https://www.mercadopago.com.br/developers/panel/app"),
++            new ConnectorInfo(ApiConnectorStore.TELEGRAM,
++                    R.string.infinyte_connector_telegram,
++                    R.string.infinyte_connector_telegram_desc,
++                    R.drawable.ic_telegram,
++                    R.string.infinyte_connector_telegram_guide,
++                    "https://t.me/BotFather"),
++            new ConnectorInfo(ApiConnectorStore.ADMOB,
++                    R.string.infinyte_connector_admob,
++                    R.string.infinyte_connector_admob_desc,
++                    R.drawable.ic_mtrl_admob,
++                    R.string.infinyte_connector_admob_guide,
++                    "https://admob.google.com"),
++            new ConnectorInfo(ApiConnectorStore.CUSTOM,
++                    R.string.infinyte_connector_custom,
++                    R.string.infinyte_connector_custom_desc,
++                    R.drawable.ic_mtrl_connector,
++                    R.string.infinyte_connector_custom_guide,
++                    ""),
++    };
++
++    @Override
++    public void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        setContentView(R.layout.activity_api_connectors);
++        scId = value(getIntent().getStringExtra("sc_id"));
++        projectName = value(getIntent().getStringExtra("project_name"));
++        packageName = value(getIntent().getStringExtra("package_name"));
++
++        MaterialToolbar toolbar = findViewById(R.id.connectors_toolbar);
++        toolbar.setSubtitle(projectName);
++        toolbar.setNavigationOnClickListener(v -> finish());
++
++        listView = findViewById(R.id.connectors_list);
++        importExistingConfigs();
++        refreshList();
++    }
++
++    private String value(String text) {
++        return text == null ? "" : text;
++    }
++
++    /**
++     * O status reflete a configuração real do projeto: o que já foi
++     * configurado no Library Manager (Firebase/Supabase/AdMob)
++     * aparece aqui como conectado, sem duplicar cadastro.
++     */
++    private void importExistingConfigs() {
++        try {
++            if (!ApiConnectorStore.isConnected(this, scId, ApiConnectorStore.SUPABASE)
++                    && SupabaseLibraryHelper.hasConfig(scId)) {
++                ApiConnectorStore.put(this, scId, ApiConnectorStore.SUPABASE,
++                        "project_url", SupabaseLibraryHelper.getProjectUrl(scId));
++                ApiConnectorStore.put(this, scId, ApiConnectorStore.SUPABASE,
++                        "anon_key", SupabaseLibraryHelper.getAnonKey(scId));
++            }
++        } catch (Exception ignored) {
++        }
++        try {
++            ProjectLibraryBean firebase = jC.c(scId).d();
++            if (firebase != null && "Y".equals(firebase.useYn)
++                    && !ApiConnectorStore.isConnected(this, scId,
++                    ApiConnectorStore.FIREBASE)) {
++                putIfEmpty(ApiConnectorStore.FIREBASE, "database_url", firebase.data);
++                putIfEmpty(ApiConnectorStore.FIREBASE, "app_id", firebase.reserved1);
++                putIfEmpty(ApiConnectorStore.FIREBASE, "api_key", firebase.reserved2);
++                putIfEmpty(ApiConnectorStore.FIREBASE, "storage_bucket", firebase.reserved3);
++            }
++            ProjectLibraryBean admob = jC.c(scId).b();
++            if (admob != null && "Y".equals(admob.useYn)) {
++                putIfEmpty(ApiConnectorStore.ADMOB, "ad_unit_id", admob.reserved1);
++            }
++        } catch (Exception ignored) {
++        }
++    }
++
++    private void putIfEmpty(String connector, String field, String value) {
++        if (value != null && !value.trim().isEmpty()
++                && ApiConnectorStore.get(this, scId, connector, field).isEmpty()) {
++            ApiConnectorStore.put(this, scId, connector, field, value);
++        }
++    }
++
++    private void refreshList() {
++        listView.removeAllViews();
++        LayoutInflater inflater = LayoutInflater.from(this);
++        for (ConnectorInfo info : CONNECTORS) {
++            View card = inflater.inflate(R.layout.item_api_connector, listView, false);
++            ((ImageView) card.findViewById(R.id.connector_icon))
++                    .setImageResource(info.iconRes);
++            ((TextView) card.findViewById(R.id.connector_name)).setText(info.nameRes);
++            ((TextView) card.findViewById(R.id.connector_desc)).setText(info.descRes);
++            TextView state = card.findViewById(R.id.connector_state);
++            boolean connected = ApiConnectorStore.isConnected(this, scId, info.id);
++            state.setText(connected
++                    ? R.string.infinyte_connector_connected
++                    : R.string.infinyte_connector_not_connected);
++            state.setBackgroundResource(connected
++                    ? R.drawable.bg_ai_state_on : R.drawable.bg_ai_state_off);
++            card.setOnClickListener(v -> showConnector(info));
++            listView.addView(card);
++        }
++    }
++
++    private int fieldLabelRes(String connector, String field) {
++        switch (connector + "." + field) {
++            case "github.token": return R.string.infinyte_connector_field_github_token;
++            case "github.owner": return R.string.infinyte_connector_field_github_owner;
++            case "github.repo": return R.string.infinyte_connector_field_github_repo;
++            case "github.branch": return R.string.infinyte_connector_field_github_branch;
++            case "firebase.google_services_json":
++                return R.string.infinyte_connector_field_firebase_json;
++            case "firebase.api_key": return R.string.infinyte_connector_field_firebase_api_key;
++            case "firebase.project_id":
++                return R.string.infinyte_connector_field_firebase_project_id;
++            case "firebase.app_id": return R.string.infinyte_connector_field_firebase_app_id;
++            case "firebase.storage_bucket":
++                return R.string.infinyte_connector_field_firebase_storage;
++            case "firebase.database_url":
++                return R.string.infinyte_connector_field_firebase_database;
++            case "supabase.project_url":
++                return R.string.infinyte_connector_field_supabase_url;
++            case "supabase.anon_key": return R.string.infinyte_connector_field_supabase_anon;
++            case "mercadopago.public_key":
++                return R.string.infinyte_connector_field_mp_public_key;
++            case "mercadopago.backend_url":
++                return R.string.infinyte_connector_field_mp_backend;
++            case "telegram.bot_token":
++                return R.string.infinyte_connector_field_telegram_token;
++            case "telegram.chat_id": return R.string.infinyte_connector_field_telegram_chat;
++            case "admob.app_id": return R.string.infinyte_connector_field_admob_app_id;
++            case "admob.ad_unit_id": return R.string.infinyte_connector_field_admob_unit;
++            case "custom.name": return R.string.infinyte_connector_field_custom_name;
++            case "custom.base_url": return R.string.infinyte_connector_field_custom_url;
++            case "custom.api_key": return R.string.infinyte_connector_field_custom_key;
++            case "custom.header_name":
++                return R.string.infinyte_connector_field_custom_header;
++            default: return R.string.infinyte_connectors_title;
++        }
++    }
++
++    private boolean isSecretField(String field) {
++        return field.contains("token") || field.contains("key")
++                || field.equals("google_services_json");
++    }
++
++    private void showConnector(ConnectorInfo info) {
++        BottomSheetDialog sheet = new BottomSheetDialog(this);
++        ScrollView scroll = new ScrollView(this);
++        LinearLayout root = new LinearLayout(this);
++        root.setOrientation(LinearLayout.VERTICAL);
++        int pad = dp(20);
++        root.setPadding(pad, dp(12), pad, dp(24));
++        scroll.addView(root);
++
++        TextView title = new TextView(this);
++        title.setText(info.nameRes);
++        title.setTextAppearance(com.google.android.material.R.style
++                .TextAppearance_Material3_TitleLarge);
++        title.setTextColor(resolveAttr(com.google.android.material.R.attr.colorPrimary));
++        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
++        root.addView(title);
++
++        TextView desc = new TextView(this);
++        desc.setText(info.descRes);
++        desc.setTextAppearance(com.google.android.material.R.style
++                .TextAppearance_Material3_BodyMedium);
++        root.addView(desc);
++
++        Map<String, TextInputEditText> inputs = new HashMap<>();
++        String[] fields = ApiConnectorStore.FIELDS.get(info.id);
++        for (String field : fields) {
++            TextInputLayout layout = new TextInputLayout(this);
++            layout.setHint(getString(fieldLabelRes(info.id, field)));
++            layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
++            layout.setBoxCornerRadiusTopStart(dp(16));
++            layout.setBoxCornerRadiusTopEnd(dp(16));
++            layout.setBoxCornerRadiusBottomStart(dp(16));
++            layout.setBoxCornerRadiusBottomEnd(dp(16));
++            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                    LinearLayout.LayoutParams.MATCH_PARENT,
++                    LinearLayout.LayoutParams.WRAP_CONTENT);
++            params.topMargin = dp(12);
++            layout.setLayoutParams(params);
++            TextInputEditText input = new TextInputEditText(this);
++            String saved = ApiConnectorStore.get(this, scId, info.id, field);
++            input.setText(saved);
++            if (field.equals("google_services_json")) {
++                input.setInputType(InputType.TYPE_CLASS_TEXT
++                        | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
++                input.setMinLines(3);
++                input.setMaxLines(6);
++            } else if (isSecretField(field)) {
++                input.setInputType(InputType.TYPE_CLASS_TEXT
++                        | InputType.TYPE_TEXT_VARIATION_PASSWORD);
++                layout.setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
++            } else {
++                input.setInputType(InputType.TYPE_CLASS_TEXT);
++            }
++            layout.addView(input);
++            root.addView(layout);
++            inputs.put(field, input);
++        }
++
++        if (info.id.equals(ApiConnectorStore.MERCADOPAGO)) {
++            root.addView(noteText(R.string.infinyte_connector_mp_warning));
++        }
++        if (info.id.equals(ApiConnectorStore.SUPABASE)) {
++            root.addView(noteText(R.string.infinyte_connector_supabase_warning));
++        }
++
++        TextView status = new TextView(this);
++        status.setTextAppearance(com.google.android.material.R.style
++                .TextAppearance_Material3_BodyMedium);
++        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        statusParams.topMargin = dp(14);
++        status.setLayoutParams(statusParams);
++        root.addView(status);
++
++        MaterialButton integrate = button(R.string.infinyte_connector_integrate, true);
++        integrate.setOnClickListener(v -> {
++            if (!saveFromInputs(info, inputs, status)) return;
++            ApiConnectorStore.writeLocalConfig(this, scId);
++            ApiConnectorStore.setPendingIntegrate(this, scId, info.id);
++            sheet.dismiss();
++            finish();
++        });
++        root.addView(integrate);
++
++        MaterialButton test = button(R.string.infinyte_connector_test_save, false);
++        test.setOnClickListener(v -> {
++            if (!saveFromInputs(info, inputs, status)) return;
++            status.setText(R.string.infinyte_connector_testing);
++            Map<String, String> values = ApiConnectorStore.values(this, scId, info.id);
++            executor.execute(() -> {
++                String result = testConnection(info.id, values);
++                runOnUiThread(() -> {
++                    status.setText(result);
++                    refreshList();
++                });
++            });
++        });
++        root.addView(test);
++
++        MaterialButton guide = button(R.string.infinyte_connector_guide, false);
++        guide.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
++                .setTitle(info.nameRes)
++                .setMessage(info.guideRes)
++                .setPositiveButton(R.string.infinyte_connector_official_site,
++                        (d, w) -> openOfficialSite(info, inputs))
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show());
++        root.addView(guide);
++
++        if (!info.officialUrl.isEmpty()) {
++            MaterialButton site = button(R.string.infinyte_connector_official_site, false);
++            site.setOnClickListener(v -> openOfficialSite(info, inputs));
++            root.addView(site);
++        }
++
++        if (ApiConnectorStore.isConnected(this, scId, info.id)) {
++            MaterialButton disconnect = button(
++                    R.string.infinyte_connector_disconnect, false);
++            disconnect.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
++                    .setTitle(R.string.infinyte_connector_disconnect)
++                    .setMessage(R.string.infinyte_connector_disconnect_message)
++                    .setPositiveButton(R.string.common_word_delete, (d, w) -> {
++                        ApiConnectorStore.disconnect(this, scId, info.id);
++                        syncLibraryManager(info.id, false);
++                        ApiConnectorStore.writeLocalConfig(this, scId);
++                        refreshList();
++                        sheet.dismiss();
++                    })
++                    .setNegativeButton(R.string.common_word_cancel, null)
++                    .show());
++            root.addView(disconnect);
++        }
++
++        sheet.setContentView(scroll);
++        sheet.show();
++    }
++
++    private TextView noteText(int res) {
++        TextView note = new TextView(this);
++        note.setText(res);
++        note.setTextAppearance(com.google.android.material.R.style
++                .TextAppearance_Material3_BodySmall);
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        params.topMargin = dp(10);
++        note.setLayoutParams(params);
++        return note;
++    }
++
++    private MaterialButton button(int textRes, boolean filled) {
++        MaterialButton button = new MaterialButton(this);
++        button.setText(textRes);
++        button.setCornerRadius(dp(20));
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        params.topMargin = dp(10);
++        button.setLayoutParams(params);
++        if (!filled) {
++            button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
++                    resolveAttr(com.google.android.material.R.attr.colorSurface)));
++            button.setTextColor(resolveAttr(
++                    com.google.android.material.R.attr.colorPrimary));
++            button.setStrokeColor(android.content.res.ColorStateList.valueOf(
++                    resolveAttr(com.google.android.material.R.attr.colorPrimary)));
++            button.setStrokeWidth(dp(1));
++        }
++        return button;
++    }
++
++    private void openOfficialSite(ConnectorInfo info,
++                                  Map<String, TextInputEditText> inputs) {
++        String url = info.officialUrl;
++        if (url.isEmpty()) return;
++        try {
++            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
++        } catch (Exception e) {
++            Toast.makeText(this, R.string.infinyte_connector_error_open_site,
++                    Toast.LENGTH_LONG).show();
++        }
++    }
++
++    /**
++     * Valida e salva os campos deste conector só neste projeto.
++     * Firebase: se colar o google-services.json, os campos são
++     * extraídos dele e o pacote é conferido com o do projeto.
++     */
++    private boolean saveFromInputs(ConnectorInfo info,
++                                   Map<String, TextInputEditText> inputs,
++                                   TextView status) {
++        Map<String, String> values = new HashMap<>();
++        for (Map.Entry<String, TextInputEditText> entry : inputs.entrySet()) {
++            CharSequence text = entry.getValue().getText();
++            values.put(entry.getKey(), text == null ? "" : text.toString().trim());
++        }
++        if (info.id.equals(ApiConnectorStore.FIREBASE)) {
++            String json = values.get("google_services_json");
++            if (json != null && !json.isEmpty()) {
++                String error = parseGoogleServicesJson(json, values);
++                if (error != null) {
++                    status.setText(error);
++                    return false;
++                }
++                for (Map.Entry<String, TextInputEditText> entry : inputs.entrySet()) {
++                    entry.getValue().setText(values.get(entry.getKey()));
++                }
++            }
++        }
++        if (info.id.equals(ApiConnectorStore.SUPABASE)) {
++            String anonKey = values.get("anon_key");
++            if (ApiConnectorStore.isSupabaseServiceRoleKey(anonKey)) {
++                status.setText(R.string.infinyte_connector_supabase_service_role);
++                return false;
++            }
++            String normalized = SupabaseLibraryHelper.normalizeProjectUrl(
++                    values.get("project_url"));
++            if (!values.get("project_url").isEmpty() && normalized.isEmpty()) {
++                status.setText(R.string.infinyte_connector_error_invalid_url);
++                return false;
++            }
++            values.put("project_url", normalized);
++        }
++        String[] required = ApiConnectorStore.REQUIRED.get(info.id);
++        for (String field : required) {
++            if (values.get(field) == null || values.get(field).isEmpty()) {
++                status.setText(getString(R.string.infinyte_connector_error_missing,
++                        getString(fieldLabelRes(info.id, field))));
++                return false;
++            }
++        }
++        for (Map.Entry<String, String> entry : values.entrySet()) {
++            ApiConnectorStore.put(this, scId, info.id, entry.getKey(), entry.getValue());
++        }
++        syncLibraryManager(info.id, true);
++        refreshList();
++        return true;
++    }
++
++    /** Mantém Library Manager e conector dizendo a mesma coisa. */
++    private void syncLibraryManager(String connector, boolean connected) {
++        try {
++            if (connector.equals(ApiConnectorStore.SUPABASE)) {
++                if (connected) {
++                    SupabaseLibraryHelper.saveConfig(scId,
++                            ApiConnectorStore.get(this, scId, connector, "project_url"),
++                            ApiConnectorStore.get(this, scId, connector, "anon_key"));
++                } else {
++                    SupabaseLibraryHelper.clearConfig(scId);
++                }
++            } else if (connector.equals(ApiConnectorStore.FIREBASE)) {
++                ProjectLibraryBean bean = jC.c(scId).d();
++                if (bean == null) {
++                    bean = new ProjectLibraryBean(
++                            ProjectLibraryBean.PROJECT_LIB_TYPE_FIREBASE);
++                }
++                bean.useYn = connected ? "Y" : "N";
++                if (connected) {
++                    bean.data = ApiConnectorStore.get(this, scId, connector,
++                            "database_url").replace("https://", "");
++                    bean.reserved1 = ApiConnectorStore.get(this, scId, connector, "app_id");
++                    bean.reserved2 = ApiConnectorStore.get(this, scId, connector, "api_key");
++                    bean.reserved3 = ApiConnectorStore.get(this, scId, connector,
++                            "storage_bucket");
++                }
++                jC.c(scId).c(bean);
++                jC.c(scId).k();
++                jC.b(scId).a(jC.c(scId));
++                jC.a(scId).a(jC.b(scId));
++                jC.a(scId).a(bean);
++            } else if (connector.equals(ApiConnectorStore.ADMOB)) {
++                ProjectLibraryBean bean = jC.c(scId).b();
++                if (bean == null) {
++                    bean = new ProjectLibraryBean(
++                            ProjectLibraryBean.PROJECT_LIB_TYPE_ADMOB);
++                }
++                bean.useYn = connected ? "Y" : "N";
++                if (connected) {
++                    bean.reserved1 = ApiConnectorStore.get(this, scId, connector,
++                            "ad_unit_id");
++                }
++                jC.c(scId).a(bean);
++                jC.c(scId).k();
++                jC.b(scId).a(jC.c(scId));
++                jC.a(scId).a(jC.b(scId));
++                jC.a(scId).a(bean, jC.b(scId));
++            }
++        } catch (Exception ignored) {
++        }
++    }
++
++    private String parseGoogleServicesJson(String json, Map<String, String> values) {
++        try {
++            JSONObject root = new JSONObject(json);
++            JSONObject projectInfo = root.optJSONObject("project_info");
++            if (projectInfo != null) {
++                putJson(values, "project_id", projectInfo.optString("project_id"));
++                putJson(values, "storage_bucket",
++                        projectInfo.optString("storage_bucket"));
++                putJson(values, "database_url", projectInfo.optString("firebase_url"));
++            }
++            JSONArray clients = root.optJSONArray("client");
++            boolean packageFound = packageName.isEmpty();
++            if (clients != null) {
++                for (int i = 0; i < clients.length(); i++) {
++                    JSONObject client = clients.optJSONObject(i);
++                    if (client == null) continue;
++                    JSONObject clientInfo = client.optJSONObject("client_info");
++                    String clientPackage = "";
++                    if (clientInfo != null) {
++                        JSONObject android = clientInfo.optJSONObject("android_client_info");
++                        if (android != null) {
++                            clientPackage = android.optString("package_name");
++                        }
++                        if (packageName.isEmpty() || packageName.equals(clientPackage)) {
++                            putJson(values, "app_id",
++                                    clientInfo.optString("mobilesdk_app_id"));
++                        }
++                    }
++                    if (!packageName.isEmpty() && packageName.equals(clientPackage)) {
++                        packageFound = true;
++                    }
++                    JSONArray apiKeys = client.optJSONArray("api_key");
++                    if (apiKeys != null && apiKeys.length() > 0) {
++                        JSONObject first = apiKeys.optJSONObject(0);
++                        if (first != null) {
++                            putJson(values, "api_key", first.optString("current_key"));
++                        }
++                    }
++                }
++            }
++            if (!packageFound) {
++                return getString(R.string.infinyte_connector_firebase_package_mismatch,
++                        packageName);
++            }
++            return null;
++        } catch (Exception e) {
++            return getString(R.string.infinyte_connector_firebase_invalid_json);
++        }
++    }
++
++    private void putJson(Map<String, String> values, String field, String value) {
++        if (value != null && !value.trim().isEmpty()) {
++            values.put(field, value.trim());
++        }
++    }
++
++    // ---------- testes reais de conexão ----------
++
++    private String testConnection(String connector, Map<String, String> v) {
++        try {
++            switch (connector) {
++                case ApiConnectorStore.GITHUB: {
++                    Map<String, String> headers = new HashMap<>();
++                    headers.put("Authorization", "Bearer " + v.get("token"));
++                    headers.put("Accept", "application/vnd.github+json");
++                    String user = httpGet("https://api.github.com/user", headers);
++                    String login = new JSONObject(user).optString("login");
++                    String repo = httpGet("https://api.github.com/repos/"
++                            + v.get("owner") + "/" + v.get("repo"), headers);
++                    String fullName = new JSONObject(repo).optString("full_name");
++                    return getString(R.string.infinyte_connector_test_github_ok,
++                            login, fullName);
++                }
++                case ApiConnectorStore.SUPABASE: {
++                    Map<String, String> headers = new HashMap<>();
++                    headers.put("apikey", v.get("anon_key"));
++                    headers.put("Authorization", "Bearer " + v.get("anon_key"));
++                    httpGet(v.get("project_url") + "/auth/v1/health", headers);
++                    return getString(R.string.infinyte_connector_test_ok);
++                }
++                case ApiConnectorStore.TELEGRAM: {
++                    String body = httpGet("https://api.telegram.org/bot"
++                            + v.get("bot_token") + "/getMe", null);
++                    JSONObject result = new JSONObject(body).optJSONObject("result");
++                    String username = result == null ? ""
++                            : result.optString("username");
++                    return getString(R.string.infinyte_connector_test_telegram_ok,
++                            username);
++                }
++                case ApiConnectorStore.MERCADOPAGO: {
++                    String publicKey = v.get("public_key");
++                    if (!publicKey.startsWith("APP_USR-")
++                            && !publicKey.startsWith("TEST-")) {
++                        return getString(
++                                R.string.infinyte_connector_test_mp_invalid_key);
++                    }
++                    httpGet("https://api.mercadopago.com/v1/payment_methods"
++                            + "?public_key=" + Uri.encode(publicKey), null);
++                    return getString(R.string.infinyte_connector_test_ok);
++                }
++                case ApiConnectorStore.FIREBASE: {
++                    if (v.get("api_key").length() < 20
++                            || !v.get("app_id").contains(":android:")) {
++                        return getString(
++                                R.string.infinyte_connector_test_firebase_invalid);
++                    }
++                    return getString(R.string.infinyte_connector_test_firebase_ok);
++                }
++                case ApiConnectorStore.ADMOB: {
++                    if (!v.get("app_id").matches("ca-app-pub-\\d+~\\d+")) {
++                        return getString(
++                                R.string.infinyte_connector_test_admob_invalid);
++                    }
++                    return getString(R.string.infinyte_connector_test_admob_ok);
++                }
++                case ApiConnectorStore.CUSTOM: {
++                    Map<String, String> headers = new HashMap<>();
++                    String header = v.get("header_name");
++                    if (header == null || header.isEmpty()) header = "Authorization";
++                    if (!v.get("api_key").isEmpty()) {
++                        headers.put(header, header.equalsIgnoreCase("Authorization")
++                                ? "Bearer " + v.get("api_key") : v.get("api_key"));
++                    }
++                    httpGet(v.get("base_url"), headers);
++                    return getString(R.string.infinyte_connector_test_ok);
++                }
++                default:
++                    return getString(R.string.infinyte_connector_test_ok);
++            }
++        } catch (HttpError e) {
++            if (e.code == 401 || e.code == 403) {
++                return getString(R.string.infinyte_connector_test_unauthorized);
++            }
++            if (e.code == 404) {
++                return getString(R.string.infinyte_connector_test_not_found);
++            }
++            return getString(R.string.infinyte_connector_test_http_error, e.code);
++        } catch (Exception e) {
++            return getString(R.string.infinyte_connector_test_network_error);
++        }
++    }
++
++    private static class HttpError extends Exception {
++        final int code;
++
++        HttpError(int code) {
++            this.code = code;
++        }
++    }
++
++    private String httpGet(String url, Map<String, String> headers) throws Exception {
++        HttpURLConnection connection =
++                (HttpURLConnection) new URL(url).openConnection();
++        connection.setConnectTimeout(20000);
++        connection.setReadTimeout(20000);
++        connection.setRequestProperty("User-Agent", "SketchwareForge");
++        if (headers != null) {
++            for (Map.Entry<String, String> header : headers.entrySet()) {
++                connection.setRequestProperty(header.getKey(), header.getValue());
++            }
++        }
++        int code = connection.getResponseCode();
++        InputStream stream = code >= 200 && code < 300
++                ? connection.getInputStream() : connection.getErrorStream();
++        StringBuilder body = new StringBuilder();
++        if (stream != null) {
++            try (BufferedReader reader = new BufferedReader(
++                    new InputStreamReader(stream, StandardCharsets.UTF_8))) {
++                String line;
++                while ((line = reader.readLine()) != null) body.append(line);
++            }
++        }
++        connection.disconnect();
++        if (code < 200 || code >= 300) throw new HttpError(code);
++        return body.toString();
++    }
++
++    private int dp(int value) {
++        return Math.round(value * getResources().getDisplayMetrics().density);
++    }
++
++    private int resolveAttr(int attr) {
++        android.util.TypedValue value = new android.util.TypedValue();
++        getTheme().resolveAttribute(attr, value, true);
++        return value.data;
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java
 new file mode 100644
 index 0000000..a4ca00e
@@ -19841,10 +20842,10 @@ index 0000000..5c1e555
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..de17aa9
+index 0000000..48eced2
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,4273 @@
+@@ -0,0 +1,4402 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -19953,6 +20954,8 @@ index 0000000..de17aa9
 +import mod.jbk.diagnostic.MissingFileException;
 +import pro.sketchware.utility.CompileErrorIdentifier;
 +import pro.sketchware.utility.FileUtil;
++import pro.sketchware.activities.ai.ApiConnectorStore;
++import pro.sketchware.activities.ai.ApiConnectorsActivity;
 +import pro.sketchware.activities.ai.AiDependencies;
 +import pro.sketchware.activities.ai.AiGenerationService;
 +import pro.sketchware.activities.ai.AiProviderStore;
@@ -20148,7 +21151,9 @@ index 0000000..de17aa9
 +        MaterialToolbar toolbar = findViewById(R.id.ai_toolbar);
 +        toolbar.setTitle(R.string.infinyte_ai_generation_title);
 +        toolbar.setSubtitle(projectName.isEmpty() ? appName : projectName);
-+        toolbar.setNavigationOnClickListener(v -> leaveChat());
++        // Menu lateral (arquivos do projeto) no lugar da setinha de voltar;
++        // sair do chat continua pelo botão/gesto voltar do Android.
++        toolbar.setNavigationOnClickListener(v -> showProjectFiles());
 +        toolbar.inflateMenu(R.menu.ai_generation_menu);
 +        toolbar.setOnMenuItemClickListener(this::onToolbarItem);
 +        setupFilesDrawer();
@@ -20211,6 +21216,120 @@ index 0000000..de17aa9
 +        super.onResume();
 +        AiGenerationService.setChatResumed(true);
 +        updateModelSelector();
++        maybeIntegrateConnector();
++    }
++
++    /**
++     * Volta da tela de Conectores com "Integrar com IA": o agente
++     * analisa o projeto e integra o conector de verdade. O prompt
++     * leva só os nomes dos campos — os valores reais ficam no
++     * arquivo local assets/forge_connectors.properties, fora do
++     * contexto e do histórico.
++     */
++    private void maybeIntegrateConnector() {
++        if (sending || compiling || autoFixLoop) return;
++        String connector = ApiConnectorStore.takePendingIntegrate(this, scId);
++        if (connector.isEmpty()) return;
++        String name = connectorDisplayName(connector);
++        String prompt = connectorIntegrationPrompt(connector, name);
++        ensureBackgroundReady(() -> {
++            noActionRetries = 0;
++            sendPrompt(prompt, getString(
++                    R.string.infinyte_connector_integrate_display, name), false);
++        });
++    }
++
++    private String connectorDisplayName(String connector) {
++        switch (connector) {
++            case ApiConnectorStore.GITHUB:
++                return getString(R.string.infinyte_connector_github);
++            case ApiConnectorStore.FIREBASE:
++                return getString(R.string.infinyte_connector_firebase);
++            case ApiConnectorStore.SUPABASE:
++                return getString(R.string.infinyte_connector_supabase);
++            case ApiConnectorStore.MERCADOPAGO:
++                return getString(R.string.infinyte_connector_mercadopago);
++            case ApiConnectorStore.TELEGRAM:
++                return getString(R.string.infinyte_connector_telegram);
++            case ApiConnectorStore.ADMOB:
++                return getString(R.string.infinyte_connector_admob);
++            default:
++                String custom = ApiConnectorStore.get(this, scId,
++                        ApiConnectorStore.CUSTOM, "name");
++                return custom.isEmpty()
++                        ? getString(R.string.infinyte_connector_custom) : custom;
++        }
++    }
++
++    private String connectorIntegrationPrompt(String connector, String name) {
++        StringBuilder fields = new StringBuilder();
++        String[] names = ApiConnectorStore.FIELDS.get(connector);
++        if (names != null) {
++            for (String field : names) {
++                if (field.equals("google_services_json")) continue;
++                fields.append(connector).append('.').append(field).append(", ");
++            }
++        }
++        String specific;
++        switch (connector) {
++            case ApiConnectorStore.GITHUB:
++                specific = "Build a small GitHub REST client (list repositories, "
++                        + "read the configured repository, list commits/issues) "
++                        + "using the token as Bearer auth, and a simple screen or "
++                        + "entry point in the existing UI to use it.";
++                break;
++            case ApiConnectorStore.FIREBASE:
++                specific = "Initialize Firebase with FirebaseOptions built from "
++                        + "the configuration values (api_key, app_id, project_id, "
++                        + "storage_bucket, database_url) and add ready-to-use "
++                        + "helpers for Auth and Firestore/Realtime Database as "
++                        + "fits this project. Declare the Firebase dependencies "
++                        + "with the DEPENDENCY format.";
++                break;
++            case ApiConnectorStore.SUPABASE:
++                specific = "Build a Supabase REST client (auth sign up/in, select, "
++                        + "insert, update, delete, storage upload) using the "
++                        + "project_url and anon_key headers, with a simple usage "
++                        + "example wired into the existing UI.";
++                break;
++            case ApiConnectorStore.MERCADOPAGO:
++                specific = "Integrate Mercado Pago checkout for this app using "
++                        + "ONLY the public_key in the app. If a backend_url is "
++                        + "configured, create the payment preference through that "
++                        + "backend; never embed or request an Access Token in "
++                        + "the app. Add a pay button/flow in the existing UI.";
++                break;
++            case ApiConnectorStore.TELEGRAM:
++                specific = "Build a Telegram Bot API client (sendMessage to the "
++                        + "configured chat_id when present, getMe check) and wire "
++                        + "a simple send action into the existing UI.";
++                break;
++            case ApiConnectorStore.ADMOB:
++                specific = "Integrate AdMob: add the APPLICATION_ID meta-data "
++                        + "reading the app_id value, initialize MobileAds and "
++                        + "show a banner with the ad_unit_id in the main screen "
++                        + "without reserving empty space when no ad loads. "
++                        + "Declare the play-services-ads dependency with the "
++                        + "DEPENDENCY format.";
++                break;
++            default:
++                specific = "Build a small HTTP client for this custom API using "
++                        + "base_url and the configured header/key, with a simple "
++                        + "usage example wired into the existing UI.";
++                break;
++        }
++        return "Integrate the " + name + " API connector into this project now. "
++                + "Analyze the current project first and reuse its structure, "
++                + "screens and style. The connector is already configured by "
++                + "the user in this project: the real values are stored locally "
++                + "in assets/forge_connectors.properties under these keys: "
++                + fields + "Read them at runtime with java.util.Properties from "
++                + "the assets. NEVER hardcode, print, log or ask for the real "
++                + "values, and never write placeholder keys into the code. "
++                + specific + " Add the INTERNET permission if missing. Declare "
++                + "any needed libraries with the <<<DEPENDENCY:group:artifact:"
++                + "version>>> format. Output the actual files in the required "
++                + "FILE block format so the integration really lands in the app.";
 +    }
 +
 +    @Override
@@ -20311,12 +21430,17 @@ index 0000000..de17aa9
 +            showGenerationTree();
 +            return true;
 +        }
-+        if (item.getItemId() == R.id.ai_menu_files) {
-+            showProjectFiles();
-+            return true;
-+        }
 +        if (item.getItemId() == R.id.ai_menu_dependencies) {
 +            showDependencies(false);
++            return true;
++        }
++        if (item.getItemId() == R.id.ai_menu_connectors) {
++            Intent intent = new Intent(this, ApiConnectorsActivity.class);
++            intent.putExtra("sc_id", scId);
++            intent.putExtra("project_name",
++                    projectName.isEmpty() ? appName : projectName);
++            intent.putExtra("package_name", packageName);
++            startActivity(intent);
 +            return true;
 +        }
 +        if (item.getItemId() == R.id.ai_menu_key) {
@@ -22047,6 +23171,10 @@ index 0000000..de17aa9
 +                for (File child : children) collectFiles(child, out);
 +            }
 +        } else if (!AiSourceProject.BACKUP_ZIP.equals(file.getName())
++                // Configuração local dos conectores: contém as chaves
++                // do projeto e nunca entra no contexto da IA.
++                && !"forge_connectors.properties".equals(file.getName())
++                && !"google-services.json".equals(file.getName())
 +                && !".gitkeep".equals(file.getName())
 +                && !AiSourceProject.MARKER.equals(file.getName())
 +                && !AiSourceProject.AI_CREATED_MARKER.equals(file.getName())) {
@@ -22488,6 +23616,8 @@ index 0000000..de17aa9
 +                for (File child : children) collectAllFiles(child, out);
 +            }
 +        } else if (!AiSourceProject.BACKUP_ZIP.equals(file.getName())
++                && !"forge_connectors.properties".equals(file.getName())
++                && !"google-services.json".equals(file.getName())
 +                && !".gitkeep".equals(file.getName())
 +                && !AiSourceProject.MARKER.equals(file.getName())
 +                && !AiSourceProject.AI_CREATED_MARKER.equals(file.getName())) {
@@ -31681,6 +32811,21 @@ index 384c397..4c33a90 100644
 +      android:fillColor="#FFE65100"
        android:pathData="M12,23.1V20c-5,0 -9,-4 -9,-9c0,-5 4,-9 9,-9c5,0 9,4 9,9c0,0.6 -0.1,1.3 -0.2,1.9c-0.9,4.5 -4.9,7.7 -7.3,9.2L12,23.1zM14,17.8v1.5c2,-1.5 4.2,-3.9 4.8,-6.8c0.1,-0.5 0.2,-1 0.2,-1.5c0,-3.9 -3.1,-7 -7,-7c-3.9,0 -7,3.1 -7,7s3.1,7 7,7c0.3,0 0.6,0 0.9,-0.1L14,17.8z"/>
  </vector>
+diff --git a/app/src/main/res/drawable/ic_connector_mercadopago.xml b/app/src/main/res/drawable/ic_connector_mercadopago.xml
+new file mode 100644
+index 0000000..aa5919e
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_connector_mercadopago.xml
+@@ -0,0 +1,9 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="960"
++    android:viewportHeight="960">
++    <path
++        android:fillColor="#009EE3"
++        android:pathData="M480,80Q646,80 763,197Q880,314 880,480Q880,646 763,763Q646,880 480,880Q314,880 197,763Q80,646 80,480Q80,314 197,197Q314,80 480,80ZM480,160Q348,160 254,254Q160,348 160,480Q160,612 254,706Q348,800 480,800Q612,800 706,706Q800,612 800,480Q800,348 706,254Q612,160 480,160ZM300,520Q300,520 300,520Q300,520 300,520L300,520L420,640L660,400Q660,400 660,400Q660,400 660,400L660,400L600,340Q600,340 600,340Q600,340 600,340L600,340L420,520L360,460Q360,460 360,460Q360,460 360,460L360,460L300,520Z" />
++</vector>
 diff --git a/app/src/main/res/drawable/ic_github.xml b/app/src/main/res/drawable/ic_github.xml
 index 2f6a638..175feb0 100644
 --- a/app/src/main/res/drawable/ic_github.xml
@@ -31771,6 +32916,22 @@ index 0000000..69459a4
 +      android:fillColor="#E65100"
 +      android:pathData="M18 2H9c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h9c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H9V4h9v12zM3 15v-2h2v2H3zm0-5.5h2v2H3v-2zM10 20h2v2h-2v-2zm-7-1.5v-2h2v2H3zM5 22c-1.1 0-2-.9-2-2h2v2zm3.5 0h-2v-2h2v2zm5 0v-2h2c0 1.1-.9 2-2 2zM5 6v2H3c0-1.1.9-2 2-2z"/>
 +</vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_connector.xml b/app/src/main/res/drawable/ic_mtrl_connector.xml
+new file mode 100644
+index 0000000..f39d517
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_connector.xml
+@@ -0,0 +1,10 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:tint="?attr/colorControlNormal"
++    android:viewportWidth="960"
++    android:viewportHeight="960">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M340,80 L420,80 L420,260 L340,260 Z M540,80 L620,80 L620,260 L540,260 Z M260,260 L700,260 L700,420 Q700,540 580,580 L520,600 L520,880 L440,880 L440,600 L380,580 Q260,540 260,420 Z" />
++</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_copy.xml b/app/src/main/res/drawable/ic_mtrl_copy.xml
 new file mode 100644
 index 0000000..f0ca3ca
@@ -31833,6 +32994,22 @@ index 0000000..272bc49
 +    <path
 +        android:fillColor="@android:color/white"
 +        android:pathData="M4,6v12c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2H6c-1.1,0 -2,0.9 -2,2zM6,6h3v12H6zM11,6h3v12h-3zM16.6,6.3l2.9,0.8 -3.1,11.6 -2.9,-0.8z" />
++</vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_menu.xml b/app/src/main/res/drawable/ic_mtrl_menu.xml
+new file mode 100644
+index 0000000..bc31b59
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_menu.xml
+@@ -0,0 +1,10 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:tint="?attr/colorControlNormal"
++    android:viewportWidth="960"
++    android:viewportHeight="960">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M200,240 L760,240 Q800,240 800,280 Q800,320 760,320 L200,320 Q160,320 160,280 Q160,240 200,240 Z M200,440 L760,440 Q800,440 800,480 Q800,520 760,520 L200,520 Q160,520 160,480 Q160,440 200,440 Z M200,640 L760,640 Q800,640 800,680 Q800,720 760,720 L200,720 Q160,720 160,680 Q160,640 200,640 Z" />
 +</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_palette_hide.xml b/app/src/main/res/drawable/ic_mtrl_palette_hide.xml
 new file mode 100644
@@ -32478,10 +33655,10 @@ index 8e05695..dc68db9 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
 new file mode 100644
-index 0000000..140c8de
+index 0000000..48e11cd
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_generation.xml
-@@ -0,0 +1,237 @@
+@@ -0,0 +1,238 @@
 +<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -32500,7 +33677,8 @@ index 0000000..140c8de
 +        android:layout_width="match_parent"
 +        android:layout_height="?attr/actionBarSize"
 +        android:background="?attr/colorSurface"
-+        app:navigationIcon="@drawable/ic_back_ios_24"
++        app:navigationIcon="@drawable/ic_mtrl_menu"
++        app:navigationContentDescription="@string/infinyte_ai_files_title"
 +        app:title="@string/infinyte_ai_generation_title"
 +        app:titleTextColor="?attr/colorPrimary" />
 +
@@ -33185,6 +34363,68 @@ index 0000000..f42cd92
 +        android:paddingBottom="16dp"
 +        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
 +        tools:listitem="@layout/item_ai_provider" />
++</LinearLayout>
+diff --git a/app/src/main/res/layout/activity_api_connectors.xml b/app/src/main/res/layout/activity_api_connectors.xml
+new file mode 100644
+index 0000000..1392824
+--- /dev/null
++++ b/app/src/main/res/layout/activity_api_connectors.xml
+@@ -0,0 +1,56 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:background="?attr/android:colorBackground"
++    android:orientation="vertical">
++
++    <com.google.android.material.appbar.MaterialToolbar
++        android:id="@+id/connectors_toolbar"
++        android:layout_width="match_parent"
++        android:layout_height="?attr/actionBarSize"
++        android:background="?attr/colorSurface"
++        app:navigationIcon="@drawable/ic_back_ios_24"
++        app:title="@string/infinyte_connectors_title"
++        app:titleTextColor="?attr/colorPrimary" />
++
++    <ScrollView
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:clipToPadding="false">
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:orientation="vertical"
++            android:paddingHorizontal="16dp"
++            android:paddingTop="12dp"
++            android:paddingBottom="24dp">
++
++            <TextView
++                android:id="@+id/connectors_subtitle"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:text="@string/infinyte_connectors_subtitle"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?attr/colorOnSurfaceVariant" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/infinyte_connectors_security_note"
++                android:textAppearance="?attr/textAppearanceBodySmall"
++                android:textColor="?attr/colorOnSurfaceVariant" />
++
++            <LinearLayout
++                android:id="@+id/connectors_list"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="16dp"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </ScrollView>
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/activity_blocks_manager.xml b/app/src/main/res/layout/activity_blocks_manager.xml
 index 037326e..98961cf 100644
@@ -36522,6 +37762,83 @@ index 0000000..7abd49e
 +            android:textStyle="bold" />
 +    </LinearLayout>
 +</com.google.android.material.card.MaterialCardView>
+diff --git a/app/src/main/res/layout/item_api_connector.xml b/app/src/main/res/layout/item_api_connector.xml
+new file mode 100644
+index 0000000..cdd18fc
+--- /dev/null
++++ b/app/src/main/res/layout/item_api_connector.xml
+@@ -0,0 +1,71 @@
++<?xml version="1.0" encoding="utf-8"?>
++<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:layout_marginBottom="10dp"
++    android:clickable="true"
++    android:focusable="true"
++    app:cardBackgroundColor="?attr/colorSurface"
++    app:cardCornerRadius="20dp"
++    app:cardElevation="0dp"
++    app:strokeColor="?attr/colorPrimaryContainer"
++    app:strokeWidth="1dp">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:padding="14dp">
++
++        <com.google.android.material.card.MaterialCardView
++            android:layout_width="48dp"
++            android:layout_height="48dp"
++            app:cardBackgroundColor="?attr/colorPrimaryContainer"
++            app:cardCornerRadius="14dp"
++            app:cardElevation="0dp">
++
++            <ImageView
++                android:id="@+id/connector_icon"
++                android:layout_width="28dp"
++                android:layout_height="28dp"
++                android:layout_gravity="center"
++                android:contentDescription="@null" />
++        </com.google.android.material.card.MaterialCardView>
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="12dp"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <TextView
++                android:id="@+id/connector_name"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?attr/colorOnSurface"
++                android:textStyle="bold" />
++
++            <TextView
++                android:id="@+id/connector_desc"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:textAppearance="?attr/textAppearanceBodySmall"
++                android:textColor="?attr/colorOnSurfaceVariant" />
++        </LinearLayout>
++
++        <TextView
++            android:id="@+id/connector_state"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:background="@drawable/bg_ai_state_off"
++            android:paddingHorizontal="12dp"
++            android:paddingVertical="5dp"
++            android:textAppearance="?attr/textAppearanceLabelLarge"
++            android:textColor="?attr/colorOnSurfaceVariant"
++            android:textStyle="bold" />
++    </LinearLayout>
++</com.google.android.material.card.MaterialCardView>
 diff --git a/app/src/main/res/layout/layout_ai_dependencies_sheet.xml b/app/src/main/res/layout/layout_ai_dependencies_sheet.xml
 new file mode 100644
 index 0000000..51d9461
@@ -39613,7 +40930,7 @@ index b7f92b4..70e3570 100644
                  android:id="@+id/inject_code"
 diff --git a/app/src/main/res/menu/ai_generation_menu.xml b/app/src/main/res/menu/ai_generation_menu.xml
 new file mode 100644
-index 0000000..3271909
+index 0000000..7cbf2d2
 --- /dev/null
 +++ b/app/src/main/res/menu/ai_generation_menu.xml
 @@ -0,0 +1,35 @@
@@ -39625,9 +40942,9 @@ index 0000000..3271909
 +        android:title="@string/infinyte_ai_tree_title"
 +        app:showAsAction="always" />
 +    <item
-+        android:id="@+id/ai_menu_files"
-+        android:icon="@drawable/ic_mtrl_folder"
-+        android:title="@string/infinyte_ai_files_title"
++        android:id="@+id/ai_menu_connectors"
++        android:icon="@drawable/ic_mtrl_connector"
++        android:title="@string/infinyte_connectors_title"
 +        app:showAsAction="always" />
 +    <item
 +        android:id="@+id/ai_menu_key"
@@ -45178,10 +46495,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..e4df6ee
+index 0000000..f12d147
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3763 @@
+@@ -0,0 +1,3839 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -48944,6 +50261,82 @@ index 0000000..e4df6ee
 +    <string name="infinyte_restore_project_too_large">Esse backup é grande demais ou tem arquivos demais pra restaurar com segurança.</string>
 +    <string name="infinyte_restore_project_unsafe">Esse ZIP contém caminhos inseguros e não foi restaurado.</string>
 +    <string name="infinyte_restore_project_multiple_roots">Foi encontrado mais de um projeto aqui. Seleciona a pasta de um único projeto.</string>
++    <string name="infinyte_connectors_title">Conectores de API</string>
++    <string name="infinyte_connectors_subtitle">Conecta este projeto a serviços externos, um por um. Cada projeto tem seus próprios conectores e dados.</string>
++    <string name="infinyte_connectors_security_note">Suas chaves ficam criptografadas neste aparelho, só para este projeto. Elas nunca são enviadas ao provedor de IA: a IA integra usando só os nomes dos campos, e o app gerado lê os valores reais de um arquivo de configuração local.</string>
++    <string name="infinyte_connector_connected">Conectado</string>
++    <string name="infinyte_connector_not_connected">Não conectado</string>
++    <string name="infinyte_connector_integrate">Integrar com IA</string>
++    <string name="infinyte_connector_test_save">Salvar e testar conexão</string>
++    <string name="infinyte_connector_testing">Testando conexão...</string>
++    <string name="infinyte_connector_guide">Guia passo a passo</string>
++    <string name="infinyte_connector_official_site">Site oficial</string>
++    <string name="infinyte_connector_disconnect">Desconectar</string>
++    <string name="infinyte_connector_disconnect_message">Remover os dados deste conector deste projeto? O código gerado continua, mas as chaves são apagadas deste aparelho.</string>
++    <string name="infinyte_connector_error_open_site">Não consegui abrir o site.</string>
++    <string name="infinyte_connector_error_invalid_url">Essa URL não parece válida. Confere e tenta de novo.</string>
++    <string name="infinyte_connector_error_missing">Preenche %1$s para conectar.</string>
++    <string name="infinyte_connector_github">GitHub</string>
++    <string name="infinyte_connector_github_desc">Repositório, commits e releases pelo seu app</string>
++    <string name="infinyte_connector_github_guide">1. Abre o GitHub e entra na tua conta.\n2. Vai em Settings, depois Developer settings, depois Personal access tokens.\n3. Cria um token com acesso ao repositório que este projeto vai usar.\n4. Copia o token e cola aqui, com o dono (usuário ou organização), o nome do repositório e a branch.\n5. Salva e testa: o Forge confere teu usuário e o repositório de verdade.</string>
++    <string name="infinyte_connector_firebase">Firebase</string>
++    <string name="infinyte_connector_firebase_desc">Autenticação, banco de dados, armazenamento e mais</string>
++    <string name="infinyte_connector_firebase_guide">1. Abre o console do Firebase e abre (ou cria) teu projeto.\n2. Adiciona um app Android com o pacote deste projeto.\n3. Baixa o google-services.json.\n4. Cola o conteúdo inteiro do arquivo aqui: o Forge extrai os campos e confere o pacote pra ti.\n5. Salva e testa, depois integra com IA.</string>
++    <string name="infinyte_connector_firebase_invalid_json">Isso não parece um google-services.json válido. Cola o conteúdo inteiro do arquivo.</string>
++    <string name="infinyte_connector_firebase_package_mismatch">Esse google-services.json não tem app Android com o pacote %1$s. Adiciona esse pacote no console do Firebase e baixa o arquivo de novo.</string>
++    <string name="infinyte_connector_supabase">Supabase</string>
++    <string name="infinyte_connector_supabase_desc">Banco de dados, autenticação e armazenamento</string>
++    <string name="infinyte_connector_supabase_guide">1. Abre o painel do Supabase e abre teu projeto.\n2. Vai em Project Settings, depois API.\n3. Copia a Project URL e a chave pública anon.\n4. Cola as duas aqui. Nunca usa a chave service_role dentro de um app.\n5. Salva e testa: o Forge confere o projeto de verdade.</string>
++    <string name="infinyte_connector_supabase_warning">Usa só a chave pública anon. A chave service_role nunca pode ir dentro de um app.</string>
++    <string name="infinyte_connector_supabase_service_role">Essa é uma chave service_role e foi recusada. Cola a chave pública anon no lugar.</string>
++    <string name="infinyte_connector_mercadopago">Mercado Pago</string>
++    <string name="infinyte_connector_mercadopago_desc">Pagamentos e checkout no teu app</string>
++    <string name="infinyte_connector_mercadopago_guide">1. Abre o Mercado Pago Developers e entra na tua conta.\n2. Abre tua aplicação (ou cria uma).\n3. Copia a Public Key (teste ou produção).\n4. Cola aqui. Se tu tem um servidor próprio para criar pagamentos, adiciona a URL dele também.\n5. Salva e testa, depois integra com IA.</string>
++    <string name="infinyte_connector_mp_warning">Só a Public Key vai no app. O Access Token é segredo de servidor: guarda ele no teu backend e passa pro Forge só a URL do backend. Nunca embute o Access Token no APK.</string>
++    <string name="infinyte_connector_telegram">Telegram</string>
++    <string name="infinyte_connector_telegram_desc">Envia mensagens com teu bot</string>
++    <string name="infinyte_connector_telegram_guide">1. Abre o Telegram e fala com o @BotFather.\n2. Envia /newbot e segue os passos, ou /mybots para escolher um bot existente.\n3. Copia o token do bot e cola aqui.\n4. Opcional: adiciona o chat_id do grupo ou conversa que vai receber as mensagens (adiciona o bot no grupo antes).\n5. Salva e testa: o Forge confere o bot de verdade.</string>
++    <string name="infinyte_connector_admob">AdMob</string>
++    <string name="infinyte_connector_admob_desc">Anúncios no teu app</string>
++    <string name="infinyte_connector_admob_guide">1. Abre o AdMob e entra na tua conta.\n2. Adiciona teu app (ou abre ele) e copia o App ID (ca-app-pub-...~...).\n3. Cria um bloco de anúncio e copia o ID dele (ca-app-pub-.../...).\n4. Cola os dois aqui.\n5. Salva e testa, depois integra com IA.</string>
++    <string name="infinyte_connector_custom">Personalizado</string>
++    <string name="infinyte_connector_custom_desc">Qualquer outra API com URL base e chave</string>
++    <string name="infinyte_connector_custom_guide">1. Dá um nome ao conector.\n2. Cola a URL base da API.\n3. Cola a chave de API e o nome do header que ela usa (deixa vazio para Authorization: Bearer).\n4. Salva e testa: o Forge chama a URL base de verdade.</string>
++    <string name="infinyte_connector_field_github_token">Token de acesso pessoal</string>
++    <string name="infinyte_connector_field_github_owner">Dono (usuário ou organização)</string>
++    <string name="infinyte_connector_field_github_repo">Repositório</string>
++    <string name="infinyte_connector_field_github_branch">Branch (opcional)</string>
++    <string name="infinyte_connector_field_firebase_json">Cola o google-services.json aqui (opcional)</string>
++    <string name="infinyte_connector_field_firebase_api_key">Chave de API</string>
++    <string name="infinyte_connector_field_firebase_project_id">ID do projeto</string>
++    <string name="infinyte_connector_field_firebase_app_id">ID do app</string>
++    <string name="infinyte_connector_field_firebase_storage">Bucket de armazenamento (opcional)</string>
++    <string name="infinyte_connector_field_firebase_database">URL do Realtime Database (opcional)</string>
++    <string name="infinyte_connector_field_supabase_url">URL do projeto</string>
++    <string name="infinyte_connector_field_supabase_anon">Chave pública anon</string>
++    <string name="infinyte_connector_field_mp_public_key">Public Key</string>
++    <string name="infinyte_connector_field_mp_backend">URL do teu backend (opcional)</string>
++    <string name="infinyte_connector_field_telegram_token">Token do bot</string>
++    <string name="infinyte_connector_field_telegram_chat">Chat ID (opcional)</string>
++    <string name="infinyte_connector_field_admob_app_id">App ID (ca-app-pub-...~...)</string>
++    <string name="infinyte_connector_field_admob_unit">ID do bloco de anúncio (opcional)</string>
++    <string name="infinyte_connector_field_custom_name">Nome do conector (opcional)</string>
++    <string name="infinyte_connector_field_custom_url">URL base</string>
++    <string name="infinyte_connector_field_custom_key">Chave de API (opcional)</string>
++    <string name="infinyte_connector_field_custom_header">Nome do header (opcional)</string>
++    <string name="infinyte_connector_test_ok">Conectado com sucesso. Tudo respondeu como esperado.</string>
++    <string name="infinyte_connector_test_github_ok">Conectado como %1$s. Repositório %2$s encontrado.</string>
++    <string name="infinyte_connector_test_telegram_ok">Bot @%1$s respondeu. A conexão funciona.</string>
++    <string name="infinyte_connector_test_firebase_ok">Os campos parecem válidos para este projeto. A conferência real acontece quando o app roda.</string>
++    <string name="infinyte_connector_test_firebase_invalid">Chave de API ou ID do app não parecem válidos. Cola o google-services.json para preencher automaticamente.</string>
++    <string name="infinyte_connector_test_admob_ok">Formato do App ID válido. Anúncios reais dependem da aprovação da tua conta AdMob.</string>
++    <string name="infinyte_connector_test_admob_invalid">O App ID precisa ser tipo ca-app-pub-1234567890123456~1234567890.</string>
++    <string name="infinyte_connector_test_mp_invalid_key">Isso não parece uma Public Key do Mercado Pago (ela começa com APP_USR- ou TEST-).</string>
++    <string name="infinyte_connector_test_unauthorized">O serviço recusou a chave. Confere se ela foi copiada inteira e tem permissão.</string>
++    <string name="infinyte_connector_test_not_found">Não encontrado. Confere os nomes/URL e tenta de novo.</string>
++    <string name="infinyte_connector_test_http_error">O serviço respondeu com erro %1$d. Confere os dados e tenta de novo.</string>
++    <string name="infinyte_connector_test_network_error">Sem resposta do serviço. Confere tua internet e tenta de novo.</string>
++    <string name="infinyte_connector_integrate_display">Integrar o conector %1$s neste projeto</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -49373,7 +50766,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..eab0d7a 100644
+index 8d0ca8a..31dd157 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -49418,7 +50811,7 @@ index 8d0ca8a..eab0d7a 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1489 @@ Please try again later"</string>
+@@ -2288,4 +2289,1565 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -50907,6 +52300,82 @@ index 8d0ca8a..eab0d7a 100644
 +    <string name="infinyte_restore_project_too_large">This backup is too large or has too many files to restore safely.</string>
 +    <string name="infinyte_restore_project_unsafe">This ZIP contains unsafe paths and was not restored.</string>
 +    <string name="infinyte_restore_project_multiple_roots">More than one project was found here. Select the folder of a single project.</string>
++    <string name="infinyte_connectors_title">API Connectors</string>
++    <string name="infinyte_connectors_subtitle">Connect this project to external services, one by one. Each project keeps its own connectors and data.</string>
++    <string name="infinyte_connectors_security_note">Your keys stay encrypted on this device, only for this project. They are never sent to the AI provider: the AI integrates using only the field names, and the generated app reads the real values from a local configuration file.</string>
++    <string name="infinyte_connector_connected">Connected</string>
++    <string name="infinyte_connector_not_connected">Not connected</string>
++    <string name="infinyte_connector_integrate">Integrate with AI</string>
++    <string name="infinyte_connector_test_save">Save and test connection</string>
++    <string name="infinyte_connector_testing">Testing connection...</string>
++    <string name="infinyte_connector_guide">Step-by-step guide</string>
++    <string name="infinyte_connector_official_site">Official site</string>
++    <string name="infinyte_connector_disconnect">Disconnect</string>
++    <string name="infinyte_connector_disconnect_message">Remove this connector\'s data from this project? The generated code stays, but the keys are erased from this device.</string>
++    <string name="infinyte_connector_error_open_site">Could not open the site.</string>
++    <string name="infinyte_connector_error_invalid_url">This URL does not look valid. Check it and try again.</string>
++    <string name="infinyte_connector_error_missing">Fill in %1$s to connect.</string>
++    <string name="infinyte_connector_github">GitHub</string>
++    <string name="infinyte_connector_github_desc">Repository, commits and releases from your app</string>
++    <string name="infinyte_connector_github_guide">1. Open GitHub and sign in.\n2. Go to Settings, then Developer settings, then Personal access tokens.\n3. Create a token with access to the repository this project will use.\n4. Copy the token and paste it here, with the owner (user or organization), the repository name and the branch.\n5. Save and test: Forge checks your user and the repository for real.</string>
++    <string name="infinyte_connector_firebase">Firebase</string>
++    <string name="infinyte_connector_firebase_desc">Authentication, database, storage and more</string>
++    <string name="infinyte_connector_firebase_guide">1. Open the Firebase console and open (or create) your project.\n2. Add an Android app with this project\'s package name.\n3. Download google-services.json.\n4. Paste the whole file content here: Forge extracts the fields and checks the package for you.\n5. Save and test, then integrate with AI.</string>
++    <string name="infinyte_connector_firebase_invalid_json">This does not look like a valid google-services.json. Paste the whole file content.</string>
++    <string name="infinyte_connector_firebase_package_mismatch">This google-services.json has no Android app with package %1$s. Add this package in the Firebase console and download the file again.</string>
++    <string name="infinyte_connector_supabase">Supabase</string>
++    <string name="infinyte_connector_supabase_desc">Database, authentication and storage</string>
++    <string name="infinyte_connector_supabase_guide">1. Open the Supabase dashboard and open your project.\n2. Go to Project Settings, then API.\n3. Copy the Project URL and the anon public key.\n4. Paste both here. Never use the service_role key in an app.\n5. Save and test: Forge checks the project for real.</string>
++    <string name="infinyte_connector_supabase_warning">Use only the anon public key. The service_role key must never go inside an app.</string>
++    <string name="infinyte_connector_supabase_service_role">This is a service_role key and it was refused. Paste the anon public key instead.</string>
++    <string name="infinyte_connector_mercadopago">Mercado Pago</string>
++    <string name="infinyte_connector_mercadopago_desc">Payments and checkout in your app</string>
++    <string name="infinyte_connector_mercadopago_guide">1. Open Mercado Pago Developers and sign in.\n2. Open your application (or create one).\n3. Copy the Public Key (test or production).\n4. Paste it here. If you have your own server for creating payments, add its URL too.\n5. Save and test, then integrate with AI.</string>
++    <string name="infinyte_connector_mp_warning">Only the Public Key goes in the app. The Access Token is a server secret: keep it on your own backend and give Forge only the backend URL. Never embed the Access Token in the APK.</string>
++    <string name="infinyte_connector_telegram">Telegram</string>
++    <string name="infinyte_connector_telegram_desc">Send messages with your bot</string>
++    <string name="infinyte_connector_telegram_guide">1. Open Telegram and talk to @BotFather.\n2. Send /newbot and follow the steps, or /mybots to pick an existing bot.\n3. Copy the bot token and paste it here.\n4. Optional: add the chat_id of the group or chat that will receive messages (add the bot to the group first).\n5. Save and test: Forge checks the bot for real.</string>
++    <string name="infinyte_connector_admob">AdMob</string>
++    <string name="infinyte_connector_admob_desc">Ads in your app</string>
++    <string name="infinyte_connector_admob_guide">1. Open AdMob and sign in.\n2. Add your app (or open it) and copy the App ID (ca-app-pub-...~...).\n3. Create an ad unit and copy its ID (ca-app-pub-.../...).\n4. Paste both here.\n5. Save and test, then integrate with AI.</string>
++    <string name="infinyte_connector_custom">Custom</string>
++    <string name="infinyte_connector_custom_desc">Any other API with a base URL and a key</string>
++    <string name="infinyte_connector_custom_guide">1. Give the connector a name.\n2. Paste the API base URL.\n3. Paste the API key and the header name it uses (leave empty for Authorization: Bearer).\n4. Save and test: Forge calls the base URL for real.</string>
++    <string name="infinyte_connector_field_github_token">Personal access token</string>
++    <string name="infinyte_connector_field_github_owner">Owner (user or organization)</string>
++    <string name="infinyte_connector_field_github_repo">Repository</string>
++    <string name="infinyte_connector_field_github_branch">Branch (optional)</string>
++    <string name="infinyte_connector_field_firebase_json">Paste google-services.json here (optional)</string>
++    <string name="infinyte_connector_field_firebase_api_key">API key</string>
++    <string name="infinyte_connector_field_firebase_project_id">Project ID</string>
++    <string name="infinyte_connector_field_firebase_app_id">App ID</string>
++    <string name="infinyte_connector_field_firebase_storage">Storage bucket (optional)</string>
++    <string name="infinyte_connector_field_firebase_database">Realtime Database URL (optional)</string>
++    <string name="infinyte_connector_field_supabase_url">Project URL</string>
++    <string name="infinyte_connector_field_supabase_anon">Anon public key</string>
++    <string name="infinyte_connector_field_mp_public_key">Public Key</string>
++    <string name="infinyte_connector_field_mp_backend">Your backend URL (optional)</string>
++    <string name="infinyte_connector_field_telegram_token">Bot token</string>
++    <string name="infinyte_connector_field_telegram_chat">Chat ID (optional)</string>
++    <string name="infinyte_connector_field_admob_app_id">App ID (ca-app-pub-...~...)</string>
++    <string name="infinyte_connector_field_admob_unit">Ad unit ID (optional)</string>
++    <string name="infinyte_connector_field_custom_name">Connector name (optional)</string>
++    <string name="infinyte_connector_field_custom_url">Base URL</string>
++    <string name="infinyte_connector_field_custom_key">API key (optional)</string>
++    <string name="infinyte_connector_field_custom_header">Header name (optional)</string>
++    <string name="infinyte_connector_test_ok">Connected successfully. Everything answered as expected.</string>
++    <string name="infinyte_connector_test_github_ok">Connected as %1$s. Repository %2$s found.</string>
++    <string name="infinyte_connector_test_telegram_ok">Bot @%1$s answered. Connection works.</string>
++    <string name="infinyte_connector_test_firebase_ok">Fields look valid for this project. The real check happens when the app runs.</string>
++    <string name="infinyte_connector_test_firebase_invalid">API key or App ID does not look valid. Paste google-services.json to fill them automatically.</string>
++    <string name="infinyte_connector_test_admob_ok">App ID format is valid. Real ads depend on your AdMob account approval.</string>
++    <string name="infinyte_connector_test_admob_invalid">App ID must look like ca-app-pub-1234567890123456~1234567890.</string>
++    <string name="infinyte_connector_test_mp_invalid_key">This does not look like a Mercado Pago Public Key (it starts with APP_USR- or TEST-).</string>
++    <string name="infinyte_connector_test_unauthorized">The service refused the key. Check if it was copied completely and has permission.</string>
++    <string name="infinyte_connector_test_not_found">Not found. Check the names/URL and try again.</string>
++    <string name="infinyte_connector_test_http_error">The service answered with error %1$d. Check the data and try again.</string>
++    <string name="infinyte_connector_test_network_error">No answer from the service. Check your internet and try again.</string>
++    <string name="infinyte_connector_integrate_display">Integrate the %1$s connector into this project</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
