@@ -13636,12 +13636,18 @@ index 6f89bce..369fa39 100644
          }
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
 new file mode 100644
-index 0000000..18d81a9
+index 0000000..8724ea0
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
-@@ -0,0 +1,360 @@
+@@ -0,0 +1,664 @@
 +package pro.sketchware.activities.ai;
 +
++import android.content.ActivityNotFoundException;
++import android.content.ClipData;
++import android.content.ClipboardManager;
++import android.content.Context;
++import android.content.Intent;
++import android.net.Uri;
 +import android.os.Bundle;
 +import android.view.LayoutInflater;
 +import android.view.View;
@@ -13665,6 +13671,7 @@ index 0000000..18d81a9
 +import java.util.ArrayList;
 +import java.util.LinkedHashSet;
 +import java.util.List;
++import java.util.Locale;
 +import java.util.Set;
 +import java.util.concurrent.ExecutorService;
 +import java.util.concurrent.Executors;
@@ -13695,12 +13702,18 @@ index 0000000..18d81a9
 +    private MaterialButton testButton;
 +    private MaterialButton useButton;
 +    private MaterialButton removeButton;
++    private View qwenConnectCard;
++    private TextView qwenConnectDescription;
++    private MaterialButton qwenConnectButton;
++    private MaterialButton qwenGuideButton;
++    private MaterialButton qwenCheckClipboardButton;
 +    private TextView modelsCount;
 +    private TextView modelsEmpty;
 +    private ModelsAdapter modelsAdapter;
 +    private final List<String> models = new ArrayList<>();
 +    private final Set<String> selected = new LinkedHashSet<>();
 +    private boolean testing;
++    private boolean qwenDialogShowing;
 +
 +    @Override
 +    public void onCreate(Bundle savedInstanceState) {
@@ -13749,6 +13762,11 @@ index 0000000..18d81a9
 +        testButton = findViewById(R.id.ai_provider_test);
 +        useButton = findViewById(R.id.ai_provider_use);
 +        removeButton = findViewById(R.id.ai_provider_remove);
++        qwenConnectCard = findViewById(R.id.ai_qwen_connect_card);
++        qwenConnectDescription = findViewById(R.id.ai_qwen_connect_description);
++        qwenConnectButton = findViewById(R.id.ai_qwen_connect_button);
++        qwenGuideButton = findViewById(R.id.ai_qwen_guide_button);
++        qwenCheckClipboardButton = findViewById(R.id.ai_qwen_check_clipboard_button);
 +        modelsCount = findViewById(R.id.ai_models_count);
 +        modelsEmpty = findViewById(R.id.ai_models_empty);
 +
@@ -13765,6 +13783,10 @@ index 0000000..18d81a9
 +        modelsAdapter = new ModelsAdapter();
 +        modelsList.setAdapter(modelsAdapter);
 +
++        qwenConnectCard.setVisibility(isQwen() ? View.VISIBLE : View.GONE);
++        qwenConnectButton.setOnClickListener(v -> showQwenSteps());
++        qwenGuideButton.setOnClickListener(v -> showQwenSteps());
++        qwenCheckClipboardButton.setOnClickListener(v -> checkClipboardForQwenKey(true));
 +        testButton.setOnClickListener(v -> testConnection());
 +        useButton.setOnClickListener(v -> {
 +            AiProviderStore.setActiveProvider(this, provider);
@@ -13777,6 +13799,7 @@ index 0000000..18d81a9
 +                .setMessage(R.string.infinyte_ai_remove_key_message)
 +                .setPositiveButton(R.string.common_word_delete, (d, w) -> {
 +                    AiProviderStore.removeKey(this, provider);
++                    if (isQwen()) AiProviderStore.setQwenConnectPending(this, false);
 +                    keyField.setText("");
 +                    keyField.setHint(R.string.infinyte_ai_api_key);
 +                    models.clear();
@@ -13801,6 +13824,17 @@ index 0000000..18d81a9
 +        models.addAll(AiProviderStore.allModels(this, provider));
 +        selected.addAll(AiProviderStore.selectedModels(this, provider));
 +        refreshState();
++    }
++
++    @Override
++    public void onResume() {
++        super.onResume();
++        refreshQwenConnectCard();
++        if (isQwen() && AiProviderStore.isQwenConnectPending(this) && !testing) {
++            // Espera a janela ganhar foco: a área de transferência só pode
++            // ser lida com o app em primeiro plano.
++            scheduleQwenClipboardCheck(0);
++        }
 +    }
 +
 +    @Override
@@ -13846,6 +13880,7 @@ index 0000000..18d81a9
 +        removeButton.setVisibility(
 +                AiProviderStore.hasKey(this, provider) || enabled ? View.VISIBLE : View.GONE);
 +        updateModelsCount();
++        refreshQwenConnectCard();
 +    }
 +
 +    private int resolveAttr(int attr) {
@@ -13868,8 +13903,135 @@ index 0000000..18d81a9
 +        return field.getText() == null ? "" : field.getText().toString().trim();
 +    }
 +
++    private void scheduleQwenClipboardCheck(int attempt) {
++        getWindow().getDecorView().postDelayed(() -> {
++            if (isFinishing() || isDestroyed() || testing) return;
++            if (hasWindowFocus()) {
++                checkClipboardForQwenKey(false);
++            } else if (attempt < 2) {
++                scheduleQwenClipboardCheck(attempt + 1);
++            }
++        }, attempt == 0 ? 350 : 700);
++    }
++
++    private boolean isQwen() {
++        return provider != null && AiProviderStore.QWEN_PROVIDER_ID.equals(provider.id);
++    }
++
++    private void refreshQwenConnectCard() {
++        if (qwenConnectCard == null) return;
++        boolean pending = isQwen() && AiProviderStore.isQwenConnectPending(this);
++        qwenConnectCard.setVisibility(isQwen() ? View.VISIBLE : View.GONE);
++        qwenConnectDescription.setText(pending
++                ? R.string.infinyte_ai_qwen_connect_waiting
++                : R.string.infinyte_ai_qwen_connect_description);
++        qwenCheckClipboardButton.setVisibility(pending ? View.VISIBLE : View.GONE);
++        qwenConnectButton.setEnabled(!testing);
++        qwenGuideButton.setEnabled(!testing);
++        qwenCheckClipboardButton.setEnabled(!testing);
++    }
++
++    private void showQwenSteps() {
++        if (!isQwen() || testing || qwenDialogShowing) return;
++        qwenDialogShowing = true;
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_qwen_steps_title)
++                .setMessage(R.string.infinyte_ai_qwen_steps_message)
++                .setPositiveButton(R.string.infinyte_ai_qwen_open_official_site,
++                        (dialog, which) -> openQwenOfficialSite())
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .setOnDismissListener(dialog -> qwenDialogShowing = false)
++                .show();
++    }
++
++    private void openQwenOfficialSite() {
++        if (!isQwen()) return;
++        // A partir daqui, e só porque o usuário iniciou o fluxo, o Forge
++        // pode procurar uma chave copiada quando ele voltar ao app.
++        AiProviderStore.setQwenConnectPending(this, true);
++        refreshQwenConnectCard();
++        try {
++            startActivity(new Intent(Intent.ACTION_VIEW,
++                    Uri.parse(AiProviderStore.QWEN_API_KEY_PAGE)));
++        } catch (ActivityNotFoundException e) {
++            AiProviderStore.setQwenConnectPending(this, false);
++            refreshQwenConnectCard();
++            Toast.makeText(this, R.string.infinyte_ai_qwen_browser_error,
++                    Toast.LENGTH_LONG).show();
++        }
++    }
++
++    private String clipboardText() {
++        try {
++            ClipboardManager clipboard = (ClipboardManager)
++                    getSystemService(Context.CLIPBOARD_SERVICE);
++            if (clipboard == null || !clipboard.hasPrimaryClip()) return "";
++            ClipData clip = clipboard.getPrimaryClip();
++            if (clip == null || clip.getItemCount() == 0) return "";
++            CharSequence text = clip.getItemAt(0).coerceToText(this);
++            return text == null ? "" : text.toString().trim();
++        } catch (Exception e) {
++            return "";
++        }
++    }
++
++    private boolean looksLikeQwenKey(String value) {
++        return value != null
++                && value.startsWith("sk-")
++                && value.length() >= 20
++                && value.length() <= 512
++                && value.matches("sk-[A-Za-z0-9._-]+");
++    }
++
++    private void checkClipboardForQwenKey(boolean manualCheck) {
++        if (!isQwen() || testing || qwenDialogShowing
++                || !AiProviderStore.isQwenConnectPending(this)) {
++            return;
++        }
++        String copied = clipboardText();
++        if (!looksLikeQwenKey(copied)) {
++            if (manualCheck) {
++                qwenDialogShowing = true;
++                new MaterialAlertDialogBuilder(this)
++                        .setTitle(R.string.infinyte_ai_qwen_no_key_title)
++                        .setMessage(R.string.infinyte_ai_qwen_no_key_message)
++                        .setPositiveButton(R.string.infinyte_ai_qwen_open_site_again,
++                                (dialog, which) -> openQwenOfficialSite())
++                        .setNegativeButton(R.string.common_word_cancel, null)
++                        .setOnDismissListener(dialog -> qwenDialogShowing = false)
++                        .show();
++            }
++            return;
++        }
++        qwenDialogShowing = true;
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_qwen_detected_title)
++                .setMessage(R.string.infinyte_ai_qwen_detected_message)
++                .setPositiveButton(R.string.infinyte_ai_qwen_connect_now,
++                        (dialog, which) -> connectQwenAutomatically(copied))
++                .setNegativeButton(R.string.infinyte_ai_qwen_not_now,
++                        (dialog, which) -> {
++                            AiProviderStore.setQwenConnectPending(this, false);
++                            refreshQwenConnectCard();
++                        })
++                .setOnDismissListener(dialog -> qwenDialogShowing = false)
++                .show();
++    }
++
++    private void connectQwenAutomatically(String apiKey) {
++        if (!isQwen() || testing) return;
++        if (apiKey.startsWith("sk-sp-")) {
++            AiProviderStore.setQwenConnectPending(this, false);
++            refreshQwenConnectCard();
++            showQwenError(getString(R.string.infinyte_ai_qwen_error_plan_key), true);
++            return;
++        }
++        baseUrlField.setText(provider.defaultBaseUrl);
++        status.setText(R.string.infinyte_ai_qwen_connecting);
++        connect(provider.defaultBaseUrl, apiKey, true);
++    }
++
 +    private void testConnection() {
-+        if (testing) return;
 +        String baseUrl = textOf(baseUrlField);
 +        if (baseUrl.isEmpty()) {
 +            Toast.makeText(this, R.string.infinyte_ai_base_url_required,
@@ -13884,41 +14046,59 @@ index 0000000..18d81a9
 +                    Toast.LENGTH_LONG).show();
 +            return;
 +        }
++        connect(baseUrl, apiKey, false);
++    }
 +
++    private void connect(String baseUrl, String apiKey, boolean automaticQwen) {
++        if (testing) return;
 +        testing = true;
 +        progress.setVisibility(View.VISIBLE);
 +        testButton.setEnabled(false);
++        refreshQwenConnectCard();
 +        executor.execute(() -> {
 +            List<String> fetched = null;
-+            String error = null;
++            Exception failure = null;
 +            try {
 +                fetched = AiProviderStore.fetchModels(baseUrl, apiKey);
 +            } catch (Exception e) {
-+                error = String.valueOf(e.getMessage());
++                failure = e;
 +            }
 +            List<String> finalFetched = fetched;
-+            String finalError = error;
++            Exception finalFailure = failure;
 +            runOnUiThread(() -> {
 +                testing = false;
 +                progress.setVisibility(View.GONE);
 +                testButton.setEnabled(true);
-+                if (finalError != null) {
-+                    AiProviderStore.setEnabled(this, provider, false);
++                if (isFinishing() || isDestroyed()) return;
++                if (finalFailure != null || finalFetched == null || finalFetched.isEmpty()) {
++                    // Uma chave nova que falhou não apaga a conexão anterior.
++                    if (!AiProviderStore.hasKey(this, provider)) {
++                        AiProviderStore.setEnabled(this, provider, false);
++                    }
 +                    refreshState();
-+                    new MaterialAlertDialogBuilder(this)
-+                            .setTitle(R.string.infinyte_ai_connection_failed)
-+                            .setMessage(finalError)
-+                            .setPositiveButton(R.string.common_word_accept, null)
-+                            .show();
++                    refreshQwenConnectCard();
++                    if (isQwen()) {
++                        showQwenError(qwenErrorMessage(finalFailure), true);
++                    } else {
++                        new MaterialAlertDialogBuilder(this)
++                                .setTitle(R.string.infinyte_ai_connection_failed)
++                                .setMessage(finalFailure == null
++                                        ? getString(R.string.infinyte_ai_models_empty_on)
++                                        : String.valueOf(finalFailure.getMessage()))
++                                .setPositiveButton(R.string.common_word_accept, null)
++                                .show();
++                    }
 +                    return;
 +                }
-+                // Sucesso: salva tudo, liga o provedor e abre as abas.
-+                AiProviderStore.setBaseUrl(this, provider, baseUrl);
-+                if (!typedKey.isEmpty()
-+                        && !AiProviderStore.saveKey(this, provider, typedKey)) {
++                if (!apiKey.isEmpty()
++                        && !AiProviderStore.saveKey(this, provider, apiKey)) {
++                    refreshState();
++                    refreshQwenConnectCard();
 +                    Toast.makeText(this, R.string.infinyte_ai_key_error,
 +                            Toast.LENGTH_LONG).show();
++                    return;
 +                }
++                AiProviderStore.setBaseUrl(this, provider, baseUrl);
 +                keyField.setText("");
 +                keyField.setHint(R.string.infinyte_ai_key_saved_hint);
 +                AiProviderStore.setEnabled(this, provider, true);
@@ -13927,18 +14107,142 @@ index 0000000..18d81a9
 +                models.addAll(finalFetched);
 +                AiProviderStore.setAllModels(this, provider, models);
 +                selected.retainAll(models);
++                String recommended = isQwen() ? recommendedQwenModel(models) : "";
 +                if (selected.isEmpty() && !models.isEmpty()) {
-+                    selected.add(models.get(0));
++                    selected.add(recommended.isEmpty() ? models.get(0) : recommended);
 +                }
 +                saveSelection();
++                String current = AiProviderStore.currentModel(this, provider);
++                if (!recommended.isEmpty()
++                        && (current.isEmpty() || !models.contains(current))) {
++                    AiProviderStore.setCurrentModel(this, provider, recommended);
++                    current = recommended;
++                }
 +                modelsAdapter.notifyDataSetChanged();
++                if (automaticQwen) {
++                    AiProviderStore.setQwenConnectPending(this, false);
++                    clearClipboardIfItContains(apiKey);
++                }
 +                refreshState();
-+                Toast.makeText(this, getString(R.string.infinyte_ai_connection_success,
-+                        models.size()), Toast.LENGTH_LONG).show();
-+                TabLayout.Tab modelsTab = tabs.getTabAt(1);
-+                if (modelsTab != null) modelsTab.select();
++                refreshQwenConnectCard();
++                if (automaticQwen) {
++                    showQwenSuccess(recommended);
++                } else {
++                    Toast.makeText(this, getString(R.string.infinyte_ai_connection_success,
++                            models.size()), Toast.LENGTH_LONG).show();
++                    TabLayout.Tab modelsTab = tabs.getTabAt(1);
++                    if (modelsTab != null) modelsTab.select();
++                }
 +            });
 +        });
++    }
++
++    private void clearClipboardIfItContains(String apiKey) {
++        try {
++            if (!apiKey.equals(clipboardText())) return;
++            ClipboardManager clipboard = (ClipboardManager)
++                    getSystemService(Context.CLIPBOARD_SERVICE);
++            if (clipboard != null) {
++                clipboard.setPrimaryClip(ClipData.newPlainText("", ""));
++            }
++        } catch (Exception ignored) {
++        }
++    }
++
++    private void showQwenSuccess(String currentModel) {
++        qwenDialogShowing = true;
++        String message = currentModel == null || currentModel.isEmpty()
++                ? getString(R.string.infinyte_ai_qwen_success_no_model_message, models.size())
++                : getString(R.string.infinyte_ai_qwen_success_message,
++                        models.size(), currentModel);
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_qwen_success_title)
++                .setMessage(message)
++                .setPositiveButton(R.string.infinyte_ai_qwen_change_model,
++                        (dialog, which) -> {
++                            TabLayout.Tab modelsTab = tabs.getTabAt(1);
++                            if (modelsTab != null) modelsTab.select();
++                        })
++                .setNegativeButton(R.string.common_word_accept, null)
++                .setOnDismissListener(dialog -> qwenDialogShowing = false)
++                .show();
++    }
++
++    private void showQwenError(String message, boolean offerOfficialSite) {
++        qwenDialogShowing = true;
++        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_connection_failed)
++                .setMessage(message)
++                .setNegativeButton(R.string.common_word_accept, null)
++                .setOnDismissListener(dialog -> qwenDialogShowing = false);
++        if (offerOfficialSite) {
++            builder.setPositiveButton(R.string.infinyte_ai_qwen_open_site_again,
++                    (dialog, which) -> openQwenOfficialSite());
++        }
++        builder.show();
++    }
++
++    private String qwenErrorMessage(Exception failure) {
++        if (failure == null) {
++            return getString(R.string.infinyte_ai_qwen_error_no_models);
++        }
++        String detail = String.valueOf(failure.getMessage());
++        String lower = detail.toLowerCase(Locale.US);
++        if (failure instanceof java.net.UnknownHostException
++                || failure instanceof java.net.ConnectException
++                || failure instanceof java.net.SocketTimeoutException
++                || lower.contains("unable to resolve host")
++                || lower.contains("failed to connect")
++                || lower.contains("network is unreachable")) {
++            return getString(R.string.infinyte_ai_qwen_error_network);
++        }
++        if (detail.contains("HTTP 401") || lower.contains("invalid_api_key")
++                || lower.contains("invalid api key")) {
++            return getString(R.string.infinyte_ai_qwen_error_invalid_key);
++        }
++        if (detail.contains("HTTP 429") || lower.contains("quota")
++                || lower.contains("rate limit") || lower.contains("insufficient")) {
++            return getString(R.string.infinyte_ai_qwen_error_quota);
++        }
++        if (detail.contains("HTTP 403") || lower.contains("permission")
++                || lower.contains("access denied") || lower.contains("forbidden")) {
++            return getString(R.string.infinyte_ai_qwen_error_permission);
++        }
++        return getString(R.string.infinyte_ai_qwen_error_generic,
++                AiProviderStore.shorten(detail, 220));
++    }
++
++    /**
++     * Sugere um modelo de texto/código somente entre os modelos que a
++     * própria API retornou. Nenhum nome é inventado ou forçado.
++     */
++    private String recommendedQwenModel(List<String> available) {
++        String best = "";
++        int bestScore = Integer.MIN_VALUE;
++        for (String model : available) {
++            String name = model.toLowerCase(Locale.US);
++            if (name.contains("image") || name.contains("audio")
++                    || name.contains("video") || name.contains("embedding")
++                    || name.contains("rerank") || name.contains("tts")
++                    || name.contains("asr") || name.contains("wan")
++                    || name.contains("cosyvoice") || name.contains("paraformer")) {
++                continue;
++            }
++            int score = 0;
++            if (name.contains("coder")) score += 100;
++            if (name.contains("code")) score += 70;
++            if (name.contains("qwen")) score += 30;
++            if (name.contains("max")) score += 25;
++            if (name.contains("plus")) score += 20;
++            if (name.contains("turbo")) score += 10;
++            if (name.contains("flash")) score += 8;
++            if (name.contains("vision") || name.contains("-vl")) score -= 15;
++            if (score > bestScore) {
++                bestScore = score;
++                best = model;
++            }
++        }
++        return best;
 +    }
 +
 +    private class ModelsAdapter extends RecyclerView.Adapter<ModelsAdapter.ViewHolder> {
@@ -14002,10 +14306,10 @@ index 0000000..18d81a9
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java
 new file mode 100644
-index 0000000..247fe53
+index 0000000..afc5441
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java
-@@ -0,0 +1,407 @@
+@@ -0,0 +1,438 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -14046,7 +14350,13 @@ index 0000000..247fe53
 +public class AiProviderStore {
 +
 +    public static final String PREFS = "ai_providers_config";
++    public static final String QWEN_PROVIDER_ID = "qwen";
++    /** Página oficial de API Keys do Model Studio, região de Singapura. */
++    public static final String QWEN_API_KEY_PAGE =
++            "https://modelstudio.console.alibabacloud.com/ap-southeast-1/settings/api-key";
 +    private static final String KEY_ALIAS = "sketchware_forge_ai_key";
++    private static final String QWEN_CONNECT_PENDING_AT = "qwen_connect_pending_at";
++    private static final long QWEN_CONNECT_PENDING_TIMEOUT_MS = 30L * 60L * 1000L;
 +
 +    public static class Provider {
 +        public final String id;
@@ -14100,6 +14410,31 @@ index 0000000..247fe53
 +            if (provider.id.equals(id)) return provider;
 +        }
 +        return byId(id);
++    }
++
++    /**
++     * Marca que o usuário iniciou a conexão guiada da Qwen. Só nesse
++     * estado o Forge pode verificar a área de transferência ao voltar
++     * para o primeiro plano; expira sozinho depois de 30 minutos.
++     */
++    public static void setQwenConnectPending(Context context, boolean pending) {
++        SharedPreferences.Editor editor = prefs(context).edit();
++        if (pending) {
++            editor.putLong(QWEN_CONNECT_PENDING_AT, System.currentTimeMillis());
++        } else {
++            editor.remove(QWEN_CONNECT_PENDING_AT);
++        }
++        editor.apply();
++    }
++
++    public static boolean isQwenConnectPending(Context context) {
++        long startedAt = prefs(context).getLong(QWEN_CONNECT_PENDING_AT, 0L);
++        if (startedAt <= 0L) return false;
++        if (System.currentTimeMillis() - startedAt > QWEN_CONNECT_PENDING_TIMEOUT_MS) {
++            setQwenConnectPending(context, false);
++            return false;
++        }
++        return true;
 +    }
 +
 +    public static boolean isCustomProvider(Provider provider) {
@@ -27454,10 +27789,10 @@ index 0000000..14c5e26
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/activity_ai_provider_config.xml b/app/src/main/res/layout/activity_ai_provider_config.xml
 new file mode 100644
-index 0000000..36bf606
+index 0000000..8e4cdb5
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_provider_config.xml
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,347 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -27578,6 +27913,73 @@ index 0000000..36bf606
 +                    android:text="@string/infinyte_ai_provider_help"
 +                    android:textAppearance="?attr/textAppearanceBodyMedium"
 +                    android:textColor="?attr/colorOnSurfaceVariant" />
++
++                <com.google.android.material.card.MaterialCardView
++                    android:id="@+id/ai_qwen_connect_card"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="16dp"
++                    android:visibility="gone"
++                    app:cardBackgroundColor="?attr/colorSurface"
++                    app:cardCornerRadius="20dp"
++                    app:cardElevation="0dp"
++                    app:strokeColor="?attr/colorOutlineVariant"
++                    app:strokeWidth="1dp">
++
++                    <LinearLayout
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:orientation="vertical"
++                        android:padding="16dp">
++
++                        <TextView
++                            android:layout_width="match_parent"
++                            android:layout_height="wrap_content"
++                            android:text="@string/infinyte_ai_qwen_connect_title"
++                            android:textAppearance="?attr/textAppearanceTitleMedium"
++                            android:textColor="?attr/colorOnSurface"
++                            android:textStyle="bold" />
++
++                        <TextView
++                            android:id="@+id/ai_qwen_connect_description"
++                            android:layout_width="match_parent"
++                            android:layout_height="wrap_content"
++                            android:layout_marginTop="6dp"
++                            android:text="@string/infinyte_ai_qwen_connect_description"
++                            android:textAppearance="?attr/textAppearanceBodyMedium"
++                            android:textColor="?attr/colorOnSurfaceVariant" />
++
++                        <com.google.android.material.button.MaterialButton
++                            android:id="@+id/ai_qwen_connect_button"
++                            android:layout_width="match_parent"
++                            android:layout_height="56dp"
++                            android:layout_marginTop="14dp"
++                            android:text="@string/infinyte_ai_qwen_connect_button"
++                            android:textStyle="bold"
++                            app:cornerRadius="28dp"
++                            app:icon="@drawable/ic_mtrl_ai"
++                            app:iconTint="?attr/colorOnPrimary" />
++
++                        <com.google.android.material.button.MaterialButton
++                            android:id="@+id/ai_qwen_guide_button"
++                            style="@style/Widget.Material3.Button.OutlinedButton"
++                            android:layout_width="match_parent"
++                            android:layout_height="52dp"
++                            android:layout_marginTop="10dp"
++                            android:text="@string/infinyte_ai_qwen_guide_button"
++                            app:cornerRadius="26dp" />
++
++                        <com.google.android.material.button.MaterialButton
++                            android:id="@+id/ai_qwen_check_clipboard_button"
++                            style="@style/Widget.Material3.Button.OutlinedButton"
++                            android:layout_width="match_parent"
++                            android:layout_height="52dp"
++                            android:layout_marginTop="10dp"
++                            android:text="@string/infinyte_ai_qwen_check_copied_key"
++                            android:visibility="gone"
++                            app:cornerRadius="26dp" />
++                    </LinearLayout>
++                </com.google.android.material.card.MaterialCardView>
 +
 +                <pro.sketchware.utility.ForgeAdBannerView
 +                    android:layout_width="match_parent"
@@ -39287,10 +39689,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..2de0907
+index 0000000..a633638
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3599 @@
+@@ -0,0 +1,3628 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -42889,6 +43291,35 @@ index 0000000..2de0907
 +    <string name="infinyte_settings_block_text_highlighting_summary">Ativa o destaque de sintaxe ao editar os parâmetros de texto dos blocos.</string>
 +    <string name="infinyte_settings_backup_filename_summary">O padrão é &quot;$projectName v$versionName ($pkgName, $versionCode) $time(yyyy-MM-dd\'T\'HHmmss)&quot;</string>
 +    <string name="infinyte_settings_theme_title">Configurações do tema</string>
++    <string name="infinyte_ai_qwen_connect_title">Conectar a Qwen automaticamente</string>
++    <string name="infinyte_ai_qwen_connect_description">O Forge abre a página oficial de chaves de API da Alibaba Cloud. Você entra, cria a chave e copia; ao voltar, o Forge detecta a chave copiada e termina a configuração sozinho.</string>
++    <string name="infinyte_ai_qwen_connect_button">Conectar Qwen automaticamente</string>
++    <string name="infinyte_ai_qwen_check_copied_key">Já copiei a chave</string>
++    <string name="infinyte_ai_qwen_connect_waiting">Aguardando a chave copiada. Crie e copie na página oficial da Alibaba, depois volte ao Forge. Você também pode colar manualmente abaixo.</string>
++    <string name="infinyte_ai_qwen_steps_title">Conectar sua conta Qwen</string>
++    <string name="infinyte_ai_qwen_steps_message">1. O Forge vai abrir a página oficial de chaves de API do Alibaba Cloud Model Studio (região de Singapura).\n\n2. Entre lá, toque em Create API Key, confirme e copie a chave completa.\n\n3. Volte ao Forge. Se a chave copiada for detectada, o Forge pede confirmação e depois configura a URL, salva a chave criptografada, testa a conexão, carrega os modelos e ativa a Qwen automaticamente.\n\nO Forge nunca vê sua senha e não cria nem copia a chave por você.</string>
++    <string name="infinyte_ai_qwen_open_official_site">Abrir site oficial</string>
++    <string name="infinyte_ai_qwen_detected_title">Chave copiada detectada</string>
++    <string name="infinyte_ai_qwen_detected_message">Detectei uma chave copiada (sk-••••). Conectar a Qwen agora? O Forge vai configurar tudo automaticamente.</string>
++    <string name="infinyte_ai_qwen_connect_now">Conectar agora</string>
++    <string name="infinyte_ai_qwen_not_now">Agora não</string>
++    <string name="infinyte_ai_qwen_no_key_title">Nenhuma chave copiada</string>
++    <string name="infinyte_ai_qwen_no_key_message">Não encontrei uma chave da Qwen na área de transferência. Na página oficial, crie a chave e toque em copiar, depois volte aqui. Você também pode colar manualmente no campo da chave de API.</string>
++    <string name="infinyte_ai_qwen_open_site_again">Abrir site de novo</string>
++    <string name="infinyte_ai_qwen_connecting">Conectando a Qwen e carregando os modelos...</string>
++    <string name="infinyte_ai_qwen_success_title">Qwen conectada</string>
++    <string name="infinyte_ai_qwen_success_message">A Qwen está ativa com %1$d modelo(s) carregado(s). Modelo sugerido para programar: %2$s. Você pode trocar quando quiser.</string>
++    <string name="infinyte_ai_qwen_success_no_model_message">A Qwen está ativa com %1$d modelo(s) carregado(s). Escolha o modelo que você quer usar.</string>
++    <string name="infinyte_ai_qwen_change_model">Trocar modelo</string>
++    <string name="infinyte_ai_qwen_error_invalid_key">A chave não foi aceita. Ela pode estar incompleta, revogada ou ter sido criada em outra região. Crie/copie uma chave na região de Singapura na página oficial e tente de novo.</string>
++    <string name="infinyte_ai_qwen_error_permission">A Alibaba recusou a conexão. Confira a permissão da chave, a cota/saldo disponível, restrições de IP e se o Model Studio está ativado na conta.</string>
++    <string name="infinyte_ai_qwen_error_quota">A cota ou o limite de uso da Qwen foi atingido. Aguarde um pouco, confira a cota/saldo na Alibaba Cloud ou escolha outro modelo/conta.</string>
++    <string name="infinyte_ai_qwen_error_network">O Forge não conseguiu alcançar a Qwen. Confira sua conexão com a internet e tente de novo.</string>
++    <string name="infinyte_ai_qwen_error_no_models">A conexão respondeu, mas nenhum modelo foi retornado para esta chave. Confira a permissão da chave e a região de Singapura, depois tente de novo.</string>
++    <string name="infinyte_ai_qwen_error_plan_key">Esta parece ser uma chave de Token/Coding Plan (sk-sp-), que usa outro endereço. Para conectar automaticamente, crie uma chave comum do Model Studio (sk-) em Singapura ou configure o endereço do plano manualmente abaixo.</string>
++    <string name="infinyte_ai_qwen_error_generic">A conexão com a Qwen falhou: %1$s</string>
++    <string name="infinyte_ai_qwen_browser_error">Nenhum navegador foi encontrado para abrir a página oficial da Alibaba.</string>
++    <string name="infinyte_ai_qwen_guide_button">Ver guia passo a passo</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -43318,7 +43749,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..fda2920 100644
+index 8d0ca8a..8beaffd 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -43363,7 +43794,7 @@ index 8d0ca8a..fda2920 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1325 @@ Please try again later"</string>
+@@ -2288,4 +2289,1354 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -44688,6 +45119,35 @@ index 8d0ca8a..fda2920 100644
 +    <string name="infinyte_settings_block_text_highlighting_summary">Enables syntax highlighting while editing blocks\' text parameters.</string>
 +    <string name="infinyte_settings_backup_filename_summary">Default is &quot;$projectName v$versionName ($pkgName, $versionCode) $time(yyyy-MM-dd\'T\'HHmmss)&quot;</string>
 +    <string name="infinyte_settings_theme_title">Theme Settings</string>
++    <string name="infinyte_ai_qwen_connect_title">Connect Qwen automatically</string>
++    <string name="infinyte_ai_qwen_connect_description">Forge opens Alibaba Cloud\'s official API Keys page. You sign in, create the key and copy it; when you return, Forge detects the copied key and finishes the setup by itself.</string>
++    <string name="infinyte_ai_qwen_connect_button">Connect Qwen automatically</string>
++    <string name="infinyte_ai_qwen_check_copied_key">I already copied the key</string>
++    <string name="infinyte_ai_qwen_connect_waiting">Waiting for the copied key. Create and copy it on Alibaba\'s official page, then return to Forge. You can also paste it manually below.</string>
++    <string name="infinyte_ai_qwen_steps_title">Connect your Qwen account</string>
++    <string name="infinyte_ai_qwen_steps_message">1. Forge will open Alibaba Cloud Model Studio\'s official API Keys page (Singapore region).\n\n2. Sign in there, tap Create API Key, confirm, and copy the complete key.\n\n3. Return to Forge. If the copied key is detected, Forge asks for confirmation and then configures the URL, saves the key encrypted, tests the connection, loads the models and activates Qwen automatically.\n\nForge never sees your password and does not create or copy the key for you.</string>
++    <string name="infinyte_ai_qwen_open_official_site">Open official site</string>
++    <string name="infinyte_ai_qwen_detected_title">Copied key detected</string>
++    <string name="infinyte_ai_qwen_detected_message">I detected a copied key (sk-••••). Connect Qwen now? Forge will configure everything automatically.</string>
++    <string name="infinyte_ai_qwen_connect_now">Connect now</string>
++    <string name="infinyte_ai_qwen_not_now">Not now</string>
++    <string name="infinyte_ai_qwen_no_key_title">No copied key found</string>
++    <string name="infinyte_ai_qwen_no_key_message">I did not find a Qwen key in the clipboard. On the official page, create the key and tap Copy, then return here. You can also paste it manually in the API key field.</string>
++    <string name="infinyte_ai_qwen_open_site_again">Open site again</string>
++    <string name="infinyte_ai_qwen_connecting">Connecting Qwen and loading models...</string>
++    <string name="infinyte_ai_qwen_success_title">Qwen connected</string>
++    <string name="infinyte_ai_qwen_success_message">Qwen is active with %1$d model(s) loaded. Suggested model for programming: %2$s. You can change it whenever you want.</string>
++    <string name="infinyte_ai_qwen_success_no_model_message">Qwen is active with %1$d model(s) loaded. Choose the model you want to use.</string>
++    <string name="infinyte_ai_qwen_change_model">Change model</string>
++    <string name="infinyte_ai_qwen_error_invalid_key">The key was not accepted. It may be incomplete, revoked, or created in a different region. Create/copy a key in the Singapore region on the official page and try again.</string>
++    <string name="infinyte_ai_qwen_error_permission">Alibaba refused the connection. Check the key permission, available quota/balance, IP restrictions and whether Model Studio is activated for the account.</string>
++    <string name="infinyte_ai_qwen_error_quota">The Qwen quota or rate limit was reached. Wait a little, check the quota/balance in Alibaba Cloud, or choose another model/account.</string>
++    <string name="infinyte_ai_qwen_error_network">Forge could not reach Qwen. Check your internet connection and try again.</string>
++    <string name="infinyte_ai_qwen_error_no_models">The connection answered, but no models were returned for this key. Check the key permission and the Singapore region, then try again.</string>
++    <string name="infinyte_ai_qwen_error_plan_key">This looks like a Token/Coding Plan key (sk-sp-), which uses a different endpoint. For automatic connection, create a pay-as-you-go Model Studio key (sk-) in Singapore, or configure the plan endpoint manually below.</string>
++    <string name="infinyte_ai_qwen_error_generic">Qwen connection failed: %1$s</string>
++    <string name="infinyte_ai_qwen_browser_error">No browser was found to open Alibaba\'s official page.</string>
++    <string name="infinyte_ai_qwen_guide_button">View step-by-step guide</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
