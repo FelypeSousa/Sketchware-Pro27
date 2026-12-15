@@ -2036,6 +2036,1477 @@ index 0000000..b7137d7
 @@ -0,0 +1 @@
 +<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3l3-3a4.237 4.237 0 0 0-6 0zm-4-4l2 2a7.074 7.074 0 0 1 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
 \ No newline at end of file
+diff --git a/app/src/main/assets/oss-pt.txt b/app/src/main/assets/oss-pt.txt
+new file mode 100644
+index 0000000..0e8ba15
+--- /dev/null
++++ b/app/src/main/assets/oss-pt.txt
+@@ -0,0 +1,1465 @@
++Copyright ⓒ Sketchware. Todos os direitos reservados.
++
++Este aplicativo usa Software de Código Aberto (OSS). Você pode encontrar o código-fonte desses projetos de código aberto, junto com as informações de licença aplicáveis, abaixo.
++Somos profundamente gratos a esses desenvolvedores por seu trabalho e suas contribuições.
++
++* Scratch
++
++	Este software é baseado em parte do Scratch (scratch.mit.edu)
++	https://opensource.org/licenses/MIT
++
++* Spring Framework
++
++	https://spring.io
++	Copyright (c) 2013-2014 Pivotal Software, Inc
++
++* Android Open Source Project
++
++	https://source.android.com
++	Apache-2.0 License
++
++* Android Jetpack
++
++	https://android.googlesource.com/platform/frameworks/support
++	Apache-2.0 License
++
++* Material Components for Android
++
++	https://github.com/material-components/material-components-android
++	Apache-2.0 License
++
++* The Bouncy Castle
++
++	https://www.bouncycastle.org
++	Copyright (c) 2000-2012 The Legion Of The Bouncy Castle
++
++* Gson
++
++	https://github.com/google/gson
++	Apache-2.0 License
++
++* Jackson-annotations
++
++	https://github.com/FasterXML/jackson-annotations
++	Apache-2.0 License
++
++* Jackson-core
++
++ 	https://github.com/FasterXML/jackson-core
++ 	Apache-2.0 License
++
++* kellinwood zip-signer
++
++	http://code.google.com/p/zip-signer
++	Apache-2.0 License
++
++* Lottie
++
++    https://github.com/airbnb/lottie
++    Apache-2.0 License
++
++* icons8
++	http://icons8.com
++
++* Cute Blue Teddy Bear Clipart
++	clipartfox.com
++	por mr jorge cruz, de cary
++
++
++Bibliotecas adicionadas com o Sketchware Pro
++
++* R8
++
++	https://r8.googlesource.com
++	Licença própria, leia o texto completo mais abaixo
++	Nenhuma alteração feita na v8.9.35
++
++* hdodenhof/CircleImageView
++
++	https://github.com/hdodenhof/CircleImageView
++	Apache-2.0 License
++	Nenhuma alteração feita na v3.1.0
++
++* Rosemoe/sora-editor
++
++	https://github.com/Rosemoe/sora-editor
++	GNU Lesser General Public License v2.1
++	Nenhuma alteração feita na v0.23.5
++
++* PranavPurwar/FilePicker
++
++	https://github.com/PranavPurwar/FilePicker
++	MIT License
++	Nenhuma alteração feita na v1.0.0 (revisão b977843db348f6e19ad4746fe69ef3207a6ef867)
++
++* Cosmic-IDE/DependencyResolver
++
++    https://github.com/Cosmic-IDE/DependencyResolver
++    GNU General Public License v3.0
++    Nenhuma alteração feita na v1.1.1 (revisão 290880eb6cec27dadbab8ab8257f9f688daf45b3)
++
++* Cosmic-IDE/kotlinc-android
++
++    https://github.com/Cosmic-IDE/kotlinc-android
++    Apache 2.0 License
++    v2.0.0 modificada para funcionar no Android
++    Nenhuma alteração feita na v2.0.0 (revisão f49c67a8c011f5b2b2bec1e2975415cd73392d3b)
++
++* Iyxan23/zipalign-java
++
++    https://github.com/Iyxan23/zipalign-java
++    MIT License
++    Nenhuma alteração feita na v1.0 (revisão 942d4351a1b0a42a09a5137b6054e1b6d193fc60)
++
++* bundletool
++
++	https://github.com/google/bundletool
++	Apache-2.0 License
++	Nenhuma alteração feita na v1.18.1
++
++* OkHttp
++
++	https://github.com/square/okhttp/tree/okhttp_4.12.x
++	Apache-2.0 License
++	Nenhuma alteração feita na v4.12.0
++
++	* Okio
++
++		https://github.com/square/okio
++		Apache-2.0 License
++		Nenhuma alteração feita na v3.12.0
++
++* Eclipse Java Compiler
++
++	https://www.eclipse.org
++	Eclipse Public License Version 1.0
++	Nenhuma alteração na v3.26.0
++
++* libsu:core
++
++    https://github.com/topjohnwu/libsu
++    Apache-2.0 License
++    Nenhuma alteração feita na v5.0.4
++
++* aapt2 buildscripts
++
++    https://github.com/lzhiyong/android-sdk-tools
++    Apache-2.0 License
++    Nenhuma alteração feita na v33.0.3
++
++
++Textos completos das licenças
++
++* Eclipse Public License Version 1.0
++
++Eclipse Public License - v 1.0
++
++O PROGRAMA QUE ACOMPANHA ESTE DOCUMENTO É FORNECIDO SOB OS TERMOS DESTA ECLIPSE PUBLIC
++LICENSE ("ACORDO"). QUALQUER USO, REPRODUÇÃO OU DISTRIBUIÇÃO DO PROGRAMA
++CONSTITUI A ACEITAÇÃO DESTE ACORDO PELO DESTINATÁRIO.
++
++1. DEFINIÇÕES
++
++"Contribuição" significa:
++     a) no caso do Contribuidor inicial, o código inicial e a
++     documentação distribuídos sob este Acordo, e
++     b) no caso de cada Contribuidor subsequente:
++          i) alterações no Programa, e
++          ii) adições ao Programa;
++
++quando tais alterações e/ou adições ao Programa se originam desse
++Contribuidor específico e são distribuídas por ele. Uma Contribuição "se origina" de um
++Contribuidor se tiver sido adicionada ao Programa pelo próprio Contribuidor ou por
++qualquer pessoa agindo em nome desse Contribuidor. As Contribuições não incluem
++adições ao Programa que: (i) sejam módulos de software separados
++distribuídos em conjunto com o Programa sob seu próprio acordo de licença,
++e (ii) não sejam obras derivadas do Programa.
++"Contribuidor" significa qualquer pessoa ou entidade que distribui o Programa.
++
++"Patentes Licenciadas" significam reivindicações de patente licenciáveis por um Contribuidor que são
++necessariamente infringidas pelo uso ou pela venda de sua Contribuição isoladamente ou quando
++combinada com o Programa.
++
++"Programa" significa as Contribuições distribuídas de acordo com este
++Acordo.
++
++"Destinatário" significa qualquer pessoa que recebe o Programa sob este Acordo,
++incluindo todos os Contribuidores.
++
++2. CONCESSÃO DE DIREITOS
++
++     a) Sujeito aos termos deste Acordo, cada Contribuidor concede, por meio deste,
++     ao Destinatário uma licença de direitos autorais não exclusiva, mundial e isenta de royalties para
++     reproduzir, preparar obras derivadas de, exibir publicamente, executar publicamente,
++     distribuir e sublicenciar a Contribuição desse Contribuidor,
++     se houver, e tais obras derivadas, na forma de código-fonte e código-objeto.
++
++     b) Sujeito aos termos deste Acordo, cada Contribuidor concede, por meio deste,
++     ao Destinatário uma licença de patente não exclusiva, mundial e isenta de royalties sob as
++     Patentes Licenciadas para fabricar, usar, vender, oferecer para venda, importar e, de outra forma,
++     transferir a Contribuição desse Contribuidor, se houver, na forma de código-fonte e
++     código-objeto. Esta licença de patente se aplicará à combinação da
++     Contribuição com o Programa se, no momento em que a Contribuição for
++     adicionada pelo Contribuidor, tal adição da Contribuição fizer com que essa
++     combinação seja abrangida pelas Patentes Licenciadas. A licença de patente
++     não se aplicará a nenhuma outra combinação que inclua a Contribuição.
++     Nenhum hardware em si é licenciado por meio deste Acordo.
++
++     c) O Destinatário compreende que, embora cada Contribuidor conceda as
++     licenças sobre suas Contribuições estabelecidas neste documento, nenhum Contribuidor oferece
++     garantias de que o Programa não infringe a patente
++     ou outros direitos de propriedade intelectual de qualquer outra entidade. Cada
++     Contribuidor se exime de qualquer responsabilidade perante o Destinatário por reivindicações apresentadas por
++     qualquer outra entidade com base em infração de direitos de propriedade intelectual ou
++     por outro motivo. Como condição para exercer os direitos e as licenças concedidos
++     por meio deste Acordo, cada Destinatário assume, por meio deste, a responsabilidade exclusiva de obter
++     quaisquer outros direitos de propriedade intelectual necessários, se houver. Por exemplo, se uma
++     licença de patente de terceiros for necessária para permitir que o Destinatário distribua
++     o Programa, é responsabilidade do Destinatário adquirir essa licença
++     antes de distribuir o Programa.
++
++     d) Cada Contribuidor declara que, até onde sabe, possui direitos autorais
++     suficientes sobre sua Contribuição, se houver, para conceder a licença de direitos autorais
++     estabelecida neste Acordo.
++
++3. REQUISITOS
++Um Contribuidor pode optar por distribuir o Programa na forma de código-objeto sob
++seu próprio acordo de licença, desde que:
++
++     a) cumpra os termos e as condições deste Acordo; e
++
++     b) seu acordo de licença:
++          i) isente efetivamente, em nome de todos os Contribuidores, todas as
++          garantias e condições, expressas e implícitas, incluindo garantias
++          ou condições de titularidade e não infração, e garantias implícitas
++          ou condições de comercialização e adequação a uma finalidade
++          específica;
++          ii) exclua efetivamente, em nome de todos os Contribuidores, toda a responsabilidade
++          por danos, incluindo danos diretos, indiretos, especiais, incidentais e
++          consequentes, como lucros cessantes;
++          iii) declare que quaisquer disposições que difiram deste Acordo são
++          oferecidas somente por esse Contribuidor, e não por nenhuma outra parte; e
++          iv) declare que o código-fonte do Programa está disponível junto a esse
++          Contribuidor e informe aos licenciados como obtê-lo de maneira razoável
++          em ou por meio de um meio normalmente usado para troca de
++          software.
++
++Quando o Programa for disponibilizado na forma de código-fonte:
++
++     a) ele deve ser disponibilizado sob este Acordo; e
++
++     b) uma cópia deste Acordo deve ser incluída com cada cópia do
++     Programa.
++Os Contribuidores não podem remover nem alterar nenhum aviso de direitos autorais contido no
++Programa.
++
++Cada Contribuidor deve identificar-se como o autor de sua Contribuição,
++se houver, de maneira que permita razoavelmente aos Destinatários subsequentes identificar
++o autor da Contribuição.
++
++4. DISTRIBUIÇÃO COMERCIAL
++Distribuidores comerciais de software podem aceitar certas responsabilidades com
++relação a usuários finais, parceiros comerciais e semelhantes. Embora esta licença tenha
++por objetivo facilitar o uso comercial do Programa, o Contribuidor que
++inclui o Programa em uma oferta de produto comercial deve fazê-lo de maneira
++que não crie responsabilidade potencial para outros Contribuidores. Portanto,
++se um Contribuidor incluir o Programa em uma oferta de produto comercial, esse
++Contribuidor ("Contribuidor Comercial") concorda, por meio deste, em defender e indenizar
++todos os outros Contribuidores ("Contribuidor Indenizado") contra quaisquer perdas,
++danos e custos (coletivamente, "Perdas") decorrentes de reivindicações, processos judiciais e
++outras ações judiciais movidas por terceiros contra o Contribuidor
++Indenizado, na medida em que sejam causados pelos atos ou omissões desse Contribuidor
++Comercial em conexão com sua distribuição do Programa em uma oferta de produto
++comercial. As obrigações desta seção não se aplicam a nenhuma reivindicação
++ou Perdas relacionadas a qualquer infração real ou alegada de propriedade intelectual.
++Para se qualificar, um Contribuidor Indenizado deve: a)
++notificar prontamente o Contribuidor Comercial por escrito sobre tal reivindicação, e b)
++permitir que o Contribuidor Comercial controle, e cooperar com o Contribuidor
++Comercial, na defesa e em quaisquer negociações de acordo relacionadas. O
++Contribuidor Indenizado pode participar de qualquer reivindicação desse tipo por sua própria conta.
++
++Por exemplo, um Contribuidor pode incluir o Programa em uma oferta de produto comercial,
++o Produto X. Esse Contribuidor é, então, um Contribuidor Comercial. Se
++esse Contribuidor Comercial fizer alegações de desempenho ou oferecer
++garantias relacionadas ao Produto X, essas alegações de desempenho e garantias são
++de responsabilidade exclusiva desse Contribuidor Comercial. Nos termos desta seção, o
++Contribuidor Comercial teria de defender reivindicações contra os outros
++Contribuidores relacionadas a essas alegações de desempenho e garantias e, se um
++tribunal exigir que qualquer outro Contribuidor pague quaisquer danos em decorrência disso, o
++Contribuidor Comercial deverá pagar esses danos.
++
++5. AUSÊNCIA DE GARANTIA
++EXCETO CONFORME EXPRESSAMENTE ESTABELECIDO NESTE ACORDO, O PROGRAMA É FORNECIDO "NO ESTADO
++EM QUE SE ENCONTRA", SEM GARANTIAS OU CONDIÇÕES DE QUALQUER TIPO, SEJAM ELAS EXPRESSAS OU
++IMPLÍCITAS, INCLUINDO, SEM LIMITAÇÃO, QUAISQUER GARANTIAS OU CONDIÇÕES DE TITULARIDADE,
++NÃO INFRAÇÃO, COMERCIALIZAÇÃO OU ADEQUAÇÃO A UMA FINALIDADE ESPECÍFICA. Cada
++Destinatário é o único responsável por determinar a adequação do uso
++e da distribuição do Programa e assume todos os riscos associados ao seu
++exercício dos direitos previstos neste Acordo, incluindo, mas não se limitando aos
++riscos e custos de erros do programa, conformidade com as leis aplicáveis, danos
++ou perda de dados, programas ou equipamentos, e indisponibilidade ou interrupção das
++operações.
++
++6. ISENÇÃO DE RESPONSABILIDADE
++EXCETO CONFORME EXPRESSAMENTE ESTABELECIDO NESTE ACORDO, NEM O DESTINATÁRIO NEM QUAISQUER
++CONTRIBUIDORES SERÃO RESPONSÁVEIS POR QUAISQUER DANOS DIRETOS, INDIRETOS, INCIDENTAIS,
++ESPECIAIS, EXEMPLARES OU CONSEQUENTES (INCLUINDO, SEM LIMITAÇÃO,
++LUCROS CESSANTES), INDEPENDENTEMENTE DE COMO TENHAM SIDO CAUSADOS E SOB QUALQUER TEORIA DE RESPONSABILIDADE, SEJA EM
++CONTRATO, RESPONSABILIDADE OBJETIVA OU RESPONSABILIDADE CIVIL (INCLUINDO NEGLIGÊNCIA OU OUTRA),
++DECORRENTES, DE QUALQUER FORMA, DO USO OU DA DISTRIBUIÇÃO DO PROGRAMA OU DO
++EXERCÍCIO DE QUAISQUER DIREITOS CONCEDIDOS POR MEIO DESTE ACORDO, MESMO SE AVISADOS DA POSSIBILIDADE
++DE TAIS DANOS.
++
++7. DISPOSIÇÕES GERAIS
++
++Se qualquer disposição deste Acordo for inválida ou inexequível nos termos da
++legislação aplicável, isso não afetará a validade ou a exequibilidade do
++restante dos termos deste Acordo e, sem qualquer ação adicional das
++partes deste Acordo, tal disposição será reformada na medida mínima
++necessária para tornar essa disposição válida e exequível.
++
++Se o Destinatário mover uma ação judicial de patente contra qualquer entidade (incluindo uma
++reconvenção ou contrarreivindicação em um processo judicial) alegando que o próprio Programa
++(excluindo combinações do Programa com outro software ou hardware)
++infringe a(s) patente(s) desse Destinatário, então os direitos desse Destinatário concedidos
++nos termos da Seção 2(b) serão encerrados na data em que essa ação judicial for movida.
++
++Todos os direitos do Destinatário previstos neste Acordo serão encerrados se ele deixar de
++cumprir qualquer um dos termos ou condições materiais deste Acordo e não
++corrigir tal descumprimento em um período razoável após tomar conhecimento de
++tal não conformidade. Se todos os direitos do Destinatário previstos neste Acordo forem encerrados, o
++Destinatário concorda em cessar o uso e a distribuição do Programa assim que for
++razoavelmente praticável. No entanto, as obrigações do Destinatário previstas neste Acordo
++e quaisquer licenças concedidas pelo Destinatário relacionadas ao Programa continuarão
++e permanecerão vigentes.
++
++Todos têm permissão para copiar e distribuir cópias deste Acordo, mas, para
++evitar inconsistências, o Acordo é protegido por direitos autorais e só pode ser
++modificado da seguinte maneira. O Responsável pelo Acordo reserva-se o direito de
++publicar novas versões (incluindo revisões) deste Acordo de tempos em
++tempos. Ninguém, além do Responsável pelo Acordo, tem o direito de modificar este
++Acordo. A Eclipse Foundation é a Responsável inicial pelo Acordo. A
++Eclipse Foundation pode atribuir a responsabilidade de atuar como Responsável pelo
++Acordo a uma entidade separada adequada. Cada nova versão do Acordo receberá
++um número de versão distintivo. O Programa (incluindo as
++Contribuições) sempre poderá ser distribuído sujeito à versão do
++Acordo sob a qual foi recebido. Além disso, após a publicação de uma nova versão do
++Acordo, o Contribuidor poderá optar por distribuir o Programa
++(incluindo suas Contribuições) sob a nova versão. Exceto conforme expressamente
++estabelecido nas Seções 2(a) e 2(b) acima, o Destinatário não recebe nenhum direito ou
++licença sobre a propriedade intelectual de qualquer Contribuidor nos termos deste Acordo,
++seja de forma expressa, implícita, por preclusão ou de outra forma. Todos os direitos sobre o
++Programa não expressamente concedidos nos termos deste Acordo são reservados.
++
++Este Acordo é regido pelas leis do Estado de Nova York e pelas
++leis de propriedade intelectual dos Estados Unidos da América. Nenhuma parte deste
++Acordo moverá uma ação judicial nos termos deste Acordo mais de um ano
++após o surgimento da causa da ação. Cada parte renuncia aos seus direitos a um julgamento por júri
++em qualquer litígio resultante.
++
++* Apache-2.0 License
++
++                                 Apache License
++                           Versão 2.0, janeiro de 2004
++                        http://www.apache.org/licenses/
++
++   TERMOS E CONDIÇÕES DE USO, REPRODUÇÃO E DISTRIBUIÇÃO
++
++   1. Definições.
++
++      "Licença" significa os termos e condições de uso, reprodução
++      e distribuição definidos nas Seções 1 a 9 deste documento.
++
++      "Licenciante" significa o detentor dos direitos autorais ou a entidade
++      autorizada pelo detentor dos direitos autorais que concede a Licença.
++
++      "Entidade Legal" significa a união da entidade atuante e de todas as
++      demais entidades que controlam, são controladas por, ou estão sob
++      controle comum com essa entidade. Para os fins desta definição,
++      "controle" significa (i) o poder, direto ou indireto, de determinar
++      a direção ou a gestão de tal entidade, seja por contrato ou de
++      outra forma, ou (ii) a propriedade de cinquenta por cento (50%) ou mais
++      das ações em circulação, ou (iii) a propriedade beneficiária de tal entidade.
++
++      "Você" (ou "Seu") significa um indivíduo ou Entidade Legal que
++      exerce as permissões concedidas por esta Licença.
++
++      Forma "Fonte" significa a forma preferencial para fazer modificações,
++      incluindo, entre outros, código-fonte de software, fonte de
++      documentação e arquivos de configuração.
++
++      Forma "Objeto" significa qualquer forma resultante da transformação
++      ou tradução mecânica de uma forma Fonte, incluindo, entre outros,
++      código-objeto compilado, documentação gerada e conversões para
++      outros tipos de mídia.
++
++      "Obra" significa a obra de autoria, seja em forma Fonte ou
++      Objeto, disponibilizada sob a Licença, conforme indicado por um
++      aviso de direitos autorais incluído na obra ou anexado a ela
++      (um exemplo é fornecido no Apêndice abaixo).
++
++      "Obras Derivadas" significa qualquer obra, seja em forma Fonte ou Objeto,
++      que seja baseada na Obra (ou derivada dela) e para a qual as
++      revisões editoriais, anotações, elaborações ou outras modificações
++      representem, como um todo, uma obra original de autoria. Para os fins
++      desta Licença, Obras Derivadas não incluem obras que permaneçam
++      separáveis das interfaces da Obra e das Obras Derivadas dela, ou que
++      apenas se vinculem (ou se liguem por nome) a essas interfaces.
++
++      "Contribuição" significa qualquer obra de autoria, incluindo
++      a versão original da Obra e quaisquer modificações ou acréscimos
++      a essa Obra ou às Obras Derivadas dela, que seja intencionalmente
++      submetida ao Licenciante para inclusão na Obra pelo detentor dos
++      direitos autorais ou por um indivíduo ou Entidade Legal autorizado a
++      submetê-la em nome do detentor dos direitos autorais. Para os fins
++      desta definição, "submetida" significa qualquer forma de comunicação
++      eletrônica, verbal ou escrita enviada ao Licenciante ou a seus
++      representantes, incluindo, entre outros, comunicação em listas de
++      discussão por e-mail, sistemas de controle de código-fonte e sistemas
++      de rastreamento de problemas gerenciados pelo Licenciante, ou em seu
++      nome, com o propósito de discutir e melhorar a Obra, mas excluindo
++      comunicação que seja visivelmente marcada ou de outra forma
++      designada por escrito pelo detentor dos direitos autorais como
++      "Not a Contribution" ("Não é uma Contribuição").
++
++      "Contribuidor" significa o Licenciante e qualquer indivíduo ou Entidade
++      Legal em nome do qual uma Contribuição tenha sido recebida pelo
++      Licenciante e posteriormente incorporada à Obra.
++
++   2. Concessão de Licença de Direitos Autorais. Sujeito aos termos e
++      condições desta Licença, cada Contribuidor concede a Você uma licença
++      de direitos autorais perpétua, mundial, não exclusiva, gratuita,
++      isenta de royalties e irrevogável para reproduzir, preparar Obras
++      Derivadas, exibir publicamente, executar publicamente, sublicenciar e
++      distribuir a Obra e tais Obras Derivadas em forma Fonte ou Objeto.
++
++   3. Concessão de Licença de Patente. Sujeito aos termos e condições
++      desta Licença, cada Contribuidor concede a Você uma licença de patente
++      perpétua, mundial, não exclusiva, gratuita, isenta de royalties e
++      irrevogável (exceto conforme estabelecido nesta seção) para fazer,
++      mandar fazer, usar, oferecer para venda, vender, importar e de outra
++      forma transferir a Obra, onde tal licença se aplica apenas às
++      reivindicações de patente licenciáveis por esse Contribuidor que sejam
++      necessariamente infringidas por sua(s) Contribuição(ões) isoladamente ou
++      pela combinação de sua(s) Contribuição(ões) com a Obra à qual tal(is)
++      Contribuição(ões) foi(foram) submetida(s). Se Você instaurar litígio de
++      patente contra qualquer entidade (incluindo reconvenção ou pedido
++      contraposto em uma ação judicial) alegando que a Obra ou uma
++      Contribuição incorporada à Obra constitui infração direta ou
++      contributiva de patente, então quaisquer licenças de patente
++      concedidas a Você sob esta Licença para essa Obra serão encerradas
++      na data em que tal litígio for ajuizado.
++
++   4. Redistribuição. Você pode reproduzir e distribuir cópias da
++      Obra ou de Obras Derivadas dela em qualquer meio, com ou sem
++      modificações, e em forma Fonte ou Objeto, desde que Você
++      cumpra as seguintes condições:
++
++      (a) Você deve fornecer a quaisquer outros destinatários da Obra ou
++          das Obras Derivadas uma cópia desta Licença; e
++
++      (b) Você deve fazer com que quaisquer arquivos modificados tragam
++          avisos destacados declarando que Você alterou os arquivos; e
++
++      (c) Você deve manter, na forma Fonte de quaisquer Obras Derivadas
++          que Você distribuir, todos os avisos de direitos autorais, patente,
++          marca registrada e atribuição da forma Fonte da Obra,
++          excluindo aqueles avisos que não digam respeito a nenhuma parte
++          das Obras Derivadas; e
++
++      (d) Se a Obra incluir um arquivo de texto "NOTICE" como parte de sua
++          distribuição, então quaisquer Obras Derivadas que Você distribuir
++          devem incluir uma cópia legível dos avisos de atribuição contidos
++          nesse arquivo NOTICE, excluindo aqueles avisos que não digam
++          respeito a nenhuma parte das Obras Derivadas, em pelo menos um
++          dos seguintes lugares: em um arquivo de texto NOTICE distribuído
++          como parte das Obras Derivadas; na forma Fonte ou na
++          documentação, se fornecida junto com as Obras Derivadas; ou
++          em uma exibição gerada pelas Obras Derivadas, se e onde
++          tais avisos de terceiros normalmente aparecerem. O conteúdo
++          do arquivo NOTICE é apenas para fins informativos e
++          não modifica a Licença. Você pode adicionar Seus próprios avisos
++          de atribuição nas Obras Derivadas que Você distribuir, ao lado
++          do texto NOTICE da Obra ou como um adendo a ele, desde
++          que tais avisos adicionais de atribuição não possam ser
++          interpretados como modificação da Licença.
++
++      Você pode adicionar Sua própria declaração de direitos autorais às Suas
++      modificações e pode fornecer termos e condições de licença adicionais
++      ou diferentes para uso, reprodução ou distribuição de Suas
++      modificações, ou de quaisquer Obras Derivadas como um todo, desde que
++      Seu uso, reprodução e distribuição da Obra de outra forma cumpram
++      as condições estabelecidas nesta Licença.
++
++   5. Submissão de Contribuições. Salvo se Você declarar explicitamente
++      o contrário, qualquer Contribuição intencionalmente submetida para
++      inclusão na Obra por Você ao Licenciante estará sob os termos e
++      condições desta Licença, sem quaisquer termos ou condições adicionais.
++      Não obstante o exposto acima, nada neste documento substituirá ou
++      modificará os termos de qualquer acordo de licença separado que você
++      possa ter firmado com o Licenciante em relação a tais Contribuições.
++
++   6. Marcas Registradas. Esta Licença não concede permissão para usar os
++      nomes comerciais, marcas registradas, marcas de serviço ou nomes de
++      produtos do Licenciante, exceto conforme necessário para uso razoável
++      e costumeiro ao descrever a origem da Obra e ao reproduzir o
++      conteúdo do arquivo NOTICE.
++
++   7. Isenção de Garantia. Salvo se exigido pela lei aplicável ou
++      acordado por escrito, o Licenciante fornece a Obra (e cada
++      Contribuidor fornece suas Contribuições) "COMO ESTÁ" ("AS IS"),
++      SEM GARANTIAS OU CONDIÇÕES DE QUALQUER TIPO, expressas ou
++      implícitas, incluindo, sem limitação, quaisquer garantias ou condições
++      de TITULARIDADE, NÃO INFRAÇÃO, COMERCIALIZAÇÃO ou ADEQUAÇÃO A UMA
++      FINALIDADE ESPECÍFICA. Você é o único responsável por determinar a
++      adequação do uso ou da redistribuição da Obra e assume quaisquer
++      riscos associados ao Seu exercício das permissões sob esta Licença.
++
++   8. Limitação de Responsabilidade. Em nenhum caso e sob nenhuma teoria
++      jurídica, seja por ato ilícito (incluindo negligência), contrato ou de
++      outra forma, salvo se exigido pela lei aplicável (como atos deliberados
++      e gravemente negligentes) ou acordado por escrito, qualquer Contribuidor
++      será responsável perante Você por danos, incluindo quaisquer danos
++      diretos, indiretos, especiais, incidentais ou consequenciais de qualquer
++      natureza decorrentes desta Licença ou do uso ou da incapacidade de usar
++      a Obra (incluindo, entre outros, danos por perda de fundo de comércio,
++      paralisação do trabalho, falha ou mau funcionamento de computador, ou
++      quaisquer outros danos ou perdas comerciais), mesmo que tal Contribuidor
++      tenha sido avisado da possibilidade de tais danos.
++
++   9. Aceitação de Garantia ou Responsabilidade Adicional. Ao redistribuir
++      a Obra ou Obras Derivadas dela, Você pode optar por oferecer,
++      e cobrar uma taxa por, a aceitação de suporte, garantia, indenização
++      ou outras obrigações e/ou direitos de responsabilidade consistentes com
++      esta Licença. No entanto, ao aceitar tais obrigações, Você pode agir
++      apenas em Seu próprio nome e sob Sua exclusiva responsabilidade, não em
++      nome de qualquer outro Contribuidor, e apenas se Você concordar em
++      indenizar, defender e isentar cada Contribuidor de qualquer
++      responsabilidade incorrida por tal Contribuidor, ou de reivindicações
++      apresentadas contra ele, em razão de você aceitar qualquer garantia ou
++      responsabilidade adicional desse tipo.
++
++   FIM DOS TERMOS E CONDIÇÕES
++
++   APÊNDICE: Como aplicar a Apache License ao seu trabalho.
++
++      Para aplicar a Apache License ao seu trabalho, anexe o seguinte
++      aviso padrão, com os campos entre colchetes "[]" substituídos
++      pelas suas próprias informações de identificação. (Não inclua os
++      colchetes!) O texto deve ser inserido na sintaxe de comentário
++      apropriada para o formato do arquivo. Também recomendamos que um
++      nome de arquivo ou classe e uma descrição da finalidade sejam incluídos
++      na mesma "página impressa" que o aviso de direitos autorais, para
++      facilitar a identificação em arquivos de terceiros.
++
++   Copyright [yyyy] [nome do detentor dos direitos autorais]
++
++   Licenciado sob a Apache License, Versão 2.0 (a "Licença");
++   você não pode usar este arquivo exceto em conformidade com a Licença.
++   Você pode obter uma cópia da Licença em
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Salvo se exigido pela lei aplicável ou acordado por escrito, o software
++   distribuído sob a Licença é distribuído "COMO ESTÁ" ("AS IS"),
++   SEM GARANTIAS OU CONDIÇÕES DE QUALQUER TIPO, expressas ou implícitas.
++   Consulte a Licença para o texto específico que rege as permissões e
++   limitações sob a Licença.
++
++* GNU General Public License v2.0
++
++                    GNU GENERAL PUBLIC LICENSE
++                       Versão 2, junho de 1991
++
++ Copyright (C) 1989, 1991 Free Software Foundation, Inc.,
++ 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
++ Todos têm permissão para copiar e distribuir cópias literais
++ deste documento de licença, mas alterá-lo não é permitido.
++
++                            Preâmbulo
++
++  As licenças da maioria dos softwares são projetadas para tirar sua
++liberdade de compartilhá-los e alterá-los. Em contraste, a GNU General
++Public License tem a intenção de garantir sua liberdade de compartilhar e
++alterar software livre — para garantir que o software seja livre para todos
++os seus usuários. Esta General Public License se aplica à maioria dos
++softwares da Free Software Foundation e a qualquer outro programa cujos
++autores se comprometam a usá-la. (Alguns outros softwares da Free Software
++Foundation são cobertos, em vez disso, pela GNU Lesser General Public
++License.) Você pode aplicá-la aos seus programas também.
++
++  Quando falamos de software livre, estamos nos referindo à liberdade, não
++ao preço. Nossas General Public Licenses são projetadas para garantir que
++você tenha a liberdade de distribuir cópias de software livre (e cobrar por
++este serviço, se desejar), que você receba o código-fonte ou possa obtê-lo
++se quiser, que você possa alterar o software ou usar partes dele em novos
++programas livres; e que você saiba que pode fazer essas coisas.
++
++  Para proteger seus direitos, precisamos fazer restrições que proíbam
++qualquer pessoa de negar a você esses direitos ou de pedir que você renuncie
++aos direitos. Essas restrições se traduzem em certas responsabilidades para
++você, se você distribuir cópias do software, ou se o modificar.
++
++  Por exemplo, se você distribuir cópias de tal programa, seja
++gratuitamente ou mediante taxa, você deve dar aos destinatários todos os
++direitos que você tem. Você deve garantir que eles também recebam ou possam
++obter o código-fonte. E você deve mostrar a eles estes termos, para que
++saibam seus direitos.
++
++  Protegemos seus direitos com duas etapas: (1) registrar os direitos
++autorais do software e (2) oferecer a você esta licença, que lhe dá
++permissão legal para copiar, distribuir e/ou modificar o software.
++
++  Além disso, para a proteção de cada autor e a nossa, queremos garantir
++que todos entendam que não há garantia para este software livre. Se o
++software for modificado por outra pessoa e repassado, queremos que seus
++destinatários saibam que o que eles têm não é o original, para que quaisquer
++problemas introduzidos por outros não reflitam na reputação dos autores
++originais.
++
++  Por fim, qualquer programa livre é constantemente ameaçado por patentes
++de software. Desejamos evitar o perigo de que redistribuidores de um programa
++livre obtenham individualmente licenças de patente, tornando, na prática, o
++programa proprietário. Para evitar isso, deixamos claro que qualquer patente
++deve ser licenciada para uso livre de todos ou não ser licenciada de forma
++alguma.
++
++  Os termos e condições precisos para cópia, distribuição e modificação
++seguem abaixo.
++
++                    GNU GENERAL PUBLIC LICENSE
++   TERMOS E CONDIÇÕES PARA CÓPIA, DISTRIBUIÇÃO E MODIFICAÇÃO
++
++  0. Esta Licença se aplica a qualquer programa ou outra obra que contenha
++um aviso colocado pelo detentor dos direitos autorais dizendo que ela pode
++ser distribuída sob os termos desta General Public License. O "Programa",
++abaixo, refere-se a qualquer programa ou obra desse tipo, e uma "obra baseada
++no Programa" significa o Programa ou qualquer obra derivada sob a lei de
++direitos autorais: ou seja, uma obra que contenha o Programa ou uma parte
++dele, seja literalmente ou com modificações e/ou traduzida para outro idioma.
++(Doravante, a tradução está incluída, sem limitação, no termo
++"modificação".) Cada licenciado é tratado como "você".
++
++Atividades diferentes de cópia, distribuição e modificação não são
++cobertas por esta Licença; elas estão fora de seu escopo. O ato de executar
++o Programa não é restrito, e a saída do Programa é coberta apenas se seu
++conteúdo constituir uma obra baseada no Programa (independentemente de ter
++sido feita pela execução do Programa). Se isso é verdade depende do que o
++Programa faz.
++
++  1. Você pode copiar e distribuir cópias literais do código-fonte do
++Programa conforme você o recebe, em qualquer meio, desde que você publique
++de forma visível e apropriada em cada cópia um aviso apropriado de direitos
++autorais e uma isenção de garantia; mantenha intactos todos os avisos que se
++refiram a esta Licença e à ausência de qualquer garantia; e dê a quaisquer
++outros destinatários do Programa uma cópia desta Licença junto com o
++Programa.
++
++Você pode cobrar uma taxa pelo ato físico de transferir uma cópia e pode,
++a seu critério, oferecer proteção de garantia em troca de uma taxa.
++
++  2. Você pode modificar sua cópia ou cópias do Programa ou qualquer parte
++dele, formando assim uma obra baseada no Programa, e copiar e distribuir tais
++modificações ou obra sob os termos da Seção 1 acima, desde que você também
++cumpra todas estas condições:
++
++    a) Você deve fazer com que os arquivos modificados tragam avisos
++    destacados declarando que você alterou os arquivos e a data de qualquer
++    alteração.
++
++    b) Você deve fazer com que qualquer obra que você distribua ou publique,
++    que, no todo ou em parte, contenha o Programa ou qualquer parte dele, ou
++    seja derivada dele, seja licenciada como um todo, sem custo, a todos os
++    terceiros sob os termos desta Licença.
++
++    c) Se o programa modificado normalmente lê comandos de forma interativa
++    quando executado, você deve fazer com que ele, quando iniciado para tal
++    uso interativo da maneira mais comum, imprima ou exiba um anúncio
++    incluindo um aviso apropriado de direitos autorais e um aviso de que não
++    há garantia (ou então, dizendo que você fornece uma garantia) e de que os
++    usuários podem redistribuir o programa sob estas condições, e informando
++    ao usuário como ver uma cópia desta Licença. (Exceção: se o próprio
++    Programa for interativo, mas normalmente não imprimir tal anúncio, sua
++    obra baseada no Programa não é obrigada a imprimir um anúncio.)
++
++Estes requisitos se aplicam à obra modificada como um todo. Se seções
++identificáveis dessa obra não forem derivadas do Programa e puderem ser
++razoavelmente consideradas obras independentes e separadas em si mesmas,
++então esta Licença e seus termos não se aplicam a essas seções quando você as
++distribuir como obras separadas. Mas quando você distribuir as mesmas seções
++como parte de um todo que seja uma obra baseada no Programa, a distribuição
++do todo deve ser feita nos termos desta Licença, cujas permissões para outros
++licenciados se estendem ao todo inteiro e, portanto, a cada parte,
++independentemente de quem a escreveu.
++
++Assim, não é a intenção desta seção reivindicar direitos ou contestar seus
++direitos sobre obras escritas inteiramente por você; em vez disso, a intenção
++é exercer o direito de controlar a distribuição de obras derivadas ou
++coletivas baseadas no Programa.
++
++Além disso, a mera agregação de outra obra não baseada no Programa com o
++Programa (ou com uma obra baseada no Programa) em um volume de um meio de
++armazenamento ou distribuição não traz a outra obra para o escopo desta
++Licença.
++
++  3. Você pode copiar e distribuir o Programa (ou uma obra baseada nele,
++sob a Seção 2) em código-objeto ou forma executável sob os termos das
++Seções 1 e 2 acima, desde que você também faça uma das seguintes coisas:
++
++    a) Acompanhe-o com o código-fonte completo correspondente, legível por
++    máquina, que deve ser distribuído sob os termos das Seções 1 e 2 acima
++    em um meio comumente usado para intercâmbio de software; ou,
++
++    b) Acompanhe-o com uma oferta por escrito, válida por pelo menos três
++    anos, de dar a qualquer terceiro, por um custo não superior ao seu custo
++    de realizar fisicamente a distribuição da fonte, uma cópia completa,
++    legível por máquina, do código-fonte correspondente, a ser distribuída
++    sob os termos das Seções 1 e 2 acima em um meio comumente usado para
++    intercâmbio de software; ou,
++
++    c) Acompanhe-o com as informações que você recebeu quanto à oferta de
++    distribuir o código-fonte correspondente. (Esta alternativa é permitida
++    apenas para distribuição não comercial e apenas se você recebeu o
++    programa em código-objeto ou forma executável com tal oferta, de acordo
++    com a Subseção b acima.)
++
++O código-fonte de uma obra significa a forma preferencial da obra para fazer
++modificações nela. Para uma obra executável, código-fonte completo significa
++todo o código-fonte de todos os módulos que ela contém, mais quaisquer
++arquivos de definição de interface associados, mais os scripts usados para
++controlar a compilação e a instalação do executável. No entanto, como exceção
++especial, o código-fonte distribuído não precisa incluir nada que normalmente
++seja distribuído (em forma fonte ou binária) com os principais componentes
++(compilador, kernel e assim por diante) do sistema operacional no qual o
++executável é executado, a menos que esse componente em si acompanhe o
++executável.
++
++Se a distribuição de código executável ou objeto for feita oferecendo acesso
++para copiar de um local designado, então oferecer acesso equivalente para
++copiar o código-fonte do mesmo local conta como distribuição do código-fonte,
++mesmo que terceiros não sejam obrigados a copiar a fonte junto com o
++código-objeto.
++
++  4. Você não pode copiar, modificar, sublicenciar ou distribuir o Programa
++exceto conforme expressamente previsto nesta Licença. Qualquer tentativa de
++copiar, modificar, sublicenciar ou distribuir o Programa de outra forma é
++nula e encerrará automaticamente seus direitos sob esta Licença. No entanto,
++as partes que tenham recebido cópias, ou direitos, de você sob esta Licença
++não terão suas licenças encerradas enquanto tais partes permanecerem em
++plena conformidade.
++
++  5. Você não é obrigado a aceitar esta Licença, já que não a assinou. No
++entanto, nada mais concede a você permissão para modificar ou distribuir o
++Programa ou suas obras derivadas. Essas ações são proibidas por lei se você
++não aceitar esta Licença. Portanto, ao modificar ou distribuir o Programa (ou
++qualquer obra baseada no Programa), você indica sua aceitação desta Licença
++para fazê-lo, e de todos os seus termos e condições para copiar, distribuir
++ou modificar o Programa ou obras baseadas nele.
++
++  6. Cada vez que você redistribuir o Programa (ou qualquer obra baseada no
++Programa), o destinatário recebe automaticamente uma licença do licenciante
++original para copiar, distribuir ou modificar o Programa sujeito a estes
++termos e condições. Você não pode impor quaisquer restrições adicionais ao
++exercício, pelos destinatários, dos direitos aqui concedidos. Você não é
++responsável por fazer cumprir a conformidade de terceiros com esta Licença.
++
++  7. Se, como consequência de uma decisão judicial ou alegação de infração
++de patente ou por qualquer outra razão (não limitada a questões de patente),
++condições forem impostas a você (seja por ordem judicial, acordo ou de outra
++forma) que contradigam as condições desta Licença, elas não o isentam das
++condições desta Licença. Se você não puder distribuir de forma a satisfazer
++simultaneamente suas obrigações sob esta Licença e quaisquer outras obrigações
++pertinentes, então, como consequência, você não poderá distribuir o Programa
++de forma alguma. Por exemplo, se uma licença de patente não permitisse a
++redistribuição isenta de royalties do Programa por todos aqueles que recebem
++cópias direta ou indiretamente por meio de você, então a única maneira de
++você satisfazer tanto ela quanto esta Licença seria abster-se inteiramente da
++distribuição do Programa.
++
++Se qualquer parte desta seção for considerada inválida ou inexequível sob
++qualquer circunstância específica, o restante da seção destina-se a se aplicar
++e a seção como um todo destina-se a se aplicar em outras circunstâncias.
++
++Não é o propósito desta seção induzir você a infringir quaisquer patentes ou
++outras reivindicações de direitos de propriedade ou contestar a validade de
++tais reivindicações; esta seção tem o único propósito de proteger a integridade
++do sistema de distribuição de software livre, que é implementado por práticas
++de licença pública. Muitas pessoas fizeram contribuições generosas à ampla gama
++de software distribuído por meio desse sistema, confiando na aplicação
++consistente desse sistema; cabe ao autor/doador decidir se ele ou ela está
++disposto(a) a distribuir software por meio de qualquer outro sistema e um
++licenciado não pode impor essa escolha.
++
++Esta seção destina-se a deixar totalmente claro o que se acredita ser uma
++consequência do restante desta Licença.
++
++  8. Se a distribuição e/ou o uso do Programa forem restritos em certos
++países, seja por patentes ou por interfaces protegidas por direitos autorais,
++o detentor original dos direitos autorais que coloca o Programa sob esta
++Licença pode adicionar uma limitação geográfica explícita de distribuição,
++excluindo esses países, de modo que a distribuição seja permitida apenas em
++países não excluídos dessa forma, ou entre eles. Nesse caso, esta Licença
++incorpora a limitação como se estivesse escrita no corpo desta Licença.
++
++  9. A Free Software Foundation pode publicar versões revisadas e/ou novas
++da General Public License de tempos em tempos. Tais novas versões serão
++semelhantes em espírito à versão atual, mas podem diferir em detalhes para
++abordar novos problemas ou preocupações.
++
++Cada versão recebe um número de versão distintivo. Se o Programa especificar
++um número de versão desta Licença que se aplica a ele e "qualquer versão
++posterior", você tem a opção de seguir os termos e condições seja dessa versão
++ou de qualquer versão posterior publicada pela Free Software Foundation. Se o
++Programa não especificar um número de versão desta Licença, você pode escolher
++qualquer versão já publicada pela Free Software Foundation.
++
++  10. Se você deseja incorporar partes do Programa em outros programas livres
++cujas condições de distribuição sejam diferentes, escreva ao autor para pedir
++permissão. Para software cujos direitos autorais pertencem à Free Software
++Foundation, escreva para a Free Software Foundation; às vezes fazemos exceções
++para isso. Nossa decisão será guiada pelos dois objetivos de preservar o
++status livre de todos os derivados do nosso software livre e de promover o
++compartilhamento e a reutilização de software em geral.
++
++                            SEM GARANTIA
++
++  11. COMO O PROGRAMA É LICENCIADO GRATUITAMENTE, NÃO HÁ GARANTIA PARA O
++PROGRAMA, NA MEDIDA PERMITIDA PELA LEI APLICÁVEL. EXCETO QUANDO DECLARADO DE
++OUTRA FORMA POR ESCRITO, OS DETENTORES DOS DIREITOS AUTORAIS E/OU OUTRAS PARTES
++FORNECEM O PROGRAMA "COMO ESTÁ" SEM GARANTIA DE QUALQUER TIPO, EXPRESSA OU
++IMPLÍCITA, INCLUINDO, ENTRE OUTRAS, AS GARANTIAS IMPLÍCITAS DE COMERCIALIZAÇÃO
++E ADEQUAÇÃO A UMA FINALIDADE ESPECÍFICA. TODO O RISCO QUANTO À QUALIDADE E AO
++DESEMPENHO DO PROGRAMA É SEU. SE O PROGRAMA SE MOSTRAR DEFEITUOSO, VOCÊ ASSUME O
++CUSTO DE TODA A MANUTENÇÃO, REPARO OU CORREÇÃO NECESSÁRIOS.
++
++  12. EM NENHUM CASO, SALVO SE EXIGIDO PELA LEI APLICÁVEL OU ACORDADO POR
++ESCRITO, QUALQUER DETENTOR DE DIREITOS AUTORAIS, OU QUALQUER OUTRA PARTE QUE
++POSSA MODIFICAR E/OU REDISTRIBUIR O PROGRAMA CONFORME PERMITIDO ACIMA, SERÁ
++RESPONSÁVEL PERANTE VOCÊ POR DANOS, INCLUINDO QUAISQUER DANOS GERAIS, ESPECIAIS,
++INCIDENTAIS OU CONSEQUENCIAIS DECORRENTES DO USO OU DA INCAPACIDADE DE USAR O
++PROGRAMA (INCLUINDO, ENTRE OUTROS, PERDA DE DADOS OU DADOS TORNADOS IMPRECISOS
++OU PERDAS SOFRIDAS POR VOCÊ OU TERCEIROS OU UMA FALHA DO PROGRAMA EM OPERAR COM
++QUAISQUER OUTROS PROGRAMAS), MESMO QUE TAL DETENTOR OU OUTRA PARTE TENHA SIDO
++AVISADO(A) DA POSSIBILIDADE DE TAIS DANOS.
++
++                     FIM DOS TERMOS E CONDIÇÕES
++
++            Como Aplicar Estes Termos aos Seus Novos Programas
++
++  Se você desenvolver um novo programa e quiser que ele seja da maior
++utilidade possível para o público, a melhor maneira de alcançar isso é torná-lo
++software livre que todos possam redistribuir e alterar sob estes termos.
++
++  Para fazer isso, anexe os seguintes avisos ao programa. É mais seguro
++anexá-los ao início de cada arquivo-fonte para transmitir de forma mais eficaz
++a exclusão de garantia; e cada arquivo deve ter pelo menos a linha de
++"copyright" e um ponteiro para onde o aviso completo é encontrado.
++
++    <uma linha para dar o nome do programa e uma breve ideia do que ele faz.>
++    Copyright (C) <ano>  <nome do autor>
++
++    Este programa é software livre; você pode redistribuí-lo e/ou modificá-lo
++    sob os termos da GNU General Public License conforme publicada pela
++    Free Software Foundation; seja a versão 2 da Licença, ou
++    (a seu critério) qualquer versão posterior.
++
++    Este programa é distribuído na esperança de que seja útil,
++    mas SEM QUALQUER GARANTIA; sem mesmo a garantia implícita de
++    COMERCIALIZAÇÃO ou ADEQUAÇÃO A UMA FINALIDADE ESPECÍFICA. Consulte a
++    GNU General Public License para mais detalhes.
++
++    Você deve ter recebido uma cópia da GNU General Public License junto
++    com este programa; se não, escreva para a Free Software Foundation, Inc.,
++    51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
++
++Adicione também informações sobre como entrar em contato com você por correio
++eletrônico e postal.
++
++Se o programa for interativo, faça com que ele exiba um aviso curto como este
++quando iniciar em um modo interativo:
++
++    Gnomovision versão 69, Copyright (C) ano nome do autor
++    Gnomovision vem com ABSOLUTAMENTE NENHUMA GARANTIA; para detalhes, digite `show w'.
++    Este é software livre, e você pode redistribuí-lo
++    sob certas condições; digite `show c' para detalhes.
++
++Os comandos hipotéticos `show w' e `show c' devem mostrar as partes
++apropriadas da General Public License. É claro que os comandos que você usa
++podem se chamar de outra coisa além de `show w' e `show c'; eles podem até ser
++cliques do mouse ou itens de menu — o que for adequado ao seu programa.
++
++Você também deve fazer seu empregador (se você trabalha como programador) ou
++sua escola, se houver, assinar uma "isenção de direitos autorais" para o
++programa, se necessário. Aqui está um exemplo; altere os nomes:
++
++  Yoyodyne, Inc., por meio deste, renuncia a todo interesse de direitos
++  autorais no programa `Gnomovision' (que faz passagens em compiladores)
++  escrito por James Hacker.
++
++  <assinatura de Ty Coon>, 1 de abril de 1989
++  Ty Coon, Presidente de Vice
++
++Esta General Public License não permite incorporar seu programa em programas
++proprietários. Se seu programa for uma biblioteca de sub-rotinas, você pode
++considerar mais útil permitir a vinculação de aplicações proprietárias com a
++biblioteca. Se é isso que você quer fazer, use a GNU Lesser General Public
++License em vez desta Licença.
++
++* R8 License
++
++Copyright (c) 2016, the R8 project authors.
++Todos os direitos reservados.
++
++A redistribuição e o uso nas formas de código-fonte e binária, com ou sem
++modificação, são permitidos desde que as seguintes condições sejam atendidas:
++
++* As redistribuições do código-fonte devem manter o aviso de direitos
++  autorais acima, esta lista de condições e a isenção de responsabilidade a seguir.
++  
++* As redistribuições na forma binária devem reproduzir o aviso de direitos
++  autorais acima, esta lista de condições e a isenção de responsabilidade a seguir
++  na documentação e/ou em outros materiais fornecidos com a distribuição.
++  
++* Nem o nome da Google Inc. nem os nomes de seus
++  contribuidores podem ser usados para endossar ou promover produtos derivados
++  deste software sem permissão prévia específica por escrito.
++  
++ESTE SOFTWARE É FORNECIDO PELOS DETENTORES DOS DIREITOS AUTORAIS E CONTRIBUIDORES "COMO ESTÁ"
++E QUAISQUER GARANTIAS EXPRESSAS OU IMPLÍCITAS, INCLUINDO, MAS NÃO SE LIMITANDO ÀS,
++GARANTIAS IMPLÍCITAS DE COMERCIALIZAÇÃO E ADEQUAÇÃO A UMA FINALIDADE ESPECÍFICA SÃO
++REJEITADAS. EM NENHUM CASO O DETENTOR DOS DIREITOS AUTORAIS OU OS CONTRIBUIDORES SERÃO RESPONSÁVEIS
++POR QUAISQUER DANOS DIRETOS, INDIRETOS, INCIDENTAIS, ESPECIAIS, EXEMPLARES OU CONSEQUENCIAIS
++(INCLUINDO, MAS NÃO SE LIMITANDO A, AQUISIÇÃO DE BENS OU
++SERVIÇOS SUBSTITUTOS; PERDA DE USO, DADOS OU LUCROS; OU INTERRUPÇÃO DOS NEGÓCIOS) COMO QUER QUE
++SEJAM CAUSADOS E SOB QUALQUER TEORIA DE RESPONSABILIDADE, SEJA EM CONTRATO, RESPONSABILIDADE ESTRITA,
++OU ATO ILÍCITO (INCLUINDO NEGLIGÊNCIA OU OUTRO) DECORRENTE DE QUALQUER FORMA DO USO
++DESTE SOFTWARE, MESMO SE AVISADOS DA POSSIBILIDADE DE TAL DANO.
++
++* GNU Lesser General Public License v2.1
++
++                  GNU LESSER GENERAL PUBLIC LICENSE
++                       Versão 2.1, fevereiro de 1999
++
++ Copyright (C) 1991, 1999 Free Software Foundation, Inc.
++ 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
++ Todos têm permissão para copiar e distribuir cópias literais
++ deste documento de licença, mas alterá-lo não é permitido.
++
++[Esta é a primeira versão lançada da Lesser GPL.  Ela também conta
++ como a sucessora da GNU Library Public License, versão 2, daí
++ o número de versão 2.1.]
++
++                            Preâmbulo
++
++  As licenças da maioria dos softwares são projetadas para tirar sua
++liberdade de compartilhá-los e alterá-los.  Em contraste, as GNU General Public
++Licenses têm a intenção de garantir sua liberdade de compartilhar e alterar
++software livre--para assegurar que o software seja livre para todos os seus usuários.
++
++  Esta licença, a Lesser General Public License, aplica-se a alguns
++pacotes de software especialmente designados--tipicamente bibliotecas--da
++Free Software Foundation e de outros autores que decidam usá-la.  Você
++também pode usá-la, mas sugerimos que primeiro pense cuidadosamente se
++esta licença ou a General Public License comum é a melhor
++estratégia a usar em qualquer caso específico, com base nas explicações abaixo.
++
++  Quando falamos de software livre, estamos nos referindo à liberdade de uso,
++não ao preço.  Nossas General Public Licenses são projetadas para assegurar que
++você tenha a liberdade de distribuir cópias de software livre (e cobrar
++por este serviço se desejar); que você receba o código-fonte ou possa obtê-lo
++se quiser; que você possa alterar o software e usar partes
++dele em novos programas livres; e que você seja informado de que pode fazer
++essas coisas.
++
++  Para proteger seus direitos, precisamos estabelecer restrições que proíbam
++os distribuidores de negar a você esses direitos ou de pedir que você renuncie a esses
++direitos.  Essas restrições se traduzem em certas responsabilidades para
++você se você distribuir cópias da biblioteca ou se a modificar.
++
++  Por exemplo, se você distribuir cópias da biblioteca, seja gratuitamente
++ou por uma taxa, você deve dar aos destinatários todos os direitos que demos
++a você.  Você deve assegurar que eles também recebam ou possam obter o código-
++fonte.  Se você vincular outro código à biblioteca, deve fornecer
++arquivos de objeto completos aos destinatários, para que eles possam revinculá-los
++à biblioteca após fazer alterações na biblioteca e recompilá-
++la.  E você deve mostrar a eles estes termos para que conheçam seus direitos.
++
++  Protegemos seus direitos com um método de duas etapas: (1) detemos os direitos autorais da
++biblioteca e (2) oferecemos a você esta licença, que lhe dá permissão legal
++para copiar, distribuir e/ou modificar a biblioteca.
++
++  Para proteger cada distribuidor, queremos deixar muito claro que
++não há garantia para a biblioteca livre.  Além disso, se a biblioteca for
++modificada por outra pessoa e repassada, os destinatários devem saber
++que o que têm não é a versão original, para que a reputação do autor
++original não seja afetada por problemas que possam ser
++introduzidos por outros.
++
++  Finalmente, as patentes de software representam uma ameaça constante à existência de
++qualquer programa livre.  Desejamos assegurar que uma empresa não possa
++restringir efetivamente os usuários de um programa livre obtendo uma
++licença restritiva de um detentor de patente.  Portanto, insistimos que
++qualquer licença de patente obtida para uma versão da biblioteca deve ser
++consistente com a plena liberdade de uso especificada nesta licença.
++
++  A maioria dos softwares GNU, incluindo algumas bibliotecas, é coberta pela
++GNU General Public License comum.  Esta licença, a GNU Lesser
++General Public License, aplica-se a certas bibliotecas designadas e
++é bastante diferente da General Public License comum.  Usamos
++esta licença para certas bibliotecas a fim de permitir a vinculação dessas
++bibliotecas a programas não livres.
++
++  Quando um programa é vinculado a uma biblioteca, seja estaticamente ou usando
++uma biblioteca compartilhada, a combinação dos dois é, legalmente falando, uma
++obra combinada, uma derivada da biblioteca original.  A General
++Public License comum, portanto, permite tal vinculação apenas se a
++combinação inteira atender aos seus critérios de liberdade.  A Lesser General
++Public License permite critérios mais flexíveis para vincular outro código à
++biblioteca.
++
++  Chamamos esta licença de "Lesser" General Public License porque ela
++faz Menos para proteger a liberdade do usuário do que a General Public
++License comum.  Ela também proporciona a outros desenvolvedores de software livre Menos
++vantagem sobre programas não livres concorrentes.  Essas desvantagens
++são a razão pela qual usamos a General Public License comum para muitas
++bibliotecas.  No entanto, a licença Lesser proporciona vantagens em certas
++circunstâncias especiais.
++
++  Por exemplo, em raras ocasiões, pode haver uma necessidade especial de
++incentivar o uso mais amplo possível de uma certa biblioteca, para que ela se torne
++um padrão de fato.  Para alcançar isso, programas não livres devem ter
++permissão para usar a biblioteca.  Um caso mais frequente é que uma biblioteca
++livre faz o mesmo trabalho que bibliotecas não livres amplamente usadas.  Nesse
++caso, há pouco a ganhar limitando a biblioteca livre apenas ao software
++livre, então usamos a Lesser General Public License.
++
++  Em outros casos, a permissão para usar uma biblioteca específica em programas não livres
++possibilita que um número maior de pessoas use um grande conjunto de
++software livre.  Por exemplo, a permissão para usar a GNU C Library em
++programas não livres possibilita que muitas mais pessoas usem todo o sistema
++operacional GNU, bem como sua variante, o sistema operacional
++GNU/Linux.
++
++  Embora a Lesser General Public License seja Menos protetora das
++liberdades dos usuários, ela assegura que o usuário de um programa que é
++vinculado à Biblioteca tenha a liberdade e os meios para executar
++esse programa usando uma versão modificada da Biblioteca.
++
++  Os termos e condições precisos para cópia, distribuição e
++modificação seguem abaixo.  Preste muita atenção à diferença entre uma
++"obra baseada na biblioteca" e uma "obra que usa a biblioteca".  A
++primeira contém código derivado da biblioteca, enquanto a segunda deve
++ser combinada com a biblioteca para ser executada.
++
++                  GNU LESSER GENERAL PUBLIC LICENSE
++   TERMOS E CONDIÇÕES PARA CÓPIA, DISTRIBUIÇÃO E MODIFICAÇÃO
++
++  0. Este Contrato de Licença aplica-se a qualquer biblioteca de software ou outro
++programa que contenha um aviso colocado pelo detentor dos direitos autorais ou
++outra parte autorizada dizendo que ele pode ser distribuído sob os termos
++desta Lesser General Public License (também chamada de "esta Licença").
++Cada licenciado é referido como "você".
++
++  Uma "biblioteca" significa uma coleção de funções de software e/ou dados
++preparada de forma a ser convenientemente vinculada a programas aplicativos
++(que usam algumas dessas funções e dados) para formar executáveis.
++
++  A "Biblioteca", abaixo, refere-se a qualquer biblioteca de software ou obra
++que tenha sido distribuída sob estes termos.  Uma "obra baseada na
++Biblioteca" significa a Biblioteca ou qualquer obra derivada sob a
++legislação de direitos autorais: ou seja, uma obra que contenha a Biblioteca ou uma
++parte dela, seja literalmente ou com modificações e/ou traduzida
++diretamente para outro idioma.  (Doravante, a tradução está
++incluída sem limitação no termo "modificação".)
++
++  "Código-fonte" de uma obra significa a forma preferencial da obra para
++fazer modificações nela.  Para uma biblioteca, código-fonte completo significa
++todo o código-fonte de todos os módulos que ela contém, além de quaisquer arquivos
++de definição de interface associados, além dos scripts usados para controlar a compilação
++e a instalação da biblioteca.
++
++  Atividades diferentes de cópia, distribuição e modificação não são
++cobertas por esta Licença; elas estão fora de seu escopo.  O ato de
++executar um programa usando a Biblioteca não é restrito, e a saída de
++tal programa é coberta apenas se seu conteúdo constituir uma obra baseada
++na Biblioteca (independentemente do uso da Biblioteca em uma ferramenta para
++escrevê-la).  Se isso é verdade depende do que a Biblioteca faz
++e do que o programa que usa a Biblioteca faz.
++
++  1. Você pode copiar e distribuir cópias literais do código-fonte
++completo da Biblioteca conforme o recebe, em qualquer meio, desde que
++você publique de forma visível e apropriada em cada cópia um
++aviso apropriado de direitos autorais e isenção de garantia; mantenha intactos
++todos os avisos que se refiram a esta Licença e à ausência de qualquer
++garantia; e distribua uma cópia desta Licença junto com a
++Biblioteca.
++
++  Você pode cobrar uma taxa pelo ato físico de transferir uma cópia,
++e pode, a seu critério, oferecer proteção de garantia em troca de uma
++taxa.
++
++  2. Você pode modificar sua cópia ou cópias da Biblioteca ou qualquer parte
++dela, formando assim uma obra baseada na Biblioteca, e copiar e
++distribuir tais modificações ou obra sob os termos da Seção 1
++acima, desde que você também atenda a todas estas condições:
++
++    a) A obra modificada deve ser ela própria uma biblioteca de software.
++
++    b) Você deve fazer com que os arquivos modificados contenham avisos proeminentes
++    declarando que você alterou os arquivos e a data de qualquer alteração.
++
++    c) Você deve fazer com que toda a obra seja licenciada sem
++    custo para todos os terceiros sob os termos desta Licença.
++
++    d) Se um recurso na Biblioteca modificada se referir a uma função ou a uma
++    tabela de dados a ser fornecida por um programa aplicativo que usa
++    o recurso, exceto como um argumento passado quando o recurso
++    é invocado, então você deve fazer um esforço de boa-fé para assegurar que,
++    no caso de um aplicativo não fornecer tal função ou
++    tabela, o recurso ainda funcione e execute qualquer parte de
++    sua finalidade que permaneça significativa.
++
++    (Por exemplo, uma função em uma biblioteca para calcular raízes quadradas tem
++    uma finalidade totalmente bem definida independentemente do
++    aplicativo.  Portanto, a Subseção 2d exige que qualquer
++    função ou tabela fornecida pelo aplicativo usada por esta função deve
++    ser opcional: se o aplicativo não a fornecer, a função de raiz
++    quadrada ainda deve calcular raízes quadradas.)
++
++Estes requisitos aplicam-se à obra modificada como um todo.  Se
++seções identificáveis dessa obra não forem derivadas da Biblioteca
++e puderem ser razoavelmente consideradas obras independentes e separadas em
++si mesmas, então esta Licença e seus termos não se aplicam a essas
++seções quando você as distribuir como obras separadas.  Mas quando você
++distribuir as mesmas seções como parte de um todo que é uma obra baseada
++na Biblioteca, a distribuição do todo deve ser sob os termos
++desta Licença, cujas permissões para outros licenciados se estendem ao
++todo inteiro e, assim, a cada parte, independentemente de quem a escreveu.
++
++Assim, não é a intenção desta seção reivindicar direitos ou contestar
++seus direitos a uma obra escrita inteiramente por você; em vez disso, a intenção é
++exercer o direito de controlar a distribuição de obras derivadas ou
++coletivas baseadas na Biblioteca.
++
++Além disso, a mera agregação de outra obra não baseada na Biblioteca
++com a Biblioteca (ou com uma obra baseada na Biblioteca) em um volume de
++um meio de armazenamento ou distribuição não traz a outra obra para o
++escopo desta Licença.
++
++  3. Você pode optar por aplicar os termos da GNU General Public
++License comum em vez desta Licença a uma determinada cópia da Biblioteca.  Para fazer
++isso, você deve alterar todos os avisos que se refiram a esta Licença, de forma
++que eles se refiram à GNU General Public License comum, versão 2,
++em vez de a esta Licença.  (Se uma versão mais nova do que a versão 2 da
++GNU General Public License comum tiver surgido, então você pode especificar
++essa versão em vez disso, se desejar.)  Não faça nenhuma outra alteração
++nesses avisos.
++
++  Uma vez feita essa alteração em uma determinada cópia, ela é irreversível para
++essa cópia, de modo que a GNU General Public License comum se aplica a todas as
++cópias subsequentes e obras derivadas feitas a partir dessa cópia.
++
++  Esta opção é útil quando você deseja copiar parte do código da
++Biblioteca para um programa que não é uma biblioteca.
++
++  4. Você pode copiar e distribuir a Biblioteca (ou uma parte ou
++derivada dela, sob a Seção 2) na forma de código-objeto ou executável
++sob os termos das Seções 1 e 2 acima, desde que você a acompanhe
++do código-fonte completo correspondente legível por máquina, que
++deve ser distribuído sob os termos das Seções 1 e 2 acima em um
++meio costumeiramente usado para intercâmbio de software.
++
++  Se a distribuição do código-objeto for feita oferecendo acesso para copiar
++a partir de um local designado, então oferecer acesso equivalente para copiar o
++código-fonte a partir do mesmo local satisfaz o requisito de
++distribuir o código-fonte, mesmo que terceiros não sejam
++obrigados a copiar o código-fonte junto com o código-objeto.
++
++  5. Um programa que não contém nenhum derivado de qualquer parte da
++Biblioteca, mas é projetado para funcionar com a Biblioteca ao ser compilado ou
++vinculado a ela, é chamado de "obra que usa a Biblioteca".  Tal
++obra, isoladamente, não é uma obra derivada da Biblioteca e,
++portanto, está fora do escopo desta Licença.
++
++  No entanto, vincular uma "obra que usa a Biblioteca" à Biblioteca
++cria um executável que é um derivado da Biblioteca (porque ele
++contém partes da Biblioteca), em vez de uma "obra que usa a
++biblioteca".  O executável é, portanto, coberto por esta Licença.
++A Seção 6 estabelece os termos para a distribuição de tais executáveis.
++
++  Quando uma "obra que usa a Biblioteca" usa material de um arquivo de cabeçalho
++que faz parte da Biblioteca, o código-objeto da obra pode ser uma
++obra derivada da Biblioteca mesmo que o código-fonte não seja.
++Se isso é verdade é especialmente significativo se a obra puder ser
++vinculada sem a Biblioteca, ou se a obra for ela própria uma biblioteca.  O
++limite para que isso seja verdade não é definido precisamente pela lei.
++
++  Se tal arquivo de objeto usar apenas parâmetros numéricos, layouts de
++estruturas de dados e acessores, e pequenas macros e pequenas funções
++inline (dez linhas ou menos de comprimento), então o uso do arquivo de
++objeto é irrestrito, independentemente de ser legalmente uma obra derivada.
++(Executáveis que contenham este código-objeto mais partes da
++Biblioteca ainda estarão sob a Seção 6.)
++
++  Caso contrário, se a obra for um derivado da Biblioteca, você pode
++distribuir o código-objeto da obra sob os termos da Seção 6.
++Quaisquer executáveis que contenham essa obra também estarão sob a Seção 6,
++sejam ou não vinculados diretamente à própria Biblioteca.
++
++  6. Como exceção às Seções acima, você também pode combinar ou
++vincular uma "obra que usa a Biblioteca" à Biblioteca para produzir uma
++obra contendo partes da Biblioteca e distribuir essa obra
++sob termos de sua escolha, desde que os termos permitam a
++modificação da obra para uso próprio do cliente e a engenharia
++reversa para depurar tais modificações.
++
++  Você deve dar aviso proeminente com cada cópia da obra de que a
++Biblioteca é usada nela e de que a Biblioteca e seu uso são cobertos por
++esta Licença.  Você deve fornecer uma cópia desta Licença.  Se a obra,
++durante a execução, exibir avisos de direitos autorais, você deve incluir o
++aviso de direitos autorais da Biblioteca entre eles, bem como uma referência
++direcionando o usuário à cópia desta Licença.  Além disso, você deve fazer uma
++destas coisas:
++
++    a) Acompanhar a obra com o código-fonte completo correspondente
++    legível por máquina da Biblioteca, incluindo quaisquer
++    alterações usadas na obra (que devem ser distribuídas sob as
++    Seções 1 e 2 acima); e, se a obra for um executável vinculado
++    à Biblioteca, com a "obra que
++    usa a Biblioteca" completa legível por máquina, como código-objeto e/ou código-fonte, para que o
++    usuário possa modificar a Biblioteca e depois revinculá-la para produzir um executável
++    modificado contendo a Biblioteca modificada.  (Entende-se
++    que o usuário que alterar o conteúdo dos arquivos de definições na
++    Biblioteca não necessariamente será capaz de recompilar o aplicativo
++    para usar as definições modificadas.)
++
++    b) Usar um mecanismo adequado de biblioteca compartilhada para vincular à
++    Biblioteca.  Um mecanismo adequado é aquele que (1) usa em tempo de execução uma
++    cópia da biblioteca já presente no sistema de computador do usuário,
++    em vez de copiar funções da biblioteca para o executável, e (2)
++    funcionará adequadamente com uma versão modificada da biblioteca, se
++    o usuário instalar uma, desde que a versão modificada seja
++    compatível em interface com a versão com a qual a obra foi feita.
++
++    c) Acompanhar a obra com uma oferta por escrito, válida por pelo
++    menos três anos, de dar ao mesmo usuário os materiais
++    especificados na Subseção 6a, acima, por um custo não maior
++    do que o custo de realizar esta distribuição.
++
++    d) Se a distribuição da obra for feita oferecendo acesso para copiar
++    a partir de um local designado, oferecer acesso equivalente para copiar os materiais
++    acima especificados a partir do mesmo local.
++
++    e) Verificar que o usuário já recebeu uma cópia destes
++    materiais ou que você já enviou a este usuário uma cópia.
++
++  Para um executável, a forma exigida da "obra que usa a
++Biblioteca" deve incluir quaisquer dados e programas utilitários necessários para
++reproduzir o executável a partir dela.  No entanto, como uma exceção especial,
++os materiais a serem distribuídos não precisam incluir nada que seja
++normalmente distribuído (seja na forma de código-fonte ou binária) com os principais
++componentes (compilador, kernel e assim por diante) do sistema operacional no
++qual o executável é executado, a menos que esse componente em si acompanhe o
++executável.
++
++  Pode acontecer que este requisito contradiga as restrições de licença
++de outras bibliotecas proprietárias que normalmente não
++acompanham o sistema operacional.  Tal contradição significa que você não pode
++usar ambas, elas e a Biblioteca, juntas em um executável que você
++distribua.
++
++  7. Você pode colocar recursos de biblioteca que sejam uma obra baseada na
++Biblioteca lado a lado em uma única biblioteca junto com outros recursos
++de biblioteca não cobertos por esta Licença e distribuir tal biblioteca combinada,
++desde que a distribuição separada da obra baseada na
++Biblioteca e dos outros recursos de biblioteca seja de outra forma
++permitida, e desde que você faça estas duas coisas:
++
++    a) Acompanhar a biblioteca combinada com uma cópia da mesma obra
++    baseada na Biblioteca, não combinada com quaisquer outros recursos
++    de biblioteca.  Isso deve ser distribuído sob os termos das
++    Seções acima.
++
++    b) Dar aviso proeminente com a biblioteca combinada do fato
++    de que parte dela é uma obra baseada na Biblioteca e explicando
++    onde encontrar a forma não combinada acompanhante da mesma obra.
++
++  8. Você não pode copiar, modificar, sublicenciar, vincular-se a, ou distribuir
++a Biblioteca, exceto conforme expressamente previsto nesta Licença.  Qualquer
++tentativa em contrário de copiar, modificar, sublicenciar, vincular-se a, ou
++distribuir a Biblioteca é nula e encerrará automaticamente seus
++direitos sob esta Licença.  No entanto, as partes que receberam cópias,
++ou direitos, de você sob esta Licença não terão suas licenças
++encerradas enquanto tais partes permanecerem em plena conformidade.
++
++  9. Você não é obrigado a aceitar esta Licença, uma vez que você não a
++assinou.  No entanto, nada mais lhe concede permissão para modificar ou
++distribuir a Biblioteca ou suas obras derivadas.  Essas ações são
++proibidas por lei se você não aceitar esta Licença.  Portanto, ao
++modificar ou distribuir a Biblioteca (ou qualquer obra baseada na
++Biblioteca), você indica sua aceitação desta Licença para fazê-lo e de
++todos os seus termos e condições para copiar, distribuir ou modificar
++a Biblioteca ou obras baseadas nela.
++
++  10. Cada vez que você redistribuir a Biblioteca (ou qualquer obra baseada na
++Biblioteca), o destinatário recebe automaticamente uma licença do
++licenciante original para copiar, distribuir, vincular-se a ou modificar a Biblioteca
++sujeita a estes termos e condições.  Você não pode impor quaisquer outras
++restrições ao exercício pelos destinatários dos direitos concedidos neste documento.
++Você não é responsável por fazer cumprir a conformidade de terceiros com
++esta Licença.
++
++  11. Se, como consequência de uma decisão judicial ou alegação de violação
++de patente ou por qualquer outra razão (não limitada a questões de patente),
++condições forem impostas a você (seja por ordem judicial, acordo ou
++outro meio) que contradigam as condições desta Licença, elas não o
++isentarão das condições desta Licença.  Se você não puder
++distribuir de forma a satisfazer simultaneamente suas obrigações sob esta
++Licença e quaisquer outras obrigações pertinentes, então, como consequência, você
++não poderá distribuir a Biblioteca de forma alguma.  Por exemplo, se uma licença
++de patente não permitir a redistribuição livre de royalties da Biblioteca por
++todos aqueles que recebem cópias direta ou indiretamente por meio de você, então
++a única forma de você satisfazer tanto ela quanto esta Licença seria
++abster-se inteiramente da distribuição da Biblioteca.
++
++Se qualquer parte desta seção for considerada inválida ou inexequível sob qualquer
++circunstância específica, o restante da seção destina-se a se aplicar,
++e a seção como um todo destina-se a se aplicar em outras circunstâncias.
++
++Não é a finalidade desta seção induzi-lo a violar quaisquer
++patentes ou outras reivindicações de direitos de propriedade ou contestar a validade de quaisquer
++tais reivindicações; esta seção tem o único propósito de proteger a
++integridade do sistema de distribuição de software livre que é
++implementado por práticas de licença pública.  Muitas pessoas fizeram
++contribuições generosas à ampla gama de software distribuído
++por meio desse sistema confiando na aplicação consistente desse
++sistema; cabe ao autor/doador decidir se ele ou ela está disposto
++a distribuir software por meio de qualquer outro sistema e um licenciado não pode
++impor essa escolha.
++
++Esta seção destina-se a deixar completamente claro o que se acredita
++ser uma consequência do restante desta Licença.
++
++  12. Se a distribuição e/ou o uso da Biblioteca forem restritos em
++certos países, seja por patentes ou por interfaces protegidas por direitos autorais, o
++detentor original dos direitos autorais que coloca a Biblioteca sob esta Licença pode adicionar
++uma limitação explícita de distribuição geográfica excluindo esses países,
++de modo que a distribuição seja permitida apenas em ou entre países não assim
++excluídos.  Nesse caso, esta Licença incorpora a limitação como se
++escrita no corpo desta Licença.
++
++  13. A Free Software Foundation pode publicar versões revisadas e/ou novas
++da Lesser General Public License de tempos em tempos.
++Tais novas versões serão semelhantes em espírito à versão atual,
++mas podem diferir em detalhes para tratar de novos problemas ou preocupações.
++
++Cada versão recebe um número de versão distintivo.  Se a Biblioteca
++especificar um número de versão desta Licença que se aplica a ela e
++"qualquer versão posterior", você tem a opção de seguir os termos e
++condições daquela versão ou de qualquer versão posterior publicada pela
++Free Software Foundation.  Se a Biblioteca não especificar um
++número de versão da licença, você pode escolher qualquer versão já publicada pela
++Free Software Foundation.
++
++  14. Se você desejar incorporar partes da Biblioteca a outros programas livres
++cujas condições de distribuição sejam incompatíveis com estas,
++escreva ao autor para pedir permissão.  Para software cujos direitos autorais
++sejam detidos pela Free Software Foundation, escreva à Free
++Software Foundation; às vezes fazemos exceções para isso.  Nossa
++decisão será orientada pelos dois objetivos de preservar o status livre
++de todos os derivados de nosso software livre e de promover o compartilhamento
++e a reutilização de software em geral.
++
++                            SEM GARANTIA
++
++  15. COMO A BIBLIOTECA É LICENCIADA GRATUITAMENTE, NÃO HÁ
++GARANTIA PARA A BIBLIOTECA, NA MEDIDA PERMITIDA PELA LEI APLICÁVEL.
++EXCETO QUANDO DECLARADO DE OUTRA FORMA POR ESCRITO, OS DETENTORES DOS DIREITOS AUTORAIS E/OU
++OUTRAS PARTES FORNECEM A BIBLIOTECA "COMO ESTÁ" SEM GARANTIA DE QUALQUER
++TIPO, SEJA EXPRESSA OU IMPLÍCITA, INCLUINDO, MAS NÃO SE LIMITANDO ÀS,
++GARANTIAS IMPLÍCITAS DE COMERCIALIZAÇÃO E ADEQUAÇÃO A UMA FINALIDADE
++ESPECÍFICA.  TODO O RISCO QUANTO À QUALIDADE E AO DESEMPENHO DA
++BIBLIOTECA É SEU.  CASO A BIBLIOTECA SE MOSTRE DEFEITUOSA, VOCÊ ASSUME
++O CUSTO DE TODA A MANUTENÇÃO, REPARO OU CORREÇÃO NECESSÁRIOS.
++
++  16. EM NENHUM CASO, A MENOS QUE EXIGIDO PELA LEI APLICÁVEL OU ACORDADO POR
++ESCRITO, QUALQUER DETENTOR DE DIREITOS AUTORAIS, OU QUALQUER OUTRA PARTE QUE POSSA MODIFICAR
++E/OU REDISTRIBUIR A BIBLIOTECA CONFORME PERMITIDO ACIMA, SERÁ RESPONSÁVEL PERANTE VOCÊ
++POR DANOS, INCLUINDO QUAISQUER DANOS GERAIS, ESPECIAIS, INCIDENTAIS OU
++CONSEQUENCIAIS DECORRENTES DO USO OU DA INCAPACIDADE DE USAR A
++BIBLIOTECA (INCLUINDO, MAS NÃO SE LIMITANDO A, PERDA DE DADOS OU DADOS SENDO
++TORNADOS IMPRECISOS OU PERDAS SOFRIDAS POR VOCÊ OU TERCEIROS OU UMA
++FALHA DA BIBLIOTECA EM FUNCIONAR COM QUALQUER OUTRO SOFTWARE), MESMO QUE
++TAL DETENTOR OU OUTRA PARTE TENHA SIDO AVISADO DA POSSIBILIDADE DE TAIS
++DANOS.
++
++                     FIM DOS TERMOS E CONDIÇÕES
++
++           Como Aplicar Estes Termos às Suas Novas Bibliotecas
++
++  Se você desenvolver uma nova biblioteca e quiser que ela seja do maior
++uso possível para o público, recomendamos torná-la software livre que
++todos possam redistribuir e alterar.  Você pode fazê-lo permitindo a
++redistribuição sob estes termos (ou, alternativamente, sob os termos da
++General Public License comum).
++
++  Para aplicar estes termos, anexe os seguintes avisos à biblioteca.  É
++mais seguro anexá-los ao início de cada arquivo de código-fonte para transmitir
++mais efetivamente a exclusão de garantia; e cada arquivo deve ter pelo menos a
++linha de "copyright" e um ponteiro para onde o aviso completo é encontrado.
++
++    <uma linha para indicar o nome da biblioteca e uma breve ideia do que ela faz.>
++    Copyright (C) <ano>  <nome do autor>
++
++    Esta biblioteca é software livre; você pode redistribuí-la e/ou
++    modificá-la sob os termos da GNU Lesser General Public
++    License conforme publicada pela Free Software Foundation; seja
++    a versão 2.1 da Licença, ou (a seu critério) qualquer versão posterior.
++
++    Esta biblioteca é distribuída na esperança de que seja útil,
++    mas SEM QUALQUER GARANTIA; sem mesmo a garantia implícita de
++    COMERCIALIZAÇÃO ou ADEQUAÇÃO A UMA FINALIDADE ESPECÍFICA.  Consulte a GNU
++    Lesser General Public License para mais detalhes.
++
++    Você deve ter recebido uma cópia da GNU Lesser General Public
++    License junto com esta biblioteca; se não, escreva à Free Software
++    Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
++
++Adicione também informações sobre como entrar em contato com você por correio eletrônico e postal.
++
++Você também deve obter de seu empregador (se você trabalhar como programador) ou de sua
++escola, se houver, a assinatura de uma "isenção de direitos autorais" para a biblioteca, se
++necessário.  Aqui está um exemplo; altere os nomes:
++
++  A Yoyodyne, Inc., por meio deste, renuncia a todo interesse de direitos
++  autorais na biblioteca `Frob' (uma biblioteca para ajustar botões) escrita
++  por James Random Hacker.
++
++  <assinatura de Ty Coon>, 1 de abril de 1990
++  Ty Coon, Presidente de Vice
++
++Isso é tudo!
++
++* MIT License
++
++MIT License
++
++Copyright (c) 2022 Iyxan23
++
++É concedida, por meio deste, permissão, gratuitamente, a qualquer pessoa que obtenha uma cópia
++deste software e dos arquivos de documentação associados (o "Software"), para lidar
++com o Software sem restrições, incluindo, sem limitação, os direitos
++de usar, copiar, modificar, mesclar, publicar, distribuir, sublicenciar e/ou vender
++cópias do Software, e permitir que as pessoas a quem o Software é
++fornecido o façam, sujeito às seguintes condições:
++
++O aviso de direitos autorais acima e este aviso de permissão devem ser incluídos em todas as
++cópias ou partes substanciais do Software.
++
++O SOFTWARE É FORNECIDO "COMO ESTÁ", SEM GARANTIA DE QUALQUER TIPO, EXPRESSA OU
++IMPLÍCITA, INCLUINDO, MAS NÃO SE LIMITANDO ÀS, GARANTIAS DE COMERCIALIZAÇÃO,
++ADEQUAÇÃO A UMA FINALIDADE ESPECÍFICA E NÃO VIOLAÇÃO. EM NENHUM CASO OS
++AUTORES OU DETENTORES DOS DIREITOS AUTORAIS SERÃO RESPONSÁVEIS POR QUALQUER REIVINDICAÇÃO, DANOS OU OUTRA
++RESPONSABILIDADE, SEJA EM UMA AÇÃO DE CONTRATO, ATO ILÍCITO OU OUTRO, DECORRENTE DE,
++FORA DE OU EM CONEXÃO COM O SOFTWARE OU O USO OU OUTROS NEGÓCIOS NO
++SOFTWARE.
 diff --git a/app/src/main/java/a/a/a/Fw.java b/app/src/main/java/a/a/a/Fw.java
 index e248d21..b81c032 100644
 --- a/app/src/main/java/a/a/a/Fw.java
@@ -6779,6 +8250,29 @@ index a2deeef..a3777f6 100644
                          "/Internal storage/sketchware/signed_aab/" + aabFilename);
                  dialog.setPositiveButton(Helper.getResString(R.string.common_word_ok), null);
                  dialog.show();
+diff --git a/app/src/main/java/com/besome/sketch/help/LicenseActivity.java b/app/src/main/java/com/besome/sketch/help/LicenseActivity.java
+index 440e4f3..2496b0e 100644
+--- a/app/src/main/java/com/besome/sketch/help/LicenseActivity.java
++++ b/app/src/main/java/com/besome/sketch/help/LicenseActivity.java
+@@ -9,6 +9,7 @@ import com.besome.sketch.lib.base.BaseAppCompatActivity;
+ import a.a.a.oB;
+ import mod.hey.studios.util.Helper;
+ import pro.sketchware.databinding.ActivityOssLibrariesBinding;
++import pro.sketchware.utility.LocaleManager;
+ 
+ public class LicenseActivity extends BaseAppCompatActivity {
+ 
+@@ -21,7 +22,9 @@ public class LicenseActivity extends BaseAppCompatActivity {
+ 
+         binding.toolbar.setNavigationOnClickListener(Helper.getBackPressedClickListener(this));
+ 
+-        binding.licensesText.setText(new oB().b(getApplicationContext(), "oss.txt"));
++        String licensesAsset = LocaleManager.PORTUGUESE.equals(LocaleManager.getLanguage(this))
++                ? "oss-pt.txt" : "oss.txt";
++        binding.licensesText.setText(new oB().b(getApplicationContext(), licensesAsset));
+         binding.licensesText.setAutoLinkMask(Linkify.WEB_URLS);
+         binding.licensesText.setMovementMethod(LinkMovementMethod.getInstance());
+     }
 diff --git a/app/src/main/java/com/besome/sketch/lib/base/BaseAppCompatActivity.java b/app/src/main/java/com/besome/sketch/lib/base/BaseAppCompatActivity.java
 index f72a0ce..a0a0aaf 100644
 --- a/app/src/main/java/com/besome/sketch/lib/base/BaseAppCompatActivity.java
@@ -28771,9 +30265,18 @@ index bb4fe2d..bd1f72e 100644
              android:textSize="20sp" />
  
 diff --git a/app/src/main/res/layout/fragment_settings_appearance.xml b/app/src/main/res/layout/fragment_settings_appearance.xml
-index 6e33844..d97e56c 100644
+index 6e33844..3a8cd9e 100644
 --- a/app/src/main/res/layout/fragment_settings_appearance.xml
 +++ b/app/src/main/res/layout/fragment_settings_appearance.xml
+@@ -15,7 +15,7 @@
+             android:layout_height="?attr/actionBarSize"
+             app:layout_collapseMode="pin"
+             app:navigationIcon="?attr/homeAsUpIndicator"
+-            app:title="Theme Settings" />
++            app:title="@string/infinyte_settings_theme_title" />
+     </com.google.android.material.appbar.AppBarLayout>
+ 
+     <androidx.core.widget.NestedScrollView
 @@ -55,7 +55,7 @@
                          android:layout_width="wrap_content"
                          android:layout_height="wrap_content"
@@ -37771,10 +39274,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..6a2c6b6
+index 0000000..2de0907
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3582 @@
+@@ -0,0 +1,3599 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -41356,6 +42859,23 @@ index 0000000..6a2c6b6
 +         ID (ca-app-pub-.../...). Keep the same values in values/ and values-pt/. -->
 +    <string name="infinyte_admob_app_id" translatable="false">ca-app-pub-6695075642272389~8167264930</string>
 +    <string name="infinyte_admob_banner_ad_unit_id" translatable="false">ca-app-pub-6695075642272389/7983607113</string>
++    <string name="infinyte_settings_built_in_blocks_title">Blocos embutidos</string>
++    <string name="infinyte_settings_built_in_blocks_summary">Pode deixar o carregamento de blocos no Editor de Lógica mais lento.</string>
++    <string name="infinyte_settings_show_all_variable_blocks_title">Mostrar todos os blocos de variáveis</string>
++    <string name="infinyte_settings_show_all_variable_blocks_summary">Todos os blocos de variáveis ficarão visíveis, mesmo se você não tiver variáveis para eles.</string>
++    <string name="infinyte_settings_show_all_palette_blocks_title">Mostrar todos os blocos das paletas</string>
++    <string name="infinyte_settings_show_all_palette_blocks_summary">Todos os blocos disponíveis serão mostrados. Vai deixar a abertura das paletas mais lenta!</string>
++    <string name="infinyte_settings_backup_directory_summary">A pasta padrão é /Armazenamento interno/.sketchware/backups/.</string>
++    <string name="infinyte_settings_install_projects_root_title">Instalar projetos com acesso root</string>
++    <string name="infinyte_settings_install_projects_root_summary">Instala automaticamente os APKs dos projetos após compilar, usando acesso root.</string>
++    <string name="infinyte_settings_launch_projects_after_installing_title">Abrir projetos depois de instalar</string>
++    <string name="infinyte_settings_launch_projects_after_installing_summary">Abre os projetos automaticamente após a instalação automática usando root.</string>
++    <string name="infinyte_settings_use_new_version_control_title">Usar o novo Controle de Versão</string>
++    <string name="infinyte_settings_use_new_version_control_summary">Ativa código e nome de versão personalizados para os projetos.</string>
++    <string name="infinyte_settings_block_text_highlighting_title">Ativar destaque na digitação de texto dos blocos</string>
++    <string name="infinyte_settings_block_text_highlighting_summary">Ativa o destaque de sintaxe ao editar os parâmetros de texto dos blocos.</string>
++    <string name="infinyte_settings_backup_filename_summary">O padrão é &quot;$projectName v$versionName ($pkgName, $versionCode) $time(yyyy-MM-dd\'T\'HHmmss)&quot;</string>
++    <string name="infinyte_settings_theme_title">Configurações do tema</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -41785,7 +43305,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..5b75038 100644
+index 8d0ca8a..fda2920 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -41830,7 +43350,7 @@ index 8d0ca8a..5b75038 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1308 @@ Please try again later"</string>
+@@ -2288,4 +2289,1325 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -43138,6 +44658,23 @@ index 8d0ca8a..5b75038 100644
 +         ID (ca-app-pub-.../...). Keep the same values in values/ and values-pt/. -->
 +    <string name="infinyte_admob_app_id" translatable="false">ca-app-pub-6695075642272389~8167264930</string>
 +    <string name="infinyte_admob_banner_ad_unit_id" translatable="false">ca-app-pub-6695075642272389/7983607113</string>
++    <string name="infinyte_settings_built_in_blocks_title">Built-in blocks</string>
++    <string name="infinyte_settings_built_in_blocks_summary">May slow down loading blocks in Logic Editor.</string>
++    <string name="infinyte_settings_show_all_variable_blocks_title">Show all variable blocks</string>
++    <string name="infinyte_settings_show_all_variable_blocks_summary">All variable blocks will be visible, even if you don\'t have variables for them.</string>
++    <string name="infinyte_settings_show_all_palette_blocks_title">Show all blocks of palettes</string>
++    <string name="infinyte_settings_show_all_palette_blocks_summary">Every single available block will be shown. Will slow down opening palettes!</string>
++    <string name="infinyte_settings_backup_directory_summary">The default directory is /Internal storage/.sketchware/backups/.</string>
++    <string name="infinyte_settings_install_projects_root_title">Install projects with root access</string>
++    <string name="infinyte_settings_install_projects_root_summary">Automatically installs project APKs after building using root access.</string>
++    <string name="infinyte_settings_launch_projects_after_installing_title">Launch projects after installing</string>
++    <string name="infinyte_settings_launch_projects_after_installing_summary">Opens projects automatically after auto-installation using root.</string>
++    <string name="infinyte_settings_use_new_version_control_title">Use new Version Control</string>
++    <string name="infinyte_settings_use_new_version_control_summary">Enables custom version code and name for projects.</string>
++    <string name="infinyte_settings_block_text_highlighting_title">Enable block text input highlighting</string>
++    <string name="infinyte_settings_block_text_highlighting_summary">Enables syntax highlighting while editing blocks\' text parameters.</string>
++    <string name="infinyte_settings_backup_filename_summary">Default is &quot;$projectName v$versionName ($pkgName, $versionCode) $time(yyyy-MM-dd\'T\'HHmmss)&quot;</string>
++    <string name="infinyte_settings_theme_title">Theme Settings</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
@@ -43335,6 +44872,83 @@ index 1c45448..4a5a64d 100644
      </style>
  
      <style name="Theme.SketchwarePro.Starting" parent="Theme.SketchwarePro.Starting.Base" />
+diff --git a/app/src/main/res/xml/preferences_config_activity.xml b/app/src/main/res/xml/preferences_config_activity.xml
+index 2a7b418..08626ea 100644
+--- a/app/src/main/res/xml/preferences_config_activity.xml
++++ b/app/src/main/res/xml/preferences_config_activity.xml
+@@ -3,54 +3,54 @@
+     <SwitchPreferenceCompat
+         app:iconSpaceReserved="false"
+         app:key="built-in-blocks"
+-        app:summary="May slow down loading blocks in Logic Editor."
+-        app:title="Built-in blocks" />
++        app:summary="@string/infinyte_settings_built_in_blocks_summary"
++        app:title="@string/infinyte_settings_built_in_blocks_title" />
+ 
+     <SwitchPreferenceCompat
+         app:iconSpaceReserved="false"
+         app:key="always-show-blocks"
+-        app:summary="All variable blocks will be visible, even if you don't have variables for them."
+-        app:title="Show all variable blocks" />
++        app:summary="@string/infinyte_settings_show_all_variable_blocks_summary"
++        app:title="@string/infinyte_settings_show_all_variable_blocks_title" />
+ 
+     <SwitchPreferenceCompat
+         app:iconSpaceReserved="false"
+         app:key="show-every-single-block"
+-        app:summary="Every single available block will be shown. Will slow down opening palettes!"
+-        app:title="Show all blocks of palettes" />
++        app:summary="@string/infinyte_settings_show_all_palette_blocks_summary"
++        app:title="@string/infinyte_settings_show_all_palette_blocks_title" />
+ 
+     <Preference
+         app:iconSpaceReserved="false"
+         app:key="backup-dir"
+-        app:summary="The default directory is /Internal storage/.sketchware/backups/."
+-        app:title="Backup directory" />
++        app:summary="@string/infinyte_settings_backup_directory_summary"
++        app:title="@string/infinyte_i18n_backup_directory" />
+ 
+     <SwitchPreferenceCompat
+         app:iconSpaceReserved="false"
+         app:key="root-auto-install-projects"
+-        app:summary="Automatically installs project APKs after building using root access."
+-        app:title="Install projects with root access" />
++        app:summary="@string/infinyte_settings_install_projects_root_summary"
++        app:title="@string/infinyte_settings_install_projects_root_title" />
+ 
+     <SwitchPreferenceCompat
+         app:iconSpaceReserved="false"
+         app:key="root-auto-open-after-installing"
+-        app:summary="Opens projects automatically after auto-installation using root."
+-        app:title="Launch projects after installing" />
++        app:summary="@string/infinyte_settings_launch_projects_after_installing_summary"
++        app:title="@string/infinyte_settings_launch_projects_after_installing_title" />
+ 
+     <SwitchPreferenceCompat
+         app:iconSpaceReserved="false"
+         app:key="use-new-version-control"
+-        app:summary="Enables custom version code and name for projects."
+-        app:title="Use new Version Control" />
++        app:summary="@string/infinyte_settings_use_new_version_control_summary"
++        app:title="@string/infinyte_settings_use_new_version_control_title" />
+ 
+     <SwitchPreferenceCompat
+         app:iconSpaceReserved="false"
+         app:key="use-asd-highlighter"
+-        app:summary="Enables syntax highlighting while editing blocks' text parameters."
+-        app:title="Enable block text input highlighting" />
++        app:summary="@string/infinyte_settings_block_text_highlighting_summary"
++        app:title="@string/infinyte_settings_block_text_highlighting_title" />
+ 
+     <Preference
+         app:iconSpaceReserved="false"
+         app:key="backup-filename"
+-        app:summary="Default is &quot;$projectName v$versionName ($pkgName, $versionCode) $time(yyyy-MM-dd'T'HHmmss)&quot;"
+-        app:title="Backup filename format" />
++        app:summary="@string/infinyte_settings_backup_filename_summary"
++        app:title="@string/infinyte_i18n_backup_filename_format" />
+ </PreferenceScreen>
 diff --git a/public-stable-ids.txt b/public-stable-ids.txt
 index a7fe3ad..175843a 100644
 --- a/public-stable-ids.txt
