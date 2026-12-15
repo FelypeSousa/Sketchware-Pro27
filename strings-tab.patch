@@ -16579,10 +16579,10 @@ index 0000000..d677593
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java b/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java
 new file mode 100644
-index 0000000..9b756fc
+index 0000000..8b16639
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiSourceProject.java
-@@ -0,0 +1,525 @@
+@@ -0,0 +1,526 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -16833,6 +16833,7 @@ index 0000000..9b756fc
 +                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
 +                        + "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n\n"
 +                        + "    <application\n"
++                        + "        android:icon=\"@mipmap/ic_launcher\"\n"
 +                        + "        android:label=\"@string/app_name\"\n"
 +                        + "        android:theme=\"@style/AppTheme\" />\n\n"
 +                        + "</manifest>\n");
@@ -21700,10 +21701,10 @@ index 0000000..5c1e555
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..c24a083
+index 0000000..0e8c10b
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,4562 @@
+@@ -0,0 +1,4829 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -22504,6 +22505,14 @@ index 0000000..c24a083
 +            receiver.onProgress(Helper.getResString(
 +                    R.string.infinyte_ai_compile_source, overlaid), 4);
 +        }
++        // Ícone selecionado na criação do projeto: garante que ele
++        // esteja na pasta res/mipmap-* e referenciado no manifest
++        // final (o manifest da IA/template costuma vir sem
++        // android:icon e apagava a referência do gerado).
++        if (ensureAppIcon(q, projectInfo)) {
++            receiver.onProgress(Helper.getResString(
++                    R.string.infinyte_ai_compile_icon), 4);
++        }
 +
 +        builder.maybeExtractAapt2();
 +        checkCompileCanceled();
@@ -22659,6 +22668,257 @@ index 0000000..c24a083
 +            }
 +        }
 +        return applied;
++    }
++
++    /**
++     * Garante o ícone do app na compilação do chat de IA.
++     *
++     * O ícone selecionado na criação/edição do projeto fica em
++     * .sketchware/data/<sc_id>/icon.png (e as densidades em
++     * mipmaps/, pastas mipmap por densidade), fora da pasta fonte enumerada. O motor
++     * copia isso pro gerado, mas o overlay do manifest da IA
++     * (template sem android:icon, ou referência inventada tipo
++     * @drawable/app_icon) apagava/quebrava a referência e o app
++     * instalado saía com ícone padrão ou erro de recurso.
++     *
++     * Aqui, de forma determinística: se a pasta fonte já tem um
++     * ic_launcher próprio (colocado de propósito), ele é mantido
++     * e só se garante que esteja no gerado e referenciado. Senão,
++     * o ícone selecionado é copiado para a pasta correta
++     * (source/app/src/main/res, pastas mipmap por densidade, e o mesmo
++     * no gerado, todas as densidades) e o manifest final (e o da
++     * fonte, se for um manifest de verdade) passa a apontar para
++     * @mipmap/ic_launcher. Sem ícone selecionado em lugar nenhum,
++     * não mexe em nada. Devolve true se copiou/corrigiu algo.
++     */
++    private boolean ensureAppIcon(yq q, HashMap<String, Object> projectInfo) {
++        try {
++            File dataDir = new File(wq.e(), scId);
++            File selectedIcon = new File(dataDir, "icon.png");
++            File mipmapsDir = new File(dataDir, "mipmaps");
++            boolean hasSelected = yB.a(projectInfo, "custom_icon")
++                    || isValidImage(selectedIcon)
++                    || hasLauncherFiles(mipmapsDir);
++            File sourceMain = new File(AiSourceProject.projectDir(scId),
++                    "app/src/main");
++            File sourceRes = new File(sourceMain, "res");
++            File generatedRes = new File(q.resDirectoryPath);
++            boolean changed = false;
++
++            String sourceIconRef = findIconResource(sourceRes);
++            if (sourceIconRef != null) {
++                // Ícone já na pasta fonte de propósito: não
++                // sobrescreve; só garante no gerado (o overlay pode
++                // não ter rodado) e a referência no manifest.
++                changed |= copyIconResource(sourceRes, generatedRes,
++                        sourceIconRef);
++                changed |= ensureManifestIcon(
++                        new File(q.androidManifestPath), generatedRes,
++                        sourceIconRef);
++                return changed;
++            }
++            if (!hasSelected) return false;
++
++            boolean adaptive = yB.a(projectInfo, "isIconAdaptive", false);
++            String[] densities = {"mipmap-mdpi", "mipmap-hdpi",
++                    "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"};
++            boolean copiedAny = false;
++            for (String density : densities) {
++                File fromMipmaps = new File(mipmapsDir,
++                        density + "/ic_launcher.png");
++                File from = isValidImage(fromMipmaps)
++                        ? fromMipmaps : selectedIcon;
++                if (!isValidImage(from)) continue;
++                File sourceTarget = new File(sourceRes,
++                        density + "/ic_launcher.png");
++                if (!sourceTarget.isFile()) {
++                    copyFile(from, sourceTarget);
++                    changed = true;
++                }
++                // No gerado sobrescreve: lá pode estar o ícone
++                // padrão do pacote de recursos do motor.
++                copyFile(from, new File(generatedRes,
++                        density + "/ic_launcher.png"));
++                copiedAny = true;
++                if (adaptive) {
++                    for (String part : new String[]{"ic_launcher_foreground.png",
++                            "ic_launcher_background.png",
++                            "ic_launcher_monochrome.png"}) {
++                        File partFrom = new File(mipmapsDir,
++                                density + "/" + part);
++                        if (!isValidImage(partFrom)) continue;
++                        File partSource = new File(sourceRes,
++                                density + "/" + part);
++                        if (!partSource.isFile()) {
++                            copyFile(partFrom, partSource);
++                            changed = true;
++                        }
++                        copyFile(partFrom, new File(generatedRes,
++                                density + "/" + part));
++                    }
++                }
++            }
++            if (!copiedAny) return changed;
++            if (adaptive && new File(mipmapsDir,
++                    "mipmap-xhdpi/ic_launcher_foreground.png").isFile()
++                    && new File(mipmapsDir,
++                    "mipmap-xhdpi/ic_launcher_background.png").isFile()) {
++                String adaptiveXml = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
++                        + "<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">\n"
++                        + "<background android:drawable=\"@mipmap/ic_launcher_background\"/>\n"
++                        + "<foreground android:drawable=\"@mipmap/ic_launcher_foreground\"/>\n"
++                        + "<monochrome android:drawable=\"@mipmap/ic_launcher_monochrome\"/>\n"
++                        + "</adaptive-icon>";
++                File sourceXml = new File(sourceRes,
++                        "mipmap-anydpi-v26/ic_launcher.xml");
++                if (!sourceXml.isFile()) {
++                    writeTextFile(sourceXml, adaptiveXml);
++                    changed = true;
++                }
++                writeTextFile(new File(generatedRes,
++                        "mipmap-anydpi-v26/ic_launcher.xml"), adaptiveXml);
++            }
++            changed |= ensureManifestIcon(new File(q.androidManifestPath),
++                    generatedRes, "@mipmap/ic_launcher");
++            // Manifest da fonte também fica certo pra próxima vez
++            // (só se for manifest de verdade, com activity).
++            File sourceManifest = new File(sourceMain, "AndroidManifest.xml");
++            if (sourceManifest.isFile()) {
++                String content = readAll(new FileInputStream(sourceManifest));
++                if (content.contains("<activity")) {
++                    changed |= ensureManifestIcon(sourceManifest,
++                            sourceRes, "@mipmap/ic_launcher");
++                }
++            }
++            return changed;
++        } catch (Exception ignored) {
++            // Ícone nunca pode derrubar a compilação sozinho.
++            return false;
++        }
++    }
++
++    private boolean isValidImage(File file) {
++        if (file == null || !file.isFile() || file.length() == 0) {
++            return false;
++        }
++        BitmapFactory.Options options = new BitmapFactory.Options();
++        options.inJustDecodeBounds = true;
++        BitmapFactory.decodeFile(file.getAbsolutePath(), options);
++        return options.outWidth > 0 && options.outHeight > 0;
++    }
++
++    private boolean hasLauncherFiles(File mipmapsDir) {
++        if (mipmapsDir == null || !mipmapsDir.isDirectory()) return false;
++        File[] densities = mipmapsDir.listFiles();
++        if (densities == null) return false;
++        for (File density : densities) {
++            if (density.isDirectory() && isValidImage(
++                    new File(density, "ic_launcher.png"))) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /** "@mipmap/ic_launcher" ou "@drawable/ic_launcher" se existir na pasta. */
++    private String findIconResource(File resDir) {
++        if (resDir == null || !resDir.isDirectory()) return null;
++        for (String type : new String[]{"mipmap", "drawable"}) {
++            File[] dirs = resDir.listFiles((dir, name) ->
++                    name.equals(type) || name.startsWith(type + "-"));
++            if (dirs == null) continue;
++            for (File dir : dirs) {
++                File[] files = dir.listFiles((d, name) ->
++                        name.startsWith("ic_launcher."));
++                if (files != null && files.length > 0) {
++                    return "@" + type + "/ic_launcher";
++                }
++            }
++        }
++        return null;
++    }
++
++    /** Copia os arquivos do recurso de ícone da fonte pro gerado. */
++    private boolean copyIconResource(File sourceRes, File generatedRes,
++                                     String ref) throws Exception {
++        String type = ref.substring(1, ref.indexOf('/'));
++        boolean changed = false;
++        File[] dirs = sourceRes.listFiles((dir, name) ->
++                name.equals(type) || name.startsWith(type + "-"));
++        if (dirs == null) return false;
++        for (File dir : dirs) {
++            File[] files = dir.listFiles((d, name) ->
++                    name.startsWith("ic_launcher"));
++            if (files == null) continue;
++            for (File file : files) {
++                File target = new File(generatedRes,
++                        dir.getName() + "/" + file.getName());
++                if (!target.isFile()
++                        || target.length() != file.length()) {
++                    copyFile(file, target);
++                    changed = true;
++                }
++            }
++        }
++        return changed;
++    }
++
++    /** O recurso "@tipo/nome" existe em alguma pasta res/tipo-*? */
++    private boolean resourceExists(File resDir, String ref) {
++        if (ref == null || !ref.startsWith("@") || !ref.contains("/")) {
++            return false;
++        }
++        String type = ref.substring(1, ref.indexOf('/'));
++        String name = ref.substring(ref.indexOf('/') + 1);
++        if (!type.equals("mipmap") && !type.equals("drawable")) {
++            return true; // outro tipo: não é problema nosso
++        }
++        File[] dirs = resDir.listFiles((dir, dirName) ->
++                dirName.equals(type) || dirName.startsWith(type + "-"));
++        if (dirs == null) return false;
++        for (File dir : dirs) {
++            File[] files = dir.listFiles((d, fileName) ->
++                    fileName.startsWith(name + "."));
++            if (files != null && files.length > 0) return true;
++        }
++        return false;
++    }
++
++    /**
++     * Garante android:icon (e roundIcon, se houver) do manifest
++     * apontando para um recurso que existe. Referência quebrada
++     * ou ausente vira a referência do ícone garantido.
++     */
++    private boolean ensureManifestIcon(File manifestFile, File resDir,
++                                       String iconRef) throws Exception {
++        if (!manifestFile.isFile()) return false;
++        String manifest = readAll(new FileInputStream(manifestFile));
++        String updated = manifest;
++        Matcher iconMatcher = Pattern.compile(
++                "android:icon\s*=\s*\"([^\"]*)\"").matcher(updated);
++        if (iconMatcher.find()) {
++            if (!resourceExists(resDir, iconMatcher.group(1))) {
++                updated = updated.substring(0, iconMatcher.start())
++                        + "android:icon=\"" + iconRef + "\""
++                        + updated.substring(iconMatcher.end());
++            }
++        } else if (updated.contains("<application")) {
++            updated = updated.replaceFirst("<application",
++                    "<application android:icon=\"" + iconRef + "\"");
++        }
++        Matcher roundMatcher = Pattern.compile(
++                "android:roundIcon\s*=\s*\"([^\"]*)\"").matcher(updated);
++        if (roundMatcher.find()
++                && !resourceExists(resDir, roundMatcher.group(1))) {
++            updated = updated.substring(0, roundMatcher.start())
++                    + "android:roundIcon=\"" + iconRef + "\""
++                    + updated.substring(roundMatcher.end());
++        }
++        if (!updated.equals(manifest)) {
++            writeTextFile(manifestFile, updated);
++            return true;
++        }
++        return false;
 +    }
 +
 +    private void writeTextFile(File target, String content) throws Exception {
@@ -23957,6 +24217,14 @@ index 0000000..c24a083
 +                .append("- source/app/src/main/AndroidManifest.xml (application + "
 +                        + "MainActivity with MAIN/LAUNCHER intent-filter + permissions)\n")
 +                .append("- source/app/src/main/res/values/strings.xml when you add texts\n")
++                .append("APP ICON: the icon the user selected for this project is "
++                        + "guaranteed by Sketchware Forge itself: at compile time it "
++                        + "copies the selected icon into res/mipmap-*/ic_launcher.png "
++                        + "and points the manifest to it. In AndroidManifest.xml use "
++                        + "android:icon=\"@mipmap/ic_launcher\" and NEVER invent another "
++                        + "icon resource (no @drawable/app_icon, no ic_launcher_round "
++                        + "file): you cannot create binary image files, so any other "
++                        + "reference breaks or loses the selected icon.\n")
 +                .append("If any of these is missing or still the empty template, create it. "
 +                        + "Keep Java, layout ids, R references and manifest consistent. "
 +                        + "Prefer the Android framework (android.app.Activity, "
@@ -47674,10 +47942,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..b0760db
+index 0000000..e827bfa
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3871 @@
+@@ -0,0 +1,3872 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -50084,6 +50352,7 @@ index 0000000..b0760db
 +    <string name="infinyte_ai_interrupted_message">A geração anterior foi interrompida antes de terminar (o app foi fechado ou morto pelo sistema). Nada foi aplicado. Tentar novamente?</string>
 +    <string name="infinyte_ai_interrupted_retry">Tentar novamente</string>
 +    <string name="infinyte_ai_compile_source">Aplicando %1$d arquivo(s) da IA na compilação...</string>
++    <string name="infinyte_ai_compile_icon">Ícone do app colocado na pasta do projeto...</string>
 +    <string name="infinyte_ai_settings_title">Configuração da IA</string>
 +    <string name="infinyte_ai_settings_desc">Provedores, chaves de API e modelos do agente de IA</string>
 +    <string name="infinyte_ai_providers_title">Provedores de IA</string>
@@ -51977,7 +52246,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..d6fa236 100644
+index 8d0ca8a..4a3b736 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -52022,7 +52291,7 @@ index 8d0ca8a..d6fa236 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1597 @@ Please try again later"</string>
+@@ -2288,4 +2289,1598 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -52155,6 +52424,7 @@ index 8d0ca8a..d6fa236 100644
 +    <string name="infinyte_ai_interrupted_message">The previous generation was interrupted before finishing (the app was closed or killed). Nothing was applied. Try again?</string>
 +    <string name="infinyte_ai_interrupted_retry">Try again</string>
 +    <string name="infinyte_ai_compile_source">Applying %1$d AI source file(s) to the build...</string>
++    <string name="infinyte_ai_compile_icon">App icon placed in the project folder...</string>
 +    <string name="infinyte_ai_settings_title">AI configuration</string>
 +    <string name="infinyte_ai_settings_desc">Providers, API keys and models of the AI agent</string>
 +    <string name="infinyte_ai_providers_title">AI providers</string>
