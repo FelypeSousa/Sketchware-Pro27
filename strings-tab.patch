@@ -43,7 +43,7 @@ index c13ebca..c7984d2 100644
  
      implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043..037caef 100644
+index e8c8043..143b435 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -14,6 +14,17 @@
@@ -97,7 +97,7 @@ index e8c8043..037caef 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
  
-@@ -209,6 +230,39 @@
+@@ -209,6 +230,48 @@
          <activity
              android:name="com.besome.sketch.editor.manage.library.firebase.ManageFirebaseActivity"
              android:configChanges="orientation|screenSize" />
@@ -107,7 +107,16 @@ index e8c8043..037caef 100644
 +        <activity
 +            android:name="pro.sketchware.activities.ai.ForgeAccountActivity"
 +            android:configChanges="orientation|screenSize"
-+            android:windowSoftInputMode="adjustResize" />
++            android:exported="true"
++            android:launchMode="singleTop"
++            android:windowSoftInputMode="adjustResize">
++            <intent-filter>
++                <action android:name="android.intent.action.VIEW" />
++                <category android:name="android.intent.category.DEFAULT" />
++                <category android:name="android.intent.category.BROWSABLE" />
++                <data android:scheme="forge" android:host="auth-callback" />
++            </intent-filter>
++        </activity>
 +        <activity
 +            android:name="pro.sketchware.activities.ai.ForgePlansActivity"
 +            android:configChanges="orientation|screenSize" />
@@ -18841,10 +18850,10 @@ index 0000000..35677a8
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
 new file mode 100644
-index 0000000..8df1832
+index 0000000..c154683
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
-@@ -0,0 +1,309 @@
+@@ -0,0 +1,402 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Intent;
@@ -18900,6 +18909,74 @@ index 0000000..8df1832
 +    }
 +
 +    @Override
++    public void onNewIntent(Intent intent) {
++        super.onNewIntent(intent);
++        setIntent(intent);
++        handleOAuthReturn(intent);
++    }
++
++    @Override
++    public void onResume() {
++        super.onResume();
++        handleOAuthReturn(getIntent());
++    }
++
++    private boolean oauthHandled;
++
++    /** Retorno do Google: forge://auth-callback#access_token=... */
++    private void handleOAuthReturn(Intent intent) {
++        if (oauthHandled || intent == null || intent.getData() == null) return;
++        android.net.Uri data = intent.getData();
++        if (!"forge".equals(data.getScheme())
++                || !"auth-callback".equals(data.getHost())) {
++            return;
++        }
++        oauthHandled = true;
++        String fragment = data.getFragment() == null ? "" : data.getFragment();
++        String access = fragmentValue(fragment, "access_token");
++        String refresh = fragmentValue(fragment, "refresh_token");
++        if (access.isEmpty()) {
++            access = data.getQueryParameter("access_token") == null
++                    ? "" : data.getQueryParameter("access_token");
++        }
++        if (access.isEmpty()) {
++            Toast.makeText(this, R.string.infinyte_forge_account_google_error,
++                    Toast.LENGTH_LONG).show();
++            return;
++        }
++        setBusy(true);
++        String finalAccess = access;
++        String finalRefresh = refresh;
++        executor.execute(() -> {
++            boolean ok = ForgeIaStore.saveOAuthSession(
++                    this, finalAccess, finalRefresh);
++            runOnUiThread(() -> {
++                setBusy(false);
++                if (isFinishing() || isDestroyed()) return;
++                if (ok) {
++                    Toast.makeText(this, R.string.infinyte_forge_account_welcome,
++                            Toast.LENGTH_SHORT).show();
++                    openApp();
++                } else {
++                    Toast.makeText(this,
++                            R.string.infinyte_forge_account_google_error,
++                            Toast.LENGTH_LONG).show();
++                }
++            });
++        });
++    }
++
++    private String fragmentValue(String fragment, String key) {
++        for (String part : fragment.split("&")) {
++            int eq = part.indexOf('=');
++            if (eq > 0 && key.equals(part.substring(0, eq))) {
++                return android.net.Uri.decode(part.substring(eq + 1));
++            }
++        }
++        return "";
++    }
++
++    @Override
 +    public void onDestroy() {
 +        executor.shutdownNow();
 +        super.onDestroy();
@@ -18948,7 +19025,7 @@ index 0000000..8df1832
 +        card.setCardElevation(0);
 +        card.setStrokeWidth(dp(1));
 +        card.setStrokeColor(attrColor(
-+                com.google.android.material.R.attr.colorOutlineVariant));
++                R.attr.colorOutlineVariant));
 +        card.setCardBackgroundColor(attrColor(
 +                com.google.android.material.R.attr.colorSurface));
 +        root.addView(card, new LinearLayout.LayoutParams(
@@ -19014,6 +19091,30 @@ index 0000000..8df1832
 +                LinearLayout.LayoutParams.WRAP_CONTENT);
 +        primaryParams.topMargin = dp(16);
 +        form.addView(primaryButton, primaryParams);
++
++        MaterialButton googleButton = new MaterialButton(this);
++        googleButton.setText(R.string.infinyte_forge_account_google);
++        googleButton.setCornerRadius(dp(16));
++        googleButton.setMinHeight(dp(52));
++        googleButton.setBackgroundColor(android.graphics.Color.WHITE);
++        googleButton.setTextColor(0xFF3C4043);
++        googleButton.setStrokeColor(android.content.res.ColorStateList.valueOf(
++                attrColor(R.attr.colorOutlineVariant)));
++        googleButton.setStrokeWidth(dp(1));
++        googleButton.setOnClickListener(v -> {
++            try {
++                startActivity(new Intent(Intent.ACTION_VIEW,
++                        android.net.Uri.parse(ForgeIaStore.googleOAuthUrl())));
++            } catch (Exception e) {
++                Toast.makeText(this, R.string.infinyte_forge_account_google_error,
++                        Toast.LENGTH_LONG).show();
++            }
++        });
++        LinearLayout.LayoutParams googleParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        googleParams.topMargin = dp(12);
++        form.addView(googleButton, googleParams);
 +
 +        forgotButton = new MaterialButton(this);
 +        forgotButton.setBackgroundColor(android.graphics.Color.TRANSPARENT);
@@ -19148,7 +19249,8 @@ index 0000000..8df1832
 +    }
 +
 +    private void openApp() {
-+        if (getIntent().getBooleanExtra(EXTRA_FROM_SPLASH, false)) {
++        if (getIntent().getBooleanExtra(EXTRA_FROM_SPLASH, false)
++                || isTaskRoot()) {
 +            startActivity(new Intent(this, MainActivity.class));
 +        }
 +        finish();
@@ -19156,10 +19258,10 @@ index 0000000..8df1832
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
 new file mode 100644
-index 0000000..be2e83f
+index 0000000..3184730
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
-@@ -0,0 +1,253 @@
+@@ -0,0 +1,293 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -19253,6 +19355,46 @@ index 0000000..be2e83f
 +            editor.putString("email", userEmail);
 +        }
 +        editor.apply();
++    }
++
++    public static final String OAUTH_REDIRECT = "forge://auth-callback";
++
++    /** URL do login Google via Supabase Auth OAuth. */
++    public static String googleOAuthUrl() {
++        return PROJECT_URL + "/auth/v1/authorize?provider=google&redirect_to="
++                + android.net.Uri.encode(OAUTH_REDIRECT);
++    }
++
++    /** Guarda tokens vindos do retorno OAuth e busca o email da conta. */
++    public static boolean saveOAuthSession(Context context, String access,
++                                           String refresh) {
++        if (access == null || access.isEmpty()) return false;
++        SharedPreferences.Editor editor = prefs(context).edit()
++                .putString("access_token", access);
++        if (refresh != null && !refresh.isEmpty()) {
++            editor.putString("refresh_token", refresh);
++        }
++        editor.apply();
++        try {
++            HttpURLConnection connection = (HttpURLConnection)
++                    new URL(PROJECT_URL + "/auth/v1/user").openConnection();
++            connection.setRequestMethod("GET");
++            connection.setConnectTimeout(30000);
++            connection.setReadTimeout(60000);
++            connection.setRequestProperty("apikey", PUBLISHABLE_KEY);
++            connection.setRequestProperty("Authorization", "Bearer " + access);
++            int code = connection.getResponseCode();
++            String response = AiProviderStore.readAll(code >= 200 && code < 300
++                    ? connection.getInputStream() : connection.getErrorStream());
++            if (code >= 200 && code < 300) {
++                String userEmail = new JSONObject(response).optString("email", "");
++                if (!userEmail.isEmpty()) {
++                    prefs(context).edit().putString("email", userEmail).apply();
++                }
++            }
++        } catch (Exception ignored) {
++        }
++        return isLoggedIn(context);
 +    }
 +
 +    public static void signOutLocal(Context context) {
@@ -19415,7 +19557,7 @@ index 0000000..be2e83f
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgePlansActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ForgePlansActivity.java
 new file mode 100644
-index 0000000..f76799f
+index 0000000..77e21d3
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgePlansActivity.java
 @@ -0,0 +1,430 @@
@@ -19777,7 +19919,7 @@ index 0000000..f76799f
 +        card.setStrokeWidth(dp(highlight ? 2 : 1));
 +        card.setStrokeColor(attrColor(highlight
 +                ? com.google.android.material.R.attr.colorPrimary
-+                : com.google.android.material.R.attr.colorOutlineVariant));
++                : R.attr.colorOutlineVariant));
 +        card.setCardBackgroundColor(attrColor(
 +                com.google.android.material.R.attr.colorSurface));
 +        return card;
@@ -50444,10 +50586,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..2793c5b
+index 0000000..8be396d
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3944 @@
+@@ -0,0 +1,3946 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -54378,19 +54520,21 @@ index 0000000..2793c5b
 +    <string name="infinyte_forge_plan_images">%1$s imagens/dia</string>
 +    <string name="infinyte_forge_plan_subscribe_soon">Assinar (em breve)</string>
 +    <string name="infinyte_forge_plan_subscribe_soon_message">Assinatura paga abre em breve. Teu dia liberado e o plano Grátis já funcionam.</string>
-+    <string name="infinyte_forge_multiplier_note">Tokens contados = tokens reais × multiplicador do modelo: Sketch_Code_Flash %1$dx, Code_Forge_Pro %2$dx, Sk_Meta_Premium %3$dx.</string>
++    <string name="infinyte_forge_multiplier_note">Tokens contados = tokens reais × multiplicador do modelo: Sketch_Code_Flash %1$d x, Code_Forge_Pro %2$d x, Sk_Meta_Premium %3$d x.</string>
 +    <string name="infinyte_forge_usage_unavailable">Uso indisponível agora. Confere tua conexão e tenta de novo.</string>
 +    <string name="infinyte_forge_usage_plan">Plano: %1$s</string>
 +    <string name="infinyte_forge_usage_tokens_today">Tokens hoje: %1$s de %2$s</string>
 +    <string name="infinyte_forge_usage_tokens_month">Tokens neste mês: %1$s de %2$s</string>
 +    <string name="infinyte_forge_usage_requests">Pedidos: %1$s hoje · %2$s neste mês</string>
-+    <string name="infinyte_forge_usage_warning_80">Tu já usou 80% ou mais dos tokens de hoje.</string>
++    <string name="infinyte_forge_usage_warning_80">Tu já usou 80%% ou mais dos tokens de hoje.</string>
 +    <string name="infinyte_forge_usage_days_left">%1$s dias restantes</string>
 +    <string name="infinyte_forge_usage_expires">Vence em: %1$s</string>
 +    <string name="infinyte_forge_error_limit">Limite da Forge IA atingido no teu plano. Vê Planos pra conferir uso e opções, ou troca de modelo.</string>
 +    <string name="infinyte_forge_error_plan_model">Esse modelo não está incluído no teu plano atual. Vê Planos ou troca de modelo.</string>
 +    <string name="infinyte_forge_error_backend">Forge IA indisponível agora. Tenta de novo daqui a pouco ou troca de provedor.</string>
 +    <string name="infinyte_forge_error_view_plans">Ver planos e uso</string>
++    <string name="infinyte_forge_account_google">Continuar com Google</string>
++    <string name="infinyte_forge_account_google_error">Login com Google não terminou. Tenta de novo ou usa email e senha.</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -54820,7 +54964,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..2f9fe8c 100644
+index 8d0ca8a..1b0031e 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -54865,7 +55009,7 @@ index 8d0ca8a..2f9fe8c 100644
      <string name="link_about_team">https://sketchware-pro.github.io/Sketchware-Pro/about.json</string>
      <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2288,4 +2289,1670 @@ Please try again later"</string>
+@@ -2288,4 +2289,1672 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -56522,19 +56666,21 @@ index 8d0ca8a..2f9fe8c 100644
 +    <string name="infinyte_forge_plan_images">%1$s images/day</string>
 +    <string name="infinyte_forge_plan_subscribe_soon">Subscribe (coming soon)</string>
 +    <string name="infinyte_forge_plan_subscribe_soon_message">Paid subscriptions open soon. Your free day and Free plan already work.</string>
-+    <string name="infinyte_forge_multiplier_note">Counted tokens = real tokens × model multiplier: Sketch_Code_Flash %1$dx, Code_Forge_Pro %2$dx, Sk_Meta_Premium %3$dx.</string>
++    <string name="infinyte_forge_multiplier_note">Counted tokens = real tokens × model multiplier: Sketch_Code_Flash %1$d x, Code_Forge_Pro %2$d x, Sk_Meta_Premium %3$d x.</string>
 +    <string name="infinyte_forge_usage_unavailable">Usage unavailable right now. Check your connection and try again.</string>
 +    <string name="infinyte_forge_usage_plan">Plan: %1$s</string>
 +    <string name="infinyte_forge_usage_tokens_today">Tokens today: %1$s of %2$s</string>
 +    <string name="infinyte_forge_usage_tokens_month">Tokens this month: %1$s of %2$s</string>
 +    <string name="infinyte_forge_usage_requests">Requests: %1$s today · %2$s this month</string>
-+    <string name="infinyte_forge_usage_warning_80">You used 80% or more of today's tokens.</string>
++    <string name="infinyte_forge_usage_warning_80">You used 80%% or more of today\'s tokens.</string>
 +    <string name="infinyte_forge_usage_days_left">%1$s days remaining</string>
 +    <string name="infinyte_forge_usage_expires">Expires: %1$s</string>
 +    <string name="infinyte_forge_error_limit">Forge AI limit reached for your plan. See Plans for your usage and options, or switch model.</string>
 +    <string name="infinyte_forge_error_plan_model">This model is not included in your current plan. See Plans or switch model.</string>
 +    <string name="infinyte_forge_error_backend">Forge AI is unavailable right now. Try again in a moment or switch provider.</string>
 +    <string name="infinyte_forge_error_view_plans">See plans and usage</string>
++    <string name="infinyte_forge_account_google">Continue with Google</string>
++    <string name="infinyte_forge_account_google_error">Google sign-in did not finish. Try again or use email and password.</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
