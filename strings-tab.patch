@@ -55338,17 +55338,18 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..d14eba2 100644
+index 8d0ca8a..b0388bc 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -1,5 +1,5 @@
+@@ -1,5 +1,6 @@
  <resources>
 -    <string name="app_name">Sketchware Pro</string>
++    <!-- build retry after Maven 429 -->
 +    <string name="app_name">Sketchware Forge</string>
      <string name="appbar_scrolling_view_behavior">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
      <string name="besome_blog_url">http://medium.com/sketchware</string>
      <string name="block_add_list_int_body_1">to</string>
-@@ -1284,6 +1284,7 @@ You must enter the API key to operate the map normally."</string>
+@@ -1284,6 +1285,7 @@ You must enter the API key to operate the map normally."</string>
      <string name="design_cancel_build_btn_continue">Continue building</string>
      <string name="design_tab_title_component">Component</string>
      <string name="design_tab_title_event">Event</string>
@@ -55356,7 +55357,7 @@ index 8d0ca8a..d14eba2 100644
      <string name="design_tab_title_view">View</string>
      <string name="developer_tools_component_add_var">Additional Variables</string>
      <string name="developer_tools_component_build_class">Build Class</string>
-@@ -2123,7 +2124,7 @@ Please try again later"</string>
+@@ -2123,7 +2125,7 @@ Please try again later"</string>
      <string name="title_compatible_chrome_browser">Chrome Browser Required</string>
      <string name="title_discord_community">Discord</string>
      <string name="title_telegram_community">Telegram</string>
@@ -55365,7 +55366,7 @@ index 8d0ca8a..d14eba2 100644
      <string name="view_panel_title_layouts">Layouts</string>
      <string name="view_panel_title_properties">Properties</string>
      <string name="view_panel_title_widgets">Widgets</string>
-@@ -2219,7 +2220,7 @@ Please try again later"</string>
+@@ -2219,7 +2221,7 @@ Please try again later"</string>
      <string name="assets_manager_rename">Rename</string>
  
      <!--  about the team screen  -->
@@ -55374,7 +55375,7 @@ index 8d0ca8a..d14eba2 100644
      <string name="about_team_title">The team</string>
      <string name="about_specialthanks_title">Special Thanks</string>
      <string name="about_changelog_title">Changelog</string>
-@@ -2233,9 +2234,9 @@ Please try again later"</string>
+@@ -2233,9 +2235,9 @@ Please try again later"</string>
      <string name="link_docs_url">https://docs.sketchware.pro</string>
      <string name="link_ideas_url">https://discord.gg/4uxhMwCt</string>
      <string name="link_discord_invite">https://discord.gg/kq39yhT4rX</string>
@@ -55386,7 +55387,7 @@ index 8d0ca8a..d14eba2 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2289,1667 @@ Please try again later"</string>
+@@ -2288,4 +2290,1667 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
