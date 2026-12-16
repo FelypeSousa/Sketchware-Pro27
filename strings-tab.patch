@@ -9353,10 +9353,10 @@ index 0000000..891fefd
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewChargerView.java b/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewChargerView.java
 new file mode 100644
-index 0000000..95f3180
+index 0000000..01fd6e1
 --- /dev/null
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewChargerView.java
-@@ -0,0 +1,264 @@
+@@ -0,0 +1,287 @@
 +package com.besome.sketch.editor.view;
 +
 +import android.content.Context;
@@ -9466,8 +9466,8 @@ index 0000000..95f3180
 +
 +        float portX = phoneLeft + phoneWidth / 2f;
 +        float portY = phoneTop + phoneHeight + bezel; // bottom edge of device
-+        float plugWidth = dip * 26f;
-+        float plugHeight = dip * 34f;
++        float plugWidth = dip * 30f;
++        float plugHeight = dip * 40f;
 +        float metalHeight = dip * 9f;
 +
 +        // Cable rises and connects when compiling starts; drops on error.
@@ -9510,22 +9510,22 @@ index 0000000..95f3180
 +        paint.setStyle(Paint.Style.STROKE);
 +        paint.setStrokeCap(Paint.Cap.ROUND);
 +        // Shadow.
-+        paint.setStrokeWidth(dip * 9f);
++        paint.setStrokeWidth(dip * 10.5f);
 +        paint.setColor(night ? 0x55000000 : 0x2E000000);
 +        canvas.save();
 +        canvas.translate(dip * 2.5f, dip * 3.5f);
 +        canvas.drawPath(cable, paint);
 +        canvas.restore();
 +        // White cable body with gradient shading.
-+        paint.setStrokeWidth(dip * 8f);
++        paint.setStrokeWidth(dip * 9f);
 +        paint.setShader(new LinearGradient(startX - dip * 5f, startY,
 +                startX + dip * 5f, startY,
-+                new int[]{0xFFD8DBE0, 0xFFFFFFFF, 0xFFC9CDD4},
++                new int[]{0xFFC4C8CF, 0xFFFFFFFF, 0xFFF7F8FA, 0xFFB9BEC7},
 +                null, Shader.TileMode.CLAMP));
 +        canvas.drawPath(cable, paint);
 +        paint.setShader(null);
 +        // Highlight line.
-+        paint.setStrokeWidth(dip * 2.2f);
++        paint.setStrokeWidth(dip * 2.8f);
 +        paint.setColor(0xCCFFFFFF);
 +        canvas.save();
 +        canvas.translate(-dip * 1.8f, 0);
@@ -9552,6 +9552,12 @@ index 0000000..95f3180
 +        paint.setStrokeWidth(Math.max(1f, dip * 0.8f));
 +        paint.setColor(0x55000000);
 +        canvas.drawRoundRect(metal, dip * 3.5f, dip * 3.5f, paint);
++        // Metallic shine stripe.
++        paint.setStyle(Paint.Style.FILL);
++        paint.setColor(0xB3FFFFFF);
++        canvas.drawRoundRect(new RectF(metal.left + dip * 2f, metal.top + dip * 1f,
++                        metal.left + dip * 4.6f, metal.bottom - dip * 1f),
++                dip * 1.4f, dip * 1.4f, paint);
 +
 +        // Realistic white plug head with shading and shadow.
 +        paint.setStyle(Paint.Style.FILL);
@@ -9560,20 +9566,37 @@ index 0000000..95f3180
 +        shadow.offset(dip * 2f, dip * 3f);
 +        canvas.drawRoundRect(shadow, dip * 8f, dip * 8f, paint);
 +        paint.setShader(new LinearGradient(plug.left, plug.top, plug.right, plug.bottom,
-+                new int[]{0xFFFFFFFF, 0xFFF1F2F4, 0xFFDDE0E5},
++                new int[]{0xFFFFFFFF, 0xFFF6F7F9, 0xFFE4E7EC, 0xFFCBD0D8},
 +                null, Shader.TileMode.CLAMP));
-+        canvas.drawRoundRect(plug, dip * 8f, dip * 8f, paint);
++        canvas.drawRoundRect(plug, dip * 9f, dip * 9f, paint);
 +        paint.setShader(null);
++        // Glossy highlight along the top-left of the head.
++        paint.setColor(0xD9FFFFFF);
++        canvas.drawRoundRect(new RectF(plug.left + dip * 3f, plug.top + dip * 2.5f,
++                        plug.left + dip * 9f, plug.bottom - dip * 10f),
++                dip * 3f, dip * 3f, paint);
++        paint.setColor(0x40FFFFFF);
++        canvas.drawRoundRect(new RectF(plug.left + dip * 3f, plug.top + dip * 2.5f,
++                        plug.right - dip * 3f, plug.top + dip * 8f),
++                dip * 3f, dip * 3f, paint);
 +        paint.setStyle(Paint.Style.STROKE);
 +        paint.setStrokeWidth(Math.max(1f, dip * 0.8f));
 +        paint.setColor(0x26000000);
 +        canvas.drawRoundRect(plug, dip * 8f, dip * 8f, paint);
-+        // Strain-relief rings where the cable leaves the head.
-+        paint.setColor(0x1F000000);
-+        for (int i = 0; i < 3; i++) {
-+            float y = plug.bottom - dip * (4f + i * 3.2f);
-+            canvas.drawLine(plug.left + dip * 4f, y, plug.right - dip * 4f, y, paint);
++        // Tapered strain-relief with rings where the cable leaves the head.
++        paint.setStyle(Paint.Style.FILL);
++        for (int i = 0; i < 4; i++) {
++            float ringWidth = plug.width() * (0.52f - i * 0.07f);
++            float ringTop = plug.bottom - dip * 2f + i * dip * 4.2f;
++            paint.setShader(new LinearGradient(cx - ringWidth / 2, ringTop,
++                    cx + ringWidth / 2, ringTop,
++                    new int[]{0xFFD8DBE0, 0xFFFFFFFF, 0xFFC9CDD4},
++                    null, Shader.TileMode.CLAMP));
++            canvas.drawRoundRect(new RectF(cx - ringWidth / 2, ringTop,
++                            cx + ringWidth / 2, ringTop + dip * 4.6f),
++                    dip * 2.2f, dip * 2.2f, paint);
 +        }
++        paint.setShader(null);
 +
 +        // Success check / error X drawn on the plug head.
 +        if (sharedState == STATE_SUCCESS || sharedState == STATE_ERROR) {
