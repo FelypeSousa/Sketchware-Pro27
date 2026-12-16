@@ -8463,7 +8463,7 @@ index 1d9b4f2..488606b 100644
          if (classInfo.a("TextView")) {
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ForgeBlueprintOverlay.java b/app/src/main/java/com/besome/sketch/editor/view/ForgeBlueprintOverlay.java
 new file mode 100644
-index 0000000..dd408d6
+index 0000000..4d9fb51
 --- /dev/null
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ForgeBlueprintOverlay.java
 @@ -0,0 +1,184 @@
@@ -8591,7 +8591,7 @@ index 0000000..dd408d6
 +        for (ItemView item : items) {
 +            float left = 0f;
 +            float top = 0f;
-+            View current = item;
++            View current = (View) item;
 +            while (current != null && current != viewPane) {
 +                left += current.getLeft();
 +                top += current.getTop();
