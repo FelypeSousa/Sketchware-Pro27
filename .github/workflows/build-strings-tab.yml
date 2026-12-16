@@ -25,14 +25,17 @@ jobs:
       COMMIT_AUTHOR: ${{ github.event.head_commit.author.name || github.actor }}
       COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'Build manual (workflow_dispatch)' }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
       RELEASE_APK_URL: https://github.com/${{ github.repository }}/releases/download/sketchware-infinyte-latest/Sketchware-Infinyte.apk
       TELEGRAM_LOCAL_API_READY: "0"
       TELEGRAM_DIRECT_APK_CONFIGURED: "0"
+      BUILD_LOG: /tmp/forge-build.log
     steps:
       - name: Prepare Telegram helper
         run: |
           cat > "$RUNNER_TEMP/telegram_notify.py" <<'PY'
           #!/usr/bin/env python3
+          import html
           import http.client
           import json
           import os
@@ -129,6 +132,7 @@ jobs:
                       "chat_id": CHAT_ID,
                       "message_thread_id": thread_id,
                       "text": text[:4096],
+                      "parse_mode": "HTML",
                       "disable_web_page_preview": True,
                   },
               )
@@ -149,6 +153,7 @@ jobs:
                   "chat_id": CHAT_ID,
                   "message_thread_id": str(thread_id),
                   "caption": caption[:1024],
+                  "parse_mode": "HTML",
               }
               prefix = b""
               for name, value in fields.items():
@@ -237,7 +242,7 @@ jobs:
               }
               version = versions.get(sdk)
               if version:
-                  return f"Android >= {version} (API {sdk})"
+                  return f"Android >= {version.split(chr(46))[0]}"
               return f"Android API >= {sdk}"
 
 
@@ -252,49 +257,38 @@ jobs:
               if not token():
                   warn_missing_token("início")
                   return
-              lines = [
-                  "🚀 Novo commit no Sketchware Forge",
-                  "",
-                  f"Autor: {author()}",
-                  f"Commit: {commit_message()}",
-                  f"Hash: #{short_sha()}",
-                  f"Build: #{build_number()}",
-                  "",
-                  "Estou compilando agora e envio o APK aqui quando terminar "
-                  "(~6 min se o build der certo).",
-              ]
-              if local_ready():
-                  lines.append("📦 O APK será enviado direto neste tópico.")
-              elif direct_configured():
-                  lines.append(
-                      "⚠️ Servidor local do Telegram indisponível neste runner; "
-                      "se não recuperar, envio o link da Release aqui."
-                  )
-              else:
-                  lines.append(
-                      "⚠️ Envio direto do APK ainda não configurado; "
-                      "quando terminar, envio o link da Release aqui."
-                  )
-              send_message(BUILDS_THREAD_ID, "\n".join(lines))
+              commit_url = html.escape(clean(os.environ.get("COMMIT_URL", ""), 500), quote=True)
+              text = "\n".join(
+                  [
+                      f'A new <a href="{commit_url}">commit</a> has been merged to the repository by {html.escape(author())}.',
+                      "",
+                      "What has changed:",
+                      f"<blockquote>{html.escape(commit_message(1000))}</blockquote>",
+                      "",
+                      "I'm currently building it and will send you the APKs here within ~6 mins if the build is successful.",
+                      "",
+                      f'#<a href="{commit_url}">{short_sha()}</a>',
+                  ]
+              )
+              send_message(BUILDS_THREAD_ID, text)
 
 
           def finish():
               if not token():
                   warn_missing_token("conclusão")
                   return
+              commit_url = html.escape(clean(os.environ.get("COMMIT_URL", ""), 500), quote=True)
               caption = "\n".join(
                   [
-                      f"🔥 Sketchware Forge build #{build_number()} pronto!",
-                      "",
-                      f"Commit by: {author()}",
-                      f"Commit message: {commit_message(420)}",
-                      f"Commit hash: #{short_sha()}",
+                      f"Commit by: {html.escape(author())}",
+                      f"Commit message: {html.escape(commit_message(420))}",
+                      f'Commit hash: #<a href="{commit_url}">{short_sha()}</a>',
                       f"Version: {android_minimum()}",
                   ]
               )
               if local_ready():
                   apk_path = os.environ.get("APK_PATH", "Sketchware-Infinyte.apk")
-                  filename = f"Sketchware-Forge-{short_sha()}.apk"
+                  filename = f"app-release-{short_sha()}.apk"
                   try:
                       send_document(BUILDS_THREAD_ID, apk_path, filename, caption)
                       return
@@ -326,27 +320,32 @@ jobs:
               context = os.environ.get("FAILURE_CONTEXT", "build")
               if context == "telegram-upload":
                   title = "🐞 Falha no envio direto do APK"
-                  detail = (
-                      "O build e a Release terminaram, mas o anexo direto no "
-                      "Telegram falhou. O link de fallback ficou só em 🔄 Últimas Atualizações."
-                  )
               else:
                   title = "🐞 Build do Sketchware Forge falhou"
-                  detail = "Veja a etapa e o log completo no GitHub Actions."
-              text = "\n".join(
+              header = "\n".join(
                   [
                       title,
                       "",
-                      f"Autor: {author()}",
-                      f"Commit: {commit_message()}",
+                      f"Autor: {html.escape(author())}",
+                      f"Commit: {html.escape(commit_message())}",
                       f"Hash: #{short_sha()}",
                       f"Build: #{build_number()}",
-                      "",
-                      detail,
-                      clean(os.environ.get("RUN_URL", ""), 500),
+                      html.escape(clean(os.environ.get("RUN_URL", ""), 500)),
                   ]
               )
-              send_message(ERRORS_THREAD_ID, text)
+              send_message(ERRORS_THREAD_ID, header)
+              log_path = os.environ.get("BUILD_LOG", "")
+              log = ""
+              if log_path and os.path.isfile(log_path):
+                  with open(log_path, "r", encoding="utf-8", errors="replace") as source:
+                      log = source.read()
+              if not log.strip():
+                  send_message(ERRORS_THREAD_ID, "Sem log capturado nesta etapa; veja o log completo no GitHub Actions acima.")
+                  return
+              tail = log[-30000:]
+              for index in range(0, len(tail), 3500):
+                  chunk = tail[index:index + 3500]
+                  send_message(ERRORS_THREAD_ID, "<pre>" + html.escape(chunk) + "</pre>")
 
 
           def main():
@@ -454,7 +453,9 @@ jobs:
 
       - name: Apply Strings tab patch
         working-directory: sketchware
-        run: git apply ../overlay/strings-tab.patch
+        run: |
+          set -o pipefail
+          git apply ../overlay/strings-tab.patch 2>&1 | tee -a "$BUILD_LOG"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -467,7 +468,9 @@ jobs:
 
       - name: Build release APK
         working-directory: sketchware
-        run: ./gradlew assembleRelease --console=plain
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --console=plain 2>&1 | tee -a "$BUILD_LOG"
 
       - name: Rename APK
         run: cp sketchware/app/build/outputs/apk/release/app-release.apk Sketchware-Infinyte.apk
