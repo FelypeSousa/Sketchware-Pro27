@@ -14985,10 +14985,10 @@ index 0000000..1c6a7b2
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
 new file mode 100644
-index 0000000..8b88b7e
+index 0000000..efd561e
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
-@@ -0,0 +1,853 @@
+@@ -0,0 +1,857 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.ActivityNotFoundException;
@@ -15168,6 +15168,10 @@ index 0000000..8b88b7e
 +        checkClipboardButton.setOnClickListener(v -> checkClipboardForKey(true));
 +        testButton.setOnClickListener(v -> testConnection());
 +        useButton.setOnClickListener(v -> {
++            if (ForgeAccountGate.needsAccount(this, provider)) {
++                ForgeAccountGate.show(this);
++                return;
++            }
 +            AiProviderStore.setActiveProvider(this, provider);
 +            Toast.makeText(this, getString(R.string.infinyte_ai_provider_now_active,
 +                    displayName), Toast.LENGTH_SHORT).show();
@@ -18990,10 +18994,10 @@ index 0000000..106403c
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
 new file mode 100644
-index 0000000..6522c31
+index 0000000..e569c98
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
-@@ -0,0 +1,402 @@
+@@ -0,0 +1,420 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Intent;
@@ -19021,13 +19025,18 @@ index 0000000..6522c31
 +import pro.sketchware.activities.main.activities.MainActivity;
 +
 +/**
-+ * Conta Sketchware Forge (Supabase Auth, email + senha).
-+ * Sem login o app mostra esta tela; com login libera o dia
-+ * liberado da Forge IA e depois o plano Grátis.
++ * Conta Sketchware Forge (Supabase Auth, email + senha + Google).
++ * Login opcional: só é pedido ao usar os modelos do Forge IA,
++ * pela aba Perfil ou pelo aviso no chat. Com login libera o dia
++ * liberado e depois o plano Grátis.
 + */
 +public class ForgeAccountActivity extends BaseAppCompatActivity {
 +
 +    public static final String EXTRA_FROM_SPLASH = "from_splash";
++    public static final String EXTRA_MODE = "mode";
++    public static final String MODE_LOGIN = "login";
++    public static final String MODE_SIGNUP = "signup";
++    public static final String MODE_GOOGLE = "google";
 +
 +    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 +    private boolean signUpMode;
@@ -19044,8 +19053,21 @@ index 0000000..6522c31
 +    @Override
 +    public void onCreate(Bundle savedInstanceState) {
 +        super.onCreate(savedInstanceState);
++        String mode = getIntent().getStringExtra(EXTRA_MODE);
++        signUpMode = MODE_SIGNUP.equals(mode);
 +        setContentView(buildUi());
 +        refreshTexts();
++        if (MODE_GOOGLE.equals(mode)) {
++            try {
++                startActivity(new Intent(Intent.ACTION_VIEW,
++                        android.net.Uri.parse(
++                                ForgeIaStore.googleOAuthUrl())));
++            } catch (Exception e) {
++                Toast.makeText(this,
++                        R.string.infinyte_forge_account_google_error,
++                        Toast.LENGTH_LONG).show();
++            }
++        }
 +    }
 +
 +    @Override
@@ -19394,6 +19416,107 @@ index 0000000..6522c31
 +            startActivity(new Intent(this, MainActivity.class));
 +        }
 +        finish();
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountGate.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountGate.java
+new file mode 100644
+index 0000000..f2d35f9
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountGate.java
+@@ -0,0 +1,95 @@
++package pro.sketchware.activities.ai;
++
++import android.app.Activity;
++import android.content.Intent;
++import android.view.View;
++import android.widget.LinearLayout;
++
++import com.google.android.material.bottomsheet.BottomSheetDialog;
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.textview.MaterialTextView;
++
++import pro.sketchware.R;
++
++/**
++ * Aviso amigável: conta só é pedida ao usar os modelos do Forge IA.
++ * Quem usa chave própria/outro provedor nunca vê este bloqueio.
++ */
++public class ForgeAccountGate {
++
++    public static boolean needsAccount(Activity activity,
++                                       AiProviderStore.Provider provider) {
++        return ForgeIaStore.isForgeProvider(provider)
++                && !ForgeIaStore.isLoggedIn(activity);
++    }
++
++    public static void show(Activity activity) {
++        BottomSheetDialog dialog = new BottomSheetDialog(activity);
++        int pad = (int) (24 * activity.getResources()
++                .getDisplayMetrics().density);
++        LinearLayout box = new LinearLayout(activity);
++        box.setOrientation(LinearLayout.VERTICAL);
++        box.setPadding(pad, pad, pad, pad);
++
++        MaterialTextView title = new MaterialTextView(activity);
++        title.setText(R.string.infinyte_forge_gate_title);
++        title.setTextSize(20);
++        title.setTypeface(title.getTypeface(),
++                android.graphics.Typeface.BOLD);
++        box.addView(title);
++
++        MaterialTextView message = new MaterialTextView(activity);
++        message.setText(R.string.infinyte_forge_gate_message);
++        message.setTextSize(15);
++        message.setPadding(0, pad / 2, 0, pad);
++        box.addView(message);
++
++        box.addView(button(activity,
++                R.string.infinyte_forge_account_signup_button, v -> {
++                    dialog.dismiss();
++                    openAccount(activity, ForgeAccountActivity.MODE_SIGNUP);
++                }));
++        box.addView(button(activity,
++                R.string.infinyte_forge_account_login_button, v -> {
++                    dialog.dismiss();
++                    openAccount(activity, ForgeAccountActivity.MODE_LOGIN);
++                }));
++        box.addView(button(activity,
++                R.string.infinyte_forge_account_google, v -> {
++                    dialog.dismiss();
++                    openAccount(activity, ForgeAccountActivity.MODE_GOOGLE);
++                }));
++        MaterialButton later = button(activity,
++                R.string.infinyte_forge_gate_not_now,
++                v -> dialog.dismiss());
++        later.setBackgroundColor(android.graphics.Color.TRANSPARENT);
++        box.addView(later);
++
++        dialog.setContentView(box);
++        dialog.show();
++    }
++
++    private static MaterialButton button(Activity activity, int textRes,
++                                         View.OnClickListener listener) {
++        MaterialButton button = new MaterialButton(activity);
++        button.setText(textRes);
++        button.setCornerRadius((int) (16 * activity.getResources()
++                .getDisplayMetrics().density));
++        button.setMinHeight((int) (52 * activity.getResources()
++                .getDisplayMetrics().density));
++        button.setOnClickListener(listener);
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        params.topMargin = (int) (10 * activity.getResources()
++                .getDisplayMetrics().density);
++        button.setLayoutParams(params);
++        return button;
++    }
++
++    private static void openAccount(Activity activity, String mode) {
++        Intent intent = new Intent(activity, ForgeAccountActivity.class);
++        intent.putExtra(ForgeAccountActivity.EXTRA_MODE, mode);
++        activity.startActivity(intent);
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
@@ -21818,7 +21941,7 @@ index 4383716..bde7b09 100644
  
          dialog.setOnShowListener(dialogInterface -> {
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa..620d45d 100644
+index 3a4d2aa..713159e 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -8,12 +8,13 @@ import android.graphics.Color;
@@ -21857,7 +21980,7 @@ index 3a4d2aa..620d45d 100644
  
  import java.io.File;
  import java.io.IOException;
-@@ -43,22 +49,22 @@ import a.a.a.GB;
+@@ -43,22 +49,24 @@ import a.a.a.GB;
  import mod.hey.studios.project.backup.BackupFactory;
  import mod.hey.studios.project.backup.BackupRestoreManager;
  import mod.hey.studios.util.Helper;
@@ -21866,6 +21989,7 @@ index 3a4d2aa..620d45d 100644
  import pro.sketchware.R;
  import pro.sketchware.activities.about.AboutActivity;
 +import pro.sketchware.activities.main.fragments.ai.AiFragment;
++import pro.sketchware.activities.main.fragments.profile.ProfileFragment;
  import pro.sketchware.activities.main.fragments.projects.ProjectsFragment;
 -import pro.sketchware.activities.main.fragments.projects_store.ProjectsStoreFragment;
  import pro.sketchware.databinding.MainBinding;
@@ -21881,15 +22005,17 @@ index 3a4d2aa..620d45d 100644
      private static final String PROJECTS_FRAGMENT_TAG = "projects_fragment";
 -    private static final String PROJECTS_STORE_FRAGMENT_TAG = "projects_store_fragment";
 +    private static final String AI_FRAGMENT_TAG = "ai_fragment";
++    private static final String PROFILE_FRAGMENT_TAG = "profile_fragment";
      private ActionBarDrawerToggle drawerToggle;
      private DB u;
      private Snackbar storageAccessDenied;
-@@ -71,8 +77,13 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -71,8 +79,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
      };
      private ProjectsFragment projectsFragment;
 -    private ProjectsStoreFragment projectsStoreFragment;
 +    private AiFragment aiFragment;
++    private ProfileFragment profileFragment;
      private Fragment activeFragment;
 +    private AdView admobBannerView;
 +    private boolean admobBannerLoaded;
@@ -21899,7 +22025,7 @@ index 3a4d2aa..620d45d 100644
      @IdRes
      private int currentNavItemId = R.id.item_projects;
  
-@@ -93,6 +104,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -93,6 +107,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (activeFragment instanceof ProjectsFragment) {
                  projectsFragment.refreshProjectsList();
              }
@@ -21909,7 +22035,7 @@ index 3a4d2aa..620d45d 100644
          }
      }
  
-@@ -115,6 +129,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -115,6 +132,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          if (activeFragment instanceof ProjectsFragment) {
              projectsFragment.refreshProjectsList();
          }
@@ -21919,7 +22045,7 @@ index 3a4d2aa..620d45d 100644
      }
  
      @Override
-@@ -155,7 +172,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -155,7 +175,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
      @Override
      public void onCreate(Bundle savedInstanceState) {
@@ -21927,7 +22053,7 @@ index 3a4d2aa..620d45d 100644
          super.onCreate(savedInstanceState);
          enableEdgeToEdgeNoContrast();
  
-@@ -163,8 +179,24 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -163,8 +182,24 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          setContentView(binding.getRoot());
          setSupportActionBar(binding.toolbar);
@@ -21952,7 +22078,7 @@ index 3a4d2aa..620d45d 100644
          UI.addSystemWindowInsetToPadding(binding.appbar, true, false, true, false);
  
          u = new DB(getApplicationContext(), "U1");
-@@ -185,16 +217,19 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -185,16 +220,19 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          binding.drawerLayout.addDrawerListener(new DrawerLayout.DrawerListener() {
              @Override
              public void onDrawerSlide(@NonNull View drawerView, float slideOffset) {
@@ -21972,7 +22098,7 @@ index 3a4d2aa..620d45d 100644
              }
  
              @Override
-@@ -229,10 +264,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -229,10 +267,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
                              if (BackupFactory.zipContainsFile(path, "local_libs")) {
                                  new MaterialAlertDialogBuilder(MainActivity.this)
@@ -21986,7 +22112,7 @@ index 3a4d2aa..620d45d 100644
                                          .setNeutralButton(R.string.common_word_cancel, null)
                                          .show();
                              } else {
-@@ -242,30 +277,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -242,30 +280,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                              // Clear intent so it doesn't duplicate
                              getIntent().setData(null);
                          } else {
@@ -22018,7 +22144,7 @@ index 3a4d2aa..620d45d 100644
          }
  
          binding.bottomNav.setOnItemSelectedListener(item -> {
-@@ -273,8 +289,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -273,8 +292,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (id == R.id.item_projects) {
                  navigateToProjectsFragment();
                  return true;
@@ -22026,19 +22152,24 @@ index 3a4d2aa..620d45d 100644
 -                navigateToSketchubFragment();
 +            } else if (id == R.id.item_ai) {
 +                navigateToAiFragment();
++                return true;
++            } else if (id == R.id.item_profile) {
++                navigateToProfileFragment();
                  return true;
              }
              return false;
-@@ -282,26 +298,182 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -282,26 +304,188 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          if (savedInstanceState != null) {
              projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
 -            projectsStoreFragment = (ProjectsStoreFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG);
 +            aiFragment = (AiFragment) getSupportFragmentManager().findFragmentByTag(AI_FRAGMENT_TAG);
++            profileFragment = (ProfileFragment) getSupportFragmentManager().findFragmentByTag(PROFILE_FRAGMENT_TAG);
              currentNavItemId = savedInstanceState.getInt("selected_tab_id");
 -            Fragment current = getFragmentForNavId(currentNavItemId);
 +            Fragment current = (currentNavItemId == R.id.item_projects
-+                    || currentNavItemId == R.id.item_ai)
++                    || currentNavItemId == R.id.item_ai
++                    || currentNavItemId == R.id.item_profile)
 +                    ? getFragmentForNavId(currentNavItemId) : null;
              if (current instanceof ProjectsFragment) {
                  navigateToProjectsFragment();
@@ -22046,6 +22177,8 @@ index 3a4d2aa..620d45d 100644
 -                navigateToSketchubFragment();
 +            } else if (current instanceof AiFragment) {
 +                navigateToAiFragment();
++            } else if (current instanceof ProfileFragment) {
++                navigateToProfileFragment();
 +            } else {
 +                binding.bottomNav.setSelectedItemId(R.id.item_projects);
 +                navigateToProjectsFragment();
@@ -22215,10 +22348,12 @@ index 3a4d2aa..620d45d 100644
 -            return projectsStoreFragment;
 +        } else if (navItemId == R.id.item_ai) {
 +            return aiFragment;
++        } else if (navItemId == R.id.item_profile) {
++            return profileFragment;
          }
          throw new IllegalArgumentException();
      }
-@@ -322,6 +494,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -322,6 +506,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          FragmentTransaction transaction = fm.beginTransaction();
  
          binding.createNewProject.show();
@@ -22226,7 +22361,7 @@ index 3a4d2aa..620d45d 100644
          if (activeFragment != null) transaction.hide(activeFragment);
          if (fm.findFragmentByTag(PROJECTS_FRAGMENT_TAG) == null) {
              shouldShow = false;
-@@ -332,48 +505,36 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -332,48 +517,58 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          activeFragment = projectsFragment;
          currentNavItemId = R.id.item_projects;
@@ -22267,8 +22402,10 @@ index 3a4d2aa..620d45d 100644
  
 -        activeFragment = projectsStoreFragment;
 -        currentNavItemId = R.id.item_sketchub;
--    }
--
++        activeFragment = aiFragment;
++        currentNavItemId = R.id.item_ai;
+     }
+ 
 -    @NonNull
 -    private BottomSheetDialogView getBottomSheetDialogView() {
 -        BottomSheetDialogView bottomSheetDialog = new BottomSheetDialogView(this);
@@ -22287,12 +22424,30 @@ index 3a4d2aa..620d45d 100644
 -        });
 -        bottomSheetDialog.setCancelable(false);
 -        return bottomSheetDialog;
-+        activeFragment = aiFragment;
-+        currentNavItemId = R.id.item_ai;
++    private void navigateToProfileFragment() {
++        if (profileFragment == null) {
++            profileFragment = new ProfileFragment();
++        }
++
++        boolean shouldShow = true;
++        FragmentManager fm = getSupportFragmentManager();
++        FragmentTransaction transaction = fm.beginTransaction();
++
++        binding.createNewProject.hide();
++        if (activeFragment != null) transaction.hide(activeFragment);
++        if (fm.findFragmentByTag(PROFILE_FRAGMENT_TAG) == null) {
++            shouldShow = false;
++            transaction.add(binding.container.getId(), profileFragment, PROFILE_FRAGMENT_TAG);
++        }
++        if (shouldShow) transaction.show(profileFragment);
++        transaction.commit();
++
++        activeFragment = profileFragment;
++        currentNavItemId = R.id.item_profile;
      }
  
      @Override
-@@ -394,9 +555,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -394,9 +589,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
      }
  
@@ -22315,7 +22470,7 @@ index 3a4d2aa..620d45d 100644
          /* Check if the device is running low on storage space */
          long freeMegabytes = GB.c();
          if (freeMegabytes < 100 && freeMegabytes > 0) {
-@@ -408,7 +582,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -408,7 +616,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -22326,7 +22481,7 @@ index 3a4d2aa..620d45d 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +595,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +629,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -22347,10 +22502,10 @@ index 3a4d2aa..620d45d 100644
                              throw new IOException("Failed to create file " + optOutFile);
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/SplashActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/SplashActivity.java
 new file mode 100644
-index 0000000..e99194a
+index 0000000..f2e1d87
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/SplashActivity.java
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,48 @@
 +package pro.sketchware.activities.main.activities;
 +
 +import android.content.Intent;
@@ -22363,7 +22518,6 @@ index 0000000..e99194a
 +import com.besome.sketch.lib.base.BaseAppCompatActivity;
 +
 +import pro.sketchware.R;
-+import pro.sketchware.activities.ai.ForgeAccountActivity;
 +import pro.sketchware.activities.ai.ForgeIaStore;
 +
 +/**
@@ -22376,14 +22530,9 @@ index 0000000..e99194a
 +
 +    private final Handler handler = new Handler(Looper.getMainLooper());
 +    private final Runnable openProjects = () -> {
-+        // Acesso grátis exige conta: sem login, tela de conta primeiro.
-+        if (ForgeIaStore.isLoggedIn(this)) {
-+            startActivity(new Intent(this, MainActivity.class));
-+        } else {
-+            Intent intent = new Intent(this, ForgeAccountActivity.class);
-+            intent.putExtra(ForgeAccountActivity.EXTRA_FROM_SPLASH, true);
-+            startActivity(intent);
-+        }
++        // Login não é obrigatório: entra direto nos projetos.
++        // Conta só é pedida ao usar os modelos do Forge IA.
++        startActivity(new Intent(this, MainActivity.class));
 +        finish();
 +    };
 +
@@ -23165,10 +23314,10 @@ index 0000000..5f60271
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..d3a16a3
+index 0000000..66fd52a
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,5934 @@
+@@ -0,0 +1,5947 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -23293,6 +23442,7 @@ index 0000000..d3a16a3
 +import pro.sketchware.activities.ai.AiGenerationService;
 +import pro.sketchware.activities.ai.AiProviderStore;
 +import pro.sketchware.activities.ai.AiProvidersActivity;
++import pro.sketchware.activities.ai.ForgeAccountGate;
 +import pro.sketchware.activities.ai.ForgeIaStore;
 +import pro.sketchware.activities.ai.ForgePlansActivity;
 +import pro.sketchware.activities.ai.AiSourceProject;
@@ -25388,6 +25538,12 @@ index 0000000..d3a16a3
 +    private void sendPrompt(String prompt, String displayText, boolean autoFix,
 +                            int retryPromptIndex) {
 +        if (sending) return;
++        // Conta só ao usar modelo do Forge IA sem login.
++        if (ForgeAccountGate.needsAccount(this,
++                AiProviderStore.activeProvider(this))) {
++            ForgeAccountGate.show(this);
++            return;
++        }
 +        int promptIndex;
 +        if (retryPromptIndex >= 0) {
 +            promptIndex = retryPromptIndex;
@@ -28838,6 +28994,12 @@ index 0000000..d3a16a3
 +                holder.itemView.findViewById(R.id.ai_model_choice_check)
 +                        .setVisibility(selected ? View.VISIBLE : View.GONE);
 +                holder.itemView.setOnClickListener(v -> {
++                    if (ForgeAccountGate.needsAccount(
++                            AiGenerationActivity.this, provider)) {
++                        dialog.dismiss();
++                        ForgeAccountGate.show(AiGenerationActivity.this);
++                        return;
++                    }
 +                    AiProviderStore.setCurrentModel(
 +                            AiGenerationActivity.this, provider, model);
 +                    updateModelSelector();
@@ -29101,6 +29263,620 @@ index 0000000..d3a16a3
 +                progressSteps = itemView.findViewById(R.id.ai_progress_steps);
 +            }
 +        }
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
+new file mode 100644
+index 0000000..f543d57
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
+@@ -0,0 +1,608 @@
++package pro.sketchware.activities.main.fragments.profile;
++
++import android.content.Intent;
++import android.graphics.Color;
++import android.graphics.Typeface;
++import android.os.Bundle;
++import android.util.TypedValue;
++import android.view.Gravity;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.fragment.app.Fragment;
++
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.card.MaterialCardView;
++import com.google.android.material.progressindicator.LinearProgressIndicator;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.text.NumberFormat;
++import java.util.Locale;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++
++import pro.sketchware.R;
++import pro.sketchware.activities.ai.AiProviderStore;
++import pro.sketchware.activities.ai.AiProvidersActivity;
++import pro.sketchware.activities.ai.ForgeAccountActivity;
++import pro.sketchware.activities.ai.ForgeIaStore;
++import pro.sketchware.activities.ai.ForgePlansActivity;
++
++/**
++ * Aba Perfil: tudo da conta num lugar só — perfil, plano atual,
++ * dia liberado, uso, planos e provedor. Login é opcional: sem
++ * conta a aba mostra entrar/criar/Google e o app segue normal.
++ */
++public class ProfileFragment extends Fragment {
++
++    private final ExecutorService executor =
++            Executors.newSingleThreadExecutor();
++    private LinearLayout content;
++    private LinearProgressIndicator progress;
++
++    @Nullable
++    @Override
++    public View onCreateView(@NonNull LayoutInflater inflater,
++                             @Nullable ViewGroup container,
++                             @Nullable Bundle savedInstanceState) {
++        LinearLayout root = new LinearLayout(requireContext());
++        root.setOrientation(LinearLayout.VERTICAL);
++        root.setBackgroundColor(attrColor(android.R.attr.colorBackground));
++
++        progress = new LinearProgressIndicator(requireContext());
++        progress.setIndeterminate(true);
++        root.addView(progress, new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, dp(6)));
++
++        ScrollView scroll = new ScrollView(requireContext());
++        scroll.setFillViewport(true);
++        content = new LinearLayout(requireContext());
++        content.setOrientation(LinearLayout.VERTICAL);
++        content.setPadding(dp(16), dp(16), dp(16), dp(120));
++        scroll.addView(content);
++        root.addView(scroll, new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
++        return root;
++    }
++
++    @Override
++    public void onResume() {
++        super.onResume();
++        refresh();
++    }
++
++    @Override
++    public void onHiddenChanged(boolean hidden) {
++        super.onHiddenChanged(hidden);
++        if (!hidden) refresh();
++    }
++
++    @Override
++    public void onDestroyView() {
++        super.onDestroyView();
++        content = null;
++        progress = null;
++    }
++
++    private void refresh() {
++        if (content == null) return;
++        render(null, null, false);
++        if (progress != null) progress.setVisibility(View.VISIBLE);
++        executor.execute(() -> {
++            JSONObject plans = null;
++            JSONObject usage = null;
++            try {
++                plans = ForgeIaStore.fetchJson(requireContext(), "/plans");
++            } catch (Exception ignored) {
++            }
++            if (ForgeIaStore.isLoggedIn(requireContext())) {
++                try {
++                    usage = ForgeIaStore.fetchJson(
++                            requireContext(), "/usage");
++                } catch (Exception ignored) {
++                }
++            }
++            JSONObject finalPlans = plans;
++            JSONObject finalUsage = usage;
++            if (getActivity() == null) return;
++            getActivity().runOnUiThread(() -> {
++                if (content == null || !isAdded()) return;
++                if (progress != null) {
++                    progress.setVisibility(View.GONE);
++                }
++                render(finalPlans, finalUsage, true);
++            });
++        });
++    }
++
++    private void render(JSONObject plansJson, JSONObject usage,
++                        boolean loaded) {
++        content.removeAllViews();
++        addAccountCard();
++        if (ForgeIaStore.isLoggedIn(requireContext())) {
++            addTrialBanner(usage);
++            addUsageSection(usage, loaded);
++        }
++        addPlansSection(plansJson, usage);
++        addProviderCard();
++    }
++
++    // ---------- conta ----------
++
++    private void addAccountCard() {
++        boolean loggedIn = ForgeIaStore.isLoggedIn(requireContext());
++        MaterialCardView card = card(loggedIn);
++        LinearLayout box = cardBox(card);
++
++        LinearLayout header = new LinearLayout(requireContext());
++        header.setOrientation(LinearLayout.HORIZONTAL);
++        header.setGravity(Gravity.CENTER_VERTICAL);
++
++        TextView avatar = new TextView(requireContext());
++        String email = ForgeIaStore.email(requireContext());
++        avatar.setText(loggedIn && !email.isEmpty()
++                ? email.substring(0, 1).toUpperCase(Locale.ROOT) : "?");
++        avatar.setTextSize(22);
++        avatar.setTypeface(avatar.getTypeface(), Typeface.BOLD);
++        avatar.setTextColor(Color.WHITE);
++        avatar.setGravity(Gravity.CENTER);
++        android.graphics.drawable.GradientDrawable circle =
++                new android.graphics.drawable.GradientDrawable();
++        circle.setShape(
++                android.graphics.drawable.GradientDrawable.OVAL);
++        circle.setColor(attrColor(R.attr.colorPrimary));
++        avatar.setBackground(circle);
++        header.addView(avatar, new LinearLayout.LayoutParams(dp(56), dp(56)));
++
++        LinearLayout texts = new LinearLayout(requireContext());
++        texts.setOrientation(LinearLayout.VERTICAL);
++        texts.setPadding(dp(14), 0, 0, 0);
++        texts.addView(text(loggedIn && !email.isEmpty() ? email
++                : getString(R.string.infinyte_profile_guest), 18, true));
++        texts.addView(text(getString(loggedIn
++                        ? R.string.infinyte_profile_logged_hint
++                        : R.string.infinyte_profile_guest_hint),
++                14, false));
++        header.addView(texts);
++        box.addView(header);
++
++        if (loggedIn) {
++            MaterialButton signOut = button(
++                    R.string.infinyte_forge_account_sign_out);
++            signOut.setBackgroundColor(Color.TRANSPARENT);
++            signOut.setTextColor(attrColor(R.attr.colorPrimary));
++            signOut.setOnClickListener(v -> {
++                executor.execute(() ->
++                        ForgeIaStore.signOut(requireContext()));
++                ForgeIaStore.signOutLocal(requireContext());
++                Toast.makeText(requireContext(),
++                        R.string.infinyte_forge_account_signed_out,
++                        Toast.LENGTH_SHORT).show();
++                refresh();
++            });
++            box.addView(signOut, buttonParams());
++        } else {
++            MaterialButton create = button(
++                    R.string.infinyte_forge_account_signup_button);
++            create.setOnClickListener(v ->
++                    openAccount(ForgeAccountActivity.MODE_SIGNUP));
++            box.addView(create, buttonParams());
++
++            MaterialButton login = button(
++                    R.string.infinyte_forge_account_login_button);
++            login.setBackgroundColor(Color.WHITE);
++            login.setTextColor(0xFF3C4043);
++            login.setStrokeColor(
++                    android.content.res.ColorStateList.valueOf(
++                            attrColor(R.attr.colorOutlineVariant)));
++            login.setStrokeWidth(dp(1));
++            login.setOnClickListener(v ->
++                    openAccount(ForgeAccountActivity.MODE_LOGIN));
++            box.addView(login, buttonParams());
++
++            MaterialButton google = button(
++                    R.string.infinyte_forge_account_google);
++            google.setBackgroundColor(Color.WHITE);
++            google.setTextColor(0xFF3C4043);
++            google.setStrokeColor(
++                    android.content.res.ColorStateList.valueOf(
++                            attrColor(R.attr.colorOutlineVariant)));
++            google.setStrokeWidth(dp(1));
++            google.setOnClickListener(v ->
++                    openAccount(ForgeAccountActivity.MODE_GOOGLE));
++            box.addView(google, buttonParams());
++        }
++        content.addView(card, cardParams());
++    }
++
++    private void openAccount(String mode) {
++        Intent intent = new Intent(
++                requireContext(), ForgeAccountActivity.class);
++        intent.putExtra(ForgeAccountActivity.EXTRA_MODE, mode);
++        startActivity(intent);
++    }
++
++    // ---------- trial / uso ----------
++
++    private boolean trialActive(JSONObject usage) {
++        if (usage == null) return false;
++        if (usage.optBoolean("trial_active", false)
++                || usage.optBoolean("trial", false)
++                || usage.optBoolean("is_trial", false)) {
++            return true;
++        }
++        return currentPlanId(usage).contains("trial");
++    }
++
++    private void addTrialBanner(JSONObject usage) {
++        if (!trialActive(usage)) return;
++        MaterialCardView card = card(true);
++        LinearLayout box = cardBox(card);
++        box.addView(text(getString(
++                R.string.infinyte_forge_trial_title), 18, true));
++        box.addView(text(getString(
++                R.string.infinyte_forge_trial_message), 14, false));
++        content.addView(card, cardParams());
++    }
++
++    private void addUsageSection(JSONObject usage, boolean loaded) {
++        content.addView(sectionTitle(
++                getString(R.string.infinyte_forge_usage_section)));
++        MaterialCardView card = card(false);
++        LinearLayout box = cardBox(card);
++        if (usage == null) {
++            box.addView(text(getString(loaded
++                            ? R.string.infinyte_forge_usage_unavailable
++                            : R.string.infinyte_profile_loading),
++                    14, false));
++            content.addView(card, cardParams());
++            return;
++        }
++        String planName = firstString(usage,
++                "plan_name", "plan", "current_plan");
++        if (trialActive(usage)) {
++            planName = getString(R.string.infinyte_forge_trial_title);
++        } else if (planName.isEmpty()) {
++            planName = currentPlanId(usage);
++        }
++        box.addView(text(getString(
++                R.string.infinyte_forge_usage_plan, planName), 17, true));
++
++        long tokensToday = firstLong(usage,
++                "tokens_today", "tokens_used_today", "used_today");
++        long tokensMonth = firstLong(usage,
++                "tokens_month", "tokens_used_month", "used_month");
++        long requestsToday = firstLong(usage,
++                "requests_today", "requests_used_today");
++        long requestsMonth = firstLong(usage,
++                "requests_month", "requests_used_month");
++        JSONObject limits = usage.optJSONObject("limits");
++        long dayLimit = limits != null
++                ? limits.optLong("tokens_per_day", 0)
++                : usage.optLong("tokens_per_day", 0);
++        long monthLimit = limits != null
++                ? limits.optLong("tokens_per_month", 0)
++                : usage.optLong("tokens_per_month", 0);
++
++        box.addView(text(getString(
++                R.string.infinyte_forge_usage_tokens_today,
++                formatTokens(tokensToday),
++                dayLimit > 0 ? formatTokens(dayLimit) : "—"), 14, false));
++        addBar(box, tokensToday, dayLimit);
++        box.addView(text(getString(
++                R.string.infinyte_forge_usage_tokens_month,
++                formatTokens(tokensMonth),
++                monthLimit > 0 ? formatTokens(monthLimit) : "—"),
++                14, false));
++        addBar(box, tokensMonth, monthLimit);
++        box.addView(text(getString(
++                R.string.infinyte_forge_usage_requests,
++                formatNumber(requestsToday),
++                formatNumber(requestsMonth)), 14, false));
++        if (dayLimit > 0 && tokensToday * 100 / dayLimit >= 80) {
++            box.addView(text(getString(
++                    R.string.infinyte_forge_usage_warning_80), 14, true));
++        }
++        long days = firstLong(usage, "days_remaining", "remaining_days");
++        String expires = firstString(usage, "expires_at",
++                "plan_expires_at", "trial_ends_at", "ends_at");
++        if (days > 0) {
++            box.addView(text(getString(
++                    R.string.infinyte_forge_usage_days_left,
++                    formatNumber(days)), 14, false));
++        } else if (!expires.isEmpty()) {
++            box.addView(text(getString(
++                    R.string.infinyte_forge_usage_expires, expires),
++                    14, false));
++        }
++        content.addView(card, cardParams());
++    }
++
++    private void addBar(LinearLayout box, long used, long limit) {
++        if (limit <= 0) return;
++        LinearProgressIndicator bar =
++                new LinearProgressIndicator(requireContext());
++        bar.setMax(100);
++        bar.setProgress((int) Math.min(100, used * 100 / limit));
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, dp(8));
++        params.topMargin = dp(6);
++        params.bottomMargin = dp(10);
++        box.addView(bar, params);
++    }
++
++    // ---------- planos ----------
++
++    private void addPlansSection(JSONObject plansJson, JSONObject usage) {
++        content.addView(sectionTitle(
++                getString(R.string.infinyte_forge_plans_section)));
++        JSONArray plans = plansJson == null
++                ? fallbackPlans() : plansJson.optJSONArray("plans");
++        if (plans == null || plans.length() == 0) plans = fallbackPlans();
++        JSONObject multipliers = plansJson == null
++                ? null : plansJson.optJSONObject("multipliers");
++        String current = currentPlanId(usage);
++        boolean loggedIn = ForgeIaStore.isLoggedIn(requireContext());
++        for (int i = 0; i < plans.length(); i++) {
++            JSONObject plan = plans.optJSONObject(i);
++            if (plan != null) addPlanCard(plan, current, usage, loggedIn);
++        }
++        content.addView(text(multiplierText(multipliers), 13, false));
++    }
++
++    private void addPlanCard(JSONObject plan, String current,
++                             JSONObject usage, boolean loggedIn) {
++        String id = plan.optString("id", "");
++        boolean isCurrent = loggedIn && (id.equalsIgnoreCase(current)
++                || (trialActive(usage) && "pro".equals(id)));
++        MaterialCardView card = card(isCurrent);
++        LinearLayout box = cardBox(card);
++
++        long cents = plan.optLong("price_cents", 0);
++        String price = cents == 0
++                ? getString(R.string.infinyte_forge_plan_free_price)
++                : getString(R.string.infinyte_forge_plan_price,
++                        String.format(Locale.getDefault(), "%.2f",
++                                        cents / 100.0)
++                                .replace('.', ','),
++                        plan.optInt("duration_days", 30));
++        box.addView(text(plan.optString("name", id) + "  ·  " + price,
++                20, true));
++        if (isCurrent) {
++            box.addView(text(getString(
++                    R.string.infinyte_forge_plan_current), 13, true));
++        }
++        JSONArray models = plan.optJSONArray("models");
++        StringBuilder modelNames = new StringBuilder();
++        if (models != null) {
++            for (int i = 0; i < models.length(); i++) {
++                if (modelNames.length() > 0) modelNames.append(", ");
++                modelNames.append(models.optString(i));
++            }
++        }
++        box.addView(text(getString(R.string.infinyte_forge_plan_models,
++                modelNames.toString()), 14, false));
++        box.addView(text(getString(R.string.infinyte_forge_plan_limits,
++                formatNumber(plan.optLong("requests_per_day", 0)),
++                formatTokens(plan.optLong("tokens_per_day", 0)),
++                formatTokens(plan.optLong("tokens_per_month", 0))),
++                14, false));
++        long images = plan.optLong("images_per_day", defaultImages(id));
++        if (images > 0) {
++            box.addView(text(getString(
++                    R.string.infinyte_forge_plan_images,
++                    formatNumber(images)), 14, false));
++        }
++        if (!isCurrent && cents > 0) {
++            MaterialButton subscribe = button(
++                    R.string.infinyte_forge_plan_subscribe_soon);
++            subscribe.setOnClickListener(v -> Toast.makeText(
++                    requireContext(),
++                    R.string.infinyte_forge_plan_subscribe_soon_message,
++                    Toast.LENGTH_LONG).show());
++            box.addView(subscribe, buttonParams());
++        }
++        content.addView(card, cardParams());
++    }
++
++    // ---------- provedor ----------
++
++    private void addProviderCard() {
++        content.addView(sectionTitle(
++                getString(R.string.infinyte_profile_provider_section)));
++        MaterialCardView card = card(false);
++        LinearLayout box = cardBox(card);
++        AiProviderStore.Provider provider =
++                AiProviderStore.activeProvider(requireContext());
++        String model = provider == null ? ""
++                : AiProviderStore.currentModel(requireContext(), provider);
++        box.addView(text(provider == null
++                        ? getString(R.string.infinyte_ai_no_provider)
++                        : provider.name + (model.isEmpty()
++                                ? "" : " · " + model),
++                16, true));
++        box.addView(text(getString(
++                R.string.infinyte_profile_provider_hint), 14, false));
++        MaterialButton change = button(
++                R.string.infinyte_profile_change_provider);
++        change.setOnClickListener(v -> startActivity(new Intent(
++                requireContext(), AiProvidersActivity.class)));
++        box.addView(change, buttonParams());
++
++        MaterialButton plans = button(
++                R.string.infinyte_forge_error_view_plans);
++        plans.setBackgroundColor(Color.TRANSPARENT);
++        plans.setTextColor(attrColor(R.attr.colorPrimary));
++        plans.setOnClickListener(v -> startActivity(new Intent(
++                requireContext(), ForgePlansActivity.class)));
++        box.addView(plans, buttonParams());
++        content.addView(card, cardParams());
++    }
++
++    // ---------- helpers ----------
++
++    private String currentPlanId(JSONObject usage) {
++        if (usage == null) return "free";
++        String plan = firstString(usage, "plan_id", "plan", "current_plan");
++        JSONObject nested = usage.optJSONObject("plan");
++        if (plan.isEmpty() && nested != null) {
++            plan = nested.optString("id", nested.optString("name", ""));
++        }
++        return plan.isEmpty() ? "free" : plan.toLowerCase(Locale.ROOT);
++    }
++
++    private String multiplierText(JSONObject multipliers) {
++        long flash = multipliers == null ? 1
++                : multipliers.optLong("Sketch_Code_Flash", 1);
++        long pro = multipliers == null ? 3
++                : multipliers.optLong("Code_Forge_Pro", 3);
++        long premium = multipliers == null ? 10
++                : multipliers.optLong("Sk_Meta_Premium", 10);
++        return getString(R.string.infinyte_forge_multiplier_note,
++                flash, pro, premium);
++    }
++
++    private JSONArray fallbackPlans() {
++        try {
++            return new JSONArray("["
++                    + "{\"id\":\"free\",\"name\":\"Grátis\",\"price_cents\":0,"
++                    + "\"duration_days\":30,\"models\":[\"Sketch_Code_Flash\"],"
++                    + "\"requests_per_day\":60,\"tokens_per_day\":500000,"
++                    + "\"tokens_per_month\":2000000,\"images_per_day\":5},"
++                    + "{\"id\":\"pro\",\"name\":\"Pro\",\"price_cents\":999,"
++                    + "\"duration_days\":30,\"models\":[\"Sketch_Code_Flash\","
++                    + "\"Code_Forge_Pro\"],\"requests_per_day\":300,"
++                    + "\"tokens_per_day\":1000000,\"tokens_per_month\":10000000,"
++                    + "\"images_per_day\":30},"
++                    + "{\"id\":\"premium\",\"name\":\"Premium\",\"price_cents\":2499,"
++                    + "\"duration_days\":30,\"models\":[\"Sketch_Code_Flash\","
++                    + "\"Code_Forge_Pro\",\"Sk_Meta_Premium\"],"
++                    + "\"requests_per_day\":600,\"tokens_per_day\":2500000,"
++                    + "\"tokens_per_month\":25000000,\"images_per_day\":100}]");
++        } catch (Exception e) {
++            return new JSONArray();
++        }
++    }
++
++    private long defaultImages(String id) {
++        if ("pro".equals(id)) return 30;
++        if ("premium".equals(id)) return 100;
++        if ("free".equals(id)) return 5;
++        return 0;
++    }
++
++    private MaterialCardView card(boolean highlight) {
++        MaterialCardView card = new MaterialCardView(requireContext());
++        card.setRadius(dp(24));
++        card.setCardElevation(0);
++        card.setStrokeWidth(dp(highlight ? 2 : 1));
++        card.setStrokeColor(attrColor(highlight
++                ? R.attr.colorPrimary : R.attr.colorOutlineVariant));
++        card.setCardBackgroundColor(attrColor(
++                com.google.android.material.R.attr.colorSurface));
++        return card;
++    }
++
++    private LinearLayout cardBox(MaterialCardView card) {
++        LinearLayout box = new LinearLayout(requireContext());
++        box.setOrientation(LinearLayout.VERTICAL);
++        box.setPadding(dp(18), dp(16), dp(18), dp(16));
++        card.addView(box);
++        return box;
++    }
++
++    private LinearLayout.LayoutParams cardParams() {
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        params.bottomMargin = dp(14);
++        return params;
++    }
++
++    private LinearLayout.LayoutParams buttonParams() {
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        params.topMargin = dp(12);
++        return params;
++    }
++
++    private MaterialButton button(int textRes) {
++        MaterialButton button = new MaterialButton(requireContext());
++        button.setText(textRes);
++        button.setCornerRadius(dp(16));
++        button.setMinHeight(dp(52));
++        return button;
++    }
++
++    private TextView sectionTitle(String value) {
++        TextView view = text(value, 20, true);
++        view.setPadding(0, dp(8), 0, dp(12));
++        view.setTextColor(attrColor(R.attr.colorPrimary));
++        return view;
++    }
++
++    private TextView text(String value, int size, boolean bold) {
++        TextView view = new TextView(requireContext());
++        view.setText(value);
++        view.setTextSize(size);
++        if (bold) {
++            view.setTypeface(view.getTypeface(), Typeface.BOLD);
++        }
++        view.setPadding(0, dp(2), 0, dp(2));
++        return view;
++    }
++
++    private String firstString(JSONObject json, String... keys) {
++        for (String key : keys) {
++            Object value = json.opt(key);
++            if (value instanceof String && !((String) value).isEmpty()) {
++                return (String) value;
++            }
++        }
++        return "";
++    }
++
++    private long firstLong(JSONObject json, String... keys) {
++        for (String key : keys) {
++            if (json.has(key)) return json.optLong(key, 0);
++        }
++        return 0;
++    }
++
++    private String formatNumber(long value) {
++        return NumberFormat.getInstance(Locale.getDefault()).format(value);
++    }
++
++    private String formatTokens(long value) {
++        if (value >= 1000000) {
++            double millions = value / 1000000.0;
++            String text = millions == Math.floor(millions)
++                    ? String.valueOf((long) millions)
++                    : String.format(Locale.getDefault(), "%.1f", millions);
++            return text + "M";
++        }
++        if (value >= 1000) return (value / 1000) + "k";
++        return String.valueOf(value);
++    }
++
++    private int dp(int value) {
++        return (int) (value * getResources()
++                .getDisplayMetrics().density);
++    }
++
++    private int attrColor(int attr) {
++        TypedValue value = new TypedValue();
++        requireContext().getTheme().resolveAttribute(attr, value, true);
++        return value.data;
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
@@ -45448,24 +46224,29 @@ index d2a2bea..78a51bd 100644
      </item>
  
 diff --git a/app/src/main/res/menu/main_menu.xml b/app/src/main/res/menu/main_menu.xml
-index ca756c2..b5cc82e 100644
+index ca756c2..633f619 100644
 --- a/app/src/main/res/menu/main_menu.xml
 +++ b/app/src/main/res/menu/main_menu.xml
-@@ -3,11 +3,13 @@
+@@ -3,11 +3,18 @@
      <item
          android:id="@+id/item_projects"
          android:icon="@drawable/ic_mtrl_list"
 -        android:title="Projects" />
 +        android:title="@string/infinyte_projects" />
 +
++
++    <item
++        android:id="@+id/item_ai"
++        android:icon="@drawable/ic_mtrl_ai"
++        android:title="@string/infinyte_ai" />
  
      <item
 -        android:id="@+id/item_sketchub"
 -        android:icon="@drawable/sketchub_letter_logo"
 -        android:title="Store" />
-+        android:id="@+id/item_ai"
-+        android:icon="@drawable/ic_mtrl_ai"
-+        android:title="@string/infinyte_ai" />
++        android:id="@+id/item_profile"
++        android:icon="@drawable/ic_mtrl_profile"
++        android:title="@string/infinyte_profile" />
 +
  
  </menu>
@@ -50772,10 +51553,10 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..758b699
+index 0000000..97b5375
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3957 @@
+@@ -0,0 +1,3968 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -54732,6 +55513,17 @@ index 0000000..758b699
 +    <string name="infinyte_connector_unity_invalid_game_id">Game ID é só números (5 a 10 dígitos), do painel da Unity.</string>
 +    <string name="infinyte_connector_unity_invalid_placement">Placement ID só pode usar letras, números, _ e -.</string>
 +    <string name="infinyte_connector_test_unity_ok">Unity Ads pronto: Game ID válido e SDK oficial disponível pra instalar no projeto.</string>
++    <string name="infinyte_profile">Perfil</string>
++    <string name="infinyte_profile_guest">Visitante</string>
++    <string name="infinyte_profile_guest_hint">Entra só pra usar os modelos da Forge IA. O resto do app funciona sem conta.</string>
++    <string name="infinyte_profile_logged_hint">Conta Forge conectada</string>
++    <string name="infinyte_profile_loading">Carregando…</string>
++    <string name="infinyte_profile_provider_section">Provedor de IA</string>
++    <string name="infinyte_profile_provider_hint">Usa os modelos da Forge IA com tua conta, ou troca pra tua chave própria.</string>
++    <string name="infinyte_profile_change_provider">Trocar provedor ou chave</string>
++    <string name="infinyte_forge_gate_title">Precisa de conta Forge</string>
++    <string name="infinyte_forge_gate_message">É necessário criar uma conta para usar os modelos do Forge. Teu dia liberado e o plano Grátis começam com a conta. Com chave própria, não precisa de conta.</string>
++    <string name="infinyte_forge_gate_not_now">Agora não</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -55161,7 +55953,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..8c84cf5 100644
+index 8d0ca8a..0bd1724 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -55209,7 +56001,7 @@ index 8d0ca8a..8c84cf5 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2289,1683 @@ Please try again later"</string>
+@@ -2288,4 +2289,1694 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -56892,6 +57684,17 @@ index 8d0ca8a..8c84cf5 100644
 +    <string name="infinyte_connector_unity_invalid_game_id">Game ID must be numbers only (5 to 10 digits), from the Unity dashboard.</string>
 +    <string name="infinyte_connector_unity_invalid_placement">Placement ID can only use letters, numbers, _ and -.</string>
 +    <string name="infinyte_connector_test_unity_ok">Unity Ads ready: Game ID valid and official SDK available to install in the project.</string>
++    <string name="infinyte_profile">Profile</string>
++    <string name="infinyte_profile_guest">Guest</string>
++    <string name="infinyte_profile_guest_hint">Sign in only to use Forge AI models. The rest of the app works without an account.</string>
++    <string name="infinyte_profile_logged_hint">Forge account connected</string>
++    <string name="infinyte_profile_loading">Loading…</string>
++    <string name="infinyte_profile_provider_section">AI provider</string>
++    <string name="infinyte_profile_provider_hint">Use Forge AI models with your account, or switch to your own key.</string>
++    <string name="infinyte_profile_change_provider">Change provider or key</string>
++    <string name="infinyte_forge_gate_title">Forge account needed</string>
++    <string name="infinyte_forge_gate_message">You need to create an account to use Forge AI models. Your free day and Free plan start with the account. With your own key, no account is needed.</string>
++    <string name="infinyte_forge_gate_not_now">Not now</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
