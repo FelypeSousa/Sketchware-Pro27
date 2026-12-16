@@ -22176,10 +22176,10 @@ index ff7887e..506b838 100644
              SketchwareUtil.toastError(e.toString());
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
-index 0000000..452d863
+index 0000000..f1e78e2
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
-@@ -0,0 +1,543 @@
+@@ -0,0 +1,617 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.graphics.Color;
@@ -22239,15 +22239,18 @@ index 0000000..452d863
 + */
 +public class Xml2BlockActivity extends BaseAppCompatActivity {
 +
-+    private static final int BG = 0xFF14161A;
-+    private static final int CARD = 0xFF1E2128;
++    private int BG = 0xFF14161A;
++    private int CARD = 0xFF1E2128;
 +    private static final int BLUE = 0xFF1E88E5;
 +    private static final int BLUE_DARK = 0xFF1565C0;
 +    private static final int GRAY_BLOCK = 0xFF546E7A;
 +    private static final int ORANGE = 0xFFEF6C00;
 +    private static final int ORANGE_GLOW = 0xFFFF8F2E;
-+    private static final int TEXT = 0xFFF2F3F5;
-+    private static final int MUTED = 0xFFB8BDC7;
++    private int TEXT = 0xFFF2F3F5;
++    private int MUTED = 0xFFB8BDC7;
++    private boolean wordWrap = true;
++    private boolean autoComplete = true;
++    private boolean customCollection = false;
 +
 +    private String scId;
 +    private String title;
@@ -22268,6 +22271,15 @@ index 0000000..452d863
 +    public void onCreate(Bundle savedInstanceState) {
 +        enableEdgeToEdgeNoContrast();
 +        super.onCreate(savedInstanceState);
++        boolean night = (getResources().getConfiguration().uiMode
++                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
++                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
++        if (!night) {
++            BG = 0xFFFFFFFF;
++            CARD = 0xFFF4F5F7;
++            TEXT = 0xFF1B1D21;
++            MUTED = 0xFF5F6672;
++        }
 +        scId = getIntent().getStringExtra("sc_id");
 +        title = getIntent().getStringExtra("title");
 +        if (title == null) title = "main.xml";
@@ -22279,12 +22291,14 @@ index 0000000..452d863
 +
 +        Toolbar toolbar = new Toolbar(this);
 +        toolbar.setBackgroundColor(CARD);
-+        toolbar.setTitle(R.string.forge_xml2block_title);
-+        toolbar.setSubtitle(title);
++        toolbar.setTitle(title);
++        toolbar.setSubtitle(R.string.forge_xml2block_title);
 +        toolbar.setTitleTextColor(TEXT);
 +        toolbar.setSubtitleTextColor(ORANGE_GLOW);
 +        toolbar.setNavigationIcon(R.drawable.ic_forge_puzzle);
 +        toolbar.setNavigationOnClickListener(v -> finish());
++        toolbar.inflateMenu(R.menu.xml2block_menu);
++        toolbar.setOnMenuItemClickListener(item -> onOverflowItem(item.getItemId()));
 +        rootView.addView(toolbar, matchWrap());
 +
 +        ScrollView scroll = new ScrollView(this);
@@ -22294,7 +22308,23 @@ index 0000000..452d863
 +        scroll.addView(body, matchWrap());
 +        rootView.addView(scroll, new LinearLayout.LayoutParams(
 +                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-+        setContentView(rootView);
++        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
++        frame.addView(rootView, new android.widget.FrameLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
++        com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fab =
++                new com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton(this);
++        fab.setText(R.string.forge_xml2block_fab);
++        fab.setIconResource(R.drawable.ic_forge_puzzle);
++        fab.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ORANGE));
++        fab.setTextColor(Color.WHITE);
++        fab.setIconTint(android.content.res.ColorStateList.valueOf(Color.WHITE));
++        fab.setOnClickListener(v -> convertToBlocks());
++        android.widget.FrameLayout.LayoutParams fabLp = new android.widget.FrameLayout.LayoutParams(
++                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
++                Gravity.BOTTOM | Gravity.END);
++        fabLp.setMargins(dp(16), dp(16), dp(16), dp(24));
++        frame.addView(fab, fabLp);
++        setContentView(frame);
 +
 +        TextView hint = label(getString(R.string.forge_xml2block_hint), 14, MUTED, false);
 +        body.addView(hint, matchWrap());
@@ -22343,9 +22373,49 @@ index 0000000..452d863
 +        hScroll.addView(blocksContainer, wrapWrap());
 +        body.addView(hScroll, matchWrap());
 +
++        customCollection = getSharedPreferences("xml2block", MODE_PRIVATE)
++                .getBoolean("custom_collection", false);
 +        if (originalContent != null && !originalContent.trim().isEmpty()) {
 +            convertToBlocks();
 +        }
++    }
++
++    private boolean onOverflowItem(int id) {
++        if (id == R.id.menu_xml2block_format) {
++            try {
++                root = parse(codeInput.getText().toString().trim());
++                codeInput.setText(generateXml());
++                renderBlocks();
++                status.setText(R.string.forge_xml2block_formatted);
++            } catch (Exception e) {
++                status.setText(getString(R.string.forge_xml2block_invalid,
++                        String.valueOf(e.getMessage())));
++            }
++            return true;
++        } else if (id == R.id.menu_xml2block_wrap) {
++            wordWrap = !wordWrap;
++            codeInput.setHorizontallyScrolling(!wordWrap);
++            status.setText(wordWrap ? R.string.forge_xml2block_wrap_on
++                    : R.string.forge_xml2block_wrap_off);
++            return true;
++        } else if (id == R.id.menu_xml2block_autocomplete) {
++            autoComplete = !autoComplete;
++            codeInput.setInputType(InputType.TYPE_CLASS_TEXT
++                    | InputType.TYPE_TEXT_FLAG_MULTI_LINE
++                    | (autoComplete ? 0 : InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS));
++            status.setText(autoComplete ? R.string.forge_xml2block_ac_on
++                    : R.string.forge_xml2block_ac_off);
++            return true;
++        } else if (id == R.id.menu_xml2block_custom) {
++            customCollection = !customCollection;
++            getSharedPreferences("xml2block", MODE_PRIVATE).edit()
++                    .putBoolean("custom_collection", customCollection).apply();
++            status.setText(customCollection ? R.string.forge_xml2block_custom_on
++                    : R.string.forge_xml2block_custom_off);
++            if (root != null) renderBlocks();
++            return true;
++        }
++        return false;
 +    }
 +
 +    private void convertToBlocks() {
@@ -22407,6 +22477,10 @@ index 0000000..452d863
 +        if (root == null) return;
 +        blocksContainer.addView(blockRow(
 +                getString(R.string.forge_xml2block_layout_block, title), BLUE, 0, true));
++        if (customCollection) {
++            blocksContainer.addView(blockRow(
++                    getString(R.string.forge_xml2block_custom_block), GRAY_BLOCK, 0, false));
++        }
 +        renderNode(root, 0);
 +    }
 +
@@ -47662,6 +47736,40 @@ index 5078b9e..9748aaa 100644
 +        android:title="@string/infinyte_i18n_components" />
  
  </menu>
+diff --git a/app/src/main/res/menu/xml2block_menu.xml b/app/src/main/res/menu/xml2block_menu.xml
+new file mode 100644
+index 0000000..8892d74
+--- /dev/null
++++ b/app/src/main/res/menu/xml2block_menu.xml
+@@ -0,0 +1,28 @@
++<menu xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto">
++
++    <item
++        android:id="@+id/menu_xml2block_format"
++        android:orderInCategory="10"
++        android:title="@string/forge_xml2block_format"
++        app:showAsAction="never" />
++
++    <item
++        android:id="@+id/menu_xml2block_wrap"
++        android:orderInCategory="20"
++        android:title="@string/forge_xml2block_wrap"
++        app:showAsAction="never" />
++
++    <item
++        android:id="@+id/menu_xml2block_autocomplete"
++        android:orderInCategory="30"
++        android:title="@string/forge_xml2block_autocomplete"
++        app:showAsAction="never" />
++
++    <item
++        android:id="@+id/menu_xml2block_custom"
++        android:orderInCategory="40"
++        android:title="@string/forge_xml2block_custom"
++        app:showAsAction="never" />
++
++</menu>
 diff --git a/app/src/main/res/mipmap-hdpi/ic_launcher.png b/app/src/main/res/mipmap-hdpi/ic_launcher.png
 index f34c082d211066a2b48fb22353c3dfe3380fa9a5..bf08f712c0cd263e96b15d6403e01860aa904323 100644
 GIT binary patch
@@ -52644,10 +52752,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..84d52f0
+index 0000000..592ef04
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3975 @@
+@@ -0,0 +1,3988 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -56622,6 +56730,19 @@ index 0000000..84d52f0
 +    <string name="forge_xml2block_ns_other">Declare %1$s Namespace</string>
 +    <string name="forge_xml2block_attr_label">Resource Prefix : %1$s    %2$s</string>
 +    <string name="forge_xml2block_text_block">Texto</string>
++    <string name="forge_xml2block_fab">Convert to Blocks</string>
++    <string name="forge_xml2block_format">Formatar</string>
++    <string name="forge_xml2block_wrap">Quebra de linha</string>
++    <string name="forge_xml2block_autocomplete">Completar automático</string>
++    <string name="forge_xml2block_custom">Usar coleção de blocos personalizada</string>
++    <string name="forge_xml2block_formatted">Código formatado.</string>
++    <string name="forge_xml2block_wrap_on">Quebra de linha ligada.</string>
++    <string name="forge_xml2block_wrap_off">Quebra de linha desligada.</string>
++    <string name="forge_xml2block_ac_on">Completar automático ligado.</string>
++    <string name="forge_xml2block_ac_off">Completar automático desligado.</string>
++    <string name="forge_xml2block_custom_on">Coleção personalizada ligada.</string>
++    <string name="forge_xml2block_custom_off">Coleção personalizada desligada.</string>
++    <string name="forge_xml2block_custom_block">Use custom block collection</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -57047,7 +57168,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..bc34c98 100644
+index 8d0ca8a..ff58b0b 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -57096,7 +57217,7 @@ index 8d0ca8a..bc34c98 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1701 @@ Please try again later"</string>
+@@ -2288,4 +2290,1714 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -58797,6 +58918,19 @@ index 8d0ca8a..bc34c98 100644
 +    <string name="forge_xml2block_ns_other">Declare %1$s Namespace</string>
 +    <string name="forge_xml2block_attr_label">Resource Prefix : %1$s    %2$s</string>
 +    <string name="forge_xml2block_text_block">Text</string>
++    <string name="forge_xml2block_fab">Convert to Blocks</string>
++    <string name="forge_xml2block_format">Format</string>
++    <string name="forge_xml2block_wrap">Word wrap</string>
++    <string name="forge_xml2block_autocomplete">Auto complete</string>
++    <string name="forge_xml2block_custom">Use custom block collection</string>
++    <string name="forge_xml2block_formatted">Code formatted.</string>
++    <string name="forge_xml2block_wrap_on">Word wrap on.</string>
++    <string name="forge_xml2block_wrap_off">Word wrap off.</string>
++    <string name="forge_xml2block_ac_on">Auto complete on.</string>
++    <string name="forge_xml2block_ac_off">Auto complete off.</string>
++    <string name="forge_xml2block_custom_on">Custom block collection on.</string>
++    <string name="forge_xml2block_custom_off">Custom block collection off.</string>
++    <string name="forge_xml2block_custom_block">Use custom block collection</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
