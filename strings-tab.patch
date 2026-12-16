@@ -46,7 +46,7 @@ index c13ebca..1c3a262 100644
  
      implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043..143b435 100644
+index e8c8043..c78ee61 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -14,6 +14,17 @@
@@ -100,7 +100,7 @@ index e8c8043..143b435 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
  
-@@ -209,6 +230,48 @@
+@@ -209,6 +230,45 @@
          <activity
              android:name="com.besome.sketch.editor.manage.library.firebase.ManageFirebaseActivity"
              android:configChanges="orientation|screenSize" />
@@ -120,9 +120,6 @@ index e8c8043..143b435 100644
 +                <data android:scheme="forge" android:host="auth-callback" />
 +            </intent-filter>
 +        </activity>
-+        <activity
-+            android:name="pro.sketchware.activities.ai.ForgePlansActivity"
-+            android:configChanges="orientation|screenSize" />
 +        <activity
 +            android:name="pro.sketchware.activities.ai.AiProvidersActivity"
 +            android:configChanges="orientation|screenSize" />
@@ -6943,6 +6940,19 @@ index 60dfb28..a6e230e 100644
                  e.printStackTrace();
                  LogUtil.e("AddFontActivity", "Failed to load font", e);
              });
+diff --git a/app/src/main/java/com/besome/sketch/editor/manage/image/ManageImageImportActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/image/ManageImageImportActivity.java
+index 69010db..7215eee 100644
+--- a/app/src/main/java/com/besome/sketch/editor/manage/image/ManageImageImportActivity.java
++++ b/app/src/main/java/com/besome/sketch/editor/manage/image/ManageImageImportActivity.java
+@@ -252,7 +252,7 @@ public class ManageImageImportActivity extends BaseAppCompatActivity implements
+             if (position == selectedItem) {
+                 viewHolder.img.setBackgroundResource(R.drawable.bg_outline_dark_yellow);
+             } else {
+-                viewHolder.img.setBackgroundColor(Color.parseColor("#ffffff"));
++                viewHolder.img.setBackgroundColor(Color.TRANSPARENT);
+             }
+             Glide.with(getApplicationContext())
+                     .load(projectResourceBean.resFullName)
 diff --git a/app/src/main/java/com/besome/sketch/editor/manage/library/ManageLibraryActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/library/ManageLibraryActivity.java
 index bdef275..4b98aed 100644
 --- a/app/src/main/java/com/besome/sketch/editor/manage/library/ManageLibraryActivity.java
@@ -7588,6 +7598,19 @@ index 0be28c0..b702801 100644
                          LogUtil.e("AddSoundActivity", "Failed to load sound", e);
                      });
          }
+diff --git a/app/src/main/java/com/besome/sketch/editor/manage/sound/ManageSoundImportActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/sound/ManageSoundImportActivity.java
+index 7125e3f..a0a6b37 100644
+--- a/app/src/main/java/com/besome/sketch/editor/manage/sound/ManageSoundImportActivity.java
++++ b/app/src/main/java/com/besome/sketch/editor/manage/sound/ManageSoundImportActivity.java
+@@ -320,7 +320,7 @@ public class ManageSoundImportActivity extends BaseAppCompatActivity implements
+             if (position == selectedItem) {
+                 viewHolder.img.setBackgroundResource(R.drawable.bg_outline_dark_yellow);
+             } else {
+-                viewHolder.img.setBackgroundColor(Color.WHITE);
++                viewHolder.img.setBackgroundColor(Color.TRANSPARENT);
+             }
+             try {
+                 loadSoundEmbeddedPicture(sound.resFullName, viewHolder.img, position);
 diff --git a/app/src/main/java/com/besome/sketch/editor/manage/view/AddViewActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/view/AddViewActivity.java
 index 57d0053..4b7f54e 100644
 --- a/app/src/main/java/com/besome/sketch/editor/manage/view/AddViewActivity.java
@@ -7863,18 +7886,21 @@ index 3b842fc..89ea31a 100644
                  new ArrayAdapter<>(
                          getContext(),
 diff --git a/app/src/main/java/com/besome/sketch/editor/property/PropertyResourceItem.java b/app/src/main/java/com/besome/sketch/editor/property/PropertyResourceItem.java
-index acb70ae..88199d8 100644
+index acb70ae..6a679c3 100644
 --- a/app/src/main/java/com/besome/sketch/editor/property/PropertyResourceItem.java
 +++ b/app/src/main/java/com/besome/sketch/editor/property/PropertyResourceItem.java
-@@ -119,7 +119,7 @@ public class PropertyResourceItem extends RelativeLayout implements View.OnClick
+@@ -119,9 +119,9 @@ public class PropertyResourceItem extends RelativeLayout implements View.OnClick
              }
          }
          c = str;
 -        f.setText("NONE");
 +        f.setText(R.string.infinyte_i18n_none);
          g.setImageDrawable(null);
-         g.setBackgroundColor(Color.WHITE);
+-        g.setBackgroundColor(Color.WHITE);
++        g.setBackgroundColor(Color.TRANSPARENT);
      }
+ 
+     @Override
 diff --git a/app/src/main/java/com/besome/sketch/editor/property/ViewPropertyItems.java b/app/src/main/java/com/besome/sketch/editor/property/ViewPropertyItems.java
 index 1d9b4f2..488606b 100644
 --- a/app/src/main/java/com/besome/sketch/editor/property/ViewPropertyItems.java
@@ -14986,10 +15012,10 @@ index 0000000..1c6a7b2
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
 new file mode 100644
-index 0000000..efd561e
+index 0000000..62eb9f6
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
-@@ -0,0 +1,857 @@
+@@ -0,0 +1,844 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.ActivityNotFoundException;
@@ -15145,13 +15171,6 @@ index 0000000..efd561e
 +        if (!provider.keyRequired) {
 +            keyField.setHint(R.string.infinyte_ai_key_optional_hint);
 +        }
-+        if (ForgeIaStore.isForgeProvider(provider)) {
-+            // Sem chave do usuário: esconde o campo e usa a URL oficial.
-+            View keyParent = (View) keyField.getParent();
-+            if (keyParent != null) keyParent.setVisibility(View.GONE);
-+            baseUrlField.setText(ForgeIaStore.BASE_URL);
-+            baseUrlField.setEnabled(false);
-+        }
 +
 +        RecyclerView modelsList = findViewById(R.id.ai_models_list);
 +        modelsList.setLayoutManager(new LinearLayoutManager(this));
@@ -15169,10 +15188,6 @@ index 0000000..efd561e
 +        checkClipboardButton.setOnClickListener(v -> checkClipboardForKey(true));
 +        testButton.setOnClickListener(v -> testConnection());
 +        useButton.setOnClickListener(v -> {
-+            if (ForgeAccountGate.needsAccount(this, provider)) {
-+                ForgeAccountGate.show(this);
-+                return;
-+            }
 +            AiProviderStore.setActiveProvider(this, provider);
 +            Toast.makeText(this, getString(R.string.infinyte_ai_provider_now_active,
 +                    displayName), Toast.LENGTH_SHORT).show();
@@ -15309,9 +15324,7 @@ index 0000000..efd561e
 +
 +    /** Provedor integrado com site oficial, ou customizado com URL informada. */
 +    private boolean hasGuidedConnect() {
-+        // Forge IA não tem chave nem site oficial: já vem pronta.
-+        return provider != null && !ForgeIaStore.isForgeProvider(provider)
-+                && !officialPage().isEmpty();
++        return provider != null && !officialPage().isEmpty();
 +    }
 +
 +    private String officialPage() {
@@ -15849,10 +15862,10 @@ index 0000000..efd561e
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java
 new file mode 100644
-index 0000000..7525aa3
+index 0000000..bc9a335
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java
-@@ -0,0 +1,532 @@
+@@ -0,0 +1,522 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -15927,8 +15940,6 @@ index 0000000..7525aa3
 +    }
 +
 +    public static final Provider[] PROVIDERS = {
-+            new Provider(ForgeIaStore.PROVIDER_ID, "Forge IA",
-+                    ForgeIaStore.BASE_URL, false),
 +            new Provider("openai", "OpenAI", "https://api.openai.com/v1", true,
 +                    "https://platform.openai.com/api-keys"),
 +            new Provider("anthropic", "Anthropic", "https://api.anthropic.com/v1", true,
@@ -16133,9 +16144,7 @@ index 0000000..7525aa3
 +    }
 +
 +    public static boolean isEnabled(Context context, Provider provider) {
-+        // Forge IA vem ativada por padrão: sem chave do usuário.
-+        return prefs(context).getBoolean("enabled_" + provider.id,
-+                ForgeIaStore.isForgeProvider(provider));
++        return prefs(context).getBoolean("enabled_" + provider.id, false);
 +    }
 +
 +    public static void setEnabled(Context context, Provider provider, boolean enabled) {
@@ -16152,20 +16161,26 @@ index 0000000..7525aa3
 +
 +    public static Provider activeProvider(Context context) {
 +        String id = activeProviderId(context);
-+        if (id.isEmpty()) {
-+            Provider forge = byId(context, ForgeIaStore.PROVIDER_ID);
-+            return isEnabled(context, forge) ? forge : null;
++        for (Provider provider : providers(context)) {
++            if (provider.id.equals(id)) {
++                return isEnabled(context, provider) ? provider : null;
++            }
 +        }
-+        Provider provider = byId(context, id);
-+        return isEnabled(context, provider) ? provider : null;
++        // Migração: ativo salvo era um provedor que não existe mais
++        // (ex.: o antigo provedor integrado do servidor). Cai para o
++        // primeiro provedor ativado com chave própria, ou nenhum.
++        for (Provider provider : providers(context)) {
++            if (isEnabled(context, provider)
++                    && (!provider.keyRequired || hasKey(context, provider))) {
++                return provider;
++            }
++        }
++        return null;
 +    }
 +
 +    public static String currentModel(Context context, Provider provider) {
 +        String model = prefs(context).getString("model_" + provider.id, "");
 +        if (!model.isEmpty()) return model;
-+        if (ForgeIaStore.isForgeProvider(provider)) {
-+            return ForgeIaStore.DEFAULT_MODEL;
-+        }
 +        List<String> selected = selectedModels(context, provider);
 +        return selected.isEmpty() ? "" : selected.get(0);
 +    }
@@ -16175,12 +16190,7 @@ index 0000000..7525aa3
 +    }
 +
 +    public static List<String> allModels(Context context, Provider provider) {
-+        List<String> models = readList(context, "all_models_" + provider.id);
-+        if (models.isEmpty() && ForgeIaStore.isForgeProvider(provider)) {
-+            models = new ArrayList<>(java.util.Arrays.asList(
-+                    ForgeIaStore.DEFAULT_MODELS));
-+        }
-+        return models;
++        return readList(context, "all_models_" + provider.id);
 +    }
 +
 +    public static void setAllModels(Context context, Provider provider, List<String> models) {
@@ -16188,12 +16198,7 @@ index 0000000..7525aa3
 +    }
 +
 +    public static List<String> selectedModels(Context context, Provider provider) {
-+        List<String> models = readList(context, "selected_models_" + provider.id);
-+        if (models.isEmpty() && ForgeIaStore.isForgeProvider(provider)) {
-+            models = new ArrayList<>(java.util.Arrays.asList(
-+                    ForgeIaStore.DEFAULT_MODELS));
-+        }
-+        return models;
++        return readList(context, "selected_models_" + provider.id);
 +    }
 +
 +    public static void setSelectedModels(Context context, Provider provider, List<String> models) {
@@ -16304,7 +16309,7 @@ index 0000000..7525aa3
 +        return base + path;
 +    }
 +
-+    /** GET /models com identidade Forge IA quando for o backend próprio. */
++    /** GET /models com a chave própria do usuário. */
 +    public static List<String> fetchModels(Context context, Provider provider,
 +                                           String baseUrl, String apiKey)
 +            throws Exception {
@@ -16313,9 +16318,7 @@ index 0000000..7525aa3
 +        connection.setRequestMethod("GET");
 +        connection.setConnectTimeout(30000);
 +        connection.setReadTimeout(60000);
-+        if (ForgeIaStore.isForgeProvider(provider)) {
-+            ForgeIaStore.applyHeaders(context, connection);
-+        } else if (apiKey != null && !apiKey.isEmpty()) {
++        if (apiKey != null && !apiKey.isEmpty()) {
 +            connection.setRequestProperty("Authorization", "Bearer " + apiKey);
 +            connection.setRequestProperty("x-api-key", apiKey);
 +            connection.setRequestProperty("anthropic-version", "2023-06-01");
@@ -16387,10 +16390,10 @@ index 0000000..7525aa3
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java b/app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java
 new file mode 100644
-index 0000000..ee3f479
+index 0000000..715741f
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java
-@@ -0,0 +1,321 @@
+@@ -0,0 +1,311 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Intent;
@@ -16453,13 +16456,6 @@ index 0000000..ee3f479
 +        findViewById(R.id.ai_battery_row).setOnClickListener(v ->
 +                AiGenerationService.openBatterySettings(this));
 +        findViewById(R.id.forge_account_row).setOnClickListener(v -> openAccount());
-+        findViewById(R.id.forge_plans_row).setOnClickListener(v ->
-+                startActivity(new Intent(this, ForgePlansActivity.class)));
-+        findViewById(R.id.forge_usage_row).setOnClickListener(v -> {
-+            Intent intent = new Intent(this, ForgePlansActivity.class);
-+            intent.putExtra(ForgePlansActivity.EXTRA_SHOW_USAGE, true);
-+            startActivity(intent);
-+        });
 +        updateAccountState();
 +        updateBatteryState();
 +
@@ -16502,10 +16498,7 @@ index 0000000..ee3f479
 +                .setTitle(R.string.infinyte_forge_account_row_title)
 +                .setMessage(getString(R.string.infinyte_forge_account_logged_as,
 +                        ForgeIaStore.email(this)))
-+                .setPositiveButton(R.string.infinyte_forge_plans_row,
-+                        (d, w) -> startActivity(
-+                                new Intent(this, ForgePlansActivity.class)))
-+                .setNeutralButton(R.string.infinyte_forge_account_sign_out,
++                .setPositiveButton(R.string.infinyte_forge_account_sign_out,
 +                        (d, w) -> {
 +                            executor.execute(() -> ForgeIaStore.signOut(this));
 +                            ForgeIaStore.signOutLocal(this);
@@ -18995,10 +18988,10 @@ index 0000000..106403c
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
 new file mode 100644
-index 0000000..5bcd501
+index 0000000..4b4e10f
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
-@@ -0,0 +1,493 @@
+@@ -0,0 +1,489 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Intent;
@@ -19250,7 +19243,7 @@ index 0000000..5bcd501
 +                ScrollView.LayoutParams.WRAP_CONTENT));
 +
 +        TextView brand = new TextView(this);
-+        brand.setText(R.string.infinyte_forge_ia_brand);
++        brand.setText(R.string.infinyte_forge_brand);
 +        brand.setTextSize(30);
 +        brand.setTypeface(brand.getTypeface(), android.graphics.Typeface.BOLD);
 +        brand.setTextColor(attrColor(R.attr.colorPrimary));
@@ -19258,7 +19251,7 @@ index 0000000..5bcd501
 +        root.addView(brand);
 +
 +        TextView slogan = new TextView(this);
-+        slogan.setText(R.string.infinyte_forge_ia_slogan);
++        slogan.setText(R.string.infinyte_forge_slogan);
 +        slogan.setTextSize(15);
 +        slogan.setGravity(Gravity.CENTER);
 +        slogan.setPadding(0, dp(4), 0, dp(24));
@@ -19340,8 +19333,10 @@ index 0000000..5bcd501
 +        googleButton.setText(R.string.infinyte_forge_account_google);
 +        googleButton.setCornerRadius(dp(16));
 +        googleButton.setMinHeight(dp(52));
-+        googleButton.setBackgroundColor(android.graphics.Color.WHITE);
-+        googleButton.setTextColor(0xFF3C4043);
++        googleButton.setBackgroundColor(attrColor(
++                com.google.android.material.R.attr.colorSurface));
++        googleButton.setTextColor(attrColor(
++                com.google.android.material.R.attr.colorOnSurface));
 +        googleButton.setStrokeColor(android.content.res.ColorStateList.valueOf(
 +                attrColor(R.attr.colorOutlineVariant)));
 +        googleButton.setStrokeWidth(dp(1));
@@ -19370,12 +19365,6 @@ index 0000000..5bcd501
 +        });
 +        form.addView(toggleButton);
 +
-+        TextView trial = new TextView(this);
-+        trial.setText(R.string.infinyte_forge_account_trial_note);
-+        trial.setTextSize(13);
-+        trial.setGravity(Gravity.CENTER);
-+        trial.setPadding(dp(8), dp(20), dp(8), 0);
-+        root.addView(trial);
 +        return scroll;
 +    }
 +
@@ -19492,118 +19481,16 @@ index 0000000..5bcd501
 +        finish();
 +    }
 +}
-diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountGate.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountGate.java
-new file mode 100644
-index 0000000..f2d35f9
---- /dev/null
-+++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountGate.java
-@@ -0,0 +1,95 @@
-+package pro.sketchware.activities.ai;
-+
-+import android.app.Activity;
-+import android.content.Intent;
-+import android.view.View;
-+import android.widget.LinearLayout;
-+
-+import com.google.android.material.bottomsheet.BottomSheetDialog;
-+import com.google.android.material.button.MaterialButton;
-+import com.google.android.material.textview.MaterialTextView;
-+
-+import pro.sketchware.R;
-+
-+/**
-+ * Aviso amigável: conta só é pedida ao usar os modelos do Forge IA.
-+ * Quem usa chave própria/outro provedor nunca vê este bloqueio.
-+ */
-+public class ForgeAccountGate {
-+
-+    public static boolean needsAccount(Activity activity,
-+                                       AiProviderStore.Provider provider) {
-+        return ForgeIaStore.isForgeProvider(provider)
-+                && !ForgeIaStore.isLoggedIn(activity);
-+    }
-+
-+    public static void show(Activity activity) {
-+        BottomSheetDialog dialog = new BottomSheetDialog(activity);
-+        int pad = (int) (24 * activity.getResources()
-+                .getDisplayMetrics().density);
-+        LinearLayout box = new LinearLayout(activity);
-+        box.setOrientation(LinearLayout.VERTICAL);
-+        box.setPadding(pad, pad, pad, pad);
-+
-+        MaterialTextView title = new MaterialTextView(activity);
-+        title.setText(R.string.infinyte_forge_gate_title);
-+        title.setTextSize(20);
-+        title.setTypeface(title.getTypeface(),
-+                android.graphics.Typeface.BOLD);
-+        box.addView(title);
-+
-+        MaterialTextView message = new MaterialTextView(activity);
-+        message.setText(R.string.infinyte_forge_gate_message);
-+        message.setTextSize(15);
-+        message.setPadding(0, pad / 2, 0, pad);
-+        box.addView(message);
-+
-+        box.addView(button(activity,
-+                R.string.infinyte_forge_account_signup_button, v -> {
-+                    dialog.dismiss();
-+                    openAccount(activity, ForgeAccountActivity.MODE_SIGNUP);
-+                }));
-+        box.addView(button(activity,
-+                R.string.infinyte_forge_account_login_button, v -> {
-+                    dialog.dismiss();
-+                    openAccount(activity, ForgeAccountActivity.MODE_LOGIN);
-+                }));
-+        box.addView(button(activity,
-+                R.string.infinyte_forge_account_google, v -> {
-+                    dialog.dismiss();
-+                    openAccount(activity, ForgeAccountActivity.MODE_GOOGLE);
-+                }));
-+        MaterialButton later = button(activity,
-+                R.string.infinyte_forge_gate_not_now,
-+                v -> dialog.dismiss());
-+        later.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-+        box.addView(later);
-+
-+        dialog.setContentView(box);
-+        dialog.show();
-+    }
-+
-+    private static MaterialButton button(Activity activity, int textRes,
-+                                         View.OnClickListener listener) {
-+        MaterialButton button = new MaterialButton(activity);
-+        button.setText(textRes);
-+        button.setCornerRadius((int) (16 * activity.getResources()
-+                .getDisplayMetrics().density));
-+        button.setMinHeight((int) (52 * activity.getResources()
-+                .getDisplayMetrics().density));
-+        button.setOnClickListener(listener);
-+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-+                LinearLayout.LayoutParams.MATCH_PARENT,
-+                LinearLayout.LayoutParams.WRAP_CONTENT);
-+        params.topMargin = (int) (10 * activity.getResources()
-+                .getDisplayMetrics().density);
-+        button.setLayoutParams(params);
-+        return button;
-+    }
-+
-+    private static void openAccount(Activity activity, String mode) {
-+        Intent intent = new Intent(activity, ForgeAccountActivity.class);
-+        intent.putExtra(ForgeAccountActivity.EXTRA_MODE, mode);
-+        activity.startActivity(intent);
-+    }
-+}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
 new file mode 100644
-index 0000000..861c31b
+index 0000000..b663b95
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
-@@ -0,0 +1,308 @@
+@@ -0,0 +1,267 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
 +import android.content.SharedPreferences;
-+import android.provider.Settings;
 +
 +import org.json.JSONObject;
 +
@@ -19611,52 +19498,44 @@ index 0000000..861c31b
 +import java.net.HttpURLConnection;
 +import java.net.URL;
 +import java.nio.charset.StandardCharsets;
-+import java.util.UUID;
 +
 +/**
-+ * Forge IA: backend próprio do Sketchware Forge no Supabase.
-+ *
++ * Conta Forge (Supabase Auth): login Google/email, sessão e sair.
 + * Só dados públicos vão no app (Project URL + chave publishable).
-+ * service_role, chave do provedor de IA e Access Token nunca entram
-+ * aqui: ficam nos secrets do backend. A identidade do aparelho vai
-+ * no header X-Forge-Device e, quando logado, o token do Supabase
-+ * Auth vai no Authorization.
++ * A IA usa sempre a chave própria do usuário no provedor escolhido;
++ * não há API de IA integrada pelo servidor nem planos.
 + */
-+public class ForgeIaStore { // build 93: rebuild apos falha de servico/cache do GitHub
++public class ForgeIaStore {
 +
-+    public static final String PROVIDER_ID = "forge_ia";
 +    public static final String PROJECT_URL =
 +            "https://aboffimmtcnizdtyefmc.supabase.co";
 +    public static final String PUBLISHABLE_KEY =
 +            "sb_publishable_7ZsrypGQlryKwqOwIK8B1Q_RGPNrS2l";
-+    public static final String BASE_URL =
-+            PROJECT_URL + "/functions/v1/forge-ia";
-+    public static final String DEFAULT_MODEL = "Sketch_Code_Flash";
-+    public static final String[] DEFAULT_MODELS = {
-+            "Sketch_Code_Flash", "Code_Forge_Pro", "Sk_Meta_Premium"};
 +
-+    private static final String PREFS = "forge_ia_account";
++    private static final String PREFS = "forge_account";
++    private static final String LEGACY_PREFS = "forge_ia" + "_account";
 +
 +    private static SharedPreferences prefs(Context context) {
-+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-+    }
-+
-+    /** ID único e persistente deste aparelho para o backend. */
-+    public static String deviceId(Context context) {
-+        SharedPreferences prefs = prefs(context);
-+        String id = prefs.getString("device_id", "");
-+        if (id.isEmpty()) {
-+            String androidId = "";
-+            try {
-+                androidId = Settings.Secure.getString(
-+                        context.getContentResolver(), Settings.Secure.ANDROID_ID);
-+            } catch (Exception ignored) {
++        SharedPreferences prefs =
++                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++        if (!prefs.contains("access_token")) {
++            // Migração da sessão salva com o nome antigo das prefs.
++            SharedPreferences legacy = context.getSharedPreferences(
++                    LEGACY_PREFS, Context.MODE_PRIVATE);
++            if (legacy.contains("access_token")) {
++                SharedPreferences.Editor editor = prefs.edit();
++                for (java.util.Map.Entry<String, ?> entry
++                        : legacy.getAll().entrySet()) {
++                    if (entry.getValue() instanceof String) {
++                        editor.putString(entry.getKey(),
++                                (String) entry.getValue());
++                    }
++                }
++                editor.apply();
++                legacy.edit().clear().apply();
 +            }
-+            id = "forge-" + (androidId == null || androidId.isEmpty()
-+                    ? UUID.randomUUID().toString() : androidId);
-+            prefs.edit().putString("device_id", id).apply();
 +        }
-+        return id;
++        return prefs;
 +    }
 +
 +    // ---------- sessão Supabase Auth ----------
@@ -19874,474 +19753,6 @@ index 0000000..861c31b
 +        return "HTTP " + code;
 +    }
 +
-+    // ---------- backend Forge IA ----------
-+
-+    /** Headers de identidade em toda chamada ao backend. */
-+    public static void applyHeaders(Context context, HttpURLConnection connection) {
-+        connection.setRequestProperty("X-Forge-Device", deviceId(context));
-+        connection.setRequestProperty("apikey", PUBLISHABLE_KEY);
-+        String access = accessToken(context);
-+        if (!access.isEmpty()) {
-+            connection.setRequestProperty("Authorization", "Bearer " + access);
-+        }
-+    }
-+
-+    public static JSONObject fetchJson(Context context, String path) throws Exception {
-+        HttpURLConnection connection = (HttpURLConnection)
-+                new URL(BASE_URL + path).openConnection();
-+        connection.setRequestMethod("GET");
-+        connection.setConnectTimeout(30000);
-+        connection.setReadTimeout(60000);
-+        applyHeaders(context, connection);
-+        int code = connection.getResponseCode();
-+        String response = AiProviderStore.readAll(code >= 200 && code < 300
-+                ? connection.getInputStream() : connection.getErrorStream());
-+        if (code < 200 || code >= 300) {
-+            throw new Exception("HTTP " + code + ": "
-+                    + AiProviderStore.shorten(response, 300));
-+        }
-+        return new JSONObject(response);
-+    }
-+
-+    public static boolean isForgeProvider(AiProviderStore.Provider provider) {
-+        return provider != null && PROVIDER_ID.equals(provider.id);
-+    }
-+}
-diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgePlansActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ForgePlansActivity.java
-new file mode 100644
-index 0000000..4e36a09
---- /dev/null
-+++ b/app/src/main/java/pro/sketchware/activities/ai/ForgePlansActivity.java
-@@ -0,0 +1,430 @@
-+package pro.sketchware.activities.ai;
-+
-+import android.os.Bundle;
-+import android.util.TypedValue;
-+import android.view.View;
-+import android.widget.LinearLayout;
-+import android.widget.ScrollView;
-+import android.widget.TextView;
-+import android.widget.Toast;
-+
-+import com.besome.sketch.lib.base.BaseAppCompatActivity;
-+import com.google.android.material.appbar.MaterialToolbar;
-+import com.google.android.material.button.MaterialButton;
-+import com.google.android.material.card.MaterialCardView;
-+import com.google.android.material.progressindicator.LinearProgressIndicator;
-+
-+import org.json.JSONArray;
-+import org.json.JSONObject;
-+
-+import java.text.NumberFormat;
-+import java.util.Locale;
-+import java.util.concurrent.ExecutorService;
-+import java.util.concurrent.Executors;
-+
-+import pro.sketchware.R;
-+
-+/**
-+ * Planos e uso da Forge IA, vindos do backend
-+ * (GET /plans e GET /usage), com fallback local igual ao aprovado.
-+ */
-+public class ForgePlansActivity extends BaseAppCompatActivity {
-+
-+    public static final String EXTRA_SHOW_USAGE = "show_usage";
-+
-+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
-+    private LinearLayout content;
-+    private LinearProgressIndicator progress;
-+
-+    @Override
-+    public void onCreate(Bundle savedInstanceState) {
-+        super.onCreate(savedInstanceState);
-+        setContentView(buildUi());
-+        load();
-+    }
-+
-+    @Override
-+    public void onDestroy() {
-+        executor.shutdownNow();
-+        super.onDestroy();
-+    }
-+
-+    private int dp(int value) {
-+        return (int) (value * getResources().getDisplayMetrics().density);
-+    }
-+
-+    private int attrColor(int attr) {
-+        TypedValue value = new TypedValue();
-+        getTheme().resolveAttribute(attr, value, true);
-+        return value.data;
-+    }
-+
-+    private View buildUi() {
-+        LinearLayout root = new LinearLayout(this);
-+        root.setOrientation(LinearLayout.VERTICAL);
-+        root.setBackgroundColor(attrColor(android.R.attr.colorBackground));
-+
-+        MaterialToolbar toolbar = new MaterialToolbar(this);
-+        toolbar.setTitle(R.string.infinyte_forge_plans_title);
-+        toolbar.setTitleTextColor(attrColor(
-+                R.attr.colorPrimary));
-+        toolbar.setBackgroundColor(attrColor(
-+                com.google.android.material.R.attr.colorSurface));
-+        toolbar.setNavigationIcon(R.drawable.ic_back_ios_24);
-+        toolbar.setNavigationOnClickListener(v -> finish());
-+        root.addView(toolbar, new LinearLayout.LayoutParams(
-+                LinearLayout.LayoutParams.MATCH_PARENT, dp(56)));
-+
-+        progress = new LinearProgressIndicator(this);
-+        progress.setIndeterminate(true);
-+        root.addView(progress, new LinearLayout.LayoutParams(
-+                LinearLayout.LayoutParams.MATCH_PARENT, dp(6)));
-+
-+        ScrollView scroll = new ScrollView(this);
-+        scroll.setFillViewport(true);
-+        content = new LinearLayout(this);
-+        content.setOrientation(LinearLayout.VERTICAL);
-+        content.setPadding(dp(16), dp(16), dp(16), dp(24));
-+        scroll.addView(content);
-+        root.addView(scroll, new LinearLayout.LayoutParams(
-+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-+        return root;
-+    }
-+
-+    private void load() {
-+        executor.execute(() -> {
-+            JSONObject plans = null;
-+            JSONObject usage = null;
-+            try {
-+                plans = ForgeIaStore.fetchJson(this, "/plans");
-+            } catch (Exception ignored) {
-+            }
-+            try {
-+                usage = ForgeIaStore.fetchJson(this, "/usage");
-+            } catch (Exception ignored) {
-+            }
-+            JSONObject finalPlans = plans;
-+            JSONObject finalUsage = usage;
-+            runOnUiThread(() -> {
-+                progress.setVisibility(View.GONE);
-+                if (isFinishing() || isDestroyed()) return;
-+                render(finalPlans, finalUsage);
-+            });
-+        });
-+    }
-+
-+    private void render(JSONObject plansJson, JSONObject usage) {
-+        content.removeAllViews();
-+        boolean showUsageFirst =
-+                getIntent().getBooleanExtra(EXTRA_SHOW_USAGE, false);
-+        if (showUsageFirst) {
-+            addUsageSection(usage);
-+            addPlansSection(plansJson, usage);
-+        } else {
-+            addTrialBanner(usage);
-+            addPlansSection(plansJson, usage);
-+            addUsageSection(usage);
-+        }
-+    }
-+
-+    private String currentPlanId(JSONObject usage) {
-+        if (usage == null) return "free";
-+        String plan = firstString(usage, "plan_id", "plan", "current_plan");
-+        JSONObject nested = usage.optJSONObject("plan");
-+        if (plan.isEmpty() && nested != null) {
-+            plan = nested.optString("id", nested.optString("name", ""));
-+        }
-+        return plan.isEmpty() ? "free" : plan.toLowerCase(Locale.ROOT);
-+    }
-+
-+    private boolean trialActive(JSONObject usage) {
-+        if (usage == null) return false;
-+        if (usage.optBoolean("trial_active", false)
-+                || usage.optBoolean("trial", false)
-+                || usage.optBoolean("is_trial", false)) {
-+            return true;
-+        }
-+        String plan = currentPlanId(usage);
-+        return plan.contains("trial");
-+    }
-+
-+    private void addTrialBanner(JSONObject usage) {
-+        if (!trialActive(usage)) return;
-+        MaterialCardView card = card(true);
-+        LinearLayout box = cardBox(card);
-+        box.addView(text(getString(R.string.infinyte_forge_trial_title), 18, true));
-+        box.addView(text(getString(R.string.infinyte_forge_trial_message), 14, false));
-+        content.addView(card, cardParams());
-+    }
-+
-+    private void addPlansSection(JSONObject plansJson, JSONObject usage) {
-+        content.addView(sectionTitle(
-+                getString(R.string.infinyte_forge_plans_section)));
-+        JSONArray plans = plansJson == null
-+                ? fallbackPlans() : plansJson.optJSONArray("plans");
-+        if (plans == null || plans.length() == 0) plans = fallbackPlans();
-+        JSONObject multipliers = plansJson == null
-+                ? null : plansJson.optJSONObject("multipliers");
-+        String current = currentPlanId(usage);
-+        for (int i = 0; i < plans.length(); i++) {
-+            JSONObject plan = plans.optJSONObject(i);
-+            if (plan == null) continue;
-+            addPlanCard(plan, current, usage);
-+        }
-+        content.addView(text(multiplierText(multipliers), 13, false));
-+    }
-+
-+    private void addPlanCard(JSONObject plan, String current, JSONObject usage) {
-+        String id = plan.optString("id", "");
-+        boolean isCurrent = id.equalsIgnoreCase(current)
-+                || (trialActive(usage) && "pro".equals(id));
-+        MaterialCardView card = card(isCurrent);
-+        LinearLayout box = cardBox(card);
-+
-+        String name = plan.optString("name", id);
-+        long cents = plan.optLong("price_cents", 0);
-+        String price = cents == 0
-+                ? getString(R.string.infinyte_forge_plan_free_price)
-+                : getString(R.string.infinyte_forge_plan_price,
-+                        String.format(Locale.getDefault(), "%.2f", cents / 100.0)
-+                                .replace('.', ','),
-+                        plan.optInt("duration_days", 30));
-+        box.addView(text(name + "  ·  " + price, 20, true));
-+        if (isCurrent) {
-+            box.addView(text(getString(R.string.infinyte_forge_plan_current),
-+                    13, true));
-+        }
-+
-+        JSONArray models = plan.optJSONArray("models");
-+        StringBuilder modelNames = new StringBuilder();
-+        if (models != null) {
-+            for (int i = 0; i < models.length(); i++) {
-+                if (modelNames.length() > 0) modelNames.append(", ");
-+                modelNames.append(models.optString(i));
-+            }
-+        }
-+        box.addView(text(getString(R.string.infinyte_forge_plan_models,
-+                modelNames.toString()), 14, false));
-+        box.addView(text(getString(R.string.infinyte_forge_plan_limits,
-+                formatNumber(plan.optLong("requests_per_day", 0)),
-+                formatTokens(plan.optLong("tokens_per_day", 0)),
-+                formatTokens(plan.optLong("tokens_per_month", 0))), 14, false));
-+        long images = plan.optLong("images_per_day", defaultImages(id));
-+        if (images > 0) {
-+            box.addView(text(getString(R.string.infinyte_forge_plan_images,
-+                    formatNumber(images)), 14, false));
-+        }
-+
-+        if (!isCurrent && cents > 0) {
-+            MaterialButton subscribe = new MaterialButton(this);
-+            subscribe.setText(R.string.infinyte_forge_plan_subscribe_soon);
-+            subscribe.setCornerRadius(dp(16));
-+            subscribe.setOnClickListener(v -> Toast.makeText(this,
-+                    R.string.infinyte_forge_plan_subscribe_soon_message,
-+                    Toast.LENGTH_LONG).show());
-+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-+                    LinearLayout.LayoutParams.MATCH_PARENT,
-+                    LinearLayout.LayoutParams.WRAP_CONTENT);
-+            params.topMargin = dp(12);
-+            box.addView(subscribe, params);
-+        }
-+        content.addView(card, cardParams());
-+    }
-+
-+    private void addUsageSection(JSONObject usage) {
-+        content.addView(sectionTitle(
-+                getString(R.string.infinyte_forge_usage_section)));
-+        MaterialCardView card = card(false);
-+        LinearLayout box = cardBox(card);
-+        if (usage == null) {
-+            box.addView(text(getString(R.string.infinyte_forge_usage_unavailable),
-+                    14, false));
-+            content.addView(card, cardParams());
-+            return;
-+        }
-+        String planName = firstString(usage, "plan_name", "plan", "current_plan");
-+        if (trialActive(usage)) {
-+            planName = getString(R.string.infinyte_forge_trial_title);
-+        } else if (planName.isEmpty()) {
-+            planName = currentPlanId(usage);
-+        }
-+        box.addView(text(getString(R.string.infinyte_forge_usage_plan, planName),
-+                17, true));
-+
-+        long tokensToday = firstLong(usage,
-+                "tokens_today", "tokens_used_today", "used_today");
-+        long tokensMonth = firstLong(usage,
-+                "tokens_month", "tokens_used_month", "used_month");
-+        long requestsToday = firstLong(usage,
-+                "requests_today", "requests_used_today");
-+        long requestsMonth = firstLong(usage,
-+                "requests_month", "requests_used_month");
-+        JSONObject limits = usage.optJSONObject("limits");
-+        long tokensDayLimit = limits != null
-+                ? limits.optLong("tokens_per_day", 0)
-+                : usage.optLong("tokens_per_day", 0);
-+        long tokensMonthLimit = limits != null
-+                ? limits.optLong("tokens_per_month", 0)
-+                : usage.optLong("tokens_per_month", 0);
-+
-+        box.addView(text(getString(R.string.infinyte_forge_usage_tokens_today,
-+                formatTokens(tokensToday),
-+                tokensDayLimit > 0 ? formatTokens(tokensDayLimit) : "—"), 14, false));
-+        addBar(box, tokensToday, tokensDayLimit);
-+        box.addView(text(getString(R.string.infinyte_forge_usage_tokens_month,
-+                formatTokens(tokensMonth),
-+                tokensMonthLimit > 0 ? formatTokens(tokensMonthLimit) : "—"),
-+                14, false));
-+        addBar(box, tokensMonth, tokensMonthLimit);
-+        box.addView(text(getString(R.string.infinyte_forge_usage_requests,
-+                formatNumber(requestsToday), formatNumber(requestsMonth)),
-+                14, false));
-+
-+        if (tokensDayLimit > 0 && tokensToday * 100 / tokensDayLimit >= 80) {
-+            box.addView(text(getString(R.string.infinyte_forge_usage_warning_80),
-+                    14, true));
-+        }
-+        long days = firstLong(usage, "days_remaining", "remaining_days");
-+        String expires = firstString(usage,
-+                "expires_at", "plan_expires_at", "trial_ends_at", "ends_at");
-+        if (days > 0) {
-+            box.addView(text(getString(R.string.infinyte_forge_usage_days_left,
-+                    formatNumber(days)), 14, false));
-+        } else if (!expires.isEmpty()) {
-+            box.addView(text(getString(R.string.infinyte_forge_usage_expires,
-+                    expires), 14, false));
-+        }
-+        content.addView(card, cardParams());
-+    }
-+
-+    private void addBar(LinearLayout box, long used, long limit) {
-+        if (limit <= 0) return;
-+        LinearProgressIndicator bar = new LinearProgressIndicator(this);
-+        bar.setMax(100);
-+        bar.setProgress((int) Math.min(100, used * 100 / limit));
-+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-+                LinearLayout.LayoutParams.MATCH_PARENT, dp(8));
-+        params.topMargin = dp(6);
-+        params.bottomMargin = dp(10);
-+        box.addView(bar, params);
-+    }
-+
-+    private String multiplierText(JSONObject multipliers) {
-+        long flash = multipliers == null ? 1
-+                : multipliers.optLong("Sketch_Code_Flash", 1);
-+        long pro = multipliers == null ? 3
-+                : multipliers.optLong("Code_Forge_Pro", 3);
-+        long premium = multipliers == null ? 10
-+                : multipliers.optLong("Sk_Meta_Premium", 10);
-+        return getString(R.string.infinyte_forge_multiplier_note,
-+                flash, pro, premium);
-+    }
-+
-+    private JSONArray fallbackPlans() {
-+        try {
-+            return new JSONArray("["
-+                    + "{\"id\":\"free\",\"name\":\"Grátis\",\"price_cents\":0,"
-+                    + "\"duration_days\":30,\"models\":[\"Sketch_Code_Flash\"],"
-+                    + "\"requests_per_day\":60,\"tokens_per_day\":500000,"
-+                    + "\"tokens_per_month\":2000000,\"images_per_day\":5},"
-+                    + "{\"id\":\"pro\",\"name\":\"Pro\",\"price_cents\":999,"
-+                    + "\"duration_days\":30,\"models\":[\"Sketch_Code_Flash\","
-+                    + "\"Code_Forge_Pro\"],\"requests_per_day\":300,"
-+                    + "\"tokens_per_day\":1000000,\"tokens_per_month\":10000000,"
-+                    + "\"images_per_day\":30},"
-+                    + "{\"id\":\"premium\",\"name\":\"Premium\",\"price_cents\":2499,"
-+                    + "\"duration_days\":30,\"models\":[\"Sketch_Code_Flash\","
-+                    + "\"Code_Forge_Pro\",\"Sk_Meta_Premium\"],"
-+                    + "\"requests_per_day\":600,\"tokens_per_day\":2500000,"
-+                    + "\"tokens_per_month\":25000000,\"images_per_day\":100}]");
-+        } catch (Exception e) {
-+            return new JSONArray();
-+        }
-+    }
-+
-+    private long defaultImages(String id) {
-+        if ("pro".equals(id)) return 30;
-+        if ("premium".equals(id)) return 100;
-+        if ("free".equals(id)) return 5;
-+        return 0;
-+    }
-+
-+    private MaterialCardView card(boolean highlight) {
-+        MaterialCardView card = new MaterialCardView(this);
-+        card.setRadius(dp(24));
-+        card.setCardElevation(0);
-+        card.setStrokeWidth(dp(highlight ? 2 : 1));
-+        card.setStrokeColor(attrColor(highlight
-+                ? R.attr.colorPrimary
-+                : R.attr.colorOutlineVariant));
-+        card.setCardBackgroundColor(attrColor(
-+                com.google.android.material.R.attr.colorSurface));
-+        return card;
-+    }
-+
-+    private LinearLayout cardBox(MaterialCardView card) {
-+        LinearLayout box = new LinearLayout(this);
-+        box.setOrientation(LinearLayout.VERTICAL);
-+        box.setPadding(dp(18), dp(16), dp(18), dp(16));
-+        card.addView(box);
-+        return box;
-+    }
-+
-+    private LinearLayout.LayoutParams cardParams() {
-+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-+                LinearLayout.LayoutParams.MATCH_PARENT,
-+                LinearLayout.LayoutParams.WRAP_CONTENT);
-+        params.bottomMargin = dp(14);
-+        return params;
-+    }
-+
-+    private TextView sectionTitle(String value) {
-+        TextView view = text(value, 20, true);
-+        view.setPadding(0, dp(8), 0, dp(12));
-+        view.setTextColor(attrColor(
-+                R.attr.colorPrimary));
-+        return view;
-+    }
-+
-+    private TextView text(String value, int size, boolean bold) {
-+        TextView view = new TextView(this);
-+        view.setText(value);
-+        view.setTextSize(size);
-+        if (bold) view.setTypeface(view.getTypeface(), android.graphics.Typeface.BOLD);
-+        view.setPadding(0, dp(2), 0, dp(2));
-+        return view;
-+    }
-+
-+    private String firstString(JSONObject json, String... keys) {
-+        for (String key : keys) {
-+            Object value = json.opt(key);
-+            if (value instanceof String && !((String) value).isEmpty()) {
-+                return (String) value;
-+            }
-+        }
-+        return "";
-+    }
-+
-+    private long firstLong(JSONObject json, String... keys) {
-+        for (String key : keys) {
-+            if (json.has(key)) return json.optLong(key, 0);
-+        }
-+        return 0;
-+    }
-+
-+    private String formatNumber(long value) {
-+        return NumberFormat.getInstance(Locale.getDefault()).format(value);
-+    }
-+
-+    private String formatTokens(long value) {
-+        if (value >= 1000000) {
-+            double millions = value / 1000000.0;
-+            String text = millions == Math.floor(millions)
-+                    ? String.valueOf((long) millions)
-+                    : String.format(Locale.getDefault(), "%.1f", millions);
-+            return text + "M";
-+        }
-+        if (value >= 1000) return (value / 1000) + "k";
-+        return String.valueOf(value);
-+    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java
 new file mode 100644
@@ -23407,10 +22818,10 @@ index 0000000..5f60271
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..66fd52a
+index 0000000..331ddfb
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,5947 @@
+@@ -0,0 +1,5900 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -23535,9 +22946,6 @@ index 0000000..66fd52a
 +import pro.sketchware.activities.ai.AiGenerationService;
 +import pro.sketchware.activities.ai.AiProviderStore;
 +import pro.sketchware.activities.ai.AiProvidersActivity;
-+import pro.sketchware.activities.ai.ForgeAccountGate;
-+import pro.sketchware.activities.ai.ForgeIaStore;
-+import pro.sketchware.activities.ai.ForgePlansActivity;
 +import pro.sketchware.activities.ai.AiSourceProject;
 +import pro.sketchware.R;
 +
@@ -25631,12 +25039,6 @@ index 0000000..66fd52a
 +    private void sendPrompt(String prompt, String displayText, boolean autoFix,
 +                            int retryPromptIndex) {
 +        if (sending) return;
-+        // Conta só ao usar modelo do Forge IA sem login.
-+        if (ForgeAccountGate.needsAccount(this,
-+                AiProviderStore.activeProvider(this))) {
-+            ForgeAccountGate.show(this);
-+            return;
-+        }
 +        int promptIndex;
 +        if (retryPromptIndex >= 0) {
 +            promptIndex = retryPromptIndex;
@@ -25726,24 +25128,14 @@ index 0000000..66fd52a
 +                if (generationCanceled) {
 +                    error = getString(R.string.infinyte_ai_generation_stopped);
 +                } else {
-+                    quotaError = isQuotaError(rawError)
-+                            || (ForgeIaStore.isForgeProvider(provider)
-+                                    && isForgeLimitError(rawError));
++                    quotaError = isQuotaError(rawError);
 +                    timeoutError = !quotaError && isTimeoutError(e, rawError);
-+                    error = ForgeIaStore.isForgeProvider(provider)
-+                            && isForgePlanError(rawError)
-+                            ? getString(R.string.infinyte_forge_error_plan_model)
-+                            : quotaError
-+                            ? getString(ForgeIaStore.isForgeProvider(provider)
-+                                    ? R.string.infinyte_forge_error_limit
-+                                    : R.string.infinyte_ai_quota_message)
++                    error = quotaError
++                            ? getString(R.string.infinyte_ai_quota_message)
 +                            : timeoutError
 +                                    ? getString(R.string.infinyte_ai_timeout_message)
-+                                    : ForgeIaStore.isForgeProvider(provider)
-+                                            ? getString(
-+                                                    R.string.infinyte_forge_error_backend)
-+                                            : getString(R.string.infinyte_ai_error,
-+                                                    rawError);
++                                    : getString(R.string.infinyte_ai_error,
++                                            rawError);
 +                }
 +            }
 +            String finalReply = reply;
@@ -26105,20 +25497,6 @@ index 0000000..66fd52a
 +     * os provedores integrados usam (Qwen, OpenAI, Anthropic, Gemini,
 +     * DeepSeek, OpenRouter, Groq, Mistral, xAI).
 +     */
-+    private boolean isForgeLimitError(String raw) {
-+        if (raw == null) return false;
-+        String text = raw.toLowerCase(Locale.ROOT);
-+        return containsAny(text, "limit", "limite", "quota", "429",
-+                "too many", "exceeded", "esgotad");
-+    }
-+
-+    private boolean isForgePlanError(String raw) {
-+        if (raw == null) return false;
-+        String text = raw.toLowerCase(Locale.ROOT);
-+        return containsAny(text, "plan", "plano", "upgrade", "403",
-+                "not included", "não inclui", "nao inclui", "premium", "pro ");
-+    }
-+
 +    private boolean isQuotaError(String raw) {
 +        if (raw == null) return false;
 +        String text = raw.toLowerCase(Locale.ROOT);
@@ -26141,10 +25519,6 @@ index 0000000..66fd52a
 +    private void showQuotaErrorDialog(AiProviderStore.Provider provider,
 +                                      String rawError) {
 +        java.util.List<String> actions = new ArrayList<>();
-+        boolean forge = ForgeIaStore.isForgeProvider(provider);
-+        if (forge) {
-+            actions.add(getString(R.string.infinyte_forge_error_view_plans));
-+        }
 +        actions.add(getString(R.string.infinyte_ai_connect_change_model));
 +        actions.add(getString(R.string.infinyte_ai_quota_change_provider));
 +        final boolean hasConsole = provider != null
@@ -26161,14 +25535,11 @@ index 0000000..66fd52a
 +                .setTitle(R.string.infinyte_ai_quota_title)
 +                .setMessage(R.string.infinyte_ai_quota_message)
 +                .setItems(actions.toArray(new CharSequence[0]), (dialog, which) -> {
-+                    int offset = forge ? 1 : 0;
-+                    if (forge && which == 0) {
-+                        startActivity(new Intent(this, ForgePlansActivity.class));
-+                    } else if (which == offset) {
++                    if (which == 0) {
 +                        showModelSelector();
-+                    } else if (which == offset + 1) {
++                    } else if (which == 1) {
 +                        startActivity(new Intent(this, AiProvidersActivity.class));
-+                    } else if (hasConsole && which == offset + 2) {
++                    } else if (hasConsole && which == 2) {
 +                        try {
 +                            startActivity(new Intent(Intent.ACTION_VIEW,
 +                                    Uri.parse(provider.officialPage)));
@@ -26824,10 +26195,7 @@ index 0000000..66fd52a
 +            if (stream) {
 +                connection.setRequestProperty("Accept", "text/event-stream");
 +            }
-+            if (ForgeIaStore.isForgeProvider(provider)) {
-+                // Identidade do aparelho + conta, sem chave do usuário.
-+                ForgeIaStore.applyHeaders(this, connection);
-+            } else if (!apiKey.isEmpty()) {
++            if (!apiKey.isEmpty()) {
 +                connection.setRequestProperty("Authorization", "Bearer " + apiKey);
 +                connection.setRequestProperty("x-api-key", apiKey);
 +            }
@@ -28875,7 +28243,7 @@ index 0000000..66fd52a
 +        if (current) {
 +            android.graphics.drawable.GradientDrawable bg =
 +                    new android.graphics.drawable.GradientDrawable();
-+            bg.setColor(0xFFFFE3CC);
++            bg.setColor(themeColorByName("colorPrimaryContainer"));
 +            bg.setCornerRadius(16 * density);
 +            row.setBackground(bg);
 +        }
@@ -28892,7 +28260,7 @@ index 0000000..66fd52a
 +        TextView title = new TextView(this);
 +        title.setText(shorten(node.prompt.replace("\n", " "), 60));
 +        title.setTextSize(15);
-+        title.setTextColor(0xFF241A12);
++        title.setTextColor(themeColorByName("colorOnSurface"));
 +        if (current) title.setTypeface(null, android.graphics.Typeface.BOLD);
 +        texts.addView(title);
 +
@@ -29068,11 +28436,13 @@ index 0000000..66fd52a
 +                boolean selected = model.equals(current);
 +                MaterialCardView card = holder.itemView.findViewById(
 +                        R.id.ai_model_choice_card);
-+                card.setStrokeColor(selected ? 0xFFE65100 : 0xFFFFD6B3);
++                card.setStrokeColor(selected ? 0xFFE65100
++                        : themeColorByName("colorOutlineVariant"));
 +                card.setStrokeWidth(selected
 +                        ? (int) (2 * getResources().getDisplayMetrics().density)
 +                        : (int) getResources().getDisplayMetrics().density);
-+                card.setCardBackgroundColor(selected ? 0xFFFFF1E6 : 0xFFFFFFFF);
++                card.setCardBackgroundColor(themeColorByName(selected
++                        ? "colorPrimaryContainer" : "colorSurface"));
 +                MaterialRadioButton radio = holder.itemView.findViewById(
 +                        R.id.ai_model_choice_radio);
 +                radio.setChecked(selected);
@@ -29087,12 +28457,6 @@ index 0000000..66fd52a
 +                holder.itemView.findViewById(R.id.ai_model_choice_check)
 +                        .setVisibility(selected ? View.VISIBLE : View.GONE);
 +                holder.itemView.setOnClickListener(v -> {
-+                    if (ForgeAccountGate.needsAccount(
-+                            AiGenerationActivity.this, provider)) {
-+                        dialog.dismiss();
-+                        ForgeAccountGate.show(AiGenerationActivity.this);
-+                        return;
-+                    }
 +                    AiProviderStore.setCurrentModel(
 +                            AiGenerationActivity.this, provider, model);
 +                    updateModelSelector();
@@ -29360,10 +28724,10 @@ index 0000000..66fd52a
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
 new file mode 100644
-index 0000000..1f99b09
+index 0000000..c36a731
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
-@@ -0,0 +1,612 @@
+@@ -0,0 +1,289 @@
 +package pro.sketchware.activities.main.fragments.profile;
 +
 +import android.content.Intent;
@@ -29386,12 +28750,7 @@ index 0000000..1f99b09
 +
 +import com.google.android.material.button.MaterialButton;
 +import com.google.android.material.card.MaterialCardView;
-+import com.google.android.material.progressindicator.LinearProgressIndicator;
 +
-+import org.json.JSONArray;
-+import org.json.JSONObject;
-+
-+import java.text.NumberFormat;
 +import java.util.Locale;
 +import java.util.concurrent.ExecutorService;
 +import java.util.concurrent.Executors;
@@ -29401,19 +28760,17 @@ index 0000000..1f99b09
 +import pro.sketchware.activities.ai.AiProvidersActivity;
 +import pro.sketchware.activities.ai.ForgeAccountActivity;
 +import pro.sketchware.activities.ai.ForgeIaStore;
-+import pro.sketchware.activities.ai.ForgePlansActivity;
 +
 +/**
-+ * Aba Perfil: tudo da conta num lugar só — perfil, plano atual,
-+ * dia liberado, uso, planos e provedor. Login é opcional: sem
-+ * conta a aba mostra entrar/criar/Google e o app segue normal.
++ * Aba Perfil: conta (Google/email, opcional) e provedor de IA com
++ * chave própria do usuário. Sem planos, sem uso, sem API integrada
++ * pelo servidor: o usuário adiciona os próprios provedores.
 + */
 +public class ProfileFragment extends Fragment {
 +
 +    private final ExecutorService executor =
 +            Executors.newSingleThreadExecutor();
 +    private LinearLayout content;
-+    private LinearProgressIndicator progress;
 +
 +    @Nullable
 +    @Override
@@ -29425,11 +28782,6 @@ index 0000000..1f99b09
 +        root.setBackgroundColor(attrColor(android.R.attr.colorBackground));
 +        root.setElevation(dp(8));
 +        root.setClickable(true);
-+
-+        progress = new LinearProgressIndicator(requireContext());
-+        progress.setIndeterminate(true);
-+        root.addView(progress, new LinearLayout.LayoutParams(
-+                LinearLayout.LayoutParams.MATCH_PARENT, dp(6)));
 +
 +        ScrollView scroll = new ScrollView(requireContext());
 +        scroll.setFillViewport(true);
@@ -29459,49 +28811,12 @@ index 0000000..1f99b09
 +    public void onDestroyView() {
 +        super.onDestroyView();
 +        content = null;
-+        progress = null;
 +    }
 +
 +    private void refresh() {
 +        if (content == null) return;
-+        render(null, null, false);
-+        if (progress != null) progress.setVisibility(View.VISIBLE);
-+        executor.execute(() -> {
-+            JSONObject plans = null;
-+            JSONObject usage = null;
-+            try {
-+                plans = ForgeIaStore.fetchJson(requireContext(), "/plans");
-+            } catch (Exception ignored) {
-+            }
-+            if (ForgeIaStore.isLoggedIn(requireContext())) {
-+                try {
-+                    usage = ForgeIaStore.fetchJson(
-+                            requireContext(), "/usage");
-+                } catch (Exception ignored) {
-+                }
-+            }
-+            JSONObject finalPlans = plans;
-+            JSONObject finalUsage = usage;
-+            if (getActivity() == null) return;
-+            getActivity().runOnUiThread(() -> {
-+                if (content == null || !isAdded()) return;
-+                if (progress != null) {
-+                    progress.setVisibility(View.GONE);
-+                }
-+                render(finalPlans, finalUsage, true);
-+            });
-+        });
-+    }
-+
-+    private void render(JSONObject plansJson, JSONObject usage,
-+                        boolean loaded) {
 +        content.removeAllViews();
 +        addAccountCard();
-+        if (ForgeIaStore.isLoggedIn(requireContext())) {
-+            addTrialBanner(usage);
-+            addUsageSection(usage, loaded);
-+        }
-+        addPlansSection(plansJson, usage);
 +        addProviderCard();
 +    }
 +
@@ -29522,7 +28837,8 @@ index 0000000..1f99b09
 +                ? email.substring(0, 1).toUpperCase(Locale.ROOT) : "?");
 +        avatar.setTextSize(22);
 +        avatar.setTypeface(avatar.getTypeface(), Typeface.BOLD);
-+        avatar.setTextColor(Color.WHITE);
++        avatar.setTextColor(attrColor(
++                com.google.android.material.R.attr.colorOnPrimary));
 +        avatar.setGravity(Gravity.CENTER);
 +        android.graphics.drawable.GradientDrawable circle =
 +                new android.graphics.drawable.GradientDrawable();
@@ -29567,31 +28883,28 @@ index 0000000..1f99b09
 +                    openAccount(ForgeAccountActivity.MODE_GOOGLE));
 +            box.addView(google, buttonParams());
 +
-+            MaterialButton create = button(
-+                    R.string.infinyte_forge_account_signup_button);
-+            create.setBackgroundColor(Color.WHITE);
-+            create.setTextColor(0xFF3C4043);
-+            create.setStrokeColor(
-+                    android.content.res.ColorStateList.valueOf(
-+                            attrColor(R.attr.colorOutlineVariant)));
-+            create.setStrokeWidth(dp(1));
-+            create.setOnClickListener(v ->
-+                    openAccount(ForgeAccountActivity.MODE_SIGNUP));
-+            box.addView(create, buttonParams());
-+
-+            MaterialButton login = button(
-+                    R.string.infinyte_forge_account_login_button);
-+            login.setBackgroundColor(Color.WHITE);
-+            login.setTextColor(0xFF3C4043);
-+            login.setStrokeColor(
-+                    android.content.res.ColorStateList.valueOf(
-+                            attrColor(R.attr.colorOutlineVariant)));
-+            login.setStrokeWidth(dp(1));
-+            login.setOnClickListener(v ->
-+                    openAccount(ForgeAccountActivity.MODE_LOGIN));
-+            box.addView(login, buttonParams());
++            box.addView(outlineButton(
++                    R.string.infinyte_forge_account_signup_button,
++                    ForgeAccountActivity.MODE_SIGNUP), buttonParams());
++            box.addView(outlineButton(
++                    R.string.infinyte_forge_account_login_button,
++                    ForgeAccountActivity.MODE_LOGIN), buttonParams());
 +        }
 +        content.addView(card, cardParams());
++    }
++
++    private MaterialButton outlineButton(int textRes, String mode) {
++        MaterialButton button = button(textRes);
++        button.setBackgroundColor(attrColor(
++                com.google.android.material.R.attr.colorSurface));
++        button.setTextColor(attrColor(
++                com.google.android.material.R.attr.colorOnSurface));
++        button.setStrokeColor(
++                android.content.res.ColorStateList.valueOf(
++                        attrColor(R.attr.colorOutlineVariant)));
++        button.setStrokeWidth(dp(1));
++        button.setOnClickListener(v -> openAccount(mode));
++        return button;
 +    }
 +
 +    private void openAccount(String mode) {
@@ -29601,190 +28914,7 @@ index 0000000..1f99b09
 +        startActivity(intent);
 +    }
 +
-+    // ---------- trial / uso ----------
-+
-+    private boolean trialActive(JSONObject usage) {
-+        if (usage == null) return false;
-+        if (usage.optBoolean("trial_active", false)
-+                || usage.optBoolean("trial", false)
-+                || usage.optBoolean("is_trial", false)) {
-+            return true;
-+        }
-+        return currentPlanId(usage).contains("trial");
-+    }
-+
-+    private void addTrialBanner(JSONObject usage) {
-+        if (!trialActive(usage)) return;
-+        MaterialCardView card = card(true);
-+        LinearLayout box = cardBox(card);
-+        box.addView(text(getString(
-+                R.string.infinyte_forge_trial_title), 18, true));
-+        box.addView(text(getString(
-+                R.string.infinyte_forge_trial_message), 14, false));
-+        content.addView(card, cardParams());
-+    }
-+
-+    private void addUsageSection(JSONObject usage, boolean loaded) {
-+        content.addView(sectionTitle(
-+                getString(R.string.infinyte_forge_usage_section)));
-+        MaterialCardView card = card(false);
-+        LinearLayout box = cardBox(card);
-+        if (usage == null) {
-+            box.addView(text(getString(loaded
-+                            ? R.string.infinyte_forge_usage_unavailable
-+                            : R.string.infinyte_profile_loading),
-+                    14, false));
-+            content.addView(card, cardParams());
-+            return;
-+        }
-+        String planName = firstString(usage,
-+                "plan_name", "plan", "current_plan");
-+        if (trialActive(usage)) {
-+            planName = getString(R.string.infinyte_forge_trial_title);
-+        } else if (planName.isEmpty()) {
-+            planName = currentPlanId(usage);
-+        }
-+        box.addView(text(getString(
-+                R.string.infinyte_forge_usage_plan, planName), 17, true));
-+
-+        long tokensToday = firstLong(usage,
-+                "tokens_today", "tokens_used_today", "used_today");
-+        long tokensMonth = firstLong(usage,
-+                "tokens_month", "tokens_used_month", "used_month");
-+        long requestsToday = firstLong(usage,
-+                "requests_today", "requests_used_today");
-+        long requestsMonth = firstLong(usage,
-+                "requests_month", "requests_used_month");
-+        JSONObject limits = usage.optJSONObject("limits");
-+        long dayLimit = limits != null
-+                ? limits.optLong("tokens_per_day", 0)
-+                : usage.optLong("tokens_per_day", 0);
-+        long monthLimit = limits != null
-+                ? limits.optLong("tokens_per_month", 0)
-+                : usage.optLong("tokens_per_month", 0);
-+
-+        box.addView(text(getString(
-+                R.string.infinyte_forge_usage_tokens_today,
-+                formatTokens(tokensToday),
-+                dayLimit > 0 ? formatTokens(dayLimit) : "—"), 14, false));
-+        addBar(box, tokensToday, dayLimit);
-+        box.addView(text(getString(
-+                R.string.infinyte_forge_usage_tokens_month,
-+                formatTokens(tokensMonth),
-+                monthLimit > 0 ? formatTokens(monthLimit) : "—"),
-+                14, false));
-+        addBar(box, tokensMonth, monthLimit);
-+        box.addView(text(getString(
-+                R.string.infinyte_forge_usage_requests,
-+                formatNumber(requestsToday),
-+                formatNumber(requestsMonth)), 14, false));
-+        if (dayLimit > 0 && tokensToday * 100 / dayLimit >= 80) {
-+            box.addView(text(getString(
-+                    R.string.infinyte_forge_usage_warning_80), 14, true));
-+        }
-+        long days = firstLong(usage, "days_remaining", "remaining_days");
-+        String expires = firstString(usage, "expires_at",
-+                "plan_expires_at", "trial_ends_at", "ends_at");
-+        if (days > 0) {
-+            box.addView(text(getString(
-+                    R.string.infinyte_forge_usage_days_left,
-+                    formatNumber(days)), 14, false));
-+        } else if (!expires.isEmpty()) {
-+            box.addView(text(getString(
-+                    R.string.infinyte_forge_usage_expires, expires),
-+                    14, false));
-+        }
-+        content.addView(card, cardParams());
-+    }
-+
-+    private void addBar(LinearLayout box, long used, long limit) {
-+        if (limit <= 0) return;
-+        LinearProgressIndicator bar =
-+                new LinearProgressIndicator(requireContext());
-+        bar.setMax(100);
-+        bar.setProgress((int) Math.min(100, used * 100 / limit));
-+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-+                LinearLayout.LayoutParams.MATCH_PARENT, dp(8));
-+        params.topMargin = dp(6);
-+        params.bottomMargin = dp(10);
-+        box.addView(bar, params);
-+    }
-+
-+    // ---------- planos ----------
-+
-+    private void addPlansSection(JSONObject plansJson, JSONObject usage) {
-+        content.addView(sectionTitle(
-+                getString(R.string.infinyte_forge_plans_section)));
-+        JSONArray plans = plansJson == null
-+                ? fallbackPlans() : plansJson.optJSONArray("plans");
-+        if (plans == null || plans.length() == 0) plans = fallbackPlans();
-+        JSONObject multipliers = plansJson == null
-+                ? null : plansJson.optJSONObject("multipliers");
-+        String current = currentPlanId(usage);
-+        boolean loggedIn = ForgeIaStore.isLoggedIn(requireContext());
-+        for (int i = 0; i < plans.length(); i++) {
-+            JSONObject plan = plans.optJSONObject(i);
-+            if (plan != null) addPlanCard(plan, current, usage, loggedIn);
-+        }
-+        content.addView(text(multiplierText(multipliers), 13, false));
-+    }
-+
-+    private void addPlanCard(JSONObject plan, String current,
-+                             JSONObject usage, boolean loggedIn) {
-+        String id = plan.optString("id", "");
-+        boolean isCurrent = loggedIn && (id.equalsIgnoreCase(current)
-+                || (trialActive(usage) && "pro".equals(id)));
-+        MaterialCardView card = card(isCurrent);
-+        LinearLayout box = cardBox(card);
-+
-+        long cents = plan.optLong("price_cents", 0);
-+        String price = cents == 0
-+                ? getString(R.string.infinyte_forge_plan_free_price)
-+                : getString(R.string.infinyte_forge_plan_price,
-+                        String.format(Locale.getDefault(), "%.2f",
-+                                        cents / 100.0)
-+                                .replace('.', ','),
-+                        plan.optInt("duration_days", 30));
-+        box.addView(text(plan.optString("name", id) + "  ·  " + price,
-+                20, true));
-+        if (isCurrent) {
-+            box.addView(text(getString(
-+                    R.string.infinyte_forge_plan_current), 13, true));
-+        }
-+        JSONArray models = plan.optJSONArray("models");
-+        StringBuilder modelNames = new StringBuilder();
-+        if (models != null) {
-+            for (int i = 0; i < models.length(); i++) {
-+                if (modelNames.length() > 0) modelNames.append(", ");
-+                modelNames.append(models.optString(i));
-+            }
-+        }
-+        box.addView(text(getString(R.string.infinyte_forge_plan_models,
-+                modelNames.toString()), 14, false));
-+        box.addView(text(getString(R.string.infinyte_forge_plan_limits,
-+                formatNumber(plan.optLong("requests_per_day", 0)),
-+                formatTokens(plan.optLong("tokens_per_day", 0)),
-+                formatTokens(plan.optLong("tokens_per_month", 0))),
-+                14, false));
-+        long images = plan.optLong("images_per_day", defaultImages(id));
-+        if (images > 0) {
-+            box.addView(text(getString(
-+                    R.string.infinyte_forge_plan_images,
-+                    formatNumber(images)), 14, false));
-+        }
-+        if (!isCurrent && cents > 0) {
-+            MaterialButton subscribe = button(
-+                    R.string.infinyte_forge_plan_subscribe_soon);
-+            subscribe.setOnClickListener(v -> Toast.makeText(
-+                    requireContext(),
-+                    R.string.infinyte_forge_plan_subscribe_soon_message,
-+                    Toast.LENGTH_LONG).show());
-+            box.addView(subscribe, buttonParams());
-+        }
-+        content.addView(card, cardParams());
-+    }
-+
-+    // ---------- provedor ----------
++    // ---------- provedor (chave própria) ----------
 +
 +    private void addProviderCard() {
 +        content.addView(sectionTitle(
@@ -29807,68 +28937,10 @@ index 0000000..1f99b09
 +        change.setOnClickListener(v -> startActivity(new Intent(
 +                requireContext(), AiProvidersActivity.class)));
 +        box.addView(change, buttonParams());
-+
-+        MaterialButton plans = button(
-+                R.string.infinyte_forge_error_view_plans);
-+        plans.setBackgroundColor(Color.TRANSPARENT);
-+        plans.setTextColor(attrColor(R.attr.colorPrimary));
-+        plans.setOnClickListener(v -> startActivity(new Intent(
-+                requireContext(), ForgePlansActivity.class)));
-+        box.addView(plans, buttonParams());
 +        content.addView(card, cardParams());
 +    }
 +
 +    // ---------- helpers ----------
-+
-+    private String currentPlanId(JSONObject usage) {
-+        if (usage == null) return "free";
-+        String plan = firstString(usage, "plan_id", "plan", "current_plan");
-+        JSONObject nested = usage.optJSONObject("plan");
-+        if (plan.isEmpty() && nested != null) {
-+            plan = nested.optString("id", nested.optString("name", ""));
-+        }
-+        return plan.isEmpty() ? "free" : plan.toLowerCase(Locale.ROOT);
-+    }
-+
-+    private String multiplierText(JSONObject multipliers) {
-+        long flash = multipliers == null ? 1
-+                : multipliers.optLong("Sketch_Code_Flash", 1);
-+        long pro = multipliers == null ? 3
-+                : multipliers.optLong("Code_Forge_Pro", 3);
-+        long premium = multipliers == null ? 10
-+                : multipliers.optLong("Sk_Meta_Premium", 10);
-+        return getString(R.string.infinyte_forge_multiplier_note,
-+                flash, pro, premium);
-+    }
-+
-+    private JSONArray fallbackPlans() {
-+        try {
-+            return new JSONArray("["
-+                    + "{\"id\":\"free\",\"name\":\"Grátis\",\"price_cents\":0,"
-+                    + "\"duration_days\":30,\"models\":[\"Sketch_Code_Flash\"],"
-+                    + "\"requests_per_day\":60,\"tokens_per_day\":500000,"
-+                    + "\"tokens_per_month\":2000000,\"images_per_day\":5},"
-+                    + "{\"id\":\"pro\",\"name\":\"Pro\",\"price_cents\":999,"
-+                    + "\"duration_days\":30,\"models\":[\"Sketch_Code_Flash\","
-+                    + "\"Code_Forge_Pro\"],\"requests_per_day\":300,"
-+                    + "\"tokens_per_day\":1000000,\"tokens_per_month\":10000000,"
-+                    + "\"images_per_day\":30},"
-+                    + "{\"id\":\"premium\",\"name\":\"Premium\",\"price_cents\":2499,"
-+                    + "\"duration_days\":30,\"models\":[\"Sketch_Code_Flash\","
-+                    + "\"Code_Forge_Pro\",\"Sk_Meta_Premium\"],"
-+                    + "\"requests_per_day\":600,\"tokens_per_day\":2500000,"
-+                    + "\"tokens_per_month\":25000000,\"images_per_day\":100}]");
-+        } catch (Exception e) {
-+            return new JSONArray();
-+        }
-+    }
-+
-+    private long defaultImages(String id) {
-+        if ("pro".equals(id)) return 30;
-+        if ("premium".equals(id)) return 100;
-+        if ("free".equals(id)) return 5;
-+        return 0;
-+    }
 +
 +    private MaterialCardView card(boolean highlight) {
 +        MaterialCardView card = new MaterialCardView(requireContext());
@@ -29929,40 +29001,9 @@ index 0000000..1f99b09
 +            view.setTypeface(view.getTypeface(), Typeface.BOLD);
 +        }
 +        view.setPadding(0, dp(2), 0, dp(2));
++        view.setTextColor(attrColor(
++                com.google.android.material.R.attr.colorOnSurface));
 +        return view;
-+    }
-+
-+    private String firstString(JSONObject json, String... keys) {
-+        for (String key : keys) {
-+            Object value = json.opt(key);
-+            if (value instanceof String && !((String) value).isEmpty()) {
-+                return (String) value;
-+            }
-+        }
-+        return "";
-+    }
-+
-+    private long firstLong(JSONObject json, String... keys) {
-+        for (String key : keys) {
-+            if (json.has(key)) return json.optLong(key, 0);
-+        }
-+        return 0;
-+    }
-+
-+    private String formatNumber(long value) {
-+        return NumberFormat.getInstance(Locale.getDefault()).format(value);
-+    }
-+
-+    private String formatTokens(long value) {
-+        if (value >= 1000000) {
-+            double millions = value / 1000000.0;
-+            String text = millions == Math.floor(millions)
-+                    ? String.valueOf((long) millions)
-+                    : String.format(Locale.getDefault(), "%.1f", millions);
-+            return text + "M";
-+        }
-+        if (value >= 1000) return (value / 1000) + "k";
-+        return String.valueOf(value);
 +    }
 +
 +    private int dp(int value) {
@@ -39205,10 +38246,10 @@ index 0000000..f11f79c
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/activity_ai_providers.xml b/app/src/main/res/layout/activity_ai_providers.xml
 new file mode 100644
-index 0000000..01c7625
+index 0000000..2bfca3f
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_providers.xml
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,135 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -39302,41 +38343,6 @@ index 0000000..01c7625
 +            android:layout_height="wrap_content"
 +            android:textAppearance="?attr/textAppearanceBodyMedium"
 +            android:textColor="?attr/colorOnSurfaceVariant" />
-+    </LinearLayout>
-+
-+    <LinearLayout
-+        android:layout_width="match_parent"
-+        android:layout_height="wrap_content"
-+        android:layout_marginHorizontal="16dp"
-+        android:orientation="horizontal">
-+
-+        <TextView
-+            android:id="@+id/forge_plans_row"
-+            android:layout_width="0dp"
-+            android:layout_height="wrap_content"
-+            android:layout_weight="1"
-+            android:background="?attr/selectableItemBackground"
-+            android:clickable="true"
-+            android:focusable="true"
-+            android:padding="12dp"
-+            android:text="@string/infinyte_forge_plans_row"
-+            android:textAppearance="?attr/textAppearanceTitleMedium"
-+            android:textColor="?attr/colorPrimary"
-+            android:textStyle="bold" />
-+
-+        <TextView
-+            android:id="@+id/forge_usage_row"
-+            android:layout_width="0dp"
-+            android:layout_height="wrap_content"
-+            android:layout_weight="1"
-+            android:background="?attr/selectableItemBackground"
-+            android:clickable="true"
-+            android:focusable="true"
-+            android:padding="12dp"
-+            android:text="@string/infinyte_forge_usage_row"
-+            android:textAppearance="?attr/textAppearanceTitleMedium"
-+            android:textColor="?attr/colorPrimary"
-+            android:textStyle="bold" />
 +    </LinearLayout>
 +
 +    <LinearLayout
@@ -40297,6 +39303,19 @@ index 42da017..0ca1a98 100644
              android:textAppearance="?attr/textAppearanceBodyLarge"
              android:textColor="?attr/colorError"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
+diff --git a/app/src/main/res/layout/build_progress_msg_box.xml b/app/src/main/res/layout/build_progress_msg_box.xml
+index 3e6694f..def95d0 100644
+--- a/app/src/main/res/layout/build_progress_msg_box.xml
++++ b/app/src/main/res/layout/build_progress_msg_box.xml
+@@ -31,7 +31,7 @@
+                     android:layout_width="40dp"
+                     android:layout_height="40dp"
+                     android:layout_margin="12dp"
+-                    android:background="@drawable/circle_bg_white"
++                    android:background="@drawable/circle_bg_surface"
+                     android:backgroundTint="?attr/colorSurfaceContainerLow">
+ 
+                     <com.airbnb.lottie.LottieAnimationView
 diff --git a/app/src/main/res/layout/color_editor_add.xml b/app/src/main/res/layout/color_editor_add.xml
 index 8fb7023..ae3c1b8 100644
 --- a/app/src/main/res/layout/color_editor_add.xml
@@ -43762,6 +42781,19 @@ index 75dbf7d..aa592bb 100644
              android:layout_width="wrap_content"
              android:layout_height="wrap_content"
              android:layout_gravity="bottom|end"
+diff --git a/app/src/main/res/layout/manage_import_list_item.xml b/app/src/main/res/layout/manage_import_list_item.xml
+index fc4b6b0..6e252fa 100644
+--- a/app/src/main/res/layout/manage_import_list_item.xml
++++ b/app/src/main/res/layout/manage_import_list_item.xml
+@@ -35,7 +35,7 @@
+         android:layout_height="wrap_content"
+         android:layout_marginTop="10dp"
+         android:gravity="center"
+-        android:textColor="#ff000000"
++        android:textColor="?attr/colorOnSurface"
+         android:textSize="10sp"
+         tools:text="some_sound" />
+ </LinearLayout>
 diff --git a/app/src/main/res/layout/manage_library_admob_app_id.xml b/app/src/main/res/layout/manage_library_admob_app_id.xml
 index 223dd6f..b8765fd 100644
 --- a/app/src/main/res/layout/manage_library_admob_app_id.xml
@@ -44385,9 +43417,18 @@ index 838e354..13fcecb 100644
  
              <LinearLayout
 diff --git a/app/src/main/res/layout/manage_screen_activity_add_temp.xml b/app/src/main/res/layout/manage_screen_activity_add_temp.xml
-index 3e67665..05f68d1 100644
+index 3e67665..a482de7 100644
 --- a/app/src/main/res/layout/manage_screen_activity_add_temp.xml
 +++ b/app/src/main/res/layout/manage_screen_activity_add_temp.xml
+@@ -102,7 +102,7 @@
+                                 android:layout_width="20dp"
+                                 android:layout_height="20dp"
+                                 android:layout_margin="16dp"
+-                                android:background="@drawable/circle_bg_white"
++                                android:background="@drawable/circle_bg_surface"
+                                 android:gravity="center">
+ 
+                                 <ImageView
 @@ -169,7 +169,7 @@
                      android:id="@+id/ed_name"
                      android:layout_width="match_parent"
@@ -44539,6 +43580,19 @@ index 3e67665..05f68d1 100644
  
      </LinearLayout>
  </RelativeLayout>
+diff --git a/app/src/main/res/layout/manage_screen_activity_add_view_preset_setting.xml b/app/src/main/res/layout/manage_screen_activity_add_view_preset_setting.xml
+index 30f4779..3350681 100644
+--- a/app/src/main/res/layout/manage_screen_activity_add_view_preset_setting.xml
++++ b/app/src/main/res/layout/manage_screen_activity_add_view_preset_setting.xml
+@@ -1,7 +1,7 @@
+ <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+-    android:background="#ffffffff"
++    android:background="?attr/colorSurface"
+     android:orientation="vertical"
+     android:padding="16dp">
+ 
 diff --git a/app/src/main/res/layout/manage_screen_custom_view_add.xml b/app/src/main/res/layout/manage_screen_custom_view_add.xml
 index 3535627..3b8cc18 100644
 --- a/app/src/main/res/layout/manage_screen_custom_view_add.xml
@@ -44787,7 +43841,7 @@ index 6b1084d..e77ed11 100644
                      android:minHeight="48dp" />
              </com.google.android.material.textfield.TextInputLayout>
 diff --git a/app/src/main/res/layout/menu_activity.xml b/app/src/main/res/layout/menu_activity.xml
-index e394cc2..97eee9f 100644
+index e394cc2..0a81705 100644
 --- a/app/src/main/res/layout/menu_activity.xml
 +++ b/app/src/main/res/layout/menu_activity.xml
 @@ -8,13 +8,13 @@
@@ -44825,12 +43879,21 @@ index e394cc2..97eee9f 100644
                  android:textColor="@color/tool_bar_text_color"
                  android:textSize="15sp"
                  android:textStyle="bold" />
+@@ -69,7 +70,7 @@
+             <LinearLayout
+                 android:layout_width="match_parent"
+                 android:layout_height="match_parent"
+-                android:background="#ffffffff"
++                android:background="?attr/colorSurface"
+                 android:orientation="vertical"
+                 android:paddingLeft="6dp"
+                 android:paddingTop="8dp"
 @@ -90,7 +91,7 @@
                          android:layout_height="wrap_content"
                          android:layout_marginRight="8dp"
                          android:layout_weight="1"
 -                        android:background="#fffafafa"
-+                        android:background="#ffffffff"
++                        android:background="?attr/colorSurface"
                          android:spinnerMode="dropdown" />
  
                      <LinearLayout
@@ -44843,24 +43906,30 @@ index e394cc2..97eee9f 100644
                      android:textColor="#ff616161"
                      android:textSize="16sp" />
  
-@@ -168,7 +169,7 @@
+@@ -168,9 +169,9 @@
                              android:layout_width="match_parent"
                              android:layout_height="wrap_content"
                              android:gravity="center|left"
 -                            android:hint="Name"
 +                            android:hint="@string/infinyte_i18n_name"
                              android:padding="8dp"
-                             android:textColor="#ff000000"
+-                            android:textColor="#ff000000"
++                            android:textColor="?attr/colorOnSurface"
                              android:textColorHint="#ff607d8b"
-@@ -187,7 +188,7 @@
+                             android:textSize="14sp" />
+                     </com.google.android.material.textfield.TextInputLayout>
+@@ -187,9 +188,9 @@
                              android:layout_width="match_parent"
                              android:layout_height="wrap_content"
                              android:gravity="center|left"
 -                            android:hint="Title"
 +                            android:hint="@string/infinyte_i18n_title"
                              android:padding="8dp"
-                             android:textColor="#ff000000"
+-                            android:textColor="#ff000000"
++                            android:textColor="?attr/colorOnSurface"
                              android:textColorHint="#ff607d8b"
+                             android:textSize="14sp" />
+                     </com.google.android.material.textfield.TextInputLayout>
 @@ -206,10 +207,10 @@
                              style="@style/Widget.MaterialComponents.Button"
                              android:layout_width="wrap_content"
@@ -44887,18 +43956,31 @@ index e394cc2..97eee9f 100644
                              android:textAppearance="@style/TextAppearance.MaterialComponents.Button"
                              android:textColor="#ffffffff"
                              android:textSize="11sp" />
-@@ -276,9 +277,9 @@
+@@ -266,7 +267,7 @@
+                 <LinearLayout
+                     android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
+-                    android:background="#ffffffff"
++                    android:background="?attr/colorSurface"
+                     android:gravity="center|left"
+                     android:orientation="horizontal"
+                     android:padding="8dp">
+@@ -276,12 +277,12 @@
                          android:layout_width="0dp"
                          android:layout_height="match_parent"
                          android:layout_weight="1"
 -                        android:background="#fffafafa"
-+                        android:background="#ffffffff"
++                        android:background="?attr/colorSurface"
                          android:gravity="center|left"
 -                        android:hint="Value"
 +                        android:hint="@string/infinyte_i18n_value"
                          android:padding="8dp"
                          android:singleLine="true"
-                         android:textColor="#ff000000"
+-                        android:textColor="#ff000000"
++                        android:textColor="?attr/colorOnSurface"
+                         android:textColorHint="#ff607d8b"
+                         android:textSize="12sp" />
+ 
 diff --git a/app/src/main/res/layout/myproject_setting.xml b/app/src/main/res/layout/myproject_setting.xml
 index b32ed6b..e5cc546 100644
 --- a/app/src/main/res/layout/myproject_setting.xml
@@ -45870,6 +44952,19 @@ index 0d35360..a00eadf 100644
 +    </LinearLayout>
 +
  </RelativeLayout>
+diff --git a/app/src/main/res/layout/view_properties.xml b/app/src/main/res/layout/view_properties.xml
+index 0a51f69..b4678b2 100644
+--- a/app/src/main/res/layout/view_properties.xml
++++ b/app/src/main/res/layout/view_properties.xml
+@@ -16,7 +16,7 @@
+             android:layout_width="0dp"
+             android:layout_height="wrap_content"
+             android:layout_weight="1"
+-            android:background="#ffffffff"
++            android:background="?attr/colorSurface"
+             android:spinnerMode="dropdown" />
+ 
+         <Button
 diff --git a/app/src/main/res/layout/view_store_project_item.xml b/app/src/main/res/layout/view_store_project_item.xml
 index 5dfcab5..63859f3 100644
 --- a/app/src/main/res/layout/view_store_project_item.xml
@@ -51583,37 +50678,36 @@ index e06c7a5..636e396 100644
      </style>
  </resources>
 diff --git a/app/src/main/res/values-night/colors.xml b/app/src/main/res/values-night/colors.xml
-index b1d64c0..840f67b 100644
+index b1d64c0..4c017d2 100644
 --- a/app/src/main/res/values-night/colors.xml
 +++ b/app/src/main/res/values-night/colors.xml
-@@ -1,32 +1,32 @@
+@@ -1,32 +1,48 @@
  <resources>
 -    <color name="color_accent">#ff008dcd</color>
 +    <color name="color_accent">#ffc75100</color>
  
 -    <color name="color_text_onSurface">#E2E2E5</color>
 -    <color name="color_text_onSurfaceVariant">#C1C7CE</color>
-+    <color name="color_text_onSurface">#17191D</color>
-+    <color name="color_text_onSurfaceVariant">#767C88</color>
++    <color name="color_text_onSurface">#E6E8EE</color>
++    <color name="color_text_onSurfaceVariant">#A6ABB8</color>
  
      <!--  input layout  -->
 -    <color name="inputLayoutBackgroundColor">#2e2e2e</color>
 -    <color name="inputLayoutStrokeColor">#505050</color>
-+    <color name="inputLayoutBackgroundColor">#FFFFFF</color>
-+    <color name="inputLayoutStrokeColor">#C9CED8</color>
++    <color name="inputLayoutBackgroundColor">#1A1D23</color>
++    <color name="inputLayoutStrokeColor">#5A606E</color>
  
      <!--  main layouts  -->
 -    <color name="backgroundColor">#1C1C1C</color>
 -    <color name="backgroundOpenColor">#252729</color>
 -    <color name="dialogBackgroundColor">#2E2E2E</color>
-+    <color name="backgroundColor">#ECEEF3</color>
-+    <color name="backgroundOpenColor">#ECEEF3</color>
-+    <color name="dialogBackgroundColor">#FFFFFF</color>
++    <color name="backgroundColor">#101216</color>
++    <color name="backgroundOpenColor">#101216</color>
++    <color name="dialogBackgroundColor">#1A1D23</color>
  
      <!--  views  -->
 -    <color name="cardStrokeColor">#2E2E2E</color>
-+    <color name="cardStrokeColor">#E2E5EC</color>
- 
+-
 -    <color name="view_property_background_color">#292929</color>
 -    <color name="view_property_tab_active">#525252</color>
 -    <color name="view_property_tab_deactive">#60525252</color>
@@ -51621,30 +50715,91 @@ index b1d64c0..840f67b 100644
 -    <color name="view_property_tab_deactive_text">#ffffffff</color>
 -    <color name="view_property_grid_background">#60525252</color>
 -    <color name="view_property_spinner_filter">#ffffffff</color>
-+    <color name="view_property_background_color">#ffffffff</color>
+-
+-    <color name="splash_bg_color">@color/md_theme_dark_background</color>
+-    <color name="splash_content_color">@color/md_theme_dark_on_background</color>
+-
+-    <color name="color_error_bg">#261008</color>
+-
+-</resources>
+\ No newline at end of file
++    <color name="cardStrokeColor">#2E333E</color>
++
++    <color name="view_property_background_color">#ff1a1d23</color>
 +    <color name="view_property_tab_active">#ffc75100</color>
 +    <color name="view_property_tab_deactive">#30c75100</color>
 +    <color name="view_property_tab_active_text">#ffffffff</color>
-+    <color name="view_property_tab_deactive_text">#ff17191d</color>
++    <color name="view_property_tab_deactive_text">#ffe6e8ee</color>
 +    <color name="view_property_grid_background">#30c75100</color>
 +    <color name="view_property_spinner_filter">#ffe65100</color>
- 
--    <color name="splash_bg_color">@color/md_theme_dark_background</color>
--    <color name="splash_content_color">@color/md_theme_dark_on_background</color>
++
++    <!-- Splash branca aprovada: continua branca no dark -->
 +    <color name="splash_bg_color">#FFFFFF</color>
 +    <color name="splash_content_color">@color/md_theme_light_on_background</color>
++
++    <color name="color_error_bg">#3A1D1B</color>
++
++    <!-- Superficies/textos que no claro sao branco/preto -->
++    <color name="design_menu_bg">#ff1a1d23</color>
++    <color name="design_menu_text_color">#ffe6e8ee</color>
++    <color name="design_tab_background">#ff1a1d23</color>
++    <color name="design_tab_text_color">#ffa6abb8</color>
++    <color name="main_tab_background">#ff1a1d23</color>
++    <color name="main_tab_text_color">#ffa6abb8</color>
++    <color name="sc_item_bg">#ff1a1d23</color>
++    <color name="colorBottomBarSW">#ff1a1d23</color>
++    <color name="tool_bar_text_color">#ffe6e8ee</color>
++    <color name="light_grey">#ff2e333e</color>
++    <color name="lighter_grey">#ff262a33</color>
++    <color name="grey">#ffa6abb8</color>
++    <color name="scolor_light_grey">#ff3a3f4a</color>
++    <color name="color_chk_white_normal">#ff262a33</color>
++</resources>
+diff --git a/app/src/main/res/values-night/themes.xml b/app/src/main/res/values-night/themes.xml
+index 710cddf..ac0fde2 100644
+--- a/app/src/main/res/values-night/themes.xml
++++ b/app/src/main/res/values-night/themes.xml
+@@ -1,7 +1,10 @@
+ <resources>
++    <!-- Dark: barras escuras com icones claros -->
+     <style name="Platform.V21.Theme.SketchwarePro" parent="Base.Theme.SketchwarePro">
+         <item name="android:navigationBarColor">?android:attr/colorBackground</item>
+         <item name="android:statusBarColor">?android:attr/colorBackground</item>
++        <item name="android:windowLightStatusBar">false</item>
++        <item name="android:windowLightNavigationBar">false</item>
+     </style>
  
--    <color name="color_error_bg">#261008</color>
-+    <color name="color_error_bg">#FFF2F1</color>
+     <style name="Platform.Theme.SketchwarePro" parent="Platform.V21.Theme.SketchwarePro" />
+diff --git a/app/src/main/res/values-notnight-v23/themes.xml b/app/src/main/res/values-notnight-v23/themes.xml
+index f608fdd..1ba269a 100644
+--- a/app/src/main/res/values-notnight-v23/themes.xml
++++ b/app/src/main/res/values-notnight-v23/themes.xml
+@@ -1,6 +1,6 @@
+ <resources>
+     <style name="Platform.V23.Theme.SketchwarePro" parent="Platform.V21.Theme.SketchwarePro">
+-        <item name="android:statusBarColor">?android:attr/colorBackground</item>
++        <item name="android:statusBarColor">@android:color/white</item>
+         <item name="android:windowLightStatusBar">true</item>
+     </style>
  
- </resources>
-\ No newline at end of file
+diff --git a/app/src/main/res/values-notnight-v27/styles.xml b/app/src/main/res/values-notnight-v27/styles.xml
+index 468f292..c5e5b10 100644
+--- a/app/src/main/res/values-notnight-v27/styles.xml
++++ b/app/src/main/res/values-notnight-v27/styles.xml
+@@ -1,6 +1,6 @@
+ <resources>
+     <style name="Platform.V27.Theme.SketchwarePro" parent="Platform.V23.Theme.SketchwarePro">
+-        <item name="android:navigationBarColor">?android:attr/colorBackground</item>
++        <item name="android:navigationBarColor">@android:color/white</item>
+         <item name="android:windowLightNavigationBar">true</item>
+     </style>
+ 
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..938cc1d
+index 0000000..651025a
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3969 @@
+@@ -0,0 +1,3936 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -55532,20 +54687,19 @@ index 0000000..938cc1d
 +    <string name="infinyte_connector_admob_filled">App ID preenchido do teu arquivo do Firebase. Adiciona o ID do bloco de anúncio, depois salva e testa.</string>
 +    <string name="infinyte_connector_admob_unit_invalid">O ID do bloco de anúncio precisa ser tipo ca-app-pub-1234567890123456/1234567890.</string>
 +    <string name="infinyte_connector_integrate_display">Integrar o conector %1$s neste projeto</string>
-+    <string name="infinyte_forge_ia_brand">Sketchware Forge</string>
-+    <string name="infinyte_forge_ia_slogan">Forje seus aplicativos, bloco a bloco</string>
++    <string name="infinyte_forge_brand">Sketchware Forge</string>
++    <string name="infinyte_forge_slogan">Forje seus aplicativos, bloco a bloco</string>
 +    <string name="infinyte_forge_account_email">Email</string>
 +    <string name="infinyte_forge_account_password">Senha</string>
 +    <string name="infinyte_forge_account_login_title">Entrar</string>
-+    <string name="infinyte_forge_account_login_subtitle">Entra pra usar a Forge IA com teu dia liberado e plano Grátis.</string>
++    <string name="infinyte_forge_account_login_subtitle">Entra na tua conta Forge. A IA usa tua chave própria do provedor.</string>
 +    <string name="infinyte_forge_account_signup_title">Criar conta</string>
-+    <string name="infinyte_forge_account_signup_subtitle">Cria tua conta pra liberar o dia grátis da Forge IA.</string>
++    <string name="infinyte_forge_account_signup_subtitle">Cria tua conta Forge. A IA usa tua chave própria do provedor.</string>
 +    <string name="infinyte_forge_account_login_button">Entrar</string>
 +    <string name="infinyte_forge_account_signup_button">Criar conta</string>
 +    <string name="infinyte_forge_account_have_account">Já tem conta? Entrar</string>
 +    <string name="infinyte_forge_account_no_account">Ainda não tem conta? Criar uma</string>
 +    <string name="infinyte_forge_account_forgot">Esqueci minha senha</string>
-+    <string name="infinyte_forge_account_trial_note">Primeiro uso: dia liberado de 24h com 2M de tokens e Code_Forge_Pro. Depois, o plano Grátis continua.</string>
 +    <string name="infinyte_forge_account_invalid_fields">Coloca um email válido e uma senha com pelo menos 6 caracteres.</string>
 +    <string name="infinyte_forge_account_email_required">Coloca teu email primeiro.</string>
 +    <string name="infinyte_forge_account_confirm_email">Conta criada! Confirma teu email e depois entra.</string>
@@ -55560,34 +54714,6 @@ index 0000000..938cc1d
 +    <string name="infinyte_forge_account_not_logged">Sem login — toca pra entrar ou criar conta</string>
 +    <string name="infinyte_forge_account_sign_out">Sair</string>
 +    <string name="infinyte_forge_account_signed_out">Saiu da conta.</string>
-+    <string name="infinyte_forge_plans_row">Planos</string>
-+    <string name="infinyte_forge_usage_row">Uso</string>
-+    <string name="infinyte_forge_plans_title">Planos Forge IA</string>
-+    <string name="infinyte_forge_plans_section">Planos</string>
-+    <string name="infinyte_forge_usage_section">Teu uso</string>
-+    <string name="infinyte_forge_trial_title">Dia liberado ativo</string>
-+    <string name="infinyte_forge_trial_message">24h com 2M de tokens e Code_Forge_Pro. Depois, o plano Grátis continua sozinho.</string>
-+    <string name="infinyte_forge_plan_free_price">Grátis</string>
-+    <string name="infinyte_forge_plan_price">R$ %1$s / %2$d dias</string>
-+    <string name="infinyte_forge_plan_current">Teu plano atual</string>
-+    <string name="infinyte_forge_plan_models">Modelos: %1$s</string>
-+    <string name="infinyte_forge_plan_limits">%1$s pedidos/dia · %2$s tokens/dia · %3$s tokens/mês</string>
-+    <string name="infinyte_forge_plan_images">%1$s imagens/dia</string>
-+    <string name="infinyte_forge_plan_subscribe_soon">Assinar (em breve)</string>
-+    <string name="infinyte_forge_plan_subscribe_soon_message">Assinatura paga abre em breve. Teu dia liberado e o plano Grátis já funcionam.</string>
-+    <string name="infinyte_forge_multiplier_note">Tokens contados = tokens reais × multiplicador do modelo: Sketch_Code_Flash %1$d x, Code_Forge_Pro %2$d x, Sk_Meta_Premium %3$d x.</string>
-+    <string name="infinyte_forge_usage_unavailable">Uso indisponível agora. Confere tua conexão e tenta de novo.</string>
-+    <string name="infinyte_forge_usage_plan">Plano: %1$s</string>
-+    <string name="infinyte_forge_usage_tokens_today">Tokens hoje: %1$s de %2$s</string>
-+    <string name="infinyte_forge_usage_tokens_month">Tokens neste mês: %1$s de %2$s</string>
-+    <string name="infinyte_forge_usage_requests">Pedidos: %1$s hoje · %2$s neste mês</string>
-+    <string name="infinyte_forge_usage_warning_80">Tu já usou 80%% ou mais dos tokens de hoje.</string>
-+    <string name="infinyte_forge_usage_days_left">%1$s dias restantes</string>
-+    <string name="infinyte_forge_usage_expires">Vence em: %1$s</string>
-+    <string name="infinyte_forge_error_limit">Limite da Forge IA atingido no teu plano. Vê Planos pra conferir uso e opções, ou troca de modelo.</string>
-+    <string name="infinyte_forge_error_plan_model">Esse modelo não está incluído no teu plano atual. Vê Planos ou troca de modelo.</string>
-+    <string name="infinyte_forge_error_backend">Forge IA indisponível agora. Tenta de novo daqui a pouco ou troca de provedor.</string>
-+    <string name="infinyte_forge_error_view_plans">Ver planos e uso</string>
 +    <string name="infinyte_forge_account_google">Continuar com Google</string>
 +    <string name="infinyte_forge_account_google_error">Login com Google não terminou. Tenta de novo ou usa email e senha.</string>
 +    <string name="infinyte_connector_unityads">Unity Ads</string>
@@ -55603,15 +54729,11 @@ index 0000000..938cc1d
 +    <string name="infinyte_connector_test_unity_ok">Unity Ads pronto: Game ID válido e SDK oficial disponível pra instalar no projeto.</string>
 +    <string name="infinyte_profile">Perfil</string>
 +    <string name="infinyte_profile_guest">Você precisa fazer login com o Google</string>
-+    <string name="infinyte_profile_guest_hint">Toca em Continuar com Google, escolhe tua conta e pronto: dia liberado, planos e modelos da Forge IA liberados. O resto do app funciona sem conta.</string>
++    <string name="infinyte_profile_guest_hint">Toca em Continuar com Google e escolhe tua conta. O app funciona sem conta, e a IA usa tua chave própria do provedor.</string>
 +    <string name="infinyte_profile_logged_hint">Conta Forge conectada</string>
-+    <string name="infinyte_profile_loading">Carregando…</string>
 +    <string name="infinyte_profile_provider_section">Provedor de IA</string>
-+    <string name="infinyte_profile_provider_hint">Usa os modelos da Forge IA com tua conta, ou troca pra tua chave própria.</string>
++    <string name="infinyte_profile_provider_hint">Adiciona teus próprios provedores e chaves de API. O Forge não cobra nada.</string>
 +    <string name="infinyte_profile_change_provider">Trocar provedor ou chave</string>
-+    <string name="infinyte_forge_gate_title">Precisa de conta Forge</string>
-+    <string name="infinyte_forge_gate_message">É necessário criar uma conta para usar os modelos do Forge. Teu dia liberado e o plano Grátis começam com a conta. Com chave própria, não precisa de conta.</string>
-+    <string name="infinyte_forge_gate_not_now">Agora não</string>
 +    <string name="infinyte_forge_google_web_client_id" formatted="false"></string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
@@ -55895,7 +55017,7 @@ index ac5ee99..7f5a3d0 100644
  </resources>
 \ No newline at end of file
 diff --git a/app/src/main/res/values/m3_colors.xml b/app/src/main/res/values/m3_colors.xml
-index 4044a2d..10351f2 100644
+index 4044a2d..0ace162 100644
 --- a/app/src/main/res/values/m3_colors.xml
 +++ b/app/src/main/res/values/m3_colors.xml
 @@ -1,78 +1,78 @@
@@ -55903,7 +55025,7 @@ index 4044a2d..10351f2 100644
 -    <!-- Scheme: Bright -->
 -    <!-- Seed: #008dcd -->
 +    <!-- Cinza claro + branco outline, laranja nos destaques (referencia roxa trocada por laranja) -->
-+    <!-- Seed: #c75100 (laranja quente) -->
++    <!-- Seed: #c75100 (laranja quente). Dark: cinza escuro + branco outline vira surface escura, laranja nos destaques -->
  
 -    <color name="md_theme_light_background">#fff6f9ff</color>
 -    <color name="md_theme_light_on_background">#ff141c23</color>
@@ -55971,10 +55093,12 @@ index 4044a2d..10351f2 100644
  
 -    <color name="md_theme_dark_background">#ff0c141b</color>
 -    <color name="md_theme_dark_on_background">#ffdbe3ed</color>
--    <color name="md_theme_dark_error">#ffffb4ab</color>
--    <color name="md_theme_dark_on_error">#ff690005</color>
--    <color name="md_theme_dark_error_container">#ff93000a</color>
--    <color name="md_theme_dark_on_error_container">#ffffdad6</color>
++    <color name="md_theme_dark_background">#ff101216</color>
++    <color name="md_theme_dark_on_background">#ffe6e8ee</color>
+     <color name="md_theme_dark_error">#ffffb4ab</color>
+     <color name="md_theme_dark_on_error">#ff690005</color>
+     <color name="md_theme_dark_error_container">#ff93000a</color>
+     <color name="md_theme_dark_on_error_container">#ffffdad6</color>
 -    <color name="md_theme_dark_inverse_on_surface">#ff293139</color>
 -    <color name="md_theme_dark_inverse_primary">#ff006493</color>
 -    <color name="md_theme_dark_inverse_surface">#ffdbe3ed</color>
@@ -56004,45 +55128,39 @@ index 4044a2d..10351f2 100644
 -    <color name="md_theme_dark_on_tertiary_container">#ffdee1ff</color>
 -    <color name="md_theme_dark_outline">#ff87929d</color>
 -    <color name="md_theme_dark_outline_variant">#ff3f4d5c</color>
-+    <color name="md_theme_dark_background">#ffeceef3</color>
-+    <color name="md_theme_dark_on_background">#ff17191d</color>
-+    <color name="md_theme_dark_error">#ffba1a1a</color>
-+    <color name="md_theme_dark_on_error">#ffffffff</color>
-+    <color name="md_theme_dark_error_container">#ffffdad6</color>
-+    <color name="md_theme_dark_on_error_container">#ff410002</color>
-+    <color name="md_theme_dark_inverse_on_surface">#ffffffff</color>
-+    <color name="md_theme_dark_inverse_primary">#ffffb37a</color>
-+    <color name="md_theme_dark_inverse_surface">#ff2b2f36</color>
++    <color name="md_theme_dark_inverse_on_surface">#ff2b2f36</color>
++    <color name="md_theme_dark_inverse_primary">#ffa84300</color>
++    <color name="md_theme_dark_inverse_surface">#ffe6e8ee</color>
 +    <color name="md_theme_dark_primary">#ffc75100</color>
 +    <color name="md_theme_dark_on_primary">#ffffffff</color>
-+    <color name="md_theme_dark_primary_container">#ffffe7d6</color>
-+    <color name="md_theme_dark_on_primary_container">#ff7a2e00</color>
-+    <color name="md_theme_dark_secondary">#ff767c88</color>
-+    <color name="md_theme_dark_on_secondary">#ffffffff</color>
-+    <color name="md_theme_dark_secondary_container">#ffe9ecf1</color>
-+    <color name="md_theme_dark_on_secondary_container">#ff2b2f36</color>
-+    <color name="md_theme_dark_surface">#ffffffff</color>
-+    <color name="md_theme_dark_surface_bright">#ffffffff</color>
-+    <color name="md_theme_dark_surface_container">#ffeff1f5</color>
-+    <color name="md_theme_dark_surface_container_high">#ffe9ecf1</color>
-+    <color name="md_theme_dark_surface_container_highest">#ffdfe3ea</color>
-+    <color name="md_theme_dark_surface_container_low">#fff7f8fa</color>
-+    <color name="md_theme_dark_surface_container_lowest">#ffffffff</color>
-+    <color name="md_theme_dark_surface_dim">#ffe9ecf1</color>
++    <color name="md_theme_dark_primary_container">#ff5c2a00</color>
++    <color name="md_theme_dark_on_primary_container">#ffffd9be</color>
++    <color name="md_theme_dark_secondary">#ffa6abb8</color>
++    <color name="md_theme_dark_on_secondary">#ff23262e</color>
++    <color name="md_theme_dark_secondary_container">#ff2e333e</color>
++    <color name="md_theme_dark_on_secondary_container">#ffdfe3ea</color>
++    <color name="md_theme_dark_surface">#ff1a1d23</color>
++    <color name="md_theme_dark_surface_bright">#ff2e333e</color>
++    <color name="md_theme_dark_surface_container">#ff1e2128</color>
++    <color name="md_theme_dark_surface_container_high">#ff262a33</color>
++    <color name="md_theme_dark_surface_container_highest">#ff2e333e</color>
++    <color name="md_theme_dark_surface_container_low">#ff171a20</color>
++    <color name="md_theme_dark_surface_container_lowest">#ff0c0e11</color>
++    <color name="md_theme_dark_surface_dim">#ff101216</color>
 +    <color name="md_theme_dark_surface_tint">#ffc75100</color>
-+    <color name="md_theme_dark_surface_variant">#ffe7eaf0</color>
-+    <color name="md_theme_dark_on_surface">#ff17191d</color>
-+    <color name="md_theme_dark_on_surface_variant">#ff767c88</color>
-+    <color name="md_theme_dark_tertiary">#ffe65100</color>
-+    <color name="md_theme_dark_on_tertiary">#ffffffff</color>
-+    <color name="md_theme_dark_tertiary_container">#ffffdcc2</color>
-+    <color name="md_theme_dark_on_tertiary_container">#ff4a2100</color>
-+    <color name="md_theme_dark_outline">#ffc9ced8</color>
-+    <color name="md_theme_dark_outline_variant">#ffe2e5ec</color>
++    <color name="md_theme_dark_surface_variant">#ff2a2e37</color>
++    <color name="md_theme_dark_on_surface">#ffe6e8ee</color>
++    <color name="md_theme_dark_on_surface_variant">#ffa6abb8</color>
++    <color name="md_theme_dark_tertiary">#ffff8a3d</color>
++    <color name="md_theme_dark_on_tertiary">#ff4a2100</color>
++    <color name="md_theme_dark_tertiary_container">#ff6b3400</color>
++    <color name="md_theme_dark_on_tertiary_container">#ffffdcc2</color>
++    <color name="md_theme_dark_outline">#ff5a606e</color>
++    <color name="md_theme_dark_outline_variant">#ff2e333e</color>
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..0cdb166 100644
+index 8d0ca8a..96d329d 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -56090,7 +55208,7 @@ index 8d0ca8a..0cdb166 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2289,1695 @@ Please try again later"</string>
+@@ -2288,4 +2289,1662 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -57704,20 +56822,19 @@ index 8d0ca8a..0cdb166 100644
 +    <string name="infinyte_connector_admob_filled">App ID filled from your Firebase file. Add the ad unit ID, then save and test.</string>
 +    <string name="infinyte_connector_admob_unit_invalid">The ad unit ID must look like ca-app-pub-1234567890123456/1234567890.</string>
 +    <string name="infinyte_connector_integrate_display">Integrate the %1$s connector into this project</string>
-+    <string name="infinyte_forge_ia_brand">Sketchware Forge</string>
-+    <string name="infinyte_forge_ia_slogan">Forge your apps, block by block</string>
++    <string name="infinyte_forge_brand">Sketchware Forge</string>
++    <string name="infinyte_forge_slogan">Forge your apps, block by block</string>
 +    <string name="infinyte_forge_account_email">Email</string>
 +    <string name="infinyte_forge_account_password">Password</string>
 +    <string name="infinyte_forge_account_login_title">Sign in</string>
-+    <string name="infinyte_forge_account_login_subtitle">Sign in to use Forge AI with your free day and free plan.</string>
++    <string name="infinyte_forge_account_login_subtitle">Sign in to your Forge account. AI uses your own provider key.</string>
 +    <string name="infinyte_forge_account_signup_title">Create account</string>
-+    <string name="infinyte_forge_account_signup_subtitle">Create your account to unlock the free day of Forge AI.</string>
++    <string name="infinyte_forge_account_signup_subtitle">Create your Forge account. AI uses your own provider key.</string>
 +    <string name="infinyte_forge_account_login_button">Sign in</string>
 +    <string name="infinyte_forge_account_signup_button">Create account</string>
 +    <string name="infinyte_forge_account_have_account">Already have an account? Sign in</string>
 +    <string name="infinyte_forge_account_no_account">No account yet? Create one</string>
 +    <string name="infinyte_forge_account_forgot">Forgot my password</string>
-+    <string name="infinyte_forge_account_trial_note">First use: 24h free day with 2M tokens and Code_Forge_Pro. After that, the Free plan continues.</string>
 +    <string name="infinyte_forge_account_invalid_fields">Enter a valid email and a password with at least 6 characters.</string>
 +    <string name="infinyte_forge_account_email_required">Enter your email first.</string>
 +    <string name="infinyte_forge_account_confirm_email">Account created! Confirm your email, then sign in.</string>
@@ -57732,34 +56849,6 @@ index 8d0ca8a..0cdb166 100644
 +    <string name="infinyte_forge_account_not_logged">Not signed in — tap to sign in or create account</string>
 +    <string name="infinyte_forge_account_sign_out">Sign out</string>
 +    <string name="infinyte_forge_account_signed_out">Signed out.</string>
-+    <string name="infinyte_forge_plans_row">Plans</string>
-+    <string name="infinyte_forge_usage_row">Usage</string>
-+    <string name="infinyte_forge_plans_title">Forge AI plans</string>
-+    <string name="infinyte_forge_plans_section">Plans</string>
-+    <string name="infinyte_forge_usage_section">Your usage</string>
-+    <string name="infinyte_forge_trial_title">Free day active</string>
-+    <string name="infinyte_forge_trial_message">24h with 2M tokens and Code_Forge_Pro. After that, the Free plan continues automatically.</string>
-+    <string name="infinyte_forge_plan_free_price">Free</string>
-+    <string name="infinyte_forge_plan_price">R$ %1$s / %2$d days</string>
-+    <string name="infinyte_forge_plan_current">Your current plan</string>
-+    <string name="infinyte_forge_plan_models">Models: %1$s</string>
-+    <string name="infinyte_forge_plan_limits">%1$s requests/day · %2$s tokens/day · %3$s tokens/month</string>
-+    <string name="infinyte_forge_plan_images">%1$s images/day</string>
-+    <string name="infinyte_forge_plan_subscribe_soon">Subscribe (coming soon)</string>
-+    <string name="infinyte_forge_plan_subscribe_soon_message">Paid subscriptions open soon. Your free day and Free plan already work.</string>
-+    <string name="infinyte_forge_multiplier_note">Counted tokens = real tokens × model multiplier: Sketch_Code_Flash %1$d x, Code_Forge_Pro %2$d x, Sk_Meta_Premium %3$d x.</string>
-+    <string name="infinyte_forge_usage_unavailable">Usage unavailable right now. Check your connection and try again.</string>
-+    <string name="infinyte_forge_usage_plan">Plan: %1$s</string>
-+    <string name="infinyte_forge_usage_tokens_today">Tokens today: %1$s of %2$s</string>
-+    <string name="infinyte_forge_usage_tokens_month">Tokens this month: %1$s of %2$s</string>
-+    <string name="infinyte_forge_usage_requests">Requests: %1$s today · %2$s this month</string>
-+    <string name="infinyte_forge_usage_warning_80">You used 80%% or more of today\'s tokens.</string>
-+    <string name="infinyte_forge_usage_days_left">%1$s days remaining</string>
-+    <string name="infinyte_forge_usage_expires">Expires: %1$s</string>
-+    <string name="infinyte_forge_error_limit">Forge AI limit reached for your plan. See Plans for your usage and options, or switch model.</string>
-+    <string name="infinyte_forge_error_plan_model">This model is not included in your current plan. See Plans or switch model.</string>
-+    <string name="infinyte_forge_error_backend">Forge AI is unavailable right now. Try again in a moment or switch provider.</string>
-+    <string name="infinyte_forge_error_view_plans">See plans and usage</string>
 +    <string name="infinyte_forge_account_google">Continue with Google</string>
 +    <string name="infinyte_forge_account_google_error">Google sign-in did not finish. Try again or use email and password.</string>
 +    <string name="infinyte_connector_unityads">Unity Ads</string>
@@ -57775,15 +56864,11 @@ index 8d0ca8a..0cdb166 100644
 +    <string name="infinyte_connector_test_unity_ok">Unity Ads ready: Game ID valid and official SDK available to install in the project.</string>
 +    <string name="infinyte_profile">Profile</string>
 +    <string name="infinyte_profile_guest">You need to sign in with Google</string>
-+    <string name="infinyte_profile_guest_hint">Tap Continue with Google, pick your account and you are in: free day, plans and Forge AI models unlocked. The rest of the app works without an account.</string>
++    <string name="infinyte_profile_guest_hint">Tap Continue with Google and pick your account. The app works without an account, and AI uses your own provider key.</string>
 +    <string name="infinyte_profile_logged_hint">Forge account connected</string>
-+    <string name="infinyte_profile_loading">Loading…</string>
 +    <string name="infinyte_profile_provider_section">AI provider</string>
-+    <string name="infinyte_profile_provider_hint">Use Forge AI models with your account, or switch to your own key.</string>
++    <string name="infinyte_profile_provider_hint">Add your own providers and API keys. Nothing is charged by Forge.</string>
 +    <string name="infinyte_profile_change_provider">Change provider or key</string>
-+    <string name="infinyte_forge_gate_title">Forge account needed</string>
-+    <string name="infinyte_forge_gate_message">You need to create an account to use Forge AI models. Your free day and Free plan start with the account. With your own key, no account is needed.</string>
-+    <string name="infinyte_forge_gate_not_now">Not now</string>
 +    <string name="infinyte_forge_google_web_client_id" formatted="false"></string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
@@ -57938,10 +57023,10 @@ index 7ba91d5..9e0deca 100644
 +    </style>
  </resources>
 diff --git a/app/src/main/res/values/themes.xml b/app/src/main/res/values/themes.xml
-index 1c45448..d82055b 100644
+index 1c45448..713bc78 100644
 --- a/app/src/main/res/values/themes.xml
 +++ b/app/src/main/res/values/themes.xml
-@@ -12,12 +12,24 @@
+@@ -12,12 +12,21 @@
              @style/Preference.SketchwarePro.SwitchPreferenceCompat
          </item>
          <item name="tabStyle">@style/Widget.SketchwarePro.TabLayout</item>
@@ -57960,15 +57045,12 @@ index 1c45448..d82055b 100644
 +        <item name="colorControlNormal">#ff767c88</item>
 +        <item name="colorControlActivated">@color/color_primary</item>
 +        <item name="colorControlHighlight">#33e65100</item>
-+        <item name="android:statusBarColor">@android:color/white</item>
 +        <item name="toolbarStyle">@style/Widget.SketchwarePro.Toolbar</item>
-+        <item name="android:navigationBarColor">@android:color/white</item>
-+        <item name="android:windowLightStatusBar">true</item>
-+        <item name="android:windowLightNavigationBar">true</item>
++        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.SketchwarePro.BottomSheetDialog</item>
          <!-- Type styles. -->
          <item name="textAppearanceDisplayLarge">@style/TextAppearance.SketchwarePro.DisplayLarge</item>
          <item name="textAppearanceDisplayMedium">@style/TextAppearance.SketchwarePro.DisplayMedium</item>
-@@ -43,6 +55,9 @@
+@@ -43,6 +52,9 @@
      <style name="Theme.SketchwarePro.ProjectPreview">
          <item name="bottomSheetDialogTheme">@style/ThemeOverlay.SketchwarePro.BottomSheetDialog
          </item>
@@ -57978,7 +57060,7 @@ index 1c45448..d82055b 100644
      </style>
  
      <style name="Theme.SketchwarePro.SmallToolbar">
-@@ -52,15 +67,14 @@
+@@ -52,22 +64,24 @@
  
      <style name="Theme.SketchwarePro.Starting.Base" parent="Theme.SplashScreen">
          <item name="windowSplashScreenAnimationDuration">850</item>
@@ -57997,6 +57079,18 @@ index 1c45448..d82055b 100644
      </style>
  
      <style name="Theme.SketchwarePro.Starting" parent="Theme.SketchwarePro.Starting.Base" />
+ 
++    <!-- Barras claras no tema claro; values-night sobrescreve p/ dark -->
+     <style name="Platform.V21.Theme.SketchwarePro" parent="Base.Theme.SketchwarePro">
+-        <item name="android:navigationBarColor">@android:color/black</item>
+-        <item name="android:statusBarColor">@android:color/black</item>
++        <item name="android:navigationBarColor">@android:color/white</item>
++        <item name="android:statusBarColor">@android:color/white</item>
++        <item name="android:windowLightStatusBar">true</item>
++        <item name="android:windowLightNavigationBar">true</item>
+     </style>
+     <style name="Platform.Theme.SketchwarePro" parent="Platform.V21.Theme.SketchwarePro" />
+ </resources>
 diff --git a/app/src/main/res/xml/preferences_config_activity.xml b/app/src/main/res/xml/preferences_config_activity.xml
 index 2a7b418..08626ea 100644
 --- a/app/src/main/res/xml/preferences_config_activity.xml
