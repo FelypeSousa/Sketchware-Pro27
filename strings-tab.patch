@@ -7470,7 +7470,7 @@ index 0000000..b2303b5
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
-index d104bbe..d8eb9da 100644
+index d104bbe..f27e458 100644
 --- a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 @@ -71,7 +71,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -7577,7 +7577,7 @@ index d104bbe..d8eb9da 100644
              AsdDialog editor = new AsdDialog(this);
              editor.setContent(ss.getArgValue().toString());
              editor.show();
-@@ -1832,6 +1863,17 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1832,6 +1863,57 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                  c(data.getStringExtra("block_name"), data.getStringExtra("block_spec"));
              } else if (requestCode == 224) {
                  a(7, 0xff2ca5e2);
@@ -7585,9 +7585,49 @@ index d104bbe..d8eb9da 100644
 +                java.util.ArrayList<com.besome.sketch.beans.BlockBean> converted =
 +                        data.getParcelableArrayListExtra("converted_blocks");
 +                if (converted != null && !converted.isEmpty()) {
++                    // Backup current blocks, remove the previous Code2Blocks
++                    // conversion (so reconverting updates instead of
++                    // duplicating), insert the new blocks and save.
++                    android.content.SharedPreferences prefs =
++                            getSharedPreferences("code2blocks", MODE_PRIVATE);
++                    String key = scId + "_" + M.getJavaName() + "_" + id + "_" + eventName;
++                    try {
++                        java.io.File dir = new java.io.File(getFilesDir(), "code2blocks");
++                        if (!dir.exists()) dir.mkdirs();
++                        StringBuilder backup = new StringBuilder();
++                        for (com.besome.sketch.beans.BlockBean bean : o.getBlocks()) {
++                            backup.append(bean.id).append(' ').append(bean.opCode)
++                                    .append(' ').append(bean.spec).append('\n');
++                        }
++                        java.nio.file.Files.write(
++                                new java.io.File(dir, key.replaceAll("[^A-Za-z0-9_.-]", "_")
++                                        + "-blocks.bak").toPath(),
++                                backup.toString().getBytes(
++                                        java.nio.charset.StandardCharsets.UTF_8));
++                    } catch (Exception ignored) {
++                    }
++                    String previousIds = prefs.getString(key, "");
++                    if (!previousIds.isEmpty()) {
++                        java.util.HashSet<String> remove =
++                                new java.util.HashSet<>(
++                                        java.util.Arrays.asList(previousIds.split(",")));
++                        for (com.besome.sketch.beans.BlockBean bean :
++                                new java.util.ArrayList<>(o.getBlocks())) {
++                            if (remove.contains(bean.id)) {
++                                o.a(bean, false);
++                            }
++                        }
++                    }
 +                    int[] loc = new int[2];
 +                    o.getLocationOnScreen(loc);
-+                    a(converted, loc[0] + 40, loc[1] + 40, true);
++                    java.util.ArrayList<com.besome.sketch.beans.BlockBean> inserted =
++                            a(converted, loc[0] + 40, loc[1] + 40, true);
++                    StringBuilder ids = new StringBuilder();
++                    for (com.besome.sketch.beans.BlockBean bean : inserted) {
++                        if (ids.length() > 0) ids.append(',');
++                        ids.append(bean.id);
++                    }
++                    prefs.edit().putString(key, ids.toString()).apply();
 +                    // Save into the project right away (same path as leaving).
 +                    E();
 +                    SketchwareUtil.toast(R.string.forge_xml2block_saved_editor);
@@ -7595,7 +7635,7 @@ index d104bbe..d8eb9da 100644
              }
          }
      }
-@@ -1938,6 +1980,29 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1938,6 +2020,29 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          m = findViewById(R.id.palette_block);
          dummy = findViewById(R.id.dummy);
          viewLogicEditor = findViewById(R.id.editor);
@@ -7625,7 +7665,7 @@ index d104bbe..d8eb9da 100644
          o = viewLogicEditor.getBlockPane();
          J = findViewById(R.id.layout_palette);
          K = findViewById(R.id.area_palette);
-@@ -1970,6 +2035,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1970,6 +2075,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              undo();
          } else if (itemId == R.id.menu_logic_showsource) {
              showSourceCode();
@@ -7641,7 +7681,7 @@ index d104bbe..d8eb9da 100644
          }
  
          return super.onOptionsItemSelected(menuItem);
-@@ -2023,6 +2097,73 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2023,6 +2137,73 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          if (!super.isStoragePermissionGranted()) {
              finish();
          }
@@ -24014,10 +24054,10 @@ index 0000000..da082dc
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
-index 0000000..a19862b
+index 0000000..997969a
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
-@@ -0,0 +1,1301 @@
+@@ -0,0 +1,1355 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.graphics.Color;
@@ -24184,7 +24224,16 @@ index 0000000..a19862b
 +        editor.setWordwrap(wordWrap);
 +        editor.getComponent(EditorAutoCompletion.class).setEnabled(autoComplete);
 +        editor.getProps().symbolPairAutoCompletion = autoComplete;
-+        if (originalContent != null) editor.setText(originalContent);
++        if (originalContent != null && !originalContent.isEmpty()) {
++            editor.setText(originalContent);
++        } else {
++            String saved = loadSavedCode();
++            if (saved != null && !saved.isEmpty()) {
++                editor.setText(saved);
++                javaMode = isJavaCode(saved, title);
++                if (javaMode) EditorUtils.loadJavaConfig(editor);
++            }
++        }
 +
 +        blocksPanel = findViewById(R.id.blocks_panel);
 +        blocksPanel.setBackgroundColor(BG);
@@ -24212,6 +24261,50 @@ index 0000000..a19862b
 +                    blocksPanel.setPadding(0, 0, 0, navBottom);
 +                    return insets;
 +                });
++    }
++
++
++    // Pasted code persists per project + Activity/layout: leaving and
++    // coming back never clears it. Previous version kept as backup.
++    private java.io.File savedCodeFile(boolean backup) {
++        String key = (scId == null ? "none" : scId) + "_"
++                + title.replaceAll("[^A-Za-z0-9_.-]", "_");
++        java.io.File dir = new java.io.File(getFilesDir(), "code2blocks");
++        if (!dir.exists()) dir.mkdirs();
++        return new java.io.File(dir, key + (backup ? ".bak" : ".txt"));
++    }
++
++    private String loadSavedCode() {
++        try {
++            java.io.File file = savedCodeFile(false);
++            if (!file.exists()) return null;
++            return new String(java.nio.file.Files.readAllBytes(file.toPath()),
++                    java.nio.charset.StandardCharsets.UTF_8);
++        } catch (Exception e) {
++            return null;
++        }
++    }
++
++    private void saveCode() {
++        try {
++            if (editor == null) return;
++            String code = editor.getText().toString();
++            java.io.File file = savedCodeFile(false);
++            String previous = loadSavedCode();
++            if (previous != null && !previous.equals(code)) {
++                java.nio.file.Files.write(savedCodeFile(true).toPath(),
++                        previous.getBytes(java.nio.charset.StandardCharsets.UTF_8));
++            }
++            java.nio.file.Files.write(file.toPath(),
++                    code.getBytes(java.nio.charset.StandardCharsets.UTF_8));
++        } catch (Exception ignored) {
++        }
++    }
++
++    @Override
++    public void onPause() {
++        saveCode();
++        super.onPause();
 +    }
 +
 +    private void showCode() {
@@ -24273,6 +24366,7 @@ index 0000000..a19862b
 +    }
 +
 +    private void convertToBlocks() {
++        saveCode();
 +        String xml = editor.getText().toString().trim();
 +        if (xml.isEmpty()) {
 +            SketchwareUtil.toast(R.string.forge_xml2block_empty);
