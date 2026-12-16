@@ -18990,7 +18990,7 @@ index 0000000..106403c
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
 new file mode 100644
-index 0000000..c154683
+index 0000000..6522c31
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
 @@ -0,0 +1,402 @@
@@ -19149,7 +19149,7 @@ index 0000000..c154683
 +        brand.setText(R.string.infinyte_forge_ia_brand);
 +        brand.setTextSize(30);
 +        brand.setTypeface(brand.getTypeface(), android.graphics.Typeface.BOLD);
-+        brand.setTextColor(attrColor(com.google.android.material.R.attr.colorPrimary));
++        brand.setTextColor(attrColor(R.attr.colorPrimary));
 +        brand.setGravity(Gravity.CENTER);
 +        root.addView(brand);
 +
@@ -19259,7 +19259,7 @@ index 0000000..c154683
 +        forgotButton = new MaterialButton(this);
 +        forgotButton.setBackgroundColor(android.graphics.Color.TRANSPARENT);
 +        forgotButton.setTextColor(attrColor(
-+                com.google.android.material.R.attr.colorPrimary));
++                R.attr.colorPrimary));
 +        forgotButton.setText(R.string.infinyte_forge_account_forgot);
 +        forgotButton.setOnClickListener(v -> recover());
 +        form.addView(forgotButton);
@@ -19267,7 +19267,7 @@ index 0000000..c154683
 +        toggleButton = new MaterialButton(this);
 +        toggleButton.setBackgroundColor(android.graphics.Color.TRANSPARENT);
 +        toggleButton.setTextColor(attrColor(
-+                com.google.android.material.R.attr.colorPrimary));
++                R.attr.colorPrimary));
 +        toggleButton.setOnClickListener(v -> {
 +            signUpMode = !signUpMode;
 +            refreshTexts();
@@ -19697,7 +19697,7 @@ index 0000000..2e1d155
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgePlansActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ForgePlansActivity.java
 new file mode 100644
-index 0000000..77e21d3
+index 0000000..4e36a09
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgePlansActivity.java
 @@ -0,0 +1,430 @@
@@ -19770,7 +19770,7 @@ index 0000000..77e21d3
 +        MaterialToolbar toolbar = new MaterialToolbar(this);
 +        toolbar.setTitle(R.string.infinyte_forge_plans_title);
 +        toolbar.setTitleTextColor(attrColor(
-+                com.google.android.material.R.attr.colorPrimary));
++                R.attr.colorPrimary));
 +        toolbar.setBackgroundColor(attrColor(
 +                com.google.android.material.R.attr.colorSurface));
 +        toolbar.setNavigationIcon(R.drawable.ic_back_ios_24);
@@ -20058,7 +20058,7 @@ index 0000000..77e21d3
 +        card.setCardElevation(0);
 +        card.setStrokeWidth(dp(highlight ? 2 : 1));
 +        card.setStrokeColor(attrColor(highlight
-+                ? com.google.android.material.R.attr.colorPrimary
++                ? R.attr.colorPrimary
 +                : R.attr.colorOutlineVariant));
 +        card.setCardBackgroundColor(attrColor(
 +                com.google.android.material.R.attr.colorSurface));
@@ -20085,7 +20085,7 @@ index 0000000..77e21d3
 +        TextView view = text(value, 20, true);
 +        view.setPadding(0, dp(8), 0, dp(12));
 +        view.setTextColor(attrColor(
-+                com.google.android.material.R.attr.colorPrimary));
++                R.attr.colorPrimary));
 +        return view;
 +    }
 +
