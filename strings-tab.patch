@@ -4507,10 +4507,10 @@ index de94866..dd55b19 100644
  
      public BuiltInLibraryManager getBuiltInLibraryManager() {
 diff --git a/app/src/main/java/a/a/a/ViewEditorFragment.java b/app/src/main/java/a/a/a/ViewEditorFragment.java
-index ab1bf8c..15471f0 100644
+index ab1bf8c..37f222e 100644
 --- a/app/src/main/java/a/a/a/ViewEditorFragment.java
 +++ b/app/src/main/java/a/a/a/ViewEditorFragment.java
-@@ -435,6 +435,398 @@ public class ViewEditorFragment extends qA {
+@@ -435,6 +435,483 @@ public class ViewEditorFragment extends qA {
          viewProperty.addActivityViews(viewBeanArrayList, viewBean);
      }
  
@@ -4758,6 +4758,42 @@ index ab1bf8c..15471f0 100644
 +        divider.setLayoutParams(dividerParams);
 +        container.addView(divider);
 +
++        // Infinyte: Button Seek — search views by name/id in the tree.
++        android.widget.LinearLayout searchBar =
++                new android.widget.LinearLayout(requireContext());
++        searchBar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++        searchBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        searchBar.setBackground(panelBackground(0xFF262B36, 14));
++        searchBar.setPadding(dp(12), dp(2), dp(12), dp(2));
++        android.widget.LinearLayout.LayoutParams searchParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
++                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
++        searchParams.bottomMargin = dp(8);
++        searchBar.setLayoutParams(searchParams);
++        android.widget.ImageView searchIcon =
++                new android.widget.ImageView(requireContext());
++        searchIcon.setImageResource(R.drawable.ic_mtrl_search);
++        searchIcon.setColorFilter(0xFFFF7A1A);
++        searchIcon.setLayoutParams(
++                new android.widget.LinearLayout.LayoutParams(dp(22), dp(22)));
++        searchBar.addView(searchIcon);
++        android.widget.EditText searchField =
++                new android.widget.EditText(requireContext());
++        searchField.setHint(R.string.forge_hierarchy_search);
++        searchField.setHintTextColor(0xFF9AA1AD);
++        searchField.setTextColor(0xFFE8EAEE);
++        searchField.setTextSize(15f);
++        searchField.setSingleLine(true);
++        searchField.setBackgroundColor(android.graphics.Color.TRANSPARENT);
++        android.widget.LinearLayout.LayoutParams fieldParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        fieldParams.setMarginStart(dp(8));
++        searchField.setLayoutParams(fieldParams);
++        searchBar.addView(searchField);
++        container.addView(searchBar);
++
 +        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
 +        scroll.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
 +                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
@@ -4768,6 +4804,7 @@ index ab1bf8c..15471f0 100644
 +        container.addView(scroll);
 +
 +        java.util.Set<String> collapsed = new java.util.HashSet<>();
++        String[] query = {""};
 +        Runnable[] rebuild = new Runnable[1];
 +        rebuild[0] = () -> {
 +            tree.removeAllViews();
@@ -4793,23 +4830,69 @@ index ab1bf8c..15471f0 100644
 +            for (java.util.List<ViewBean> list : children.values()) {
 +                list.sort(java.util.Comparator.comparingInt(b -> b.index));
 +            }
-+            addHierarchyRows(tree, children, "root", 0, collapsed, rebuild[0], dialog);
++            addHierarchyRows(tree, children, "root", 0, collapsed, rebuild[0], dialog, query[0]);
 +        };
 +        rebuild[0].run();
++        searchField.addTextChangedListener(new android.text.TextWatcher() {
++            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
++            @Override public void onTextChanged(CharSequence c, int a, int b, int d) {
++                query[0] = c.toString().trim().toLowerCase();
++                rebuild[0].run();
++            }
++            @Override public void afterTextChanged(android.text.Editable e) {}
++        });
++        searchField.setOnEditorActionListener((v, actionId, event) -> {
++            String q = query[0];
++            if (!q.isEmpty()) {
++                for (ViewBean bean : beans) {
++                    if (bean.id.toLowerCase().contains(q)
++                            || (bean.name != null && bean.name.toLowerCase().contains(q))) {
++                        if (viewEditor != null) viewEditor.selectById(bean.id);
++                        dialog.dismiss();
++                        break;
++                    }
++                }
++            }
++            return true;
++        });
 +
 +        dialog.setContentView(container);
 +        dialog.show();
++    }
++
++    private boolean hierarchyDescendantMatches(
++            java.util.Map<String, java.util.List<ViewBean>> children,
++            String parent, String query) {
++        java.util.List<ViewBean> list = children.get(parent);
++        if (list == null) return false;
++        for (ViewBean bean : list) {
++            if (bean.id.toLowerCase().contains(query)
++                    || (bean.name != null && bean.name.toLowerCase().contains(query))
++                    || hierarchyDescendantMatches(children, bean.id, query)) {
++                return true;
++            }
++        }
++        return false;
 +    }
 +
 +    private void addHierarchyRows(android.widget.LinearLayout tree,
 +                                  java.util.Map<String, java.util.List<ViewBean>> children,
 +                                  String parent, int depth,
 +                                  java.util.Set<String> collapsed, Runnable rebuild,
-+                                  com.google.android.material.bottomsheet.BottomSheetDialog dialog) {
++                                  com.google.android.material.bottomsheet.BottomSheetDialog dialog,
++                                  String query) {
 +        java.util.List<ViewBean> list = children.get(parent);
 +        if (list == null) return;
 +        ViewBean selected = viewEditor != null ? viewEditor.getSelectedBean() : null;
 +        for (ViewBean bean : list) {
++            boolean matches = query.isEmpty()
++                    || bean.id.toLowerCase().contains(query)
++                    || (bean.name != null && bean.name.toLowerCase().contains(query))
++                    || (bean.customView != null
++                            && bean.customView.toLowerCase().contains(query));
++            boolean descendantMatches = !query.isEmpty()
++                    && hierarchyDescendantMatches(children, bean.id, query);
++            if (!query.isEmpty() && !matches && !descendantMatches) continue;
 +            boolean hasChildren = children.containsKey(bean.id)
 +                    && !children.get(bean.id).isEmpty();
 +            boolean isCollapsed = collapsed.contains(bean.id);
@@ -4825,6 +4908,8 @@ index ab1bf8c..15471f0 100644
 +                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 +            if (isSelected) {
 +                row.setBackground(panelBackground(0x33FF7A1A, 12));
++            } else if (!query.isEmpty() && matches) {
++                row.setBackground(panelBackground(0x22FF7A1A, 12));
 +            }
 +
 +            android.widget.ImageView chevron =
@@ -4899,9 +4984,9 @@ index ab1bf8c..15471f0 100644
 +            });
 +            tree.addView(row);
 +
-+            if (hasChildren && !isCollapsed) {
++            if (hasChildren && (!isCollapsed || !query.isEmpty())) {
 +                addHierarchyRows(tree, children, bean.id, depth + 1,
-+                        collapsed, rebuild, dialog);
++                        collapsed, rebuild, dialog, query);
 +            }
 +        }
 +    }
@@ -4909,7 +4994,7 @@ index ab1bf8c..15471f0 100644
      @Override
      public void onActivityCreated(Bundle savedInstanceState) {
          super.onActivityCreated(savedInstanceState);
-@@ -505,6 +897,8 @@ public class ViewEditorFragment extends qA {
+@@ -505,6 +982,8 @@ public class ViewEditorFragment extends qA {
              onRedo();
          } else if (itemId == R.id.menu_view_undo) {
              onUndo();
@@ -51907,10 +51992,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..9b66250
+index 0000000..f09a7d0
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3953 @@
+@@ -0,0 +1,3954 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -55256,6 +55341,7 @@ index 0000000..9b66250
 +    <string name="forge_center_vertical_parent">Centralizar verticalmente no pai</string>
 +    <string name="forge_remove_position_rules">Remover regras de posição</string>
 +    <string name="forge_layout_hierarchy">Hierarquia de Layout</string>
++    <string name="forge_hierarchy_search">Buscar view por nome ou id</string>
 +    <string name="forge_hierarchy_empty">Nenhuma view neste layout ainda</string>
 +    <string name="infinyte_preview_zoom_in">Aumentar prévia</string>
 +    <string name="infinyte_preview_zoom_out">Diminuir prévia</string>
@@ -56288,7 +56374,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..2f7e677 100644
+index 8d0ca8a..4760f7e 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -56337,7 +56423,7 @@ index 8d0ca8a..2f7e677 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1679 @@ Please try again later"</string>
+@@ -2288,4 +2290,1680 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -57409,6 +57495,7 @@ index 8d0ca8a..2f7e677 100644
 +    <string name="forge_center_vertical_parent">Center vertically in parent</string>
 +    <string name="forge_remove_position_rules">Remove position rules</string>
 +    <string name="forge_layout_hierarchy">Layout Hierarchy</string>
++    <string name="forge_hierarchy_search">Search view by name or id</string>
 +    <string name="forge_hierarchy_empty">No views in this layout yet</string>
 +    <string name="infinyte_preview_zoom_in">Zoom in preview</string>
 +    <string name="infinyte_preview_zoom_out">Zoom out preview</string>
