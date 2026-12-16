@@ -15012,10 +15012,10 @@ index 0000000..1c6a7b2
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
 new file mode 100644
-index 0000000..62eb9f6
+index 0000000..a34f49e
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
-@@ -0,0 +1,844 @@
+@@ -0,0 +1,865 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.ActivityNotFoundException;
@@ -15166,6 +15166,8 @@ index 0000000..62eb9f6
 +            }
 +        });
 +        if (AiProviderStore.hasKey(this, provider)) {
++            // Chave salva no campo, mascarada; o olho mostra/oculta.
++            keyField.setText(AiProviderStore.loadKeyRaw(this, provider));
 +            keyField.setHint(R.string.infinyte_ai_key_saved_hint);
 +        }
 +        if (!provider.keyRequired) {
@@ -15191,6 +15193,15 @@ index 0000000..62eb9f6
 +            AiProviderStore.setActiveProvider(this, provider);
 +            Toast.makeText(this, getString(R.string.infinyte_ai_provider_now_active,
 +                    displayName), Toast.LENGTH_SHORT).show();
++            refreshState();
++        });
++        findViewById(R.id.ai_provider_key_toggle).setOnClickListener(v -> {
++            boolean disabled = !AiProviderStore.isKeyDisabled(this, provider);
++            AiProviderStore.setKeyDisabled(this, provider, disabled);
++            Toast.makeText(this, disabled
++                            ? R.string.infinyte_ai_key_disabled_done
++                            : R.string.infinyte_ai_key_enabled_done,
++                    Toast.LENGTH_SHORT).show();
 +            refreshState();
 +        });
 +        removeButton.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
@@ -15279,6 +15290,16 @@ index 0000000..62eb9f6
 +        useButton.setVisibility(enabled && !active ? View.VISIBLE : View.GONE);
 +        removeButton.setVisibility(
 +                AiProviderStore.hasKey(this, provider) || enabled ? View.VISIBLE : View.GONE);
++        MaterialButton keyToggle = findViewById(R.id.ai_provider_key_toggle);
++        boolean hasKey = AiProviderStore.hasKey(this, provider);
++        keyToggle.setVisibility(hasKey ? View.VISIBLE : View.GONE);
++        boolean keyDisabled = AiProviderStore.isKeyDisabled(this, provider);
++        keyToggle.setText(keyDisabled
++                ? R.string.infinyte_ai_key_enable
++                : R.string.infinyte_ai_key_disable);
++        if (keyDisabled) {
++            status.setText(R.string.infinyte_ai_key_disabled_status);
++        }
 +        updateModelsCount();
 +        refreshConnectCard();
 +    }
@@ -15617,7 +15638,7 @@ index 0000000..62eb9f6
 +                    return;
 +                }
 +                AiProviderStore.setBaseUrl(this, provider, baseUrl);
-+                keyField.setText("");
++                keyField.setText(apiKey);
 +                keyField.setHint(R.string.infinyte_ai_key_saved_hint);
 +                AiProviderStore.setEnabled(this, provider, true);
 +                AiProviderStore.setActiveProvider(this, provider);
@@ -15862,10 +15883,10 @@ index 0000000..62eb9f6
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java b/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java
 new file mode 100644
-index 0000000..bc9a335
+index 0000000..a4f8320
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiProviderStore.java
-@@ -0,0 +1,522 @@
+@@ -0,0 +1,543 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -16236,7 +16257,19 @@ index 0000000..bc9a335
 +    // ---------- chave criptografada por provedor ----------
 +
 +    public static boolean hasKey(Context context, Provider provider) {
-+        return !loadKey(context, provider).isEmpty();
++        return !loadKeyRaw(context, provider).isEmpty();
++    }
++
++    /** Chave desativada pelo usuário: continua salva, mas não é usada. */
++    public static boolean isKeyDisabled(Context context, Provider provider) {
++        return prefs(context).getBoolean("key_disabled_" + provider.id, false);
++    }
++
++    public static void setKeyDisabled(Context context, Provider provider,
++                                      boolean disabled) {
++        prefs(context).edit()
++                .putBoolean("key_disabled_" + provider.id, disabled)
++                .apply();
 +    }
 +
 +    public static boolean saveKey(Context context, Provider provider, String apiKey) {
@@ -16249,6 +16282,7 @@ index 0000000..bc9a335
 +                            Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
 +                    .putString("key_data_" + provider.id,
 +                            Base64.encodeToString(encrypted, Base64.NO_WRAP))
++                    .putBoolean("key_disabled_" + provider.id, false)
 +                    .apply();
 +            return true;
 +        } catch (Exception e) {
@@ -16256,7 +16290,14 @@ index 0000000..bc9a335
 +        }
 +    }
 +
++    /** Chave para uso nas chamadas: vazia se desativada pelo usuário. */
 +    public static String loadKey(Context context, Provider provider) {
++        if (isKeyDisabled(context, provider)) return "";
++        return loadKeyRaw(context, provider);
++    }
++
++    /** Chave salva, mesmo desativada (só para a tela de configuração). */
++    public static String loadKeyRaw(Context context, Provider provider) {
 +        try {
 +            SharedPreferences prefs = prefs(context);
 +            String iv = prefs.getString("key_iv_" + provider.id, "");
@@ -16276,6 +16317,7 @@ index 0000000..bc9a335
 +        prefs(context).edit()
 +                .remove("key_iv_" + provider.id)
 +                .remove("key_data_" + provider.id)
++                .remove("key_disabled_" + provider.id)
 +                .putBoolean("enabled_" + provider.id, false)
 +                .apply();
 +        if (provider.id.equals(activeProviderId(context))) {
@@ -37892,10 +37934,10 @@ index 0000000..b51818f
 +</androidx.drawerlayout.widget.DrawerLayout>
 diff --git a/app/src/main/res/layout/activity_ai_provider_config.xml b/app/src/main/res/layout/activity_ai_provider_config.xml
 new file mode 100644
-index 0000000..f11f79c
+index 0000000..61d1ba5
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_provider_config.xml
-@@ -0,0 +1,351 @@
+@@ -0,0 +1,361 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -38158,6 +38200,16 @@ index 0000000..f11f79c
 +                    android:layout_height="52dp"
 +                    android:layout_marginTop="10dp"
 +                    android:text="@string/infinyte_ai_use_provider"
++                    android:visibility="gone"
++                    app:cornerRadius="26dp" />
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/ai_provider_key_toggle"
++                    style="@style/Widget.Material3.Button.OutlinedButton"
++                    android:layout_width="match_parent"
++                    android:layout_height="52dp"
++                    android:layout_marginTop="10dp"
++                    android:text="@string/infinyte_ai_key_disable"
 +                    android:visibility="gone"
 +                    app:cornerRadius="26dp" />
 +
@@ -50917,10 +50969,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..64301c5
+index 0000000..0961941
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3936 @@
+@@ -0,0 +1,3941 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -53360,6 +53412,11 @@ index 0000000..64301c5
 +    <string name="infinyte_ai_test_connection">Testar conexão</string>
 +    <string name="infinyte_ai_use_provider">Usar este provedor no chat</string>
 +    <string name="infinyte_ai_provider_now_active">%1$s agora é o provedor ativo</string>
++    <string name="infinyte_ai_key_disable">Desativar chave</string>
++    <string name="infinyte_ai_key_enable">Reativar chave</string>
++    <string name="infinyte_ai_key_disabled_done">Chave desativada - não será usada</string>
++    <string name="infinyte_ai_key_enabled_done">Chave reativada</string>
++    <string name="infinyte_ai_key_disabled_status">Chave desativada - não usada nas chamadas</string>
 +    <string name="infinyte_ai_remove_key">Remover chave e desconectar</string>
 +    <string name="infinyte_ai_remove_key_message">A chave salva deste provedor será apagada deste aparelho e ele ficará OFF.</string>
 +    <string name="infinyte_ai_tab_config">Configuração</string>
@@ -55281,7 +55338,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..27ca7cc 100644
+index 8d0ca8a..d14eba2 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -55329,7 +55386,7 @@ index 8d0ca8a..27ca7cc 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2289,1662 @@ Please try again later"</string>
+@@ -2288,4 +2289,1667 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -55495,6 +55552,11 @@ index 8d0ca8a..27ca7cc 100644
 +    <string name="infinyte_ai_test_connection">Test connection</string>
 +    <string name="infinyte_ai_use_provider">Use this provider in the chat</string>
 +    <string name="infinyte_ai_provider_now_active">%1$s is now the active provider</string>
++    <string name="infinyte_ai_key_disable">Disable key</string>
++    <string name="infinyte_ai_key_enable">Reactivate key</string>
++    <string name="infinyte_ai_key_disabled_done">Key disabled - it will not be used</string>
++    <string name="infinyte_ai_key_enabled_done">Key reactivated</string>
++    <string name="infinyte_ai_key_disabled_status">Key disabled - not used in calls</string>
 +    <string name="infinyte_ai_remove_key">Remove key and disconnect</string>
 +    <string name="infinyte_ai_remove_key_message">The saved key of this provider will be deleted from this device and it will turn OFF.</string>
 +    <string name="infinyte_ai_tab_config">Configuration</string>
