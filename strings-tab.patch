@@ -22818,10 +22818,10 @@ index 0000000..5f60271
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..331ddfb
+index 0000000..4b418f8
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,5900 @@
+@@ -0,0 +1,5903 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -28671,27 +28671,30 @@ index 0000000..331ddfb
 +                TextView row = new TextView(AiGenerationActivity.this);
 +                String icon;
 +                int color;
++                // Cores do tema: no dark o texto concluido/rodando
++                // precisa ser claro (antes era marrom escuro fixo,
++                // invisivel sobre o cartao escuro).
 +                switch (step.state) {
 +                    case Step.DONE:
 +                        icon = "\u2713 ";
-+                        color = 0xFFE65100;
++                        color = themeColorByName("colorOnSurface");
 +                        break;
 +                    case Step.RUNNING:
 +                        icon = "\u23F3 ";
-+                        color = 0xFFE65100;
++                        color = themeColorByName("colorOnSurface");
 +                        break;
 +                    case Step.ERROR:
 +                        icon = "\u2717 ";
-+                        color = 0xFFC62828;
++                        color = themeColorByName("colorError");
 +                        break;
 +                    default:
 +                        icon = "\u25CB ";
-+                        color = 0xFF9E9E9E;
++                        color = themeColorByName("colorOnSurfaceVariant");
 +                        break;
 +                }
 +                row.setText(icon + step.label);
 +                row.setTextSize(14);
-+                row.setTextColor(step.state == Step.WAITING ? color : 0xFF241A12);
++                row.setTextColor(color);
 +                if (step.state == Step.RUNNING) {
 +                    row.setTypeface(null, android.graphics.Typeface.BOLD);
 +                }
@@ -39407,6 +39410,19 @@ index 470ea61..723492f 100644
          android:textAppearance="?attr/textAppearanceLabelLarge" />
  
      <include layout="@layout/item_attr" />
+diff --git a/app/src/main/res/layout/color_picker_grid_item.xml b/app/src/main/res/layout/color_picker_grid_item.xml
+index bafdb0c..136e804 100644
+--- a/app/src/main/res/layout/color_picker_grid_item.xml
++++ b/app/src/main/res/layout/color_picker_grid_item.xml
+@@ -11,7 +11,7 @@
+         android:clickable="true"
+         android:gravity="center_horizontal"
+         android:paddingTop="2dp"
+-        android:textColor="#ff666666"
++        android:textColor="?attr/colorOnSurfaceVariant"
+         android:textSize="12sp" />
+ 
+     <ImageView
 diff --git a/app/src/main/res/layout/common_bottom_sheet_dialog_layout.xml b/app/src/main/res/layout/common_bottom_sheet_dialog_layout.xml
 index a5befa8..5749b6c 100644
 --- a/app/src/main/res/layout/common_bottom_sheet_dialog_layout.xml
@@ -40381,18 +40397,20 @@ index f4844df..41dd6fe 100644
  </LinearLayout>
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/dialog_select_apk_to_sign.xml b/app/src/main/res/layout/dialog_select_apk_to_sign.xml
-index 43b8b7f..9c21ed7 100644
+index 43b8b7f..48317b8 100644
 --- a/app/src/main/res/layout/dialog_select_apk_to_sign.xml
 +++ b/app/src/main/res/layout/dialog_select_apk_to_sign.xml
-@@ -25,7 +25,7 @@
+@@ -25,8 +25,8 @@
                  android:layout_width="match_parent"
                  android:layout_height="wrap_content"
                  android:layout_marginBottom="4dp"
 -                android:text="Selected APK"
+-                android:textColor="#ff7d7d7d"
 +                android:text="@string/infinyte_i18n_selected_apk"
-                 android:textColor="#ff7d7d7d"
++                android:textColor="?attr/colorOnSurfaceVariant"
                  android:textSize="14sp" />
  
+             <TextView
 @@ -34,7 +34,7 @@
                  android:layout_width="match_parent"
                  android:layout_height="wrap_content"
@@ -40496,6 +40514,19 @@ index e7c37a7..04b3954 100644
      android:layout_height="wrap_content"
      android:layout_width="wrap_content"
      app:srcCompat="@drawable/ic_add_white_36dp"
+diff --git a/app/src/main/res/layout/file_selector_popup_select_java_list_item.xml b/app/src/main/res/layout/file_selector_popup_select_java_list_item.xml
+index 63a0fd0..fedd5d5 100644
+--- a/app/src/main/res/layout/file_selector_popup_select_java_list_item.xml
++++ b/app/src/main/res/layout/file_selector_popup_select_java_list_item.xml
+@@ -23,7 +23,7 @@
+         android:layout_marginStart="16dp"
+         android:layout_marginEnd="16dp"
+         android:layout_marginBottom="8dp"
+-        android:textColor="#ff757575"
++        android:textColor="?attr/colorOnSurfaceVariant"
+         android:gravity="center_vertical"
+         android:textSize="15sp"
+         tools:text="main.xml" />
 diff --git a/app/src/main/res/layout/file_selector_popup_select_xml.xml b/app/src/main/res/layout/file_selector_popup_select_xml.xml
 index 0ac528b..c027e31 100644
 --- a/app/src/main/res/layout/file_selector_popup_select_xml.xml
@@ -42688,19 +42719,20 @@ index 2b49fdc..acd9196 100644
              android:layout_height="wrap_content"
              android:layout_gravity="bottom|end"
 diff --git a/app/src/main/res/layout/manage_font_add.xml b/app/src/main/res/layout/manage_font_add.xml
-index daaf6a3..bc1691c 100644
+index daaf6a3..e9a5207 100644
 --- a/app/src/main/res/layout/manage_font_add.xml
 +++ b/app/src/main/res/layout/manage_font_add.xml
-@@ -27,7 +27,7 @@
+@@ -27,15 +27,15 @@
                  android:layout_width="match_parent"
                  android:layout_height="wrap_content"
                  android:layout_marginBottom="4dp"
 -                android:text="Font preview"
+-                android:textColor="#ff7d7d7d"
 +                android:text="@string/infinyte_i18n_font_preview"
-                 android:textColor="#ff7d7d7d"
++                android:textColor="?attr/colorOnSurfaceVariant"
                  android:textSize="14sp" />
  
-@@ -35,7 +35,7 @@
+             <TextView
                  android:id="@+id/font_preview_txt"
                  android:layout_width="match_parent"
                  android:layout_height="wrap_content"
@@ -42821,9 +42853,54 @@ index 729b78f..ec6d754 100644
              tools:visibility="gone" />
  
 diff --git a/app/src/main/res/layout/manage_library_admob_preview.xml b/app/src/main/res/layout/manage_library_admob_preview.xml
-index eaf892c..7bb2512 100644
+index eaf892c..40c3ebe 100644
 --- a/app/src/main/res/layout/manage_library_admob_preview.xml
 +++ b/app/src/main/res/layout/manage_library_admob_preview.xml
+@@ -101,7 +101,7 @@
+                             android:layout_width="match_parent"
+                             android:layout_height="wrap_content"
+                             android:gravity="center|left"
+-                            android:textColor="#ff7d7d7d"
++                            android:textColor="?attr/colorOnSurfaceVariant"
+                             android:textSize="12sp"
+                             tools:text="App ID : ca-app-pub-3940256099942544/1033173712"/>
+                     </LinearLayout>
+@@ -171,7 +171,7 @@
+                             android:layout_width="match_parent"
+                             android:layout_height="wrap_content"
+                             android:gravity="center|left"
+-                            android:textColor="#ff7d7d7d"
++                            android:textColor="?attr/colorOnSurfaceVariant"
+                             android:textSize="12sp" />
+                     </LinearLayout>
+ 
+@@ -194,7 +194,7 @@
+                             android:layout_width="match_parent"
+                             android:layout_height="wrap_content"
+                             android:gravity="center|left"
+-                            android:textColor="#ff7d7d7d"
++                            android:textColor="?attr/colorOnSurfaceVariant"
+                             android:textSize="12sp" />
+                     </LinearLayout>
+                 </LinearLayout>
+@@ -263,7 +263,7 @@
+                             android:layout_width="match_parent"
+                             android:layout_height="wrap_content"
+                             android:gravity="center|left"
+-                            android:textColor="#ff7d7d7d"
++                            android:textColor="?attr/colorOnSurfaceVariant"
+                             android:textSize="12sp" />
+                     </LinearLayout>
+ 
+@@ -286,7 +286,7 @@
+                             android:layout_width="match_parent"
+                             android:layout_height="wrap_content"
+                             android:gravity="center|left"
+-                            android:textColor="#ff7d7d7d"
++                            android:textColor="?attr/colorOnSurfaceVariant"
+                             android:textSize="12sp" />
+                     </LinearLayout>
+                 </LinearLayout>
 @@ -317,7 +317,7 @@
                      android:layout_width="wrap_content"
                      android:layout_height="wrap_content"
@@ -42842,6 +42919,15 @@ index eaf892c..7bb2512 100644
                              android:textColor="?colorControlNormal"
                              android:textSize="14sp" />
  
+@@ -355,7 +355,7 @@
+                             android:layout_width="match_parent"
+                             android:layout_height="wrap_content"
+                             android:gravity="center|left"
+-                            android:textColor="#ff7d7d7d"
++                            android:textColor="?attr/colorOnSurfaceVariant"
+                             android:textSize="12sp" />
+                     </LinearLayout>
+ 
 @@ -369,7 +369,7 @@
                              android:layout_width="wrap_content"
                              android:layout_height="wrap_content"
@@ -42851,6 +42937,15 @@ index eaf892c..7bb2512 100644
                              android:textColor="?colorControlNormal"
                              android:textSize="14sp" />
  
+@@ -378,7 +378,7 @@
+                             android:layout_width="match_parent"
+                             android:layout_height="wrap_content"
+                             android:gravity="center|left"
+-                            android:textColor="#ff7d7d7d"
++                            android:textColor="?attr/colorOnSurfaceVariant"
+                             android:textSize="12sp" />
+                     </LinearLayout>
+                 </LinearLayout>
 diff --git a/app/src/main/res/layout/manage_library_admob_set_unit.xml b/app/src/main/res/layout/manage_library_admob_set_unit.xml
 index 38c9fa1..7651a98 100644
 --- a/app/src/main/res/layout/manage_library_admob_set_unit.xml
@@ -43044,6 +43139,19 @@ index 2a6a9d3..6669c6e 100644
  
                      <com.google.android.material.materialswitch.MaterialSwitch
                          android:id="@+id/dynamic_colors_switch"
+diff --git a/app/src/main/res/layout/manage_library_setting_admob_adunit_item.xml b/app/src/main/res/layout/manage_library_setting_admob_adunit_item.xml
+index edba367..ede74e9 100644
+--- a/app/src/main/res/layout/manage_library_setting_admob_adunit_item.xml
++++ b/app/src/main/res/layout/manage_library_setting_admob_adunit_item.xml
+@@ -27,7 +27,7 @@
+             android:layout_height="wrap_content"
+             android:layout_marginStart="8dp"
+             android:layout_marginTop="4dp"
+-            android:textColor="#ff555555"
++            android:textColor="?attr/colorOnSurfaceVariant"
+             android:textSize="11sp"
+             tools:text="&lt;Ad Unit ID&gt;" />
+     </LinearLayout>
 diff --git a/app/src/main/res/layout/manage_library_supabase.xml b/app/src/main/res/layout/manage_library_supabase.xml
 new file mode 100644
 index 0000000..251442b
@@ -43841,7 +43949,7 @@ index 6b1084d..e77ed11 100644
                      android:minHeight="48dp" />
              </com.google.android.material.textfield.TextInputLayout>
 diff --git a/app/src/main/res/layout/menu_activity.xml b/app/src/main/res/layout/menu_activity.xml
-index e394cc2..0a81705 100644
+index e394cc2..f4e6743 100644
 --- a/app/src/main/res/layout/menu_activity.xml
 +++ b/app/src/main/res/layout/menu_activity.xml
 @@ -8,13 +8,13 @@
@@ -43897,15 +44005,17 @@ index e394cc2..0a81705 100644
                          android:spinnerMode="dropdown" />
  
                      <LinearLayout
-@@ -145,7 +146,7 @@
+@@ -145,8 +146,8 @@
                      android:paddingLeft="8dp"
                      android:paddingTop="8dp"
                      android:paddingRight="8dp"
 -                    android:text="New menu: "
+-                    android:textColor="#ff616161"
 +                    android:text="@string/infinyte_i18n_new_menu"
-                     android:textColor="#ff616161"
++                    android:textColor="?attr/colorOnSurfaceVariant"
                      android:textSize="16sp" />
  
+                 <LinearLayout
 @@ -168,9 +169,9 @@
                              android:layout_width="match_parent"
                              android:layout_height="wrap_content"
@@ -44650,7 +44760,7 @@ index 3af8e17..5878aee 100644
          app:boxCornerRadiusBottomEnd="50dp"
          app:boxCornerRadiusBottomStart="50dp"
 diff --git a/app/src/main/res/layout/property_popup_version_control.xml b/app/src/main/res/layout/property_popup_version_control.xml
-index a6353d0..40026bd 100644
+index a6353d0..23a480a 100644
 --- a/app/src/main/res/layout/property_popup_version_control.xml
 +++ b/app/src/main/res/layout/property_popup_version_control.xml
 @@ -18,7 +18,7 @@
@@ -44671,6 +44781,15 @@ index a6353d0..40026bd 100644
              android:textSize="12dp" />
  
          <LinearLayout
+@@ -62,7 +62,7 @@
+                 android:layout_gravity="center_vertical"
+                 android:layout_marginTop="8dp"
+                 android:text="."
+-                android:textColor="#ff757575"
++                android:textColor="?attr/colorOnSurfaceVariant"
+                 android:textSize="18dp" />
+ 
+             <NumberPicker
 diff --git a/app/src/main/res/layout/quiz_board.xml b/app/src/main/res/layout/quiz_board.xml
 index f24d1ee..2690320 100644
 --- a/app/src/main/res/layout/quiz_board.xml
@@ -50678,10 +50797,10 @@ index e06c7a5..636e396 100644
      </style>
  </resources>
 diff --git a/app/src/main/res/values-night/colors.xml b/app/src/main/res/values-night/colors.xml
-index b1d64c0..4c017d2 100644
+index b1d64c0..8617228 100644
 --- a/app/src/main/res/values-night/colors.xml
 +++ b/app/src/main/res/values-night/colors.xml
-@@ -1,32 +1,48 @@
+@@ -1,32 +1,50 @@
  <resources>
 -    <color name="color_accent">#ff008dcd</color>
 +    <color name="color_accent">#ffc75100</color>
@@ -50754,6 +50873,8 @@ index b1d64c0..4c017d2 100644
 +    <color name="grey">#ffa6abb8</color>
 +    <color name="scolor_light_grey">#ff3a3f4a</color>
 +    <color name="color_chk_white_normal">#ff262a33</color>
++    <color name="scolor_black_01">#ffe6e8ee</color>
++    <color name="scolor_black_02">#ffa6abb8</color>
 +</resources>
 diff --git a/app/src/main/res/values-night/themes.xml b/app/src/main/res/values-night/themes.xml
 index 710cddf..ac0fde2 100644
