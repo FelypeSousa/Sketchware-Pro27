@@ -29267,10 +29267,10 @@ index 0000000..66fd52a
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
 new file mode 100644
-index 0000000..f543d57
+index 0000000..c0d4607
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
-@@ -0,0 +1,608 @@
+@@ -0,0 +1,609 @@
 +package pro.sketchware.activities.main.fragments.profile;
 +
 +import android.content.Intent;
@@ -29464,8 +29464,21 @@ index 0000000..f543d57
 +            });
 +            box.addView(signOut, buttonParams());
 +        } else {
++            // Google é o caminho principal: primeiro e em destaque.
++            MaterialButton google = button(
++                    R.string.infinyte_forge_account_google);
++            google.setOnClickListener(v ->
++                    openAccount(ForgeAccountActivity.MODE_GOOGLE));
++            box.addView(google, buttonParams());
++
 +            MaterialButton create = button(
 +                    R.string.infinyte_forge_account_signup_button);
++            create.setBackgroundColor(Color.WHITE);
++            create.setTextColor(0xFF3C4043);
++            create.setStrokeColor(
++                    android.content.res.ColorStateList.valueOf(
++                            attrColor(R.attr.colorOutlineVariant)));
++            create.setStrokeWidth(dp(1));
 +            create.setOnClickListener(v ->
 +                    openAccount(ForgeAccountActivity.MODE_SIGNUP));
 +            box.addView(create, buttonParams());
@@ -29481,18 +29494,6 @@ index 0000000..f543d57
 +            login.setOnClickListener(v ->
 +                    openAccount(ForgeAccountActivity.MODE_LOGIN));
 +            box.addView(login, buttonParams());
-+
-+            MaterialButton google = button(
-+                    R.string.infinyte_forge_account_google);
-+            google.setBackgroundColor(Color.WHITE);
-+            google.setTextColor(0xFF3C4043);
-+            google.setStrokeColor(
-+                    android.content.res.ColorStateList.valueOf(
-+                            attrColor(R.attr.colorOutlineVariant)));
-+            google.setStrokeWidth(dp(1));
-+            google.setOnClickListener(v ->
-+                    openAccount(ForgeAccountActivity.MODE_GOOGLE));
-+            box.addView(google, buttonParams());
 +        }
 +        content.addView(card, cardParams());
 +    }
@@ -51553,7 +51554,7 @@ index b9eaea2..f5052d2 100644
  </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..97b5375
+index 0000000..751ab3b
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
 @@ -0,0 +1,3968 @@
@@ -55514,8 +55515,8 @@ index 0000000..97b5375
 +    <string name="infinyte_connector_unity_invalid_placement">Placement ID só pode usar letras, números, _ e -.</string>
 +    <string name="infinyte_connector_test_unity_ok">Unity Ads pronto: Game ID válido e SDK oficial disponível pra instalar no projeto.</string>
 +    <string name="infinyte_profile">Perfil</string>
-+    <string name="infinyte_profile_guest">Visitante</string>
-+    <string name="infinyte_profile_guest_hint">Entra só pra usar os modelos da Forge IA. O resto do app funciona sem conta.</string>
++    <string name="infinyte_profile_guest">Você precisa fazer login com o Google</string>
++    <string name="infinyte_profile_guest_hint">Toca em Continuar com Google, escolhe tua conta e pronto: dia liberado, planos e modelos da Forge IA liberados. O resto do app funciona sem conta.</string>
 +    <string name="infinyte_profile_logged_hint">Conta Forge conectada</string>
 +    <string name="infinyte_profile_loading">Carregando…</string>
 +    <string name="infinyte_profile_provider_section">Provedor de IA</string>
@@ -55953,7 +55954,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..0bd1724 100644
+index 8d0ca8a..f4cd7cc 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -57685,8 +57686,8 @@ index 8d0ca8a..0bd1724 100644
 +    <string name="infinyte_connector_unity_invalid_placement">Placement ID can only use letters, numbers, _ and -.</string>
 +    <string name="infinyte_connector_test_unity_ok">Unity Ads ready: Game ID valid and official SDK available to install in the project.</string>
 +    <string name="infinyte_profile">Profile</string>
-+    <string name="infinyte_profile_guest">Guest</string>
-+    <string name="infinyte_profile_guest_hint">Sign in only to use Forge AI models. The rest of the app works without an account.</string>
++    <string name="infinyte_profile_guest">You need to sign in with Google</string>
++    <string name="infinyte_profile_guest_hint">Tap Continue with Google, pick your account and you are in: free day, plans and Forge AI models unlocked. The rest of the app works without an account.</string>
 +    <string name="infinyte_profile_logged_hint">Forge account connected</string>
 +    <string name="infinyte_profile_loading">Loading…</string>
 +    <string name="infinyte_profile_provider_section">AI provider</string>
