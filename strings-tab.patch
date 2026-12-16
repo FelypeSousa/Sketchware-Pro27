@@ -7466,7 +7466,7 @@ index 0000000..b2303b5
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
-index d104bbe..cda40f9 100644
+index d104bbe..d8eb9da 100644
 --- a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 @@ -71,7 +71,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -7487,7 +7487,15 @@ index d104bbe..cda40f9 100644
  import a.a.a.DB;
  import a.a.a.FB;
  import a.a.a.Fx;
-@@ -136,7 +138,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -129,6 +131,7 @@ import pro.sketchware.databinding.ImagePickerItemBinding;
+ import pro.sketchware.databinding.SearchWithRecyclerViewBinding;
+ import pro.sketchware.menu.ExtraMenuBean;
+ import pro.sketchware.utility.FilePathUtil;
++import pro.sketchware.utility.SketchwareUtil;
+ import pro.sketchware.utility.SvgUtils;
+ 
+ @SuppressLint({"ClickableViewAccessibility", "RtlHardcoded", "SetTextI18n", "DefaultLocale"})
+@@ -136,7 +139,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
  
      private final Handler handler = new Handler();
      private final int[] v = new int[2];
@@ -7496,7 +7504,7 @@ index d104bbe..cda40f9 100644
      public ProjectFileBean M;
      public PaletteBlock m;
      public BlockPane o;
-@@ -167,6 +169,18 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -167,6 +170,18 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
      private ArrayList<BlockBean> savedBlockBean = new ArrayList<>();
      private final Runnable longPressed = this::r;
      private Boolean isViewBindingEnabled;
@@ -7515,7 +7523,7 @@ index d104bbe..cda40f9 100644
  
      public static ArrayList<String> getAllJavaFileNames(String projectScId) {
          ArrayList<String> javaFileNames = new ArrayList<>();
-@@ -997,6 +1011,22 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -997,6 +1012,22 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                                              eC.d(javaName, ComponentBean.COMPONENT_TYPE_REQUEST_NETWORK, parameter);
                                              break;
  
@@ -7538,7 +7546,7 @@ index d104bbe..cda40f9 100644
                                          case "texttospeech":
                                              eC.d(javaName, ComponentBean.COMPONENT_TYPE_TEXT_TO_SPEECH, parameter);
                                              break;
-@@ -1362,7 +1392,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1362,7 +1393,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          linearLayout.addView(name);
          TextView preview = new TextView(this);
          preview.setLayoutParams(layoutParams);
@@ -7547,7 +7555,7 @@ index d104bbe..cda40f9 100644
  
          Typeface typeface;
          if (fontName.equalsIgnoreCase("default_font")) {
-@@ -1374,7 +1404,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1374,7 +1405,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                  crashlytics.log("Loading font preview");
                  crashlytics.recordException(e);
                  typeface = Typeface.DEFAULT;
@@ -7556,7 +7564,7 @@ index d104bbe..cda40f9 100644
              }
          }
  
-@@ -1567,7 +1597,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1567,7 +1598,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          }
  
          dialog.setView(customView);
@@ -7565,7 +7573,25 @@ index d104bbe..cda40f9 100644
              AsdDialog editor = new AsdDialog(this);
              editor.setContent(ss.getArgValue().toString());
              editor.show();
-@@ -1938,6 +1968,29 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1832,6 +1863,17 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+                 c(data.getStringExtra("block_name"), data.getStringExtra("block_spec"));
+             } else if (requestCode == 224) {
+                 a(7, 0xff2ca5e2);
++            } else if (requestCode == 225 && data != null) {
++                java.util.ArrayList<com.besome.sketch.beans.BlockBean> converted =
++                        data.getParcelableArrayListExtra("converted_blocks");
++                if (converted != null && !converted.isEmpty()) {
++                    int[] loc = new int[2];
++                    o.getLocationOnScreen(loc);
++                    a(converted, loc[0] + 40, loc[1] + 40, true);
++                    // Save into the project right away (same path as leaving).
++                    E();
++                    SketchwareUtil.toast(R.string.forge_xml2block_saved_editor);
++                }
+             }
+         }
+     }
+@@ -1938,6 +1980,29 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          m = findViewById(R.id.palette_block);
          dummy = findViewById(R.id.dummy);
          viewLogicEditor = findViewById(R.id.editor);
@@ -7595,7 +7621,7 @@ index d104bbe..cda40f9 100644
          o = viewLogicEditor.getBlockPane();
          J = findViewById(R.id.layout_palette);
          K = findViewById(R.id.area_palette);
-@@ -1970,6 +2023,13 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1970,6 +2035,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              undo();
          } else if (itemId == R.id.menu_logic_showsource) {
              showSourceCode();
@@ -7604,12 +7630,14 @@ index d104bbe..cda40f9 100644
 +                    this, pro.sketchware.activities.editor.view.Xml2BlockActivity.class);
 +            intent.putExtra("sc_id", scId);
 +            // Code2Blocks in the block editor converts Java code to blocks.
-+            intent.putExtra("title", M.getJavaName() + ".java");
-+            startActivity(intent);
++            String javaName = M.getJavaName();
++            intent.putExtra("title", javaName.endsWith(".java") ? javaName : javaName + ".java");
++            intent.putExtra("from_logic_editor", true);
++            startActivityForResult(intent, 225);
          }
  
          return super.onOptionsItemSelected(menuItem);
-@@ -2023,6 +2083,73 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2023,6 +2097,73 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          if (!super.isStoragePermissionGranted()) {
              finish();
          }
@@ -23832,10 +23860,10 @@ index 0000000..5cd28b8
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
-index 0000000..6dced48
+index 0000000..a19862b
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
-@@ -0,0 +1,1065 @@
+@@ -0,0 +1,1301 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.graphics.Color;
@@ -23858,6 +23886,7 @@ index 0000000..6dced48
 +import io.github.rosemoe.sora.widget.CodeEditor;
 +import io.github.rosemoe.sora.widget.component.EditorAutoCompletion;
 +
++import com.besome.sketch.beans.BlockBean;
 +import com.besome.sketch.beans.HistoryViewBean;
 +import com.besome.sketch.lib.base.BaseAppCompatActivity;
 +import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -23960,6 +23989,9 @@ index 0000000..6dced48
 +        scId = getIntent().getStringExtra("sc_id");
 +        title = getIntent().getStringExtra("title");
 +        if (title == null) title = "main.xml";
++        while (title.endsWith(".java.java")) {
++            title = title.substring(0, title.length() - 5);
++        }
 +        originalContent = getIntent().getStringExtra("content");
 +        customCollection = getSharedPreferences("xml2block", MODE_PRIVATE)
 +                .getBoolean("custom_collection", false);
@@ -24013,6 +24045,19 @@ index 0000000..6dced48
 +        fabConvert.setTextColor(Color.WHITE);
 +        fabConvert.setIconTint(android.content.res.ColorStateList.valueOf(Color.WHITE));
 +        fabConvert.setOnClickListener(v -> convertToBlocks());
++        // Keep Convert to Blocks above the phone navigation bar.
++        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(
++                findViewById(R.id.coordinator), (view, insets) -> {
++                    int navBottom = insets.getInsets(
++                            androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom;
++                    ViewGroup.MarginLayoutParams lp =
++                            (ViewGroup.MarginLayoutParams) fabConvert.getLayoutParams();
++                    lp.bottomMargin = dp(24) + navBottom;
++                    lp.rightMargin = dp(16);
++                    fabConvert.setLayoutParams(lp);
++                    blocksPanel.setPadding(0, 0, 0, navBottom);
++                    return insets;
++                });
 +    }
 +
 +    private void showCode() {
@@ -24083,6 +24128,16 @@ index 0000000..6dced48
 +            javaMode = true;
 +            EditorUtils.loadJavaConfig(editor);
 +            parseJava(xml);
++            if (getIntent().getBooleanExtra("from_logic_editor", false)) {
++                ArrayList<BlockBean> beans = buildOfficialBeans();
++                if (!beans.isEmpty()) {
++                    android.content.Intent result = new android.content.Intent();
++                    result.putParcelableArrayListExtra("converted_blocks", beans);
++                    setResult(RESULT_OK, result);
++                    finish();
++                    return;
++                }
++            }
 +            renderJavaBlocks();
 +            status.setText(R.string.forge_xml2block_converted);
 +            showBlocks();
@@ -24630,6 +24685,215 @@ index 0000000..6dced48
 +            }
 +        }
 +        return null;
++    }
++
++
++    // ---- Convert parsed Java into REAL official palette blocks ----
++    // if/set/addSourceDirectly/asd* are the same blocks the palette
++    // creates; only structure with no palette block falls back to
++    // add source directly. Beans use 99xxxxxx ids so the official
++    // editor renumbers them on insert, then saves via its own path.
++    private int nextBeanId = 99000001;
++    private final ArrayList<BlockBean> officialBeans = new ArrayList<>();
++
++    private BlockBean bean(String spec, String type, String opCode, int color,
++                           String... params) {
++        BlockBean bean = new BlockBean(String.valueOf(nextBeanId++), spec, type, "", opCode);
++        bean.color = color;
++        bean.parameters.addAll(Arrays.asList(params));
++        officialBeans.add(bean);
++        return bean;
++    }
++
++    private BlockBean asd(String value) {
++        return bean("add source directly %s.inputOnly", " ", "addSourceDirectly",
++                0xFF5CB722, value);
++    }
++
++    private ArrayList<BlockBean> buildOfficialBeans() {
++        officialBeans.clear();
++        nextBeanId = 99000001;
++        // Body statements only: skip package/import/class/method shells,
++        // the official editor root already is the event (onCreate...).
++        int baseDepth = Integer.MAX_VALUE;
++        for (JavaBlock block : javaBlocks) {
++            if (isStatement(block)) baseDepth = Math.min(baseDepth, block.depth);
++        }
++        if (baseDepth == Integer.MAX_VALUE) return officialBeans;
++        List<JavaBlock> body = new ArrayList<>();
++        for (JavaBlock block : javaBlocks) {
++            if (block.depth >= baseDepth && isStatement(block)) body.add(block);
++        }
++        buildSequence(body, 0, body.size(), baseDepth);
++        return officialBeans;
++    }
++
++    private boolean isStatement(JavaBlock block) {
++        switch (block.kind) {
++            case "package": case "import": case "class": case "method":
++            case "annotation": case "close":
++                return false;
++            default:
++                return true;
++        }
++    }
++
++    /** Builds a linked sequence; returns first bean id or -1. */
++    private int buildSequence(List<JavaBlock> blocks, int from, int to, int depth) {
++        int firstId = -1;
++        BlockBean previous = null;
++        int i = from;
++        while (i < to) {
++            JavaBlock block = blocks.get(i);
++            if (block.depth != depth) { i++; continue; }
++            // Collect children (deeper blocks right after this one).
++            int childFrom = i + 1;
++            int childTo = childFrom;
++            while (childTo < to && blocks.get(childTo).depth > depth) childTo++;
++            BlockBean bean = buildStatement(block, blocks, childFrom, childTo, depth);
++            if (bean != null) {
++                if (firstId < 0) firstId = Integer.parseInt(bean.id);
++                if (previous != null) previous.nextBlock = Integer.parseInt(bean.id);
++                previous = bean;
++            }
++            i = childTo;
++        }
++        return firstId;
++    }
++
++    private BlockBean buildStatement(JavaBlock block, List<JavaBlock> blocks,
++                                     int childFrom, int childTo, int depth) {
++        switch (block.kind) {
++            case "setNumber": case "setString": case "setBoolean": {
++                String name = block.parts.get(0);
++                String value = block.parts.get(1);
++                String declaredType = block.parts.size() > 2 ? block.parts.get(2) : "";
++                BlockBean head = null;
++                if (!declaredType.isEmpty()) {
++                    head = asd(declaredType + " " + name + ";");
++                }
++                BlockBean set;
++                if (block.kind.equals("setString")) {
++                    String v = value.startsWith("\"") ? value : "\"" + value + "\"";
++                    set = bean("set %m.varString to %s", " ", "setVarString",
++                            0xFFCC5B22, name, stripQuotes(v));
++                } else if (block.kind.equals("setBoolean")) {
++                    set = bean("set %m.varBoolean to %b", " ", "setVarBoolean",
++                            0xFFCC5B22, name, value);
++                } else {
++                    BlockBean num = bean("number %s.inputOnly", "d", "asdNumber",
++                            0xFF5CB722, value);
++                    set = bean("set %m.varInt to %d", " ", "setVarInt",
++                            0xFFCC5B22, name, "@" + num.id);
++                }
++                if (head != null) {
++                    head.nextBlock = Integer.parseInt(set.id);
++                    return head;
++                }
++                return set;
++            }
++            case "ifcmp": {
++                String op = block.parts.get(1);
++                String cond;
++                if (op.equals(">") || op.equals("<") || op.equals("==")) {
++                    BlockBean left = bean("number %s.inputOnly", "d", "asdNumber",
++                            0xFF5CB722, block.parts.get(0));
++                    BlockBean right = bean("number %s.inputOnly", "d", "asdNumber",
++                            0xFF5CB722, block.parts.get(2));
++                    BlockBean cmp = bean("%d " + (op.equals("==") ? "=" : op) + " %d",
++                            "b", op.equals("==") ? "=" : op, 0xFFE1A92A,
++                            "@" + left.id, "@" + right.id);
++                    cond = "@" + cmp.id;
++                } else {
++                    BlockBean asdBool = bean("boolean %s.inputOnly", "b", "asdBoolean",
++                            0xFF5CB722, block.parts.get(0) + " " + op + " " + block.parts.get(2));
++                    cond = "@" + asdBool.id;
++                }
++                // else branch right after the children?
++                int elseAt = childTo;
++                boolean hasElse = elseAt < blocks.size()
++                        && blocks.get(elseAt).kind.equals("else")
++                        && blocks.get(elseAt).depth == depth;
++                BlockBean ifBean = bean("if %b then", hasElse ? "e" : "c",
++                        hasElse ? "ifElse" : "if", 0xFFE1A92A, cond);
++                ifBean.subStack1 = buildSequence(blocks, childFrom, childTo, depth + 1);
++                return ifBean;
++            }
++            case "else": {
++                // Attach to the previous if bean as its else stack.
++                for (int j = officialBeans.size() - 1; j >= 0; j--) {
++                    BlockBean candidate = officialBeans.get(j);
++                    if (candidate.opCode.equals("if") || candidate.opCode.equals("ifElse")) {
++                        candidate.opCode = "ifElse";
++                        candidate.type = "e";
++                        candidate.subStack2 =
++                                buildSequence(blocks, childFrom, childTo, depth + 1);
++                        return null;
++                    }
++                }
++                return asd("else {");
++            }
++            case "control": {
++                String keyword = block.parts.get(0);
++                String condition = block.parts.size() > 1 ? block.parts.get(1) : "";
++                if (keyword.equals("if") || keyword.equals("else if")) {
++                    BlockBean asdBool = bean("boolean %s.inputOnly", "b", "asdBoolean",
++                            0xFF5CB722, condition);
++                    BlockBean ifBean = bean("if %b then", "c", "if",
++                            0xFFE1A92A, "@" + asdBool.id);
++                    ifBean.subStack1 = buildSequence(blocks, childFrom, childTo, depth + 1);
++                    return ifBean;
++                }
++                if (keyword.equals("while")) {
++                    BlockBean asdBool = bean("boolean %s.inputOnly", "b", "asdBoolean",
++                            0xFF5CB722, condition);
++                    BlockBean whileBean = bean("while %b", "c", "whileLoop",
++                            0xFFE1A92A, "@" + asdBool.id);
++                    whileBean.subStack1 = buildSequence(blocks, childFrom, childTo, depth + 1);
++                    return whileBean;
++                }
++                // for/switch/try/catch/...: no exact palette block, keep
++                // the real code in add source directly, children linked
++                // after it and closed with a matching brace block.
++                String header = keyword + (condition.isEmpty() ? "" : " (" + condition + ")") + " {";
++                BlockBean head = asd(header);
++                int childFirst = buildSequence(blocks, childFrom, childTo, depth + 1);
++                BlockBean close = asd("}");
++                if (childFirst >= 0) {
++                    head.nextBlock = childFirst;
++                    BlockBean last = lastInChain(childFirst);
++                    if (last != null) last.nextBlock = Integer.parseInt(close.id);
++                } else {
++                    head.nextBlock = Integer.parseInt(close.id);
++                }
++                return head;
++            }
++            default:
++                return asd(block.parts.get(0));
++        }
++    }
++
++    private BlockBean lastInChain(int firstId) {
++        BlockBean current = null;
++        for (BlockBean bean : officialBeans) {
++            if (Integer.parseInt(bean.id) == firstId) current = bean;
++        }
++        while (current != null && current.nextBlock >= 0) {
++            BlockBean next = null;
++            for (BlockBean bean : officialBeans) {
++                if (Integer.parseInt(bean.id) == current.nextBlock) next = bean;
++            }
++            if (next == null) break;
++            current = next;
++        }
++        return current;
++    }
++
++    private String stripQuotes(String value) {
++        if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
++            return value.substring(1, value.length() - 1);
++        }
++        return value;
 +    }
 +
 +    private void renderJavaBlocks() {
@@ -55602,10 +55866,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..989d2b4
+index 0000000..42ebd2e
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4022 @@
+@@ -0,0 +1,4023 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -59592,6 +59856,7 @@ index 0000000..989d2b4
 +    <string name="forge_xml2block_ac_off">Completar automático desligado.</string>
 +    <string name="forge_xml2block_custom_on">Coleção personalizada ligada.</string>
 +    <string name="forge_xml2block_custom_off">Coleção personalizada desligada.</string>
++    <string name="forge_xml2block_saved_editor">Blocos adicionados no editor de blocos e salvos no projeto.</string>
 +    <string name="forge_xml2block_custom_block">Use custom block collection</string>
 +    <string name="forge_wireless_title">Depuração sem fio</string>
 +    <string name="forge_wireless_test_device">Aparelho de teste</string>
@@ -60052,7 +60317,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..2c80300 100644
+index 8d0ca8a..ac4f92c 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -60101,7 +60366,7 @@ index 8d0ca8a..2c80300 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1748 @@ Please try again later"</string>
+@@ -2288,4 +2290,1749 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -61814,6 +62079,7 @@ index 8d0ca8a..2c80300 100644
 +    <string name="forge_xml2block_ac_off">Auto complete off.</string>
 +    <string name="forge_xml2block_custom_on">Custom block collection on.</string>
 +    <string name="forge_xml2block_custom_off">Custom block collection off.</string>
++    <string name="forge_xml2block_saved_editor">Blocks added to the block editor and saved to the project.</string>
 +    <string name="forge_xml2block_custom_block">Use custom block collection</string>
 +    <string name="forge_wireless_title">Wireless debugging</string>
 +    <string name="forge_wireless_test_device">Test device</string>
