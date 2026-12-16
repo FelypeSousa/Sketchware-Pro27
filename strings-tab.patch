@@ -50917,7 +50917,7 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..651025a
+index 0000000..64301c5
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
 @@ -0,0 +1,3936 @@
@@ -54855,7 +54855,7 @@ index 0000000..651025a
 +    <string name="infinyte_profile_provider_section">Provedor de IA</string>
 +    <string name="infinyte_profile_provider_hint">Adiciona teus próprios provedores e chaves de API. O Forge não cobra nada.</string>
 +    <string name="infinyte_profile_change_provider">Trocar provedor ou chave</string>
-+    <string name="infinyte_forge_google_web_client_id" formatted="false"></string>
++    <string name="infinyte_forge_google_web_client_id" formatted="false">242181838059-cbvui434rjmn2gqcppud2dofno24nf8b.apps.googleusercontent.com</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -55281,7 +55281,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..96d329d 100644
+index 8d0ca8a..27ca7cc 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -56990,7 +56990,7 @@ index 8d0ca8a..96d329d 100644
 +    <string name="infinyte_profile_provider_section">AI provider</string>
 +    <string name="infinyte_profile_provider_hint">Add your own providers and API keys. Nothing is charged by Forge.</string>
 +    <string name="infinyte_profile_change_provider">Change provider or key</string>
-+    <string name="infinyte_forge_google_web_client_id" formatted="false"></string>
++    <string name="infinyte_forge_google_web_client_id" formatted="false">242181838059-cbvui434rjmn2gqcppud2dofno24nf8b.apps.googleusercontent.com</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
