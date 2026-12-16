@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index c13ebca..c7984d2 100644
+index c13ebca..1c3a262 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -16,7 +16,7 @@ android {
@@ -33,12 +33,15 @@ index c13ebca..c7984d2 100644
          additionalParameters.addAll("--stable-ids", "${rootDir}/public-stable-ids.txt")
      }
  
-@@ -123,6 +131,8 @@ dependencies {
+@@ -123,6 +131,11 @@ dependencies {
      implementation "com.github.Iyxan23:zipalign-java:1.2.2"
  
      implementation "com.google.code.gson:gson:2.13.1"
 +    implementation "com.google.zxing:core:3.5.3"
 +    implementation "com.google.android.gms:play-services-ads:23.6.0"
++    implementation "androidx.credentials:credentials:1.3.0"
++    implementation "androidx.credentials:credentials-play-services-auth:1.3.0"
++    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
      implementation "com.madgag:scpkix-jdk15on:1.47.0.2"
  
      implementation 'io.noties.markwon:core:4.6.2'
@@ -18992,10 +18995,10 @@ index 0000000..106403c
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
 new file mode 100644
-index 0000000..e569c98
+index 0000000..5bcd501
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
-@@ -0,0 +1,420 @@
+@@ -0,0 +1,493 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Intent;
@@ -19056,15 +19059,96 @@ index 0000000..e569c98
 +        setContentView(buildUi());
 +        refreshTexts();
 +        if (MODE_GOOGLE.equals(mode)) {
-+            try {
-+                startActivity(new Intent(Intent.ACTION_VIEW,
-+                        android.net.Uri.parse(
-+                                ForgeIaStore.googleOAuthUrl())));
-+            } catch (Exception e) {
-+                Toast.makeText(this,
-+                        R.string.infinyte_forge_account_google_error,
-+                        Toast.LENGTH_LONG).show();
-+            }
++            startGoogleSignIn();
++        }
++    }
++
++
++    /** Google dentro do app (Credential Manager); OAuth e o fallback. */
++    private void startGoogleSignIn() {
++        String webClientId = getString(
++                R.string.infinyte_forge_google_web_client_id).trim();
++        if (webClientId.isEmpty()) {
++            startGoogleOAuthFallback();
++            return;
++        }
++        setBusy(true);
++        try {
++            com.google.android.libraries.identity.googleid.GetGoogleIdOption option =
++                    new com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
++                            .setFilterByAuthorizedAccounts(false)
++                            .setServerClientId(webClientId)
++                            .setAutoSelectEnabled(false)
++                            .build();
++            androidx.credentials.GetCredentialRequest request =
++                    new androidx.credentials.GetCredentialRequest.Builder()
++                            .addCredentialOption(option)
++                            .build();
++            androidx.credentials.CredentialManager manager =
++                    androidx.credentials.CredentialManager.create(this);
++            manager.getCredentialAsync(this, request, null, executor,
++                    new androidx.credentials.CredentialManagerCallback<
++                            androidx.credentials.GetCredentialResponse,
++                            androidx.credentials.exceptions.GetCredentialException>() {
++                        @Override
++                        public void onResult(
++                                androidx.credentials.GetCredentialResponse response) {
++                            try {
++                                com.google.android.libraries.identity.googleid.GoogleIdTokenCredential credential =
++                                        com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
++                                                .createFrom(response.getCredential().getData());
++                                String idToken = credential.getIdToken();
++                                executor.execute(() -> {
++                                    ForgeIaStore.AuthResult result =
++                                            ForgeIaStore.signInWithGoogleIdToken(
++                                                    ForgeAccountActivity.this, idToken);
++                                    runOnUiThread(() -> {
++                                        setBusy(false);
++                                        if (isFinishing() || isDestroyed()) return;
++                                        if (result.ok) {
++                                            Toast.makeText(ForgeAccountActivity.this,
++                                                    R.string.infinyte_forge_account_welcome,
++                                                    Toast.LENGTH_SHORT).show();
++                                            finish();
++                                        } else {
++                                            startGoogleOAuthFallback();
++                                        }
++                                    });
++                                });
++                            } catch (Exception e) {
++                                runOnUiThread(() -> {
++                                    setBusy(false);
++                                    startGoogleOAuthFallback();
++                                });
++                            }
++                        }
++
++                        @Override
++                        public void onError(
++                                androidx.credentials.exceptions.GetCredentialException e) {
++                            runOnUiThread(() -> {
++                                setBusy(false);
++                                if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException) {
++                                    return;
++                                }
++                                startGoogleOAuthFallback();
++                            });
++                        }
++                    });
++        } catch (Exception e) {
++            setBusy(false);
++            startGoogleOAuthFallback();
++        }
++    }
++
++    private void startGoogleOAuthFallback() {
++        try {
++            startActivity(new Intent(Intent.ACTION_VIEW,
++                    android.net.Uri.parse(ForgeIaStore.googleOAuthUrl())));
++        } catch (Exception e) {
++            Toast.makeText(this,
++                    R.string.infinyte_forge_account_google_error,
++                    Toast.LENGTH_LONG).show();
 +        }
 +    }
 +
@@ -19261,15 +19345,7 @@ index 0000000..e569c98
 +        googleButton.setStrokeColor(android.content.res.ColorStateList.valueOf(
 +                attrColor(R.attr.colorOutlineVariant)));
 +        googleButton.setStrokeWidth(dp(1));
-+        googleButton.setOnClickListener(v -> {
-+            try {
-+                startActivity(new Intent(Intent.ACTION_VIEW,
-+                        android.net.Uri.parse(ForgeIaStore.googleOAuthUrl())));
-+            } catch (Exception e) {
-+                Toast.makeText(this, R.string.infinyte_forge_account_google_error,
-+                        Toast.LENGTH_LONG).show();
-+            }
-+        });
++        googleButton.setOnClickListener(v -> startGoogleSignIn());
 +        LinearLayout.LayoutParams googleParams = new LinearLayout.LayoutParams(
 +                LinearLayout.LayoutParams.MATCH_PARENT,
 +                LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -19519,10 +19595,10 @@ index 0000000..f2d35f9
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
 new file mode 100644
-index 0000000..e1df54c
+index 0000000..861c31b
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
-@@ -0,0 +1,293 @@
+@@ -0,0 +1,308 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -19703,6 +19779,21 @@ index 0000000..e1df54c
 +            JSONObject json = authRequest(
 +                    "/auth/v1/token?grant_type=password", body, null);
 +            saveSession(context, json, email);
++            return new AuthResult(isLoggedIn(context), false, "");
++        } catch (Exception e) {
++            return new AuthResult(false, false, String.valueOf(e.getMessage()));
++        }
++    }
++
++    /** Login Google nativo: troca o ID token pela sessao Supabase. */
++    public static AuthResult signInWithGoogleIdToken(Context context, String idToken) {
++        try {
++            JSONObject body = new JSONObject()
++                    .put("provider", "google")
++                    .put("id_token", idToken);
++            JSONObject json = authRequest(
++                    "/auth/v1/token?grant_type=id_token", body, null);
++            saveSession(context, json, "");
 +            return new AuthResult(isLoggedIn(context), false, "");
 +        } catch (Exception e) {
 +            return new AuthResult(false, false, String.valueOf(e.getMessage()));
@@ -51548,21 +51639,12 @@ index b1d64c0..840f67b 100644
  
  </resources>
 \ No newline at end of file
-diff --git a/app/src/main/res/values-night/m3_schemes.xml b/app/src/main/res/values-night/m3_schemes.xml
-index b9eaea2..f5052d2 100644
---- a/app/src/main/res/values-night/m3_schemes.xml
-+++ b/app/src/main/res/values-night/m3_schemes.xml
-@@ -1,3 +1,3 @@
- <resources>
--    <style name="Scheme.SketchwarePro.DayNight" parent="Scheme.SketchwarePro.Dark" />
-+    <style name="Scheme.SketchwarePro.DayNight" parent="Scheme.SketchwarePro.Light" />
- </resources>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..751ab3b
+index 0000000..938cc1d
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3968 @@
+@@ -0,0 +1,3969 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -55530,6 +55612,7 @@ index 0000000..751ab3b
 +    <string name="infinyte_forge_gate_title">Precisa de conta Forge</string>
 +    <string name="infinyte_forge_gate_message">É necessário criar uma conta para usar os modelos do Forge. Teu dia liberado e o plano Grátis começam com a conta. Com chave própria, não precisa de conta.</string>
 +    <string name="infinyte_forge_gate_not_now">Agora não</string>
++    <string name="infinyte_forge_google_web_client_id" formatted="false"></string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -55959,7 +56042,7 @@ index 4044a2d..10351f2 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..f4cd7cc 100644
+index 8d0ca8a..0cdb166 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
@@ -56007,7 +56090,7 @@ index 8d0ca8a..f4cd7cc 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2289,1694 @@ Please try again later"</string>
+@@ -2288,4 +2289,1695 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -57701,6 +57784,7 @@ index 8d0ca8a..f4cd7cc 100644
 +    <string name="infinyte_forge_gate_title">Forge account needed</string>
 +    <string name="infinyte_forge_gate_message">You need to create an account to use Forge AI models. Your free day and Free plan start with the account. With your own key, no account is needed.</string>
 +    <string name="infinyte_forge_gate_not_now">Not now</string>
++    <string name="infinyte_forge_google_web_client_id" formatted="false"></string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
