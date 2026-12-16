@@ -46,7 +46,7 @@ index c13ebca..1c3a262 100644
  
      implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043..c78ee61 100644
+index e8c8043..98f0b1d 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -14,6 +14,17 @@
@@ -145,6 +145,17 @@ index e8c8043..c78ee61 100644
 +            android:configChanges="orientation|screenSize" />
          <activity
              android:name="com.besome.sketch.editor.manage.library.admob.ManageAdmobActivity"
+             android:configChanges="orientation|screenSize" />
+@@ -313,6 +373,10 @@
+             android:name=".activities.editor.view.ViewCodeEditorActivity"
+             android:configChanges="orientation|screenSize" />
+ 
++        <activity
++            android:name=".activities.editor.view.Xml2BlockActivity"
++            android:configChanges="orientation|screenSize" />
++
+         <activity
+             android:name=".activities.editor.view.CodeViewerActivity"
              android:configChanges="orientation|screenSize" />
 diff --git a/app/src/main/assets/debug/SketchLogger.java b/app/src/main/assets/debug/SketchLogger.java
 index 6ee4826..d906ed7 100644
@@ -4507,10 +4518,10 @@ index de94866..dd55b19 100644
  
      public BuiltInLibraryManager getBuiltInLibraryManager() {
 diff --git a/app/src/main/java/a/a/a/ViewEditorFragment.java b/app/src/main/java/a/a/a/ViewEditorFragment.java
-index ab1bf8c..37f222e 100644
+index ab1bf8c..4f3e7ff 100644
 --- a/app/src/main/java/a/a/a/ViewEditorFragment.java
 +++ b/app/src/main/java/a/a/a/ViewEditorFragment.java
-@@ -435,6 +435,483 @@ public class ViewEditorFragment extends qA {
+@@ -435,6 +435,502 @@ public class ViewEditorFragment extends qA {
          viewProperty.addActivityViews(viewBeanArrayList, viewBean);
      }
  
@@ -4704,6 +4715,25 @@ index ab1bf8c..37f222e 100644
 +        }
 +        viewEditor.refreshBean(bean);
 +        a(bean.id);
++    }
++
++    public void openXml2Block() {
++        if (projectFileBean == null || getContext() == null) return;
++        String filename = projectFileBean.getXmlName();
++        Intent intent = new Intent(requireContext(),
++                pro.sketchware.activities.editor.view.Xml2BlockActivity.class);
++        intent.putExtra("sc_id", sc_id);
++        intent.putExtra("title", filename);
++        try {
++            jq config = new jq();
++            config.sc_id = sc_id;
++            Ox xmlGenerator = new Ox(config, projectFileBean);
++            xmlGenerator.setExcludeAppCompat(true);
++            xmlGenerator.a(eC.a(jC.a(sc_id).d(filename)), jC.a(sc_id).h(filename));
++            intent.putExtra("content", xmlGenerator.b());
++        } catch (Exception ignored) {
++        }
++        startActivity(intent);
 +    }
 +
 +    public void showLayoutHierarchy() {
@@ -4994,12 +5024,14 @@ index ab1bf8c..37f222e 100644
      @Override
      public void onActivityCreated(Bundle savedInstanceState) {
          super.onActivityCreated(savedInstanceState);
-@@ -505,6 +982,8 @@ public class ViewEditorFragment extends qA {
+@@ -505,6 +1001,10 @@ public class ViewEditorFragment extends qA {
              onRedo();
          } else if (itemId == R.id.menu_view_undo) {
              onUndo();
 +        } else if (itemId == R.id.menu_view_hierarchy) {
 +            showLayoutHierarchy();
++        } else if (itemId == R.id.menu_view_xml2block) {
++            openXml2Block();
          }
          return true;
      }
@@ -7038,7 +7070,7 @@ index 0000000..b2303b5
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
-index d104bbe..c122d87 100644
+index d104bbe..3496429 100644
 --- a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 @@ -71,7 +71,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -7167,7 +7199,25 @@ index d104bbe..c122d87 100644
          o = viewLogicEditor.getBlockPane();
          J = findViewById(R.id.layout_palette);
          K = findViewById(R.id.area_palette);
-@@ -2023,6 +2076,73 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1970,6 +2023,17 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+             undo();
+         } else if (itemId == R.id.menu_logic_showsource) {
+             showSourceCode();
++        } else if (itemId == R.id.menu_logic_xml2block) {
++            android.content.Intent intent = new android.content.Intent(
++                    this, pro.sketchware.activities.editor.view.Xml2BlockActivity.class);
++            intent.putExtra("sc_id", scId);
++            String xmlName = "main.xml";
++            try {
++                xmlName = jC.b(scId).b(M.getJavaName()).getXmlName();
++            } catch (Exception ignored) {
++            }
++            intent.putExtra("title", xmlName);
++            startActivity(intent);
+         }
+ 
+         return super.onOptionsItemSelected(menuItem);
+@@ -2023,6 +2087,73 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          if (!super.isStoragePermissionGranted()) {
              finish();
          }
@@ -22043,7 +22093,7 @@ index 75bfe27..ad647a0 100644
  
          FilePickerCallback callback = new FilePickerCallback() {
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/ViewCodeEditorActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/ViewCodeEditorActivity.java
-index ff7887e..d166ac0 100644
+index ff7887e..506b838 100644
 --- a/app/src/main/java/pro/sketchware/activities/editor/view/ViewCodeEditorActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/ViewCodeEditorActivity.java
 @@ -101,7 +101,7 @@ public class ViewCodeEditorActivity extends BaseAppCompatActivity {
@@ -22055,7 +22105,7 @@ index ff7887e..d166ac0 100644
          getSupportActionBar().setSubtitle(title);
          binding.toolbar.setNavigationOnClickListener(v -> {
              if (onBackPressedCallback.isEnabled()) {
-@@ -133,21 +133,21 @@ public class ViewCodeEditorActivity extends BaseAppCompatActivity {
+@@ -133,21 +133,24 @@ public class ViewCodeEditorActivity extends BaseAppCompatActivity {
  
      @Override
      public boolean onCreateOptionsMenu(Menu menu) {
@@ -22080,10 +22130,28 @@ index ff7887e..d166ac0 100644
 -        menu.add(Menu.NONE, 5, Menu.NONE, "Layout Preview");
 +        menu.add(Menu.NONE, 4, Menu.NONE, R.string.infinyte_i18n_reload_color_schemes);
 +        menu.add(Menu.NONE, 5, Menu.NONE, R.string.infinyte_i18n_layout_preview);
++        menu.add(Menu.NONE, 6, Menu.NONE, R.string.forge_xml2block_title)
++                .setIcon(AppCompatResources.getDrawable(this, R.drawable.ic_forge_puzzle))
++                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
          return true;
      }
  
-@@ -223,8 +223,7 @@ public class ViewCodeEditorActivity extends BaseAppCompatActivity {
+@@ -178,6 +181,14 @@ public class ViewCodeEditorActivity extends BaseAppCompatActivity {
+                 toLayoutPreview();
+                 return true;
+             }
++            case 6 -> {
++                var intent = new Intent(getApplicationContext(), Xml2BlockActivity.class);
++                intent.putExtra("sc_id", sc_id);
++                intent.putExtra("title", getIntent().getStringExtra("title"));
++                intent.putExtra("content", editor.getText().toString());
++                startActivity(intent);
++                return true;
++            }
+             default -> {
+                 return super.onOptionsItemSelected(item);
+             }
+@@ -223,8 +234,7 @@ public class ViewCodeEditorActivity extends BaseAppCompatActivity {
                      for (String attr : viewBean.parentAttributes.keySet()) {
                          String targetId = viewBean.parentAttributes.get(attr);
                          if (!detector.isLegalAttribute(targetId, attr)) {
@@ -22093,7 +22161,7 @@ index ff7887e..d166ac0 100644
                              return;
                          }
                      }
-@@ -235,9 +234,9 @@ public class ViewCodeEditorActivity extends BaseAppCompatActivity {
+@@ -235,9 +245,9 @@ public class ViewCodeEditorActivity extends BaseAppCompatActivity {
                  if (!isEdited) {
                      isEdited = true;
                  }
@@ -22105,6 +22173,555 @@ index ff7887e..d166ac0 100644
              }
          } catch (Exception e) {
              SketchwareUtil.toastError(e.toString());
+diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
+new file mode 100644
+index 0000000..452d863
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
+@@ -0,0 +1,543 @@
++package pro.sketchware.activities.editor.view;
++
++import android.graphics.Color;
++import android.graphics.Typeface;
++import android.graphics.drawable.GradientDrawable;
++import android.os.Bundle;
++import android.text.InputType;
++import android.view.Gravity;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.AdapterView;
++import android.widget.ArrayAdapter;
++import android.widget.Button;
++import android.widget.EditText;
++import android.widget.HorizontalScrollView;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.Spinner;
++import android.widget.TextView;
++
++import androidx.appcompat.widget.Toolbar;
++
++import com.besome.sketch.beans.HistoryViewBean;
++import com.besome.sketch.lib.base.BaseAppCompatActivity;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++
++import org.w3c.dom.Document;
++import org.w3c.dom.Element;
++import org.w3c.dom.NamedNodeMap;
++import org.w3c.dom.Node;
++import org.w3c.dom.NodeList;
++import org.xml.sax.InputSource;
++
++import java.io.File;
++import java.io.FileWriter;
++import java.io.StringReader;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++
++import javax.xml.parsers.DocumentBuilderFactory;
++
++import a.a.a.cC;
++import a.a.a.jC;
++import pro.sketchware.R;
++import pro.sketchware.managers.inject.InjectRootLayoutManager;
++import pro.sketchware.tools.ViewBeanParser;
++import pro.sketchware.utility.SketchwareUtil;
++
++/**
++ * Xml2Block: paste layout XML code and it becomes editable visual blocks.
++ * Editing a block value regenerates the XML; applying asks for confirmation,
++ * saves a backup of the previous layout and writes through the same
++ * ViewBeanParser path the direct XML editor uses.
++ */
++public class Xml2BlockActivity extends BaseAppCompatActivity {
++
++    private static final int BG = 0xFF14161A;
++    private static final int CARD = 0xFF1E2128;
++    private static final int BLUE = 0xFF1E88E5;
++    private static final int BLUE_DARK = 0xFF1565C0;
++    private static final int GRAY_BLOCK = 0xFF546E7A;
++    private static final int ORANGE = 0xFFEF6C00;
++    private static final int ORANGE_GLOW = 0xFFFF8F2E;
++    private static final int TEXT = 0xFFF2F3F5;
++    private static final int MUTED = 0xFFB8BDC7;
++
++    private String scId;
++    private String title;
++    private String originalContent;
++    private EditText codeInput;
++    private LinearLayout blocksContainer;
++    private TextView status;
++    private XmlNode root;
++
++    private static class XmlNode {
++        String tag;
++        final LinkedHashMap<String, String> attrs = new LinkedHashMap<>();
++        final List<XmlNode> children = new ArrayList<>();
++        String text = "";
++    }
++
++    @Override
++    public void onCreate(Bundle savedInstanceState) {
++        enableEdgeToEdgeNoContrast();
++        super.onCreate(savedInstanceState);
++        scId = getIntent().getStringExtra("sc_id");
++        title = getIntent().getStringExtra("title");
++        if (title == null) title = "main.xml";
++        originalContent = getIntent().getStringExtra("content");
++
++        LinearLayout rootView = new LinearLayout(this);
++        rootView.setOrientation(LinearLayout.VERTICAL);
++        rootView.setBackgroundColor(BG);
++
++        Toolbar toolbar = new Toolbar(this);
++        toolbar.setBackgroundColor(CARD);
++        toolbar.setTitle(R.string.forge_xml2block_title);
++        toolbar.setSubtitle(title);
++        toolbar.setTitleTextColor(TEXT);
++        toolbar.setSubtitleTextColor(ORANGE_GLOW);
++        toolbar.setNavigationIcon(R.drawable.ic_forge_puzzle);
++        toolbar.setNavigationOnClickListener(v -> finish());
++        rootView.addView(toolbar, matchWrap());
++
++        ScrollView scroll = new ScrollView(this);
++        LinearLayout body = new LinearLayout(this);
++        body.setOrientation(LinearLayout.VERTICAL);
++        body.setPadding(dp(14), dp(12), dp(14), dp(24));
++        scroll.addView(body, matchWrap());
++        rootView.addView(scroll, new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
++        setContentView(rootView);
++
++        TextView hint = label(getString(R.string.forge_xml2block_hint), 14, MUTED, false);
++        body.addView(hint, matchWrap());
++
++        codeInput = new EditText(this);
++        codeInput.setHint(R.string.forge_xml2block_paste_hint);
++        codeInput.setHintTextColor(MUTED);
++        codeInput.setTextColor(TEXT);
++        codeInput.setTypeface(Typeface.MONOSPACE);
++        codeInput.setTextSize(13);
++        codeInput.setGravity(Gravity.TOP | Gravity.START);
++        codeInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
++                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
++        codeInput.setMinLines(7);
++        codeInput.setMaxLines(12);
++        codeInput.setPadding(dp(12), dp(10), dp(12), dp(10));
++        codeInput.setBackground(rounded(CARD, ORANGE, 14));
++        if (originalContent != null) codeInput.setText(originalContent);
++        LinearLayout.LayoutParams codeLp = matchWrap();
++        codeLp.topMargin = dp(10);
++        body.addView(codeInput, codeLp);
++
++        LinearLayout buttons = new LinearLayout(this);
++        buttons.setOrientation(LinearLayout.HORIZONTAL);
++        Button convert = actionButton(getString(R.string.forge_xml2block_convert), ORANGE);
++        convert.setOnClickListener(v -> convertToBlocks());
++        Button viewCode = actionButton(getString(R.string.forge_xml2block_view_code), CARD);
++        viewCode.setOnClickListener(v -> showGeneratedCode());
++        Button apply = actionButton(getString(R.string.forge_xml2block_apply), BLUE_DARK);
++        apply.setOnClickListener(v -> confirmApply());
++        buttons.addView(convert, weight());
++        buttons.addView(viewCode, weight());
++        buttons.addView(apply, weight());
++        LinearLayout.LayoutParams btnLp = matchWrap();
++        btnLp.topMargin = dp(10);
++        body.addView(buttons, btnLp);
++
++        status = label("", 13, ORANGE_GLOW, false);
++        status.setPadding(0, dp(8), 0, dp(4));
++        body.addView(status, matchWrap());
++
++        HorizontalScrollView hScroll = new HorizontalScrollView(this);
++        blocksContainer = new LinearLayout(this);
++        blocksContainer.setOrientation(LinearLayout.VERTICAL);
++        blocksContainer.setPadding(dp(2), dp(6), dp(24), dp(6));
++        hScroll.addView(blocksContainer, wrapWrap());
++        body.addView(hScroll, matchWrap());
++
++        if (originalContent != null && !originalContent.trim().isEmpty()) {
++            convertToBlocks();
++        }
++    }
++
++    private void convertToBlocks() {
++        String xml = codeInput.getText().toString().trim();
++        if (xml.isEmpty()) {
++            status.setText(R.string.forge_xml2block_empty);
++            return;
++        }
++        try {
++            root = parse(xml);
++        } catch (Exception e) {
++            root = null;
++            blocksContainer.removeAllViews();
++            status.setText(getString(R.string.forge_xml2block_invalid, String.valueOf(e.getMessage())));
++            return;
++        }
++        renderBlocks();
++        status.setText(R.string.forge_xml2block_converted);
++    }
++
++    private XmlNode parse(String xml) throws Exception {
++        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
++        factory.setNamespaceAware(false);
++        factory.setExpandEntityReferences(false);
++        try {
++            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
++        } catch (Exception ignored) {
++        }
++        Document doc = factory.newDocumentBuilder()
++                .parse(new InputSource(new StringReader(xml)));
++        return toNode(doc.getDocumentElement());
++    }
++
++    private XmlNode toNode(Element element) {
++        XmlNode node = new XmlNode();
++        node.tag = element.getTagName();
++        NamedNodeMap map = element.getAttributes();
++        for (int i = 0; i < map.getLength(); i++) {
++            Node attr = map.item(i);
++            node.attrs.put(attr.getNodeName(), attr.getNodeValue());
++        }
++        NodeList children = element.getChildNodes();
++        StringBuilder text = new StringBuilder();
++        for (int i = 0; i < children.getLength(); i++) {
++            Node child = children.item(i);
++            if (child.getNodeType() == Node.ELEMENT_NODE) {
++                node.children.add(toNode((Element) child));
++            } else if (child.getNodeType() == Node.TEXT_NODE
++                    || child.getNodeType() == Node.CDATA_SECTION_NODE) {
++                text.append(child.getNodeValue());
++            }
++        }
++        node.text = text.toString().trim();
++        return node;
++    }
++
++    private void renderBlocks() {
++        blocksContainer.removeAllViews();
++        if (root == null) return;
++        blocksContainer.addView(blockRow(
++                getString(R.string.forge_xml2block_layout_block, title), BLUE, 0, true));
++        renderNode(root, 0);
++    }
++
++    private void renderNode(XmlNode node, int depth) {
++        blocksContainer.addView(blockRow(
++                getString(R.string.forge_xml2block_convert_block, node.tag), BLUE_DARK, depth, true));
++        for (Map.Entry<String, String> attr : node.attrs.entrySet()) {
++            String name = attr.getKey();
++            if (name.startsWith("xmlns:")) {
++                String ns = name.substring("xmlns:".length());
++                String label;
++                if (ns.equals("android")) label = getString(R.string.forge_xml2block_ns_android);
++                else if (ns.equals("app")) label = getString(R.string.forge_xml2block_ns_app);
++                else if (ns.equals("tools")) label = getString(R.string.forge_xml2block_ns_tools);
++                else label = getString(R.string.forge_xml2block_ns_other, ns);
++                blocksContainer.addView(blockRow(label, GRAY_BLOCK, depth + 1, false));
++            } else {
++                blocksContainer.addView(attrRow(node, name, depth + 1));
++            }
++        }
++        if (!node.text.isEmpty()) {
++            blocksContainer.addView(textRow(node, depth + 1));
++        }
++        for (XmlNode child : node.children) {
++            renderNode(child, depth + 1);
++        }
++    }
++
++    private View blockRow(String text, int color, int depth, boolean bold) {
++        TextView view = label(text, 15, Color.WHITE, bold);
++        view.setPadding(dp(14), dp(9), dp(18), dp(9));
++        view.setBackground(rounded(color, color, 10));
++        LinearLayout.LayoutParams lp = wrapWrap();
++        lp.leftMargin = dp(depth * 22);
++        lp.topMargin = dp(3);
++        view.setLayoutParams(lp);
++        return view;
++    }
++
++    private View attrRow(XmlNode node, String name, int depth) {
++        LinearLayout row = new LinearLayout(this);
++        row.setOrientation(LinearLayout.HORIZONTAL);
++        row.setGravity(Gravity.CENTER_VERTICAL);
++        row.setPadding(dp(12), dp(5), dp(10), dp(5));
++        row.setBackground(rounded(ORANGE, ORANGE_GLOW, 10));
++
++        String prefix = "android";
++        String local = name;
++        int colon = name.indexOf(':');
++        if (colon > 0) {
++            prefix = name.substring(0, colon);
++            local = name.substring(colon + 1);
++        }
++        TextView label = label(getString(R.string.forge_xml2block_attr_label, prefix, local),
++                14, Color.WHITE, true);
++        row.addView(label, wrapWrap());
++
++        List<String> options = optionsFor(local);
++        String current = node.attrs.get(name);
++        if (options != null) {
++            if (!options.contains(current)) options.add(0, current);
++            Spinner spinner = new Spinner(this);
++            ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
++                    android.R.layout.simple_spinner_item, options);
++            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
++            spinner.setAdapter(adapter);
++            spinner.setSelection(options.indexOf(current));
++            spinner.setBackground(rounded(0xFF8D3E00, ORANGE_GLOW, 8));
++            spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
++                @Override
++                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
++                    node.attrs.put(name, options.get(position));
++                    if (view instanceof TextView) ((TextView) view).setTextColor(Color.WHITE);
++                }
++
++                @Override
++                public void onNothingSelected(AdapterView<?> parent) {
++                }
++            });
++            LinearLayout.LayoutParams lp = wrapWrap();
++            lp.leftMargin = dp(10);
++            row.addView(spinner, lp);
++        } else {
++            EditText value = new EditText(this);
++            value.setText(current);
++            value.setTextColor(Color.WHITE);
++            value.setTextSize(14);
++            value.setSingleLine(true);
++            value.setMinWidth(dp(120));
++            value.setPadding(dp(10), dp(4), dp(10), dp(4));
++            value.setBackground(rounded(0xFF8D3E00, ORANGE_GLOW, 8));
++            value.setOnFocusChangeListener((v, hasFocus) -> {
++                if (!hasFocus) node.attrs.put(name, value.getText().toString());
++            });
++            value.addTextChangedListener(new android.text.TextWatcher() {
++                @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
++                @Override public void onTextChanged(CharSequence s, int a, int b, int c) {
++                    node.attrs.put(name, s.toString());
++                }
++                @Override public void afterTextChanged(android.text.Editable s) {}
++            });
++            LinearLayout.LayoutParams lp = wrapWrap();
++            lp.leftMargin = dp(10);
++            row.addView(value, lp);
++        }
++
++        LinearLayout.LayoutParams lp = wrapWrap();
++        lp.leftMargin = dp(depth * 22);
++        lp.topMargin = dp(3);
++        row.setLayoutParams(lp);
++        return row;
++    }
++
++    private View textRow(XmlNode node, int depth) {
++        LinearLayout row = new LinearLayout(this);
++        row.setOrientation(LinearLayout.HORIZONTAL);
++        row.setGravity(Gravity.CENTER_VERTICAL);
++        row.setPadding(dp(12), dp(5), dp(10), dp(5));
++        row.setBackground(rounded(GRAY_BLOCK, GRAY_BLOCK, 10));
++        row.addView(label(getString(R.string.forge_xml2block_text_block), 14, Color.WHITE, true), wrapWrap());
++        EditText value = new EditText(this);
++        value.setText(node.text);
++        value.setTextColor(Color.WHITE);
++        value.setTextSize(14);
++        value.setMinWidth(dp(140));
++        value.setPadding(dp(10), dp(4), dp(10), dp(4));
++        value.setBackground(rounded(0xFF37474F, GRAY_BLOCK, 8));
++        value.addTextChangedListener(new android.text.TextWatcher() {
++            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
++            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {
++                node.text = s.toString();
++            }
++            @Override public void afterTextChanged(android.text.Editable s) {}
++        });
++        LinearLayout.LayoutParams lp = wrapWrap();
++        lp.leftMargin = dp(10);
++        row.addView(value, lp);
++        LinearLayout.LayoutParams rowLp = wrapWrap();
++        rowLp.leftMargin = dp(depth * 22);
++        rowLp.topMargin = dp(3);
++        row.setLayoutParams(rowLp);
++        return row;
++    }
++
++    private List<String> optionsFor(String local) {
++        switch (local) {
++            case "layout_width":
++            case "layout_height":
++                return new ArrayList<>(Arrays.asList("match_parent", "wrap_content"));
++            case "orientation":
++                return new ArrayList<>(Arrays.asList("vertical", "horizontal"));
++            case "visibility":
++                return new ArrayList<>(Arrays.asList("visible", "invisible", "gone"));
++            case "gravity":
++            case "layout_gravity":
++                return new ArrayList<>(Arrays.asList("center", "center_horizontal",
++                        "center_vertical", "start", "end", "top", "bottom",
++                        "center|start", "center|end"));
++            case "textAlignment":
++                return new ArrayList<>(Arrays.asList("inherit", "gravity", "textStart",
++                        "textEnd", "center", "viewStart", "viewEnd"));
++            case "inputType":
++                return new ArrayList<>(Arrays.asList("text", "textPassword", "number",
++                        "numberDecimal", "phone", "textEmailAddress", "textMultiLine"));
++            case "scaleType":
++                return new ArrayList<>(Arrays.asList("fitCenter", "centerCrop",
++                        "centerInside", "fitXY", "center"));
++            case "ellipsize":
++                return new ArrayList<>(Arrays.asList("none", "start", "middle", "end", "marquee"));
++            default:
++                return null;
++        }
++    }
++
++    private String generateXml() {
++        if (root == null) return codeInput.getText().toString();
++        StringBuilder out = new StringBuilder();
++        out.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
++        writeNode(out, root, 0);
++        return out.toString();
++    }
++
++    private void writeNode(StringBuilder out, XmlNode node, int depth) {
++        String indent = "    ".repeat(depth);
++        out.append(indent).append('<').append(node.tag);
++        for (Map.Entry<String, String> attr : node.attrs.entrySet()) {
++            out.append("\n").append(indent).append("    ")
++                    .append(attr.getKey()).append("=\"")
++                    .append(escape(attr.getValue())).append('"');
++        }
++        if (node.children.isEmpty() && node.text.isEmpty()) {
++            out.append(" />\n");
++            return;
++        }
++        out.append(">\n");
++        if (!node.text.isEmpty()) {
++            out.append(indent).append("    ").append(escape(node.text)).append('\n');
++        }
++        for (XmlNode child : node.children) writeNode(out, child, depth + 1);
++        out.append(indent).append("</").append(node.tag).append(">\n");
++    }
++
++    private String escape(String value) {
++        return value.replace("&", "&amp;").replace("<", "&lt;")
++                .replace(">", "&gt;").replace("\"", "&quot;");
++    }
++
++    private void showGeneratedCode() {
++        if (root == null) {
++            convertToBlocks();
++            if (root == null) return;
++        }
++        codeInput.setText(generateXml());
++        status.setText(R.string.forge_xml2block_code_updated);
++    }
++
++    private void confirmApply() {
++        if (root == null) {
++            convertToBlocks();
++            if (root == null) return;
++        }
++        if (scId == null || scId.isEmpty()) {
++            status.setText(R.string.forge_xml2block_no_project);
++            return;
++        }
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.forge_xml2block_apply)
++                .setMessage(getString(R.string.forge_xml2block_apply_confirm, title))
++                .setPositiveButton(R.string.forge_xml2block_apply, (d, w) -> applyToLayout())
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++    }
++
++    private void applyToLayout() {
++        String xml = generateXml();
++        try {
++            // Validate exactly like the direct XML editor before touching anything.
++            var parser = new ViewBeanParser(xml);
++            parser.setSkipRoot(true);
++            var parsedLayout = parser.parse();
++            var rootAttrs = parser.getRootAttributes();
++
++            // Backup of the previous layout code.
++            if (originalContent != null) {
++                File backup = new File(getFilesDir(),
++                        "xml2block-backup-" + scId + "-" + title + "-"
++                                + System.currentTimeMillis() + ".xml");
++                try (FileWriter writer = new FileWriter(backup)) {
++                    writer.write(originalContent);
++                }
++            }
++
++            new InjectRootLayoutManager(scId)
++                    .set(title, InjectRootLayoutManager.toRoot(rootAttrs));
++            HistoryViewBean bean = new HistoryViewBean();
++            bean.actionOverride(parsedLayout, jC.a(scId).d(title));
++            var cc = cC.c(scId);
++            if (!cc.c.containsKey(title)) cc.e(title);
++            cc.a(title);
++            cc.a(title, bean);
++            jC.a(scId).c.put(title, parsedLayout);
++            SketchwareUtil.toast(R.string.forge_xml2block_applied);
++            setResult(RESULT_OK);
++            finish();
++        } catch (Exception e) {
++            status.setText(getString(R.string.forge_xml2block_invalid, String.valueOf(e.getMessage())));
++        }
++    }
++
++    private TextView label(String text, int size, int color, boolean bold) {
++        TextView view = new TextView(this);
++        view.setText(text);
++        view.setTextSize(size);
++        view.setTextColor(color);
++        if (bold) view.setTypeface(Typeface.DEFAULT_BOLD);
++        return view;
++    }
++
++    private Button actionButton(String text, int color) {
++        Button button = new Button(this);
++        button.setText(text);
++        button.setTextColor(Color.WHITE);
++        button.setAllCaps(false);
++        button.setBackground(rounded(color, ORANGE_GLOW, 12));
++        return button;
++    }
++
++    private GradientDrawable rounded(int fill, int stroke, int radiusDp) {
++        GradientDrawable drawable = new GradientDrawable();
++        drawable.setColor(fill);
++        drawable.setCornerRadius(dp(radiusDp));
++        drawable.setStroke(dp(1), stroke);
++        return drawable;
++    }
++
++    private LinearLayout.LayoutParams matchWrap() {
++        return new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
++    }
++
++    private LinearLayout.LayoutParams wrapWrap() {
++        return new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
++    }
++
++    private LinearLayout.LayoutParams weight() {
++        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
++                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        lp.rightMargin = dp(8);
++        return lp;
++    }
++
++    private int dp(int value) {
++        return Math.round(value * getResources().getDisplayMetrics().density);
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/iconcreator/IconCreatorActivity.java b/app/src/main/java/pro/sketchware/activities/iconcreator/IconCreatorActivity.java
 index cb28672..33fdf5c 100644
 --- a/app/src/main/java/pro/sketchware/activities/iconcreator/IconCreatorActivity.java
@@ -37653,6 +38270,22 @@ index 0000000..772b75d
 +    <path android:fillColor="@android:color/white"
 +        android:pathData="M12,4.5C7,4.5 2.73,7.61 1,12c1.73,4.39 6,7.5 11,7.5s9.27,-3.11 11,-7.5c-1.73,-4.39 -6,-7.5 -11,-7.5zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5zM12,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3 3,-1.34 3,-3 -1.34,-3 -3,-3z"/>
 +</vector>
+diff --git a/app/src/main/res/drawable/ic_forge_puzzle.xml b/app/src/main/res/drawable/ic_forge_puzzle.xml
+new file mode 100644
+index 0000000..246418f
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_forge_puzzle.xml
+@@ -0,0 +1,10 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M20.5,11H19V7c0,-1.1 -0.9,-2 -2,-2h-4V3.5C13,2.12 11.88,1 10.5,1S8,2.12 8,3.5V5H4c-1.1,0 -2,0.9 -2,2v3.8h1.5c1.49,0 2.7,1.21 2.7,2.7s-1.21,2.7 -2.7,2.7H2V20c0,1.1 0.9,2 2,2h3.8v-1.5c0,-1.49 1.21,-2.7 2.7,-2.7 1.49,0 2.7,1.21 2.7,2.7V22H17c1.1,0 2,-0.9 2,-2v-4h1.5c1.38,0 2.5,-1.12 2.5,-2.5S21.88,11 20.5,11zM10.5,3c0.28,0 0.5,0.22 0.5,0.5V7h6v6h3.5c0.28,0 0.5,0.22 0.5,0.5s-0.22,0.5 -0.5,0.5H17v6h-3.8c0,-1.24 -0.51,-2.37 -1.33,-3.17C11.06,11.51 9.93,11 8.7,11H4V7h6V3.5c0,-0.28 0.22,-0.5 0.5,-0.5z"/>
++</vector>
 diff --git a/app/src/main/res/drawable/ic_forge_unlink.xml b/app/src/main/res/drawable/ic_forge_unlink.xml
 new file mode 100644
 index 0000000..3382d88
@@ -46449,13 +47082,20 @@ index 478d214..8206fe1 100644
  </menu>
 \ No newline at end of file
 diff --git a/app/src/main/res/menu/design_view_menu.xml b/app/src/main/res/menu/design_view_menu.xml
-index f0ba2d1..f4ac4a3 100644
+index f0ba2d1..a03d25b 100644
 --- a/app/src/main/res/menu/design_view_menu.xml
 +++ b/app/src/main/res/menu/design_view_menu.xml
-@@ -1,18 +1,25 @@
+@@ -1,18 +1,32 @@
  <menu xmlns:android="http://schemas.android.com/apk/res/android"
      xmlns:app="http://schemas.android.com/apk/res-auto">
  
++    <item
++        android:id="@+id/menu_view_xml2block"
++        android:icon="@drawable/ic_forge_puzzle"
++        android:orderInCategory="80"
++        android:title="@string/forge_xml2block_title"
++        app:showAsAction="always" />
++
 +    <item
 +        android:id="@+id/menu_view_hierarchy"
 +        android:icon="@drawable/ic_mtrl_ai_tree"
@@ -46501,10 +47141,21 @@ index 1eaee06..16c5b60 100644
          android:showAsAction="never" />
  </menu>
 diff --git a/app/src/main/res/menu/logic_menu.xml b/app/src/main/res/menu/logic_menu.xml
-index 7aa1668..42f47e1 100644
+index 7aa1668..66aeca6 100644
 --- a/app/src/main/res/menu/logic_menu.xml
 +++ b/app/src/main/res/menu/logic_menu.xml
-@@ -5,28 +5,28 @@
+@@ -1,32 +1,39 @@
+ <menu xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto">
+ 
++    <item
++        android:id="@+id/menu_logic_xml2block"
++        android:icon="@drawable/ic_forge_puzzle"
++        android:orderInCategory="90"
++        android:title="@string/forge_xml2block_title"
++        app:showAsAction="always" />
++
+     <item
          android:id="@+id/menu_logic_showsource"
          android:icon="@drawable/ic_mtrl_code"
          android:orderInCategory="100"
@@ -51992,10 +52643,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..f09a7d0
+index 0000000..84d52f0
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3954 @@
+@@ -0,0 +1,3975 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -55949,6 +56600,27 @@ index 0000000..f09a7d0
 +    <string name="infinyte_profile_provider_hint">Adiciona teus próprios provedores e chaves de API. O Forge não cobra nada.</string>
 +    <string name="infinyte_profile_change_provider">Trocar provedor ou chave</string>
 +    <string name="infinyte_forge_google_web_client_id" formatted="false">242181838059-cbvui434rjmn2gqcppud2dofno24nf8b.apps.googleusercontent.com</string>
++    <string name="forge_xml2block_title">Xml2Block</string>
++    <string name="forge_xml2block_hint">Cole o código XML do layout e transforme em blocos editáveis. Mude os valores nos blocos e aplique de volta no layout.</string>
++    <string name="forge_xml2block_paste_hint">Cole seu XML de layout aqui</string>
++    <string name="forge_xml2block_convert">Código em blocos</string>
++    <string name="forge_xml2block_view_code">Ver código</string>
++    <string name="forge_xml2block_apply">Aplicar no layout</string>
++    <string name="forge_xml2block_empty">Cole algum código XML primeiro.</string>
++    <string name="forge_xml2block_invalid">XML inválido: %1$s</string>
++    <string name="forge_xml2block_converted">Código convertido em blocos. Edite os valores nos blocos laranja.</string>
++    <string name="forge_xml2block_code_updated">Código atualizado a partir dos blocos.</string>
++    <string name="forge_xml2block_no_project">Abra um layout do projeto primeiro para aplicar.</string>
++    <string name="forge_xml2block_apply_confirm">Aplicar estes blocos em %1$s? Um backup do layout atual é salvo antes.</string>
++    <string name="forge_xml2block_applied">Blocos aplicados no layout.</string>
++    <string name="forge_xml2block_layout_block">XML Layout : %1$s</string>
++    <string name="forge_xml2block_convert_block">Convert : %1$s</string>
++    <string name="forge_xml2block_ns_android">Declare Android Namespace</string>
++    <string name="forge_xml2block_ns_app">Declare App Namespace</string>
++    <string name="forge_xml2block_ns_tools">Declare Tools Namespace</string>
++    <string name="forge_xml2block_ns_other">Declare %1$s Namespace</string>
++    <string name="forge_xml2block_attr_label">Resource Prefix : %1$s    %2$s</string>
++    <string name="forge_xml2block_text_block">Texto</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -56374,7 +57046,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..4760f7e 100644
+index 8d0ca8a..bc34c98 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -56423,7 +57095,7 @@ index 8d0ca8a..4760f7e 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1680 @@ Please try again later"</string>
+@@ -2288,4 +2290,1701 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -58103,6 +58775,27 @@ index 8d0ca8a..4760f7e 100644
 +    <string name="infinyte_profile_provider_hint">Add your own providers and API keys. Nothing is charged by Forge.</string>
 +    <string name="infinyte_profile_change_provider">Change provider or key</string>
 +    <string name="infinyte_forge_google_web_client_id" formatted="false">242181838059-cbvui434rjmn2gqcppud2dofno24nf8b.apps.googleusercontent.com</string>
++    <string name="forge_xml2block_title">Xml2Block</string>
++    <string name="forge_xml2block_hint">Paste layout XML code and turn it into editable blocks. Change values in the blocks and apply back to the layout.</string>
++    <string name="forge_xml2block_paste_hint">Paste your layout XML here</string>
++    <string name="forge_xml2block_convert">Code to blocks</string>
++    <string name="forge_xml2block_view_code">View code</string>
++    <string name="forge_xml2block_apply">Apply to layout</string>
++    <string name="forge_xml2block_empty">Paste some XML code first.</string>
++    <string name="forge_xml2block_invalid">Invalid XML: %1$s</string>
++    <string name="forge_xml2block_converted">Code converted into blocks. Edit the values in the orange blocks.</string>
++    <string name="forge_xml2block_code_updated">Code updated from the blocks.</string>
++    <string name="forge_xml2block_no_project">Open a project layout first to apply.</string>
++    <string name="forge_xml2block_apply_confirm">Apply these blocks to %1$s? A backup of the current layout is saved first.</string>
++    <string name="forge_xml2block_applied">Blocks applied to the layout.</string>
++    <string name="forge_xml2block_layout_block">XML Layout : %1$s</string>
++    <string name="forge_xml2block_convert_block">Convert : %1$s</string>
++    <string name="forge_xml2block_ns_android">Declare Android Namespace</string>
++    <string name="forge_xml2block_ns_app">Declare App Namespace</string>
++    <string name="forge_xml2block_ns_tools">Declare Tools Namespace</string>
++    <string name="forge_xml2block_ns_other">Declare %1$s Namespace</string>
++    <string name="forge_xml2block_attr_label">Resource Prefix : %1$s    %2$s</string>
++    <string name="forge_xml2block_text_block">Text</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
