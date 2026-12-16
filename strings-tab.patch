@@ -46,10 +46,18 @@ index c13ebca..1c3a262 100644
  
      implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043..98f0b1d 100644
+index e8c8043..fa88746 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -14,6 +14,17 @@
+@@ -4,6 +4,7 @@
+ 
+     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
++    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+     <uses-permission android:name="android.permission.VIBRATE" />
+     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+@@ -14,6 +15,17 @@
      <uses-permission android:name="android.permission.WAKE_LOCK" />
      <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
      <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -67,7 +75,7 @@ index e8c8043..98f0b1d 100644
  
      <application
          android:name=".SketchApplication"
-@@ -26,6 +37,10 @@
+@@ -26,6 +38,10 @@
          android:theme="@style/Theme.SketchwarePro"
          android:usesCleartextTraffic="true"
          tools:targetApi="p">
@@ -78,7 +86,7 @@ index e8c8043..98f0b1d 100644
          <activity
              android:name=".activities.iconcreator.IconCreatorActivity"
              android:exported="false"
-@@ -85,7 +100,7 @@
+@@ -85,7 +101,7 @@
              android:windowSoftInputMode="stateHidden"
              android:theme="@style/Theme.SketchwarePro.SmallToolbar" />
          <activity
@@ -87,7 +95,7 @@ index e8c8043..98f0b1d 100644
              android:configChanges="orientation|screenSize"
              android:exported="true"
              android:theme="@style/Theme.SketchwarePro.Starting">
-@@ -94,6 +109,12 @@
+@@ -94,6 +110,12 @@
  
                  <category android:name="android.intent.category.LAUNCHER" />
              </intent-filter>
@@ -100,7 +108,7 @@ index e8c8043..98f0b1d 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
  
-@@ -209,6 +230,45 @@
+@@ -209,6 +231,45 @@
          <activity
              android:name="com.besome.sketch.editor.manage.library.firebase.ManageFirebaseActivity"
              android:configChanges="orientation|screenSize" />
@@ -146,12 +154,16 @@ index e8c8043..98f0b1d 100644
          <activity
              android:name="com.besome.sketch.editor.manage.library.admob.ManageAdmobActivity"
              android:configChanges="orientation|screenSize" />
-@@ -313,6 +373,10 @@
+@@ -313,6 +374,14 @@
              android:name=".activities.editor.view.ViewCodeEditorActivity"
              android:configChanges="orientation|screenSize" />
  
 +        <activity
 +            android:name=".activities.editor.view.Xml2BlockActivity"
++            android:configChanges="orientation|screenSize" />
++
++        <activity
++            android:name=".activities.editor.view.WirelessDebuggingActivity"
 +            android:configChanges="orientation|screenSize" />
 +
          <activity
@@ -6289,7 +6301,7 @@ index 95151e7..6f36d90 100644
                      binding.editor.setTextSize(editorFontSize);
                  })
 diff --git a/app/src/main/java/com/besome/sketch/design/DesignActivity.java b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
-index eaf71b8..9ce5b24 100644
+index eaf71b8..bc440c0 100644
 --- a/app/src/main/java/com/besome/sketch/design/DesignActivity.java
 +++ b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
 @@ -63,7 +63,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -6350,7 +6362,21 @@ index eaf71b8..9ce5b24 100644
      }
  
      @Override
-@@ -363,23 +365,23 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -351,6 +353,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+      * Opens the debug APK to install.
+      */
+     private void installBuiltApk() {
++        if (pro.sketchware.activities.editor.view.WirelessDebuggingActivity
++                .isRemoteEnabled(this, sc_id)
++                && pro.sketchware.activities.editor.view.WirelessDebuggingActivity
++                .selectedHost(this) != null) {
++            installOnTestDevice();
++            return;
++        }
+         if (!ConfigActivity.isSettingEnabled(ConfigActivity.SETTING_ROOT_AUTO_INSTALL_PROJECTS)) {
+             requestPackageInstallerInstall();
+         } else {
+@@ -363,29 +372,56 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
                      Shell.cmd("cat " + apkUri + " | pm install -S " + length).to(stdout, stderr).submit(result -> {
                          if (result.isSuccess()) {
@@ -6378,7 +6404,40 @@ index eaf71b8..9ce5b24 100644
                      requestPackageInstallerInstall();
                  }
              });
-@@ -466,58 +468,62 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+         }
+     }
+ 
++    /** Installs and launches the built APK on the selected wireless test device. */
++    private void installOnTestDevice() {
++        String host = pro.sketchware.activities.editor.view.WirelessDebuggingActivity
++                .selectedHost(this);
++        int port = pro.sketchware.activities.editor.view.WirelessDebuggingActivity
++                .selectedPort(this);
++        SketchwareUtil.toast(getString(R.string.forge_wireless_installing_remote,
++                host + ":" + port));
++        new Thread(() -> {
++            try (pro.sketchware.tools.AdbClient client = new pro.sketchware.tools.AdbClient(
++                    pro.sketchware.activities.editor.view.WirelessDebuggingActivity
++                            .adbKeyFile(this))) {
++                client.connect(host, port);
++                client.installAndLaunch(new File(q.finalToInstallApkPath), q.packageName);
++                runOnUiThread(() -> SketchwareUtil.toast(
++                        R.string.forge_wireless_installed_remote));
++            } catch (Exception e) {
++                runOnUiThread(() -> {
++                    SketchwareUtil.toastError(getString(
++                            R.string.forge_wireless_remote_failed,
++                            String.valueOf(e.getMessage())), Toast.LENGTH_LONG);
++                    requestPackageInstallerInstall();
++                });
++            }
++        }).start();
++    }
++
+     private void requestPackageInstallerInstall() {
+         Intent intent = new Intent(Intent.ACTION_VIEW);
+         Uri apkUri = FileProvider.getUriForFile(getApplicationContext(), getApplicationContext().getPackageName() + ".provider", new File(q.finalToInstallApkPath));
+@@ -466,58 +502,69 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          findViewById(R.id.file_name_container).setOnClickListener(this);
  
          btnRun = findViewById(R.id.btn_run);
@@ -6458,10 +6517,17 @@ index eaf71b8..9ce5b24 100644
 +            }
 +            return true;
 +        });
++        bottomMenu.add(Menu.NONE, 9, Menu.NONE, R.string.forge_wireless_title).setOnMenuItemClickListener(item -> {
++            android.content.Intent wirelessIntent = new android.content.Intent(this,
++                    pro.sketchware.activities.editor.view.WirelessDebuggingActivity.class);
++            wirelessIntent.putExtra("sc_id", sc_id);
++            startActivity(wirelessIntent);
++            return true;
++        });
          bottomPopupMenu.setOnDismissListener(menu -> btnOptions.setChecked(false));
  
          xmlLayoutOrientation = findViewById(R.id.img_orientation);
-@@ -545,12 +551,14 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -545,12 +592,14 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                  }
                  if (position == 0) {
                      bottomMenu.findItem(7).setVisible(true);
@@ -6476,7 +6542,7 @@ index eaf71b8..9ce5b24 100644
                      if (viewTabAdapter != null) {
                          xmlLayoutOrientation.setImageResource(R.drawable.ic_mtrl_code);
                          viewTabAdapter.showHidePropertyView(false);
-@@ -558,8 +566,9 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -558,8 +607,9 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                              eventTabAdapter.refreshEvents();
                          }
                      }
@@ -6487,7 +6553,7 @@ index eaf71b8..9ce5b24 100644
                      if (viewTabAdapter != null) {
                          xmlLayoutOrientation.setImageResource(R.drawable.ic_mtrl_code);
                          viewTabAdapter.showHidePropertyView(false);
-@@ -567,7 +576,24 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -567,7 +617,24 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                              componentTabAdapter.refreshData();
                          }
                      }
@@ -6501,18 +6567,18 @@ index eaf71b8..9ce5b24 100644
 +                    if (stringsTabAdapter != null) {
 +                        stringsTabAdapter.refreshData();
 +                    }
-+                }
+                 }
 +                View viewProperty = findViewById(R.id.view_property);
 +                if (viewProperty != null) {
 +                    // Fora da aba View o painel de propriedades nao pode
 +                    // ficar sobre o FAB "+" nem sobre o Executar.
 +                    viewProperty.setVisibility(position == 0 ? View.VISIBLE : View.GONE);
-                 }
++                }
 +                setupRunButtons();
                  refresh();
                  currentTabNumber = position;
              }
-@@ -648,13 +674,49 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -648,13 +715,49 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          }
      }
  
@@ -6563,7 +6629,7 @@ index eaf71b8..9ce5b24 100644
          long freeMegabytes = GB.c();
          if (freeMegabytes < 100L && freeMegabytes > 0L) {
              warnAboutInsufficientStorageSpace();
-@@ -796,7 +858,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -796,7 +899,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                  if (isFinishing()) return;
                  h();
                  if (code.isEmpty()) {
@@ -6572,7 +6638,7 @@ index eaf71b8..9ce5b24 100644
                      return;
                  }
                  var scheme = filename.endsWith(".xml") ? CodeViewerActivity.SCHEME_XML : CodeViewerActivity.SCHEME_JAVA;
-@@ -1077,7 +1139,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1077,7 +1180,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              try {
                  var q = activity.q;
                  var sc_id = DesignActivity.sc_id;
@@ -6581,7 +6647,7 @@ index eaf71b8..9ce5b24 100644
                  FileUtil.deleteFile(q.projectMyscPath);
  
                  q.c(activity.getApplicationContext());
-@@ -1098,7 +1160,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1098,7 +1201,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      }
                  }
  
@@ -6590,7 +6656,7 @@ index eaf71b8..9ce5b24 100644
                  kC kC = jC.d(sc_id);
                  kC.b(q.resDirectoryPath + File.separator + "drawable-xhdpi");
                  kC = jC.d(sc_id);
-@@ -1122,19 +1184,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1122,19 +1225,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6613,7 +6679,7 @@ index eaf71b8..9ce5b24 100644
                  builder.generateViewBinding();
                  if (canceled) {
                      return;
-@@ -1145,7 +1207,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1145,7 +1248,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6622,7 +6688,7 @@ index eaf71b8..9ce5b24 100644
                  builder.compileJavaCode();
                  if (canceled) {
                      return;
-@@ -1169,19 +1231,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1169,19 +1272,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6645,7 +6711,7 @@ index eaf71b8..9ce5b24 100644
                  builder.signDebugApk();
                  if (canceled) {
                      return;
-@@ -1196,23 +1258,23 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1196,23 +1299,23 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
                      MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(activity);
                      if (isMissingDirectory) {
@@ -6677,7 +6743,7 @@ index eaf71b8..9ce5b24 100644
                      dialog.show();
                  });
              } catch (zy zy) {
-@@ -1240,7 +1302,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1240,7 +1343,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      updateNotification(progress + " (" + step + " / " + totalSteps + ")");
                  }
                  progressText.setText(progress);
@@ -6686,7 +6752,7 @@ index eaf71b8..9ce5b24 100644
                  progressBar.setProgress(progressInt, true);
                  Log.d("DesignActivity$BuildTask", step + " / " + totalSteps);
              });
-@@ -1265,7 +1327,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1265,7 +1368,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
          public void cancelBuild() {
              canceled = true;
@@ -6695,7 +6761,7 @@ index eaf71b8..9ce5b24 100644
              if (isShowingNotification) {
                  notificationManager.cancel(notificationId);
                  isShowingNotification = false;
-@@ -1287,11 +1349,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1287,11 +1390,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
                  NotificationCompat.Builder builder = new NotificationCompat.Builder(activity, CHANNEL_ID)
                          .setSmallIcon(R.drawable.ic_mtrl_code)
@@ -6709,7 +6775,7 @@ index eaf71b8..9ce5b24 100644
  
                  notificationManager.notify(notificationId, builder.build());
                  isShowingNotification = true;
-@@ -1304,7 +1366,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1304,7 +1407,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
              NotificationCompat.Builder builder = new NotificationCompat.Builder(activity, CHANNEL_ID)
                      .setSmallIcon(R.drawable.ic_mtrl_code)
@@ -6718,7 +6784,7 @@ index eaf71b8..9ce5b24 100644
                      .setContentText(progress)
                      .setOngoing(true)
                      .setProgress(0, 0, true)
-@@ -1326,7 +1388,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1326,7 +1429,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              if (activity == null) return;
  
              CharSequence name = "Build Notifications";
@@ -6727,7 +6793,7 @@ index eaf71b8..9ce5b24 100644
              int importance = NotificationManager.IMPORTANCE_LOW;
              NotificationChannel channel = new NotificationChannel(CHANNEL_ID, name, importance);
              channel.setDescription(description);
-@@ -1497,12 +1559,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1497,12 +1600,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              labels = new String[]{
                      Helper.getResString(R.string.design_tab_title_view),
                      Helper.getResString(R.string.design_tab_title_event),
@@ -6743,7 +6809,7 @@ index eaf71b8..9ce5b24 100644
          }
  
          @Override
-@@ -1518,8 +1581,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1518,8 +1622,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                  viewTabAdapter = (ViewEditorFragment) fragment;
              } else if (position == 1) {
                  eventTabAdapter = (rs) fragment;
@@ -6755,7 +6821,7 @@ index eaf71b8..9ce5b24 100644
              }
  
              return fragment;
-@@ -1530,8 +1595,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1530,8 +1636,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          public Fragment getItem(int position) {
              if (position == 0) {
                  return new ViewEditorFragment();
@@ -22199,6 +22265,403 @@ index ff7887e..506b838 100644
              }
          } catch (Exception e) {
              SketchwareUtil.toastError(e.toString());
+diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java
+new file mode 100644
+index 0000000..a4b8f95
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java
+@@ -0,0 +1,391 @@
++package pro.sketchware.activities.editor.view;
++
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.net.nsd.NsdManager;
++import android.net.nsd.NsdServiceInfo;
++import android.net.wifi.WifiManager;
++import android.os.Bundle;
++import android.text.InputType;
++import android.view.View;
++import android.widget.EditText;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++
++import androidx.appcompat.widget.SwitchCompat;
++
++import com.besome.sketch.lib.base.BaseAppCompatActivity;
++import com.google.android.material.appbar.MaterialToolbar;
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++import com.google.android.material.textfield.TextInputEditText;
++
++import java.io.File;
++import java.util.ArrayList;
++import java.util.List;
++
++import pro.sketchware.R;
++import pro.sketchware.tools.AdbClient;
++import pro.sketchware.utility.SketchwareUtil;
++
++/**
++ * Wireless debugging: discovers test devices over mDNS
++ * (_adb-tls-connect / _adb-tls-pairing), connects through the minimal
++ * ADB client (legacy TCP transport), can run the project remotely after
++ * each build and streams the device Logcat.
++ */
++public class WirelessDebuggingActivity extends BaseAppCompatActivity {
++
++    public static final String PREFS = "forge_wireless";
++
++    private String scId;
++    private SharedPreferences prefs;
++    private TextView deviceName;
++    private TextView deviceStatus;
++    private TextView nearbyStatus;
++    private LinearLayout deviceList;
++    private NsdManager nsdManager;
++    private WifiManager.MulticastLock multicastLock;
++    private final List<NsdManager.DiscoveryListener> listeners = new ArrayList<>();
++    private final List<Device> devices = new ArrayList<>();
++
++    private static class Device {
++        String name;
++        String host;
++        int port;
++        boolean pairing;
++    }
++
++    public static boolean isRemoteEnabled(Context context, String scId) {
++        return context.getSharedPreferences(PREFS, MODE_PRIVATE)
++                .getBoolean("remote_" + scId, false);
++    }
++
++    public static String selectedHost(Context context) {
++        return context.getSharedPreferences(PREFS, MODE_PRIVATE)
++                .getString("host", null);
++    }
++
++    public static int selectedPort(Context context) {
++        return context.getSharedPreferences(PREFS, MODE_PRIVATE)
++                .getInt("port", 5555);
++    }
++
++    public static File adbKeyFile(Context context) {
++        return new File(context.getFilesDir(), "forge_adb_key.properties");
++    }
++
++    @Override
++    public void onCreate(Bundle savedInstanceState) {
++        enableEdgeToEdgeNoContrast();
++        super.onCreate(savedInstanceState);
++        setContentView(R.layout.activity_wireless_debugging);
++        scId = getIntent().getStringExtra("sc_id");
++        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
++
++        MaterialToolbar toolbar = findViewById(R.id.toolbar);
++        toolbar.setNavigationOnClickListener(v -> finish());
++
++        deviceName = findViewById(R.id.device_name);
++        deviceStatus = findViewById(R.id.device_status);
++        nearbyStatus = findViewById(R.id.nearby_status);
++        deviceList = findViewById(R.id.device_list);
++        refreshSelected();
++
++        SwitchCompat switchRemote = findViewById(R.id.switch_remote);
++        switchRemote.setChecked(isRemoteEnabled(this, scId));
++        switchRemote.setOnCheckedChangeListener((button, checked) ->
++                prefs.edit().putBoolean("remote_" + scId, checked).apply());
++
++        findViewById(R.id.btn_search_again).setOnClickListener(v -> startDiscovery());
++
++        View advancedPanel = findViewById(R.id.advanced_panel);
++        findViewById(R.id.btn_advanced).setOnClickListener(v ->
++                advancedPanel.setVisibility(advancedPanel.getVisibility() == View.VISIBLE
++                        ? View.GONE : View.VISIBLE));
++
++        TextInputEditText inputIp = findViewById(R.id.input_ip);
++        TextInputEditText inputPort = findViewById(R.id.input_port);
++        TextInputEditText inputCode = findViewById(R.id.input_code);
++        String savedHost = selectedHost(this);
++        if (savedHost != null) inputIp.setText(savedHost);
++        inputPort.setText(String.valueOf(selectedPort(this)));
++
++        findViewById(R.id.btn_test).setOnClickListener(v ->
++                connect(inputIp, inputPort, inputCode, false));
++        findViewById(R.id.btn_connect).setOnClickListener(v ->
++                connect(inputIp, inputPort, inputCode, true));
++        findViewById(R.id.btn_logcat).setOnClickListener(v -> openLogcat());
++
++        startDiscovery();
++    }
++
++    @Override
++    protected void onDestroy() {
++        stopDiscovery();
++        super.onDestroy();
++    }
++
++    private void refreshSelected() {
++        String host = selectedHost(this);
++        if (host == null) {
++            deviceName.setText(R.string.forge_wireless_no_device);
++            deviceStatus.setText(R.string.forge_wireless_choose);
++        } else {
++            String label = host + ":" + selectedPort(this);
++            deviceName.setText(label);
++            deviceStatus.setText(getString(R.string.forge_wireless_selected, label));
++        }
++    }
++
++    private void startDiscovery() {
++        stopDiscovery();
++        devices.clear();
++        deviceList.removeAllViews();
++        nearbyStatus.setText(R.string.forge_wireless_searching);
++        try {
++            WifiManager wifi = (WifiManager) getApplicationContext()
++                    .getSystemService(Context.WIFI_SERVICE);
++            if (wifi != null) {
++                multicastLock = wifi.createMulticastLock("forge-wireless");
++                multicastLock.setReferenceCounted(false);
++                multicastLock.acquire();
++            }
++            nsdManager = (NsdManager) getSystemService(Context.NSD_SERVICE);
++            if (nsdManager == null) {
++                nearbyStatus.setText(R.string.forge_wireless_none_found);
++                return;
++            }
++            discover("_adb-tls-connect._tcp", false);
++            discover("_adb-tls-pairing._tcp", true);
++            // Give discovery a few seconds before showing the empty hint.
++            nearbyStatus.postDelayed(() -> {
++                if (devices.isEmpty()) {
++                    nearbyStatus.setText(R.string.forge_wireless_none_found);
++                }
++            }, 6000);
++        } catch (Exception e) {
++            nearbyStatus.setText(R.string.forge_wireless_none_found);
++        }
++    }
++
++    private void discover(String serviceType, boolean pairing) {
++        NsdManager.DiscoveryListener listener = new NsdManager.DiscoveryListener() {
++            @Override
++            public void onDiscoveryStarted(String type) {
++            }
++
++            @Override
++            public void onServiceFound(NsdServiceInfo info) {
++                nsdManager.resolveService(info, new NsdManager.ResolveListener() {
++                    @Override
++                    public void onResolveFailed(NsdServiceInfo serviceInfo, int errorCode) {
++                    }
++
++                    @Override
++                    public void onServiceResolved(NsdServiceInfo resolved) {
++                        runOnUiThread(() -> addDevice(resolved, pairing));
++                    }
++                });
++            }
++
++            @Override
++            public void onServiceLost(NsdServiceInfo info) {
++            }
++
++            @Override
++            public void onDiscoveryStopped(String type) {
++            }
++
++            @Override
++            public void onStartDiscoveryFailed(String type, int errorCode) {
++            }
++
++            @Override
++            public void onStopDiscoveryFailed(String type, int errorCode) {
++            }
++        };
++        listeners.add(listener);
++        try {
++            nsdManager.discoverServices(serviceType,
++                    NsdManager.PROTOCOL_DNS_SD, listener);
++        } catch (Exception ignored) {
++        }
++    }
++
++    private void stopDiscovery() {
++        if (nsdManager != null) {
++            for (NsdManager.DiscoveryListener listener : listeners) {
++                try {
++                    nsdManager.stopServiceDiscovery(listener);
++                } catch (Exception ignored) {
++                }
++            }
++        }
++        listeners.clear();
++        if (multicastLock != null && multicastLock.isHeld()) {
++            multicastLock.release();
++        }
++        multicastLock = null;
++    }
++
++    private void addDevice(NsdServiceInfo info, boolean pairing) {
++        if (info.getHost() == null) return;
++        Device device = new Device();
++        device.name = info.getServiceName();
++        device.host = info.getHost().getHostAddress();
++        device.port = info.getPort();
++        device.pairing = pairing;
++        for (Device existing : devices) {
++            if (existing.host.equals(device.host) && existing.port == device.port) return;
++        }
++        devices.add(device);
++        nearbyStatus.setText("");
++        MaterialButton button = new MaterialButton(this);
++        button.setAllCaps(false);
++        button.setText(device.name + "\n" + device.host + ":" + device.port + " — "
++                + getString(pairing ? R.string.forge_wireless_pairing_service
++                : R.string.forge_wireless_connect_service));
++        button.setOnClickListener(v -> {
++            if (pairing) {
++                showPairingDialog(device);
++            } else {
++                connectTo(device.host, device.port, true);
++            }
++        });
++        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        lp.topMargin = 8;
++        deviceList.addView(button, lp);
++    }
++
++    private void showPairingDialog(Device device) {
++        EditText codeInput = new EditText(this);
++        codeInput.setInputType(InputType.TYPE_CLASS_NUMBER);
++        codeInput.setHint(R.string.forge_wireless_code_hint);
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(getString(R.string.forge_wireless_pair_dialog_title, device.name))
++                .setMessage(R.string.forge_wireless_pair_dialog_msg)
++                .setView(codeInput)
++                .setPositiveButton(R.string.forge_wireless_connect, (dialog, which) -> {
++                    prefs.edit()
++                            .putString("pair_code_" + device.host,
++                                    codeInput.getText().toString().trim())
++                            .putString("host", device.host)
++                            .putInt("port", 5555)
++                            .apply();
++                    refreshSelected();
++                    SketchwareUtil.toast(getString(
++                            R.string.forge_wireless_pair_saved, device.host));
++                })
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++    }
++
++    private void connect(TextInputEditText inputIp, TextInputEditText inputPort,
++                         TextInputEditText inputCode, boolean select) {
++        String host = String.valueOf(inputIp.getText()).trim();
++        int port = 5555;
++        try {
++            port = Integer.parseInt(String.valueOf(inputPort.getText()).trim());
++        } catch (Exception ignored) {
++        }
++        String code = String.valueOf(inputCode.getText()).trim();
++        if (!code.isEmpty()) {
++            prefs.edit().putString("pair_code_" + host, code).apply();
++        }
++        if (host.isEmpty()) {
++            SketchwareUtil.toastError(R.string.forge_wireless_ip_hint);
++            return;
++        }
++        connectTo(host, port, select);
++    }
++
++    private void connectTo(String host, int port, boolean select) {
++        String label = host + ":" + port;
++        deviceStatus.setText(getString(R.string.forge_wireless_connecting, label));
++        new Thread(() -> {
++            try (AdbClient client = new AdbClient(adbKeyFile(this))) {
++                client.connect(host, port);
++                String model = client.shell("getprop ro.product.model").trim();
++                runOnUiThread(() -> {
++                    if (select) {
++                        prefs.edit().putString("host", host).putInt("port", port).apply();
++                        refreshSelected();
++                    }
++                    deviceStatus.setText(getString(R.string.forge_wireless_connected,
++                            model.isEmpty() ? label : model + " (" + label + ")"));
++                    SketchwareUtil.toast(getString(
++                            R.string.forge_wireless_connected, label));
++                });
++            } catch (Exception e) {
++                runOnUiThread(() -> {
++                    deviceStatus.setText(getString(
++                            R.string.forge_wireless_connect_failed,
++                            String.valueOf(e.getMessage())));
++                    SketchwareUtil.toastError(getString(
++                            R.string.forge_wireless_connect_failed,
++                            String.valueOf(e.getMessage())));
++                });
++            }
++        }).start();
++    }
++
++    private void openLogcat() {
++        String host = selectedHost(this);
++        if (host == null) {
++            SketchwareUtil.toast(R.string.forge_wireless_no_selected_logcat);
++            return;
++        }
++        int port = selectedPort(this);
++        ScrollView scroll = new ScrollView(this);
++        TextView logView = new TextView(this);
++        logView.setTypeface(android.graphics.Typeface.MONOSPACE);
++        logView.setTextSize(11);
++        logView.setPadding(24, 16, 24, 16);
++        logView.setTextIsSelectable(true);
++        scroll.addView(logView);
++        AdbClient client = new AdbClient(adbKeyFile(this));
++        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
++                .setTitle(getString(R.string.forge_wireless_logcat_title,
++                        host + ":" + port))
++                .setView(scroll)
++                .setPositiveButton(android.R.string.ok, (dialog, which) -> client.close())
++                .setOnDismissListener(dialog -> client.close());
++        builder.show();
++        new Thread(() -> {
++            try {
++                client.connect(host, port);
++                client.logcat(line -> runOnUiThread(() -> {
++                    logView.append(line + "\n");
++                    scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
++                }));
++            } catch (Exception e) {
++                runOnUiThread(() -> logView.append(
++                        getString(R.string.forge_wireless_connect_failed,
++                                String.valueOf(e.getMessage())) + "\n"));
++            } finally {
++                client.close();
++            }
++        }).start();
++        // Keep the log bounded.
++        logView.addTextChangedListener(new android.text.TextWatcher() {
++            @Override
++            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
++            }
++
++            @Override
++            public void onTextChanged(CharSequence s, int a, int b, int c) {
++                if (s.length() > 120000) {
++                    logView.setText(s.subSequence(s.length() - 80000, s.length()));
++                }
++            }
++
++            @Override
++            public void afterTextChanged(android.text.Editable s) {
++            }
++        });
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
 index 0000000..3566075
@@ -32537,6 +33000,311 @@ index 33a89c9..6d6eea2 100644
              path = String.format(NATIVE_PATH, sc_id);
              markedPath.add(0, path + ss.getArgValue().toString());
          }
+diff --git a/app/src/main/java/pro/sketchware/tools/AdbClient.java b/app/src/main/java/pro/sketchware/tools/AdbClient.java
+new file mode 100644
+index 0000000..25b9fef
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/tools/AdbClient.java
+@@ -0,0 +1,299 @@
++package pro.sketchware.tools;
++
++import android.util.Base64;
++
++import java.io.ByteArrayOutputStream;
++import java.io.DataInputStream;
++import java.io.DataOutputStream;
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.IOException;
++import java.math.BigInteger;
++import java.net.InetSocketAddress;
++import java.net.Socket;
++import java.nio.ByteBuffer;
++import java.nio.ByteOrder;
++import java.nio.charset.StandardCharsets;
++import java.security.KeyFactory;
++import java.security.KeyPair;
++import java.security.KeyPairGenerator;
++import java.security.interfaces.RSAPrivateKey;
++import java.security.interfaces.RSAPublicKey;
++import java.security.spec.PKCS8EncodedKeySpec;
++import java.security.spec.X509EncodedKeySpec;
++import java.util.Properties;
++
++import javax.crypto.Cipher;
++
++/**
++ * Minimal ADB wire-protocol client (legacy TCP transport, e.g. port 5555
++ * after "adb tcpip 5555"). Supports RSA auth, shell streams, APK install
++ * through "cmd package install" and logcat streaming. The Android 11+
++ * TLS pairing transport (SPAKE2) is not implemented here; devices found
++ * through mDNS pairing services still need a legacy/advanced connection.
++ */
++public class AdbClient implements AutoCloseable {
++
++    private static final int CMD_CNXN = 0x4e584e43;
++    private static final int CMD_AUTH = 0x48545541;
++    private static final int CMD_OPEN = 0x4e45504f;
++    private static final int CMD_OKAY = 0x59414b4f;
++    private static final int CMD_CLSE = 0x45534c43;
++    private static final int CMD_WRTE = 0x45545257;
++    private static final int AUTH_TOKEN = 1;
++    private static final int AUTH_SIGNATURE = 2;
++    private static final int AUTH_RSAPUBLICKEY = 3;
++    private static final int VERSION = 0x01000000;
++    private static final int MAX_DATA = 256 * 1024;
++    // SHA-1 DigestInfo prefix for RSA PKCS#1 v1.5 signing of the auth token.
++    private static final byte[] SHA1_DIGEST_INFO = {
++            0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02,
++            0x1a, 0x05, 0x00, 0x04, 0x14};
++
++    public interface LineCallback {
++        void onLine(String line);
++    }
++
++    private final File keyFile;
++    private Socket socket;
++    private DataInputStream in;
++    private DataOutputStream out;
++    private KeyPair keyPair;
++    private int nextLocalId = 1;
++    private volatile boolean closed;
++
++    public AdbClient(File keyFile) {
++        this.keyFile = keyFile;
++    }
++
++    public void connect(String host, int port) throws Exception {
++        loadOrCreateKey();
++        socket = new Socket();
++        socket.connect(new InetSocketAddress(host, port), 8000);
++        socket.setSoTimeout(30000);
++        socket.setTcpNoDelay(true);
++        in = new DataInputStream(socket.getInputStream());
++        out = new DataOutputStream(socket.getOutputStream());
++        send(CMD_CNXN, VERSION, MAX_DATA,
++                "host::features=shell_v2,cmd\0".getBytes(StandardCharsets.UTF_8));
++        boolean sentSignature = false;
++        boolean sentPublicKey = false;
++        while (true) {
++            Message msg = read();
++            if (msg.command == CMD_CNXN) {
++                return;
++            } else if (msg.command == CMD_AUTH && msg.arg0 == AUTH_TOKEN) {
++                if (!sentSignature) {
++                    send(CMD_AUTH, AUTH_SIGNATURE, 0, signToken(msg.data));
++                    sentSignature = true;
++                } else if (!sentPublicKey) {
++                    String pub = androidPublicKey((RSAPublicKey) keyPair.getPublic())
++                            + " forge@android\0";
++                    send(CMD_AUTH, AUTH_RSAPUBLICKEY, 0,
++                            pub.getBytes(StandardCharsets.UTF_8));
++                    sentPublicKey = true;
++                } else {
++                    throw new IOException("ADB authorization refused by device");
++                }
++            } else {
++                throw new IOException("Unexpected ADB handshake message");
++            }
++        }
++    }
++
++    /** Runs a shell command and returns its combined output. */
++    public String shell(String command) throws Exception {
++        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
++        stream("shell:" + command, null, buffer, null);
++        return buffer.toString("UTF-8");
++    }
++
++    /** Streams logcat lines until close() is called from another thread. */
++    public void logcat(LineCallback callback) throws Exception {
++        socket.setSoTimeout(0);
++        stream("shell:logcat -v time", null, null, callback);
++    }
++
++    /** Installs an APK on the device and optionally launches it. */
++    public String installAndLaunch(File apk, String packageName) throws Exception {
++        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
++        try (FileInputStream fis = new FileInputStream(apk)) {
++            stream("exec:cmd package install -r -S " + apk.length(), fis, buffer, null);
++        }
++        String result = buffer.toString("UTF-8");
++        if (!result.contains("Success")) {
++            throw new IOException("Install failed: " + result.trim());
++        }
++        if (packageName != null && !packageName.isEmpty()) {
++            shell("monkey -p " + packageName
++                    + " -c android.intent.category.LAUNCHER 1");
++        }
++        return result;
++    }
++
++    private void stream(String destination, FileInputStream upload,
++                        ByteArrayOutputStream collect, LineCallback lines) throws Exception {
++        int localId = nextLocalId++;
++        send(CMD_OPEN, localId, 0,
++                (destination + "\0").getBytes(StandardCharsets.UTF_8));
++        int remoteId = -1;
++        boolean uploadDone = upload == null;
++        StringBuilder lineBuffer = new StringBuilder();
++        while (!closed) {
++            Message msg = read();
++            if (msg.command == CMD_OKAY && msg.arg1 == localId) {
++                remoteId = msg.arg0;
++                if (!uploadDone) {
++                    byte[] chunk = new byte[64 * 1024];
++                    int read = upload.read(chunk);
++                    if (read < 0) {
++                        uploadDone = true;
++                        // Half-close: tell the device no more data is coming.
++                        send(CMD_CLSE, localId, remoteId, new byte[0]);
++                    } else {
++                        byte[] data = new byte[read];
++                        System.arraycopy(chunk, 0, data, 0, read);
++                        send(CMD_WRTE, localId, remoteId, data);
++                    }
++                }
++            } else if (msg.command == CMD_WRTE && msg.arg1 == localId) {
++                if (collect != null) collect.write(msg.data);
++                if (lines != null) {
++                    lineBuffer.append(new String(msg.data, StandardCharsets.UTF_8));
++                    int idx;
++                    while ((idx = lineBuffer.indexOf("\n")) >= 0) {
++                        lines.onLine(lineBuffer.substring(0, idx));
++                        lineBuffer.delete(0, idx + 1);
++                    }
++                }
++                send(CMD_OKAY, localId, msg.arg0, new byte[0]);
++            } else if (msg.command == CMD_CLSE && msg.arg1 == localId) {
++                if (remoteId >= 0 && uploadDone) {
++                    try {
++                        send(CMD_CLSE, localId, remoteId, new byte[0]);
++                    } catch (IOException ignored) {
++                    }
++                }
++                return;
++            }
++        }
++    }
++
++    private static class Message {
++        int command;
++        int arg0;
++        int arg1;
++        byte[] data = new byte[0];
++    }
++
++    private synchronized void send(int command, int arg0, int arg1, byte[] data)
++            throws IOException {
++        int checksum = 0;
++        for (byte b : data) checksum += b & 0xff;
++        ByteBuffer header = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN);
++        header.putInt(command);
++        header.putInt(arg0);
++        header.putInt(arg1);
++        header.putInt(data.length);
++        header.putInt(checksum);
++        header.putInt(command ^ 0xffffffff);
++        out.write(header.array());
++        out.write(data);
++        out.flush();
++    }
++
++    private Message read() throws IOException {
++        byte[] headerBytes = new byte[24];
++        in.readFully(headerBytes);
++        ByteBuffer header = ByteBuffer.wrap(headerBytes).order(ByteOrder.LITTLE_ENDIAN);
++        Message msg = new Message();
++        msg.command = header.getInt();
++        msg.arg0 = header.getInt();
++        msg.arg1 = header.getInt();
++        int length = header.getInt();
++        header.getInt(); // checksum, not verified
++        int magic = header.getInt();
++        if (magic != (msg.command ^ 0xffffffff) || length < 0 || length > 4 * 1024 * 1024) {
++            throw new IOException("Invalid ADB message");
++        }
++        msg.data = new byte[length];
++        in.readFully(msg.data);
++        return msg;
++    }
++
++    private byte[] signToken(byte[] token) throws Exception {
++        byte[] digestInfo = new byte[SHA1_DIGEST_INFO.length + token.length];
++        System.arraycopy(SHA1_DIGEST_INFO, 0, digestInfo, 0, SHA1_DIGEST_INFO.length);
++        System.arraycopy(token, 0, digestInfo, SHA1_DIGEST_INFO.length, token.length);
++        Cipher cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding");
++        cipher.init(Cipher.ENCRYPT_MODE, keyPair.getPrivate());
++        return cipher.doFinal(digestInfo);
++    }
++
++    /** Encodes the public key in Android's adbkey format, base64. */
++    private String androidPublicKey(RSAPublicKey pub) {
++        BigInteger n = pub.getModulus();
++        int words = 64; // 2048-bit key
++        BigInteger r32 = BigInteger.ONE.shiftLeft(32);
++        BigInteger n0inv = r32.subtract(
++                n.mod(r32).modInverse(r32)).mod(r32);
++        BigInteger rr = BigInteger.ONE.shiftLeft(words * 64).mod(n);
++        ByteBuffer buf = ByteBuffer.allocate(4 + 4 + words * 4 + words * 4 + 4)
++                .order(ByteOrder.LITTLE_ENDIAN);
++        buf.putInt(words);
++        buf.putInt(n0inv.intValue());
++        putLittleEndian(buf, n, words * 4);
++        putLittleEndian(buf, rr, words * 4);
++        buf.putInt(pub.getPublicExponent().intValue());
++        return Base64.encodeToString(buf.array(), Base64.NO_WRAP);
++    }
++
++    private void putLittleEndian(ByteBuffer buf, BigInteger value, int length) {
++        byte[] big = value.toByteArray();
++        for (int i = 0; i < length; i++) {
++            int idx = big.length - 1 - i;
++            buf.put(idx >= 0 ? big[idx] : 0);
++        }
++    }
++
++    private void loadOrCreateKey() throws Exception {
++        if (keyPair != null) return;
++        if (keyFile.exists()) {
++            Properties props = new Properties();
++            try (FileInputStream fis = new FileInputStream(keyFile)) {
++                props.load(fis);
++            }
++            KeyFactory factory = KeyFactory.getInstance("RSA");
++            RSAPrivateKey priv = (RSAPrivateKey) factory.generatePrivate(
++                    new PKCS8EncodedKeySpec(Base64.decode(
++                            props.getProperty("private"), Base64.DEFAULT)));
++            RSAPublicKey pub = (RSAPublicKey) factory.generatePublic(
++                    new X509EncodedKeySpec(Base64.decode(
++                            props.getProperty("public"), Base64.DEFAULT)));
++            keyPair = new KeyPair(pub, priv);
++            return;
++        }
++        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
++        generator.initialize(2048);
++        keyPair = generator.generateKeyPair();
++        Properties props = new Properties();
++        props.setProperty("private", Base64.encodeToString(
++                keyPair.getPrivate().getEncoded(), Base64.NO_WRAP));
++        props.setProperty("public", Base64.encodeToString(
++                keyPair.getPublic().getEncoded(), Base64.NO_WRAP));
++        if (keyFile.getParentFile() != null) keyFile.getParentFile().mkdirs();
++        try (FileOutputStream fos = new FileOutputStream(keyFile)) {
++            props.store(fos, "Sketchware Forge ADB key");
++        }
++    }
++
++    @Override
++    public void close() {
++        closed = true;
++        try {
++            if (socket != null) socket.close();
++        } catch (IOException ignored) {
++        }
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/utility/CompileErrorIdentifier.java b/app/src/main/java/pro/sketchware/utility/CompileErrorIdentifier.java
 new file mode 100644
 index 0000000..5e1a0b9
@@ -40713,6 +41481,290 @@ index 0000000..dde5bce
 +        app:waveAmplitude="2dp"
 +        app:wavelength="20dp" />
 +</LinearLayout>
+diff --git a/app/src/main/res/layout/activity_wireless_debugging.xml b/app/src/main/res/layout/activity_wireless_debugging.xml
+new file mode 100644
+index 0000000..90a1218
+--- /dev/null
++++ b/app/src/main/res/layout/activity_wireless_debugging.xml
+@@ -0,0 +1,278 @@
++<?xml version="1.0" encoding="utf-8"?>
++<androidx.coordinatorlayout.widget.CoordinatorLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <com.google.android.material.appbar.AppBarLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="?attr/colorSurface"
++        android:fitsSystemWindows="true"
++        app:layout_behavior="com.google.android.material.appbar.AppBarLayout$Behavior">
++
++        <com.google.android.material.appbar.MaterialToolbar
++            android:id="@+id/toolbar"
++            android:layout_width="match_parent"
++            android:layout_height="?attr/actionBarSize"
++            android:title="@string/forge_wireless_title"
++            app:navigationIcon="?attr/homeAsUpIndicator" />
++
++    </com.google.android.material.appbar.AppBarLayout>
++
++    <ScrollView
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior">
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:orientation="vertical"
++            android:padding="16dp">
++
++            <com.google.android.material.card.MaterialCardView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                app:cardCornerRadius="24dp"
++                style="@style/Widget.Material3.CardView.Outlined">
++
++                <LinearLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:orientation="vertical"
++                    android:padding="18dp">
++
++                    <LinearLayout
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:gravity="center_vertical"
++                        android:orientation="horizontal">
++
++                        <ImageView
++                            android:layout_width="56dp"
++                            android:layout_height="56dp"
++                            android:background="?attr/colorPrimaryContainer"
++                            android:contentDescription="@string/forge_wireless_test_device"
++                            android:padding="14dp"
++                            android:src="@drawable/ic_mtrl_devices" />
++
++                        <LinearLayout
++                            android:layout_width="0dp"
++                            android:layout_height="wrap_content"
++                            android:layout_marginStart="14dp"
++                            android:layout_weight="1"
++                            android:orientation="vertical">
++
++                            <TextView
++                                android:layout_width="wrap_content"
++                                android:layout_height="wrap_content"
++                                android:text="@string/forge_wireless_test_device"
++                                android:textAppearance="?attr/textAppearanceBodySmall" />
++
++                            <TextView
++                                android:id="@+id/device_name"
++                                android:layout_width="wrap_content"
++                                android:layout_height="wrap_content"
++                                android:text="@string/forge_wireless_no_device"
++                                android:textAppearance="?attr/textAppearanceTitleLarge"
++                                android:textStyle="bold" />
++
++                        </LinearLayout>
++
++                    </LinearLayout>
++
++                    <TextView
++                        android:id="@+id/device_status"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:layout_marginTop="14dp"
++                        android:text="@string/forge_wireless_choose"
++                        android:textAppearance="?attr/textAppearanceBodyMedium" />
++
++                    <View
++                        android:layout_width="match_parent"
++                        android:layout_height="1dp"
++                        android:layout_marginTop="16dp"
++                        android:layout_marginBottom="16dp"
++                        android:background="?attr/colorOutlineVariant" />
++
++                    <LinearLayout
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:gravity="center_vertical"
++                        android:orientation="horizontal">
++
++                        <TextView
++                            android:layout_width="0dp"
++                            android:layout_height="wrap_content"
++                            android:layout_weight="1"
++                            android:text="@string/forge_wireless_run_remote"
++                            android:textAppearance="?attr/textAppearanceTitleMedium"
++                            android:textStyle="bold" />
++
++                        <androidx.appcompat.widget.SwitchCompat
++                            android:id="@+id/switch_remote"
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content" />
++
++                    </LinearLayout>
++
++                    <TextView
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:layout_marginTop="8dp"
++                        android:text="@string/forge_wireless_run_remote_desc"
++                        android:textAppearance="?attr/textAppearanceBodyMedium" />
++
++                </LinearLayout>
++
++            </com.google.android.material.card.MaterialCardView>
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="24dp"
++                android:gravity="center_vertical"
++                android:orientation="horizontal">
++
++                <TextView
++                    android:layout_width="0dp"
++                    android:layout_height="wrap_content"
++                    android:layout_weight="1"
++                    android:text="@string/forge_wireless_nearby"
++                    android:textAppearance="?attr/textAppearanceTitleMedium"
++                    android:textStyle="bold" />
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/btn_search_again"
++                    style="@style/Widget.Material3.Button.TextButton"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:text="@string/forge_wireless_search_again" />
++
++            </LinearLayout>
++
++            <TextView
++                android:id="@+id/nearby_status"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/forge_wireless_searching"
++                android:textAppearance="?attr/textAppearanceBodyMedium" />
++
++            <LinearLayout
++                android:id="@+id/device_list"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:orientation="vertical" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="14dp"
++                android:text="@string/forge_wireless_instructions"
++                android:textAppearance="?attr/textAppearanceBodyMedium" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/btn_advanced"
++                style="@style/Widget.Material3.Button.OutlinedButton"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="18dp"
++                android:minHeight="56dp"
++                android:text="@string/forge_wireless_advanced" />
++
++            <LinearLayout
++                android:id="@+id/advanced_panel"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="10dp"
++                android:orientation="vertical"
++                android:visibility="gone">
++
++                <com.google.android.material.textfield.TextInputLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:hint="@string/forge_wireless_ip_hint">
++
++                    <com.google.android.material.textfield.TextInputEditText
++                        android:id="@+id/input_ip"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:inputType="text" />
++
++                </com.google.android.material.textfield.TextInputLayout>
++
++                <com.google.android.material.textfield.TextInputLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="8dp"
++                    android:hint="@string/forge_wireless_port_hint">
++
++                    <com.google.android.material.textfield.TextInputEditText
++                        android:id="@+id/input_port"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:inputType="number"
++                        android:text="5555" />
++
++                </com.google.android.material.textfield.TextInputLayout>
++
++                <com.google.android.material.textfield.TextInputLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="8dp"
++                    android:hint="@string/forge_wireless_code_hint">
++
++                    <com.google.android.material.textfield.TextInputEditText
++                        android:id="@+id/input_code"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:inputType="number" />
++
++                </com.google.android.material.textfield.TextInputLayout>
++
++                <LinearLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="12dp"
++                    android:orientation="horizontal">
++
++                    <com.google.android.material.button.MaterialButton
++                        android:id="@+id/btn_test"
++                        style="@style/Widget.Material3.Button.OutlinedButton"
++                        android:layout_width="0dp"
++                        android:layout_height="wrap_content"
++                        android:layout_weight="1"
++                        android:text="@string/forge_wireless_test_connection" />
++
++                    <com.google.android.material.button.MaterialButton
++                        android:id="@+id/btn_connect"
++                        android:layout_width="0dp"
++                        android:layout_height="wrap_content"
++                        android:layout_marginStart="10dp"
++                        android:layout_weight="1"
++                        android:text="@string/forge_wireless_connect" />
++
++                </LinearLayout>
++
++            </LinearLayout>
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/btn_logcat"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="16dp"
++                android:layout_marginBottom="24dp"
++                android:minHeight="56dp"
++                android:text="@string/forge_wireless_open_logcat"
++                app:icon="@drawable/ic_mtrl_terminal" />
++
++        </LinearLayout>
++
++    </ScrollView>
++
++</androidx.coordinatorlayout.widget.CoordinatorLayout>
 diff --git a/app/src/main/res/layout/activity_xml2block.xml b/app/src/main/res/layout/activity_xml2block.xml
 new file mode 100644
 index 0000000..372ec54
@@ -52858,10 +53910,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..c6c5265
+index 0000000..cc14e17
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3988 @@
+@@ -0,0 +1,4020 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -56849,6 +57901,38 @@ index 0000000..c6c5265
 +    <string name="forge_xml2block_custom_on">Coleção personalizada ligada.</string>
 +    <string name="forge_xml2block_custom_off">Coleção personalizada desligada.</string>
 +    <string name="forge_xml2block_custom_block">Use custom block collection</string>
++    <string name="forge_wireless_title">Depuração sem fio</string>
++    <string name="forge_wireless_test_device">Aparelho de teste</string>
++    <string name="forge_wireless_no_device">Nenhum aparelho selecionado</string>
++    <string name="forge_wireless_choose">Escolha um aparelho abaixo para parear ou conectar.</string>
++    <string name="forge_wireless_selected">Selecionado: %1$s</string>
++    <string name="forge_wireless_run_remote">Executar este projeto remotamente</string>
++    <string name="forge_wireless_run_remote_desc">Depois de cada compilação, instala e abre o app no aparelho de teste selecionado. Vale só para este projeto.</string>
++    <string name="forge_wireless_nearby">Aparelhos próximos</string>
++    <string name="forge_wireless_search_again">Buscar de novo</string>
++    <string name="forge_wireless_searching">Buscando aparelhos nesta rede…</string>
++    <string name="forge_wireless_none_found">Nenhum aparelho encontrado. Conecte os dois aparelhos na mesma rede e ative a Depuração sem fio no aparelho de teste. Para parear pela primeira vez, mantenha a janela do código de pareamento aberta, ou use a Conexão avançada.</string>
++    <string name="forge_wireless_instructions">Conecte os dois aparelhos na mesma rede Wi-Fi ou hotspot. No aparelho de teste (Android 11+), abra Depuração sem fio → Parear dispositivo com código de pareamento e mantenha a janela aberta.</string>
++    <string name="forge_wireless_advanced">Conexão avançada</string>
++    <string name="forge_wireless_ip_hint">Endereço IP do aparelho</string>
++    <string name="forge_wireless_port_hint">Porta (5555 para ADB legado)</string>
++    <string name="forge_wireless_code_hint">Código de pareamento (6 dígitos, se aparecer)</string>
++    <string name="forge_wireless_connect">Conectar</string>
++    <string name="forge_wireless_test_connection">Testar conexão</string>
++    <string name="forge_wireless_open_logcat">Abrir Logcat</string>
++    <string name="forge_wireless_logcat_title">Logcat — %1$s</string>
++    <string name="forge_wireless_connecting">Conectando em %1$s…</string>
++    <string name="forge_wireless_connected">Conectado em %1$s</string>
++    <string name="forge_wireless_connect_failed">Não foi possível conectar: %1$s</string>
++    <string name="forge_wireless_pairing_service">Serviço de pareamento — toque para digitar o código</string>
++    <string name="forge_wireless_connect_service">Serviço de conexão</string>
++    <string name="forge_wireless_pair_dialog_title">Parear com %1$s</string>
++    <string name="forge_wireless_pair_dialog_msg">Digite o código de pareamento de 6 dígitos mostrado no aparelho de teste. Atenção: o pareamento TLS do Android 11+ ainda não é suportado no Forge; depois de parear uma vez com um computador, ou com ADB legado na porta 5555 (adb tcpip 5555), use a Conexão avançada para conectar aqui.</string>
++    <string name="forge_wireless_pair_saved">Código de pareamento salvo para %1$s. Use a Conexão avançada com o IP do aparelho e a porta 5555 para conectar.</string>
++    <string name="forge_wireless_no_selected_logcat">Selecione e conecte um aparelho primeiro para abrir o Logcat.</string>
++    <string name="forge_wireless_installing_remote">Instalando no aparelho de teste %1$s…</string>
++    <string name="forge_wireless_installed_remote">Instalado e aberto no aparelho de teste.</string>
++    <string name="forge_wireless_remote_failed">Falha na instalação remota: %1$s. Instalando neste aparelho.</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -57274,7 +58358,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..198da7b 100644
+index 8d0ca8a..4886f68 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -57323,7 +58407,7 @@ index 8d0ca8a..198da7b 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1714 @@ Please try again later"</string>
+@@ -2288,4 +2290,1746 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -59037,6 +60121,38 @@ index 8d0ca8a..198da7b 100644
 +    <string name="forge_xml2block_custom_on">Custom block collection on.</string>
 +    <string name="forge_xml2block_custom_off">Custom block collection off.</string>
 +    <string name="forge_xml2block_custom_block">Use custom block collection</string>
++    <string name="forge_wireless_title">Wireless debugging</string>
++    <string name="forge_wireless_test_device">Test device</string>
++    <string name="forge_wireless_no_device">No device selected</string>
++    <string name="forge_wireless_choose">Choose a device below to pair or connect.</string>
++    <string name="forge_wireless_selected">Selected: %1$s</string>
++    <string name="forge_wireless_run_remote">Run this project remotely</string>
++    <string name="forge_wireless_run_remote_desc">After each build, install and launch the app on the selected test device. Applies to this project only.</string>
++    <string name="forge_wireless_nearby">Nearby devices</string>
++    <string name="forge_wireless_search_again">Search again</string>
++    <string name="forge_wireless_searching">Searching for devices on this network…</string>
++    <string name="forge_wireless_none_found">No devices found. Connect both devices to the same network and enable Wireless debugging on the test device. For first-time pairing, keep its pairing-code dialog open, or use Advanced connection.</string>
++    <string name="forge_wireless_instructions">Connect both devices to the same Wi-Fi network or hotspot. On the test device (Android 11+), open Wireless debugging → Pair device with pairing code and keep the dialog open.</string>
++    <string name="forge_wireless_advanced">Advanced connection</string>
++    <string name="forge_wireless_ip_hint">Device IP address</string>
++    <string name="forge_wireless_port_hint">Port (5555 for legacy ADB)</string>
++    <string name="forge_wireless_code_hint">Pairing code (6 digits, if shown)</string>
++    <string name="forge_wireless_connect">Connect</string>
++    <string name="forge_wireless_test_connection">Test connection</string>
++    <string name="forge_wireless_open_logcat">Open Logcat</string>
++    <string name="forge_wireless_logcat_title">Logcat — %1$s</string>
++    <string name="forge_wireless_connecting">Connecting to %1$s…</string>
++    <string name="forge_wireless_connected">Connected to %1$s</string>
++    <string name="forge_wireless_connect_failed">Could not connect: %1$s</string>
++    <string name="forge_wireless_pairing_service">Pairing service — tap to enter the pairing code</string>
++    <string name="forge_wireless_connect_service">Connection service</string>
++    <string name="forge_wireless_pair_dialog_title">Pair with %1$s</string>
++    <string name="forge_wireless_pair_dialog_msg">Enter the 6-digit pairing code shown on the test device. Note: Android 11+ TLS pairing is not supported yet in Forge; after pairing once with a computer, or with legacy ADB on port 5555 (adb tcpip 5555), use Advanced connection to connect here.</string>
++    <string name="forge_wireless_pair_saved">Pairing code saved for %1$s. Use Advanced connection with the device IP and port 5555 to connect.</string>
++    <string name="forge_wireless_no_selected_logcat">Select and connect a device first to open Logcat.</string>
++    <string name="forge_wireless_installing_remote">Installing on test device %1$s…</string>
++    <string name="forge_wireless_installed_remote">Installed and launched on test device.</string>
++    <string name="forge_wireless_remote_failed">Remote install failed: %1$s. Installing on this device instead.</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
