@@ -4506,6 +4506,418 @@ index de94866..dd55b19 100644
      }
  
      public BuiltInLibraryManager getBuiltInLibraryManager() {
+diff --git a/app/src/main/java/a/a/a/ViewEditorFragment.java b/app/src/main/java/a/a/a/ViewEditorFragment.java
+index ab1bf8c..15471f0 100644
+--- a/app/src/main/java/a/a/a/ViewEditorFragment.java
++++ b/app/src/main/java/a/a/a/ViewEditorFragment.java
+@@ -435,6 +435,398 @@ public class ViewEditorFragment extends qA {
+         viewProperty.addActivityViews(viewBeanArrayList, viewBean);
+     }
+ 
++
++    // ---- Infinyte: Design/Blueprint menu + Layout Hierarchy ----
++
++    private int dp(float value) {
++        return (int) (value * getResources().getDisplayMetrics().density);
++    }
++
++    private android.graphics.drawable.GradientDrawable panelBackground(int color, float radiusDp) {
++        android.graphics.drawable.GradientDrawable drawable =
++                new android.graphics.drawable.GradientDrawable();
++        drawable.setColor(color);
++        drawable.setCornerRadius(dp(radiusDp));
++        drawable.setStroke(dp(1), 0x33FF7A1A);
++        return drawable;
++    }
++
++    public void showDesignModeMenu(View anchor) {
++        if (viewEditor == null || getContext() == null) return;
++        android.widget.LinearLayout panel = new android.widget.LinearLayout(requireContext());
++        panel.setOrientation(android.widget.LinearLayout.VERTICAL);
++        panel.setBackground(panelBackground(0xFF23262D, 16));
++        panel.setPadding(dp(6), dp(8), dp(6), dp(8));
++        panel.setElevation(dp(12));
++
++        android.widget.PopupWindow popup = new android.widget.PopupWindow(
++                panel, dp(308), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
++        popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
++                android.graphics.Color.TRANSPARENT));
++        popup.setOutsideTouchable(true);
++        popup.setElevation(dp(12));
++
++        ViewBean selected = viewEditor.getSelectedBean();
++        boolean canPosition = selected != null && !"_fab".equals(selected.id);
++        boolean canRemove = canPosition && hasPositionRules(selected);
++
++        panel.addView(designMenuRow(R.drawable.ic_mtrl_design,
++                getString(R.string.forge_design), !viewEditor.isBlueprintMode(),
++                true, true, () -> {
++                    viewEditor.setDesignModes(false, viewEditor.isShowAllRelations());
++                    popup.dismiss();
++                }));
++        panel.addView(designMenuRow(R.drawable.ic_mtrl_grid,
++                getString(R.string.forge_blueprint), viewEditor.isBlueprintMode(),
++                true, true, () -> {
++                    viewEditor.setDesignModes(true, viewEditor.isShowAllRelations());
++                    popup.dismiss();
++                }));
++        panel.addView(designMenuRow(R.drawable.ic_forge_eye,
++                getString(R.string.forge_show_all_relations),
++                viewEditor.isShowAllRelations(), false, true, () -> {
++                    viewEditor.setDesignModes(viewEditor.isBlueprintMode(),
++                            !viewEditor.isShowAllRelations());
++                    popup.dismiss();
++                }));
++        panel.addView(designMenuRow(R.drawable.ic_forge_center_horizontal,
++                getString(R.string.forge_center_horizontal_parent), false,
++                true, canPosition, () -> {
++                    centerSelected(true);
++                    popup.dismiss();
++                }));
++        panel.addView(designMenuRow(R.drawable.ic_forge_center_vertical,
++                getString(R.string.forge_center_vertical_parent), false,
++                true, canPosition, () -> {
++                    centerSelected(false);
++                    popup.dismiss();
++                }));
++        panel.addView(designMenuRow(R.drawable.ic_forge_unlink,
++                getString(R.string.forge_remove_position_rules), false,
++                true, canRemove, () -> {
++                    removePositionRules();
++                    popup.dismiss();
++                }));
++
++        panel.measure(android.view.View.MeasureSpec.makeMeasureSpec(dp(308),
++                        android.view.View.MeasureSpec.EXACTLY),
++                android.view.View.MeasureSpec.makeMeasureSpec(0,
++                        android.view.View.MeasureSpec.UNSPECIFIED));
++        int xOffset = anchor.getWidth() - dp(308);
++        int yOffset = -panel.getMeasuredHeight() - anchor.getHeight() - dp(10);
++        popup.showAsDropDown(anchor, xOffset, yOffset);
++    }
++
++    private View designMenuRow(int iconRes, String label, boolean checked,
++                               boolean radio, boolean enabled, Runnable action) {
++        android.widget.LinearLayout row = new android.widget.LinearLayout(requireContext());
++        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        row.setPadding(dp(14), 0, dp(14), 0);
++        row.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
++                android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
++        row.setAlpha(enabled ? 1f : 0.35f);
++
++        android.widget.ImageView icon = new android.widget.ImageView(requireContext());
++        icon.setImageResource(iconRes);
++        icon.setColorFilter(0xFFE8EAEE);
++        icon.setLayoutParams(new android.widget.LinearLayout.LayoutParams(dp(24), dp(24)));
++        row.addView(icon);
++
++        android.widget.TextView text = new android.widget.TextView(requireContext());
++        text.setText(label);
++        text.setTextColor(0xFFE8EAEE);
++        text.setTextSize(15f);
++        android.widget.LinearLayout.LayoutParams textParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        textParams.setMarginStart(dp(16));
++        text.setLayoutParams(textParams);
++        row.addView(text);
++
++        if (radio || label.equals(getString(R.string.forge_show_all_relations))) {
++            android.widget.CompoundButton button = radio
++                    ? new android.widget.RadioButton(requireContext())
++                    : new android.widget.CheckBox(requireContext());
++            button.setChecked(checked);
++            button.setClickable(false);
++            button.setFocusable(false);
++            button.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
++            row.addView(button);
++        }
++
++        if (enabled) {
++            row.setOnClickListener(v -> action.run());
++            android.util.TypedValue ripple = new android.util.TypedValue();
++            requireContext().getTheme().resolveAttribute(
++                    android.R.attr.selectableItemBackground, ripple, true);
++            row.setBackgroundResource(ripple.resourceId);
++        }
++        return row;
++    }
++
++    private boolean hasPositionRules(ViewBean bean) {
++        if (bean.layout != null && bean.layout.layoutGravity != 0) return true;
++        if (bean.parentAttributes != null) {
++            for (String key : bean.parentAttributes.keySet()) {
++                if (key.contains("layout_center") || key.contains("layout_align")
++                        || key.contains("layout_above") || key.contains("layout_below")
++                        || key.contains("layout_to")) return true;
++            }
++        }
++        return bean.inject != null && (bean.inject.contains("layout_center")
++                || bean.inject.contains("layout_align"));
++    }
++
++    private void centerSelected(boolean horizontal) {
++        ViewBean bean = viewEditor.getSelectedBean();
++        if (bean == null || "_fab".equals(bean.id)) return;
++        if (bean.parentType == ViewBean.VIEW_TYPE_LAYOUT_RELATIVE) {
++            if (bean.parentAttributes == null) {
++                bean.parentAttributes = new java.util.HashMap<>();
++            }
++            if (horizontal) {
++                bean.parentAttributes.put("android:layout_centerHorizontal", "true");
++                bean.parentAttributes.remove("android:layout_alignParentLeft");
++                bean.parentAttributes.remove("android:layout_alignParentRight");
++                bean.parentAttributes.remove("android:layout_alignParentStart");
++                bean.parentAttributes.remove("android:layout_alignParentEnd");
++            } else {
++                bean.parentAttributes.put("android:layout_centerVertical", "true");
++                bean.parentAttributes.remove("android:layout_alignParentTop");
++                bean.parentAttributes.remove("android:layout_alignParentBottom");
++            }
++        } else if (bean.layout != null) {
++            int gravity = bean.layout.layoutGravity;
++            if (horizontal) {
++                gravity = (gravity & ~0x07) | android.view.Gravity.CENTER_HORIZONTAL;
++            } else {
++                gravity = (gravity & ~0x70) | android.view.Gravity.CENTER_VERTICAL;
++            }
++            bean.layout.layoutGravity = gravity;
++        }
++        viewEditor.refreshBean(bean);
++        a(bean.id);
++    }
++
++    private void removePositionRules() {
++        ViewBean bean = viewEditor.getSelectedBean();
++        if (bean == null || "_fab".equals(bean.id)) return;
++        if (bean.layout != null) bean.layout.layoutGravity = 0;
++        if (bean.parentAttributes != null) {
++            bean.parentAttributes.keySet().removeIf(key ->
++                    key.contains("layout_center") || key.contains("layout_align")
++                            || key.contains("layout_above") || key.contains("layout_below")
++                            || key.contains("layout_to"));
++        }
++        if (bean.inject != null) {
++            bean.inject = bean.inject.replaceAll(
++                    "\\s*android:layout_(center|align|above|below|to)[A-Za-z]*=\"[^\"]*\"", "");
++        }
++        viewEditor.refreshBean(bean);
++        a(bean.id);
++    }
++
++    public void showLayoutHierarchy() {
++        if (projectFileBean == null || getContext() == null) return;
++        java.util.ArrayList<ViewBean> beans =
++                jC.a(sc_id).d(projectFileBean.getXmlName());
++        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
++                new com.google.android.material.bottomsheet.BottomSheetDialog(requireContext());
++
++        android.widget.LinearLayout container =
++                new android.widget.LinearLayout(requireContext());
++        container.setOrientation(android.widget.LinearLayout.VERTICAL);
++        container.setBackground(panelBackground(0xFF1E2128, 24));
++        container.setPadding(dp(18), dp(14), dp(18), dp(20));
++
++        android.widget.LinearLayout header =
++                new android.widget.LinearLayout(requireContext());
++        header.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        android.widget.ImageView headerIcon =
++                new android.widget.ImageView(requireContext());
++        headerIcon.setImageResource(R.drawable.ic_mtrl_ai_tree);
++        headerIcon.setColorFilter(0xFFFF7A1A);
++        headerIcon.setLayoutParams(
++                new android.widget.LinearLayout.LayoutParams(dp(26), dp(26)));
++        header.addView(headerIcon);
++        android.widget.TextView title = new android.widget.TextView(requireContext());
++        title.setText(R.string.forge_layout_hierarchy);
++        title.setTextColor(0xFFFF7A1A);
++        title.setTextSize(19f);
++        title.setTypeface(null, android.graphics.Typeface.BOLD);
++        android.widget.LinearLayout.LayoutParams titleParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        titleParams.setMarginStart(dp(10));
++        title.setLayoutParams(titleParams);
++        header.addView(title);
++        android.widget.TextView count = new android.widget.TextView(requireContext());
++        count.setText(String.valueOf(beans.size()));
++        count.setTextColor(0xFF9AA1AD);
++        count.setTextSize(14f);
++        header.addView(count);
++        container.addView(header);
++
++        View divider = new View(requireContext());
++        divider.setBackgroundColor(0x33FF7A1A);
++        android.widget.LinearLayout.LayoutParams dividerParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
++        dividerParams.topMargin = dp(12);
++        dividerParams.bottomMargin = dp(8);
++        divider.setLayoutParams(dividerParams);
++        container.addView(divider);
++
++        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
++        scroll.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
++                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
++                (int) (getResources().getDisplayMetrics().heightPixels * 0.62f)));
++        android.widget.LinearLayout tree = new android.widget.LinearLayout(requireContext());
++        tree.setOrientation(android.widget.LinearLayout.VERTICAL);
++        scroll.addView(tree);
++        container.addView(scroll);
++
++        java.util.Set<String> collapsed = new java.util.HashSet<>();
++        Runnable[] rebuild = new Runnable[1];
++        rebuild[0] = () -> {
++            tree.removeAllViews();
++            if (beans.isEmpty()) {
++                android.widget.TextView empty =
++                        new android.widget.TextView(requireContext());
++                empty.setText(R.string.forge_hierarchy_empty);
++                empty.setTextColor(0xFF9AA1AD);
++                empty.setTextSize(15f);
++                empty.setPadding(dp(6), dp(18), dp(6), dp(18));
++                tree.addView(empty);
++                return;
++            }
++            java.util.Map<String, java.util.List<ViewBean>> children =
++                    new java.util.HashMap<>();
++            java.util.Set<String> ids = new java.util.HashSet<>();
++            for (ViewBean bean : beans) ids.add(bean.id);
++            for (ViewBean bean : beans) {
++                String parent = bean.parent == null || !ids.contains(bean.parent)
++                        ? "root" : bean.parent;
++                children.computeIfAbsent(parent, k -> new java.util.ArrayList<>()).add(bean);
++            }
++            for (java.util.List<ViewBean> list : children.values()) {
++                list.sort(java.util.Comparator.comparingInt(b -> b.index));
++            }
++            addHierarchyRows(tree, children, "root", 0, collapsed, rebuild[0], dialog);
++        };
++        rebuild[0].run();
++
++        dialog.setContentView(container);
++        dialog.show();
++    }
++
++    private void addHierarchyRows(android.widget.LinearLayout tree,
++                                  java.util.Map<String, java.util.List<ViewBean>> children,
++                                  String parent, int depth,
++                                  java.util.Set<String> collapsed, Runnable rebuild,
++                                  com.google.android.material.bottomsheet.BottomSheetDialog dialog) {
++        java.util.List<ViewBean> list = children.get(parent);
++        if (list == null) return;
++        ViewBean selected = viewEditor != null ? viewEditor.getSelectedBean() : null;
++        for (ViewBean bean : list) {
++            boolean hasChildren = children.containsKey(bean.id)
++                    && !children.get(bean.id).isEmpty();
++            boolean isCollapsed = collapsed.contains(bean.id);
++            boolean isSelected = selected != null && bean.id.equals(selected.id);
++
++            android.widget.LinearLayout row =
++                    new android.widget.LinearLayout(requireContext());
++            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
++            row.setPadding(dp(6) + depth * dp(20), dp(5), dp(10), dp(5));
++            row.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
++                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
++                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
++            if (isSelected) {
++                row.setBackground(panelBackground(0x33FF7A1A, 12));
++            }
++
++            android.widget.ImageView chevron =
++                    new android.widget.ImageView(requireContext());
++            chevron.setLayoutParams(
++                    new android.widget.LinearLayout.LayoutParams(dp(22), dp(22)));
++            if (hasChildren) {
++                chevron.setImageResource(R.drawable.ic_arrow_drop_down_24px);
++                chevron.setColorFilter(0xFFFF7A1A);
++                chevron.setRotation(isCollapsed ? -90f : 0f);
++                chevron.setOnClickListener(v -> {
++                    if (isCollapsed) collapsed.remove(bean.id);
++                    else collapsed.add(bean.id);
++                    rebuild.run();
++                });
++            }
++            row.addView(chevron);
++
++            android.widget.ImageView icon =
++                    new android.widget.ImageView(requireContext());
++            icon.setImageResource(hasChildren
++                    ? R.drawable.ic_mtrl_design : R.drawable.ic_mtrl_box);
++            icon.setColorFilter(isSelected ? 0xFFFF7A1A : 0xFF9AA1AD);
++            android.widget.LinearLayout.LayoutParams iconParams =
++                    new android.widget.LinearLayout.LayoutParams(dp(22), dp(22));
++            iconParams.setMarginStart(dp(4));
++            icon.setLayoutParams(iconParams);
++            row.addView(icon);
++
++            android.widget.LinearLayout texts =
++                    new android.widget.LinearLayout(requireContext());
++            texts.setOrientation(android.widget.LinearLayout.VERTICAL);
++            android.widget.LinearLayout.LayoutParams textsParams =
++                    new android.widget.LinearLayout.LayoutParams(
++                            0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++            textsParams.setMarginStart(dp(10));
++            texts.setLayoutParams(textsParams);
++
++            android.widget.TextView idText =
++                    new android.widget.TextView(requireContext());
++            idText.setText(bean.id);
++            idText.setTextColor(isSelected ? 0xFFFF7A1A : 0xFFE8EAEE);
++            idText.setTextSize(15f);
++            idText.setTypeface(null, android.graphics.Typeface.BOLD);
++            texts.addView(idText);
++
++            android.widget.TextView typeText =
++                    new android.widget.TextView(requireContext());
++            String typeName = bean.name != null && !bean.name.isEmpty()
++                    ? bean.name : bean.customView;
++            typeText.setText(typeName != null ? typeName : "");
++            typeText.setTextColor(0xFF9AA1AD);
++            typeText.setTextSize(12f);
++            texts.addView(typeText);
++            row.addView(texts);
++
++            if (hasChildren) {
++                android.widget.TextView badge =
++                        new android.widget.TextView(requireContext());
++                badge.setText(String.valueOf(children.get(bean.id).size()));
++                badge.setTextColor(0xFFFF7A1A);
++                badge.setTextSize(12f);
++                badge.setTypeface(null, android.graphics.Typeface.BOLD);
++                badge.setBackground(panelBackground(0x22FF7A1A, 10));
++                badge.setPadding(dp(8), dp(2), dp(8), dp(2));
++                row.addView(badge);
++            }
++
++            row.setOnClickListener(v -> {
++                if (viewEditor != null) viewEditor.selectById(bean.id);
++                dialog.dismiss();
++            });
++            tree.addView(row);
++
++            if (hasChildren && !isCollapsed) {
++                addHierarchyRows(tree, children, bean.id, depth + 1,
++                        collapsed, rebuild, dialog);
++            }
++        }
++    }
++
+     @Override
+     public void onActivityCreated(Bundle savedInstanceState) {
+         super.onActivityCreated(savedInstanceState);
+@@ -505,6 +897,8 @@ public class ViewEditorFragment extends qA {
+             onRedo();
+         } else if (itemId == R.id.menu_view_undo) {
+             onUndo();
++        } else if (itemId == R.id.menu_view_hierarchy) {
++            showLayoutHierarchy();
+         }
+         return true;
+     }
 diff --git a/app/src/main/java/a/a/a/Yv.java b/app/src/main/java/a/a/a/Yv.java
 index f5d27bc..8e6b83b 100644
 --- a/app/src/main/java/a/a/a/Yv.java
@@ -5762,7 +6174,7 @@ index 95151e7..6f36d90 100644
                      binding.editor.setTextSize(editorFontSize);
                  })
 diff --git a/app/src/main/java/com/besome/sketch/design/DesignActivity.java b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
-index eaf71b8..142e105 100644
+index eaf71b8..303e02f 100644
 --- a/app/src/main/java/com/besome/sketch/design/DesignActivity.java
 +++ b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
 @@ -63,7 +63,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -5851,7 +6263,7 @@ index eaf71b8..142e105 100644
                      requestPackageInstallerInstall();
                  }
              });
-@@ -466,55 +468,44 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -466,55 +468,53 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          findViewById(R.id.file_name_container).setOnClickListener(this);
  
          btnRun = findViewById(R.id.btn_run);
@@ -5859,14 +6271,22 @@ index eaf71b8..142e105 100644
 -            if (currentBuildTask != null && !currentBuildTask.canceled && !currentBuildTask.isBuildFinished) {
 -                currentBuildTask.cancelBuild();
 -                return;
--            }
++        btnOptions = findViewById(R.id.btn_options);
++        // Infinyte: Design/Blueprint menu button beside Run.
++        findViewById(R.id.btn_design_mode).setOnClickListener(view -> {
++            if (viewPager != null && viewPager.getCurrentItem() != 0) {
++                viewPager.setCurrentItem(0);
++            }
++            if (viewTabAdapter != null) {
++                viewTabAdapter.showDesignModeMenu(view);
+             }
 -
 -            BuildTask buildTask = new BuildTask(this);
 -            currentBuildTask = buildTask;
 -            buildTask.execute();
--        });
+         });
 -
-         btnOptions = findViewById(R.id.btn_options);
+-        btnOptions = findViewById(R.id.btn_options);
 -        btnOptions.setOnClickListener(v -> bottomPopupMenu.show());
 +        setupRunButtons();
  
@@ -5917,7 +6337,7 @@ index eaf71b8..142e105 100644
              toViewCodeEditor();
              return true;
          });
-@@ -558,7 +549,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -558,7 +558,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                              eventTabAdapter.refreshEvents();
                          }
                      }
@@ -5926,7 +6346,7 @@ index eaf71b8..142e105 100644
                      bottomMenu.findItem(7).setVisible(false);
                      if (viewTabAdapter != null) {
                          xmlLayoutOrientation.setImageResource(R.drawable.ic_mtrl_code);
-@@ -567,7 +558,23 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -567,7 +567,23 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                              componentTabAdapter.refreshData();
                          }
                      }
@@ -5939,18 +6359,18 @@ index eaf71b8..142e105 100644
 +                    if (stringsTabAdapter != null) {
 +                        stringsTabAdapter.refreshData();
 +                    }
-                 }
++                }
 +                View viewProperty = findViewById(R.id.view_property);
 +                if (viewProperty != null) {
 +                    // Fora da aba View o painel de propriedades nao pode
 +                    // ficar sobre o FAB "+" nem sobre o Executar.
 +                    viewProperty.setVisibility(position == 0 ? View.VISIBLE : View.GONE);
-+                }
+                 }
 +                setupRunButtons();
                  refresh();
                  currentTabNumber = position;
              }
-@@ -648,13 +655,49 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -648,13 +664,49 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          }
      }
  
@@ -6001,7 +6421,7 @@ index eaf71b8..142e105 100644
          long freeMegabytes = GB.c();
          if (freeMegabytes < 100L && freeMegabytes > 0L) {
              warnAboutInsufficientStorageSpace();
-@@ -796,7 +839,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -796,7 +848,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                  if (isFinishing()) return;
                  h();
                  if (code.isEmpty()) {
@@ -6010,7 +6430,7 @@ index eaf71b8..142e105 100644
                      return;
                  }
                  var scheme = filename.endsWith(".xml") ? CodeViewerActivity.SCHEME_XML : CodeViewerActivity.SCHEME_JAVA;
-@@ -1077,7 +1120,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1077,7 +1129,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              try {
                  var q = activity.q;
                  var sc_id = DesignActivity.sc_id;
@@ -6019,7 +6439,7 @@ index eaf71b8..142e105 100644
                  FileUtil.deleteFile(q.projectMyscPath);
  
                  q.c(activity.getApplicationContext());
-@@ -1098,7 +1141,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1098,7 +1150,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      }
                  }
  
@@ -6028,7 +6448,7 @@ index eaf71b8..142e105 100644
                  kC kC = jC.d(sc_id);
                  kC.b(q.resDirectoryPath + File.separator + "drawable-xhdpi");
                  kC = jC.d(sc_id);
-@@ -1122,19 +1165,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1122,19 +1174,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6051,7 +6471,7 @@ index eaf71b8..142e105 100644
                  builder.generateViewBinding();
                  if (canceled) {
                      return;
-@@ -1145,7 +1188,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1145,7 +1197,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6060,7 +6480,7 @@ index eaf71b8..142e105 100644
                  builder.compileJavaCode();
                  if (canceled) {
                      return;
-@@ -1169,19 +1212,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1169,19 +1221,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6083,7 +6503,7 @@ index eaf71b8..142e105 100644
                  builder.signDebugApk();
                  if (canceled) {
                      return;
-@@ -1196,23 +1239,23 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1196,23 +1248,23 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
                      MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(activity);
                      if (isMissingDirectory) {
@@ -6115,7 +6535,7 @@ index eaf71b8..142e105 100644
                      dialog.show();
                  });
              } catch (zy zy) {
-@@ -1240,7 +1283,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1240,7 +1292,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      updateNotification(progress + " (" + step + " / " + totalSteps + ")");
                  }
                  progressText.setText(progress);
@@ -6124,7 +6544,7 @@ index eaf71b8..142e105 100644
                  progressBar.setProgress(progressInt, true);
                  Log.d("DesignActivity$BuildTask", step + " / " + totalSteps);
              });
-@@ -1265,7 +1308,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1265,7 +1317,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
          public void cancelBuild() {
              canceled = true;
@@ -6133,7 +6553,7 @@ index eaf71b8..142e105 100644
              if (isShowingNotification) {
                  notificationManager.cancel(notificationId);
                  isShowingNotification = false;
-@@ -1287,11 +1330,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1287,11 +1339,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
                  NotificationCompat.Builder builder = new NotificationCompat.Builder(activity, CHANNEL_ID)
                          .setSmallIcon(R.drawable.ic_mtrl_code)
@@ -6147,7 +6567,7 @@ index eaf71b8..142e105 100644
  
                  notificationManager.notify(notificationId, builder.build());
                  isShowingNotification = true;
-@@ -1304,7 +1347,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1304,7 +1356,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
              NotificationCompat.Builder builder = new NotificationCompat.Builder(activity, CHANNEL_ID)
                      .setSmallIcon(R.drawable.ic_mtrl_code)
@@ -6156,7 +6576,7 @@ index eaf71b8..142e105 100644
                      .setContentText(progress)
                      .setOngoing(true)
                      .setProgress(0, 0, true)
-@@ -1326,7 +1369,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1326,7 +1378,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              if (activity == null) return;
  
              CharSequence name = "Build Notifications";
@@ -6165,7 +6585,7 @@ index eaf71b8..142e105 100644
              int importance = NotificationManager.IMPORTANCE_LOW;
              NotificationChannel channel = new NotificationChannel(CHANNEL_ID, name, importance);
              channel.setDescription(description);
-@@ -1497,12 +1540,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1497,12 +1549,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              labels = new String[]{
                      Helper.getResString(R.string.design_tab_title_view),
                      Helper.getResString(R.string.design_tab_title_event),
@@ -6181,7 +6601,7 @@ index eaf71b8..142e105 100644
          }
  
          @Override
-@@ -1518,8 +1562,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1518,8 +1571,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                  viewTabAdapter = (ViewEditorFragment) fragment;
              } else if (position == 1) {
                  eventTabAdapter = (rs) fragment;
@@ -6193,7 +6613,7 @@ index eaf71b8..142e105 100644
              }
  
              return fragment;
-@@ -1530,8 +1576,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1530,8 +1585,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          public Fragment getItem(int position) {
              if (position == 0) {
                  return new ViewEditorFragment();
@@ -7956,8 +8376,198 @@ index 1d9b4f2..488606b 100644
      public void g(ViewBean bean) {
          Gx classInfo = bean.getClassInfo();
          if (classInfo.a("TextView")) {
+diff --git a/app/src/main/java/com/besome/sketch/editor/view/ForgeBlueprintOverlay.java b/app/src/main/java/com/besome/sketch/editor/view/ForgeBlueprintOverlay.java
+new file mode 100644
+index 0000000..dd408d6
+--- /dev/null
++++ b/app/src/main/java/com/besome/sketch/editor/view/ForgeBlueprintOverlay.java
+@@ -0,0 +1,184 @@
++package com.besome.sketch.editor.view;
++
++import android.content.Context;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.DashPathEffect;
++import android.graphics.Paint;
++import android.graphics.RectF;
++import android.view.View;
++import android.view.ViewGroup;
++
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++
++/**
++ * Infinyte: Blueprint / Show all relations overlay for the layout preview.
++ * Draws structure outlines (Blueprint) and parent-child relation lines
++ * (Show all relations) over the phone preview without touching the views.
++ */
++public class ForgeBlueprintOverlay extends View {
++
++    private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint selectedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint relationPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint labelBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++
++    private ViewPane viewPane;
++    private View shapeLayout;
++    private boolean blueprint;
++    private boolean showRelations;
++    private String selectedId;
++
++    public ForgeBlueprintOverlay(Context context) {
++        super(context);
++        setClickable(false);
++        setFocusable(false);
++        float density = getResources().getDisplayMetrics().density;
++
++        fillPaint.setStyle(Paint.Style.FILL);
++        fillPaint.setColor(0x33262B36);
++
++        strokePaint.setStyle(Paint.Style.STROKE);
++        strokePaint.setStrokeWidth(1.4f * density);
++        strokePaint.setColor(0xCCFF7A1A);
++
++        selectedPaint.setStyle(Paint.Style.STROKE);
++        selectedPaint.setStrokeWidth(2.2f * density);
++        selectedPaint.setColor(0xFFFF7A1A);
++
++        relationPaint.setStyle(Paint.Style.STROKE);
++        relationPaint.setStrokeWidth(1.6f * density);
++        relationPaint.setColor(0xE6FF7A1A);
++        relationPaint.setPathEffect(new DashPathEffect(
++                new float[]{6f * density, 4f * density}, 0f));
++
++        dotPaint.setStyle(Paint.Style.FILL);
++        dotPaint.setColor(0xFFFF7A1A);
++
++        labelPaint.setColor(Color.WHITE);
++        labelPaint.setTextSize(10f * density);
++        labelPaint.setFakeBoldText(true);
++
++        labelBgPaint.setStyle(Paint.Style.FILL);
++        labelBgPaint.setColor(0xCC262B36);
++    }
++
++    public void attach(ViewPane pane, View shape) {
++        this.viewPane = pane;
++        this.shapeLayout = shape;
++    }
++
++    public void setModes(boolean blueprint, boolean showRelations, String selectedId) {
++        this.blueprint = blueprint;
++        this.showRelations = showRelations;
++        this.selectedId = selectedId;
++        setVisibility(blueprint || showRelations ? VISIBLE : GONE);
++        invalidate();
++    }
++
++    public void refresh(String selectedId) {
++        this.selectedId = selectedId;
++        if (getVisibility() == VISIBLE) invalidate();
++    }
++
++    private void collect(View view, List<ItemView> out) {
++        if (view instanceof ItemView item && item.getBean() != null
++                && view.getVisibility() == VISIBLE) {
++            out.add(item);
++        }
++        if (view instanceof ViewGroup group) {
++            for (int i = 0; i < group.getChildCount(); i++) {
++                collect(group.getChildAt(i), out);
++            }
++        }
++    }
++
++    @Override
++    protected void onDraw(Canvas canvas) {
++        super.onDraw(canvas);
++        if (viewPane == null || (!blueprint && !showRelations)) return;
++
++        List<ItemView> items = new ArrayList<>();
++        collect(viewPane, items);
++        if (items.isEmpty()) return;
++
++        float density = getResources().getDisplayMetrics().density;
++        // Map item bounds from ViewPane coordinates through the preview
++        // scale (getLocationOnScreen ignores ancestor scale).
++        float scale = viewPane.getScaleX();
++        float paneLeft = (shapeLayout != null ? shapeLayout.getLeft() : 0)
++                + viewPane.getX() + viewPane.getWidth() * (1f - scale) / 2f;
++        float paneTop = (shapeLayout != null ? shapeLayout.getTop() : 0)
++                + viewPane.getY() + viewPane.getHeight() * (1f - scale) / 2f;
++
++        Map<String, RectF> rects = new HashMap<>();
++        Map<String, String> parents = new HashMap<>();
++        for (ItemView item : items) {
++            float left = 0f;
++            float top = 0f;
++            View current = item;
++            while (current != null && current != viewPane) {
++                left += current.getLeft();
++                top += current.getTop();
++                View parent = current.getParent() instanceof View
++                        ? (View) current.getParent() : null;
++                if (parent != null && parent != viewPane) {
++                    left -= parent.getScrollX();
++                    top -= parent.getScrollY();
++                }
++                current = parent;
++            }
++            if (current == null) continue;
++            float width = item.getWidth() * scale;
++            float height = item.getHeight() * scale;
++            if (width <= 0 || height <= 0) continue;
++            rects.put(item.getBean().id, new RectF(
++                    paneLeft + left * scale, paneTop + top * scale,
++                    paneLeft + (left + item.getWidth()) * scale,
++                    paneTop + (top + item.getHeight()) * scale));
++            parents.put(item.getBean().id, item.getBean().parent);
++        }
++
++        if (blueprint) {
++            for (Map.Entry<String, RectF> entry : rects.entrySet()) {
++                RectF rect = entry.getValue();
++                canvas.drawRect(rect, fillPaint);
++                boolean selected = entry.getKey().equals(selectedId);
++                canvas.drawRect(rect, selected ? selectedPaint : strokePaint);
++                String label = entry.getKey();
++                float textWidth = labelPaint.measureText(label);
++                float labelHeight = 14f * density;
++                RectF labelRect = new RectF(rect.left, rect.top,
++                        Math.min(rect.right, rect.left + textWidth + 8f * density),
++                        rect.top + labelHeight);
++                if (labelRect.width() > 12f * density && rect.height() > labelHeight) {
++                    canvas.drawRect(labelRect, labelBgPaint);
++                    canvas.drawText(label, rect.left + 4f * density,
++                            rect.top + 11f * density, labelPaint);
++                }
++            }
++        }
++
++        if (showRelations) {
++            for (Map.Entry<String, RectF> entry : rects.entrySet()) {
++                RectF parentRect = rects.get(parents.get(entry.getKey()));
++                if (parentRect == null) continue;
++                RectF rect = entry.getValue();
++                canvas.drawLine(parentRect.centerX(), parentRect.centerY(),
++                        rect.centerX(), rect.centerY(), relationPaint);
++                canvas.drawCircle(rect.centerX(), rect.centerY(), 3f * density, dotPaint);
++                canvas.drawCircle(parentRect.centerX(), parentRect.centerY(),
++                        3f * density, dotPaint);
++            }
++            if (selectedId != null && rects.containsKey(selectedId)) {
++                canvas.drawRect(rects.get(selectedId), selectedPaint);
++            }
++        }
++    }
++}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
-index 50143ae..8faf0ec 100644
+index 50143ae..4da6c6d 100644
 --- a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 @@ -3,6 +3,7 @@ package com.besome.sketch.editor.view;
@@ -8001,7 +8611,17 @@ index 50143ae..8faf0ec 100644
      private String a;
      private LinearLayout aa;
      private String b;
-@@ -498,6 +511,87 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -105,6 +118,9 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+     private ImageView imgPhoneTopBg;
+     private LinearLayout toolbar;
+     private ViewPane viewPane;
++    private ForgeBlueprintOverlay blueprintOverlay;
++    private boolean blueprintMode;
++    private boolean showAllRelations;
+     private Vibrator vibrator;
+     private View currentTouchedView = null;
+     private boolean isDragged = false;
+@@ -498,6 +514,87 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
      }
  
@@ -8089,7 +8709,7 @@ index 50143ae..8faf0ec 100644
      private void initialize(Context context) {
          wB.a(context, this, R.layout.view_editor);
  
-@@ -508,7 +602,29 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -508,7 +605,29 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          deleteText = findViewById(R.id.text_delete);
          deleteView = findViewById(R.id.delete_view);
          FrameLayout shape = findViewById(R.id.shape);
@@ -8119,7 +8739,7 @@ index 50143ae..8faf0ec 100644
  
          addPaletteGroupItems();
  
-@@ -562,7 +678,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -562,7 +681,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          tvToolbar.setPadding((int) (dip * 16f), 0, 0, 0);
          tvToolbar.setGravity(Gravity.CENTER_VERTICAL);
          tvToolbar.setTextSize(15f);
@@ -8128,7 +8748,28 @@ index 50143ae..8faf0ec 100644
          tvToolbar.setTypeface(null, Typeface.BOLD);
          toolbar.addView(tvToolbar);
          shape.addView(toolbar);
-@@ -800,10 +916,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -572,6 +691,20 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+         viewPane.setOnTouchListener(this);
+         shape.addView(viewPane);
+ 
++        // Infinyte: Blueprint / relations overlay over the preview.
++        blueprintOverlay = new ForgeBlueprintOverlay(context);
++        blueprintOverlay.setLayoutParams(new RelativeLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
++        blueprintOverlay.attach(viewPane, shape);
++        blueprintOverlay.setVisibility(View.GONE);
++        addView(blueprintOverlay);
++        getViewTreeObserver().addOnGlobalLayoutListener(() -> {
++            if (blueprintOverlay.getVisibility() == View.VISIBLE) {
++                blueprintOverlay.refresh(selectedItem != null
++                        ? selectedItem.getBean().id : null);
++            }
++        });
++
+         vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+         useVibrate = new DB(context, "P12").a("P12I0", true);
+         minDist = ViewConfiguration.get(context).getScaledTouchSlop();
+@@ -800,10 +933,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
      private void b(boolean z, boolean isCustomWidget) {
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
@@ -8141,7 +8782,54 @@ index 50143ae..8faf0ec 100644
              setDeleteViewIconAndTextUi(false);
          }
          deleteView.bringToFront();
-@@ -872,23 +988,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -847,6 +980,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+         isLayoutChanged = true;
+     }
+ 
++    /** Infinyte: Design/Blueprint mode + Show all relations. */
++    public void setDesignModes(boolean blueprint, boolean relations) {
++        blueprintMode = blueprint;
++        showAllRelations = relations;
++        if (blueprintOverlay != null) {
++            blueprintOverlay.setModes(blueprint, relations,
++                    selectedItem != null ? selectedItem.getBean().id : null);
++            blueprintOverlay.bringToFront();
++            if (previewZoomBar != null) previewZoomBar.bringToFront();
++        }
++    }
++
++    public boolean isBlueprintMode() {
++        return blueprintMode;
++    }
++
++    public boolean isShowAllRelations() {
++        return showAllRelations;
++    }
++
++    public ViewBean getSelectedBean() {
++        return selectedItem != null ? selectedItem.getBean() : null;
++    }
++
++    public boolean selectById(String id) {
++        ItemView itemView = viewPane != null ? viewPane.findItemViewByTag(id) : null;
++        if (itemView == null) return false;
++        a(itemView, true);
++        if (blueprintOverlay != null) blueprintOverlay.refresh(id);
++        return true;
++    }
++
++    public void refreshBean(ViewBean viewBean) {
++        e(viewBean);
++        if (blueprintOverlay != null) {
++            blueprintOverlay.refresh(selectedItem != null
++                    ? selectedItem.getBean().id : null);
++        }
++    }
++
+     public void updateSelection(String tag) {
+         ItemView syVar;
+         ItemView itemView = viewPane.findItemViewByTag(tag);
+@@ -872,23 +1045,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          int var5 = (int) (dip * (!isLandscapeMode ? 20.0F : 10.0F));
          int statusBarHeight = GB.f(getContext());
          int toolBarHeight = GB.a(getContext());
@@ -8197,7 +8885,7 @@ index 50143ae..8faf0ec 100644
          if (bgStatus.getVisibility() == View.VISIBLE) {
              bgStatus.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, statusBarHeight));
              bgStatus.setScaleX(var3);
-@@ -1067,10 +1206,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -1067,10 +1263,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
@@ -36841,6 +37529,58 @@ index 0000000..aa5919e
 +        android:fillColor="#009EE3"
 +        android:pathData="M480,80Q646,80 763,197Q880,314 880,480Q880,646 763,763Q646,880 480,880Q314,880 197,763Q80,646 80,480Q80,314 197,197Q314,80 480,80ZM480,160Q348,160 254,254Q160,348 160,480Q160,612 254,706Q348,800 480,800Q612,800 706,706Q800,612 800,480Q800,348 706,254Q612,160 480,160ZM300,520Q300,520 300,520Q300,520 300,520L300,520L420,640L660,400Q660,400 660,400Q660,400 660,400L660,400L600,340Q600,340 600,340Q600,340 600,340L600,340L420,520L360,460Q360,460 360,460Q360,460 360,460L360,460L300,520Z" />
 +</vector>
+diff --git a/app/src/main/res/drawable/ic_forge_center_horizontal.xml b/app/src/main/res/drawable/ic_forge_center_horizontal.xml
+new file mode 100644
+index 0000000..d8a0218
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_forge_center_horizontal.xml
+@@ -0,0 +1,7 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="@android:color/white"
++        android:pathData="M11,2h2v20h-2zM4,9l-3,3 3,3V9zM20,9v6l3,-3zM6,10h4v4H6zM14,10h4v4h-4z"/>
++</vector>
+diff --git a/app/src/main/res/drawable/ic_forge_center_vertical.xml b/app/src/main/res/drawable/ic_forge_center_vertical.xml
+new file mode 100644
+index 0000000..c87ea15
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_forge_center_vertical.xml
+@@ -0,0 +1,7 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="@android:color/white"
++        android:pathData="M2,11h20v2H2zM9,4l3,-3 3,3H9zM9,20h6l-3,3zM10,6h4v4h-4zM10,14h4v4h-4z"/>
++</vector>
+diff --git a/app/src/main/res/drawable/ic_forge_eye.xml b/app/src/main/res/drawable/ic_forge_eye.xml
+new file mode 100644
+index 0000000..772b75d
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_forge_eye.xml
+@@ -0,0 +1,7 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="@android:color/white"
++        android:pathData="M12,4.5C7,4.5 2.73,7.61 1,12c1.73,4.39 6,7.5 11,7.5s9.27,-3.11 11,-7.5c-1.73,-4.39 -6,-7.5 -11,-7.5zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5zM12,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3 3,-1.34 3,-3 -1.34,-3 -3,-3z"/>
++</vector>
+diff --git a/app/src/main/res/drawable/ic_forge_unlink.xml b/app/src/main/res/drawable/ic_forge_unlink.xml
+new file mode 100644
+index 0000000..3382d88
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_forge_unlink.xml
+@@ -0,0 +1,7 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="@android:color/white"
++        android:pathData="M7.5,3L5,5.5 8.5,9 11,6.5zM16.5,21L19,18.5 15.5,15 13,17.5zM3,10.5h6v2H3zM15,11.5h6v2h-6zM10.5,3h2v6h-2zM11.5,15h2v6h-2z"/>
++</vector>
 diff --git a/app/src/main/res/drawable/ic_github.xml b/app/src/main/res/drawable/ic_github.xml
 index 2f6a638..175feb0 100644
 --- a/app/src/main/res/drawable/ic_github.xml
@@ -39730,7 +40470,7 @@ index 72c2c0d..222d824 100644
          <EditText
              android:id="@+id/input_value"
 diff --git a/app/src/main/res/layout/design.xml b/app/src/main/res/layout/design.xml
-index 56d1aa9..792dd28 100644
+index 56d1aa9..e2a4ab5 100644
 --- a/app/src/main/res/layout/design.xml
 +++ b/app/src/main/res/layout/design.xml
 @@ -19,6 +19,7 @@
@@ -39802,15 +40542,24 @@ index 56d1aa9..792dd28 100644
                  android:gravity="center_vertical"
                  android:orientation="horizontal"
                  android:paddingVertical="4dp">
-@@ -146,6 +159,7 @@
+@@ -146,6 +159,16 @@
                      </LinearLayout>
                  </com.google.android.material.card.MaterialCardView>
  
 +
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/btn_design_mode"
++                    style="?attr/materialIconButtonFilledTonalStyle"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginEnd="8dp"
++                    android:contentDescription="@string/forge_design_mode"
++                    app:icon="@drawable/ic_mtrl_grid" />
++
                  <com.google.android.material.button.MaterialSplitButton
                      android:layout_width="wrap_content"
                      android:layout_height="wrap_content"
-@@ -155,14 +169,18 @@
+@@ -155,14 +178,18 @@
  
                      <com.google.android.material.button.MaterialButton
                          android:id="@+id/btn_run"
@@ -39830,7 +40579,7 @@ index 56d1aa9..792dd28 100644
                          style="?attr/materialSplitButtonIconFilledStyle"
                          android:layout_width="wrap_content"
                          android:layout_height="wrap_content"
-@@ -175,6 +193,8 @@
+@@ -175,6 +202,8 @@
  
          <com.besome.sketch.editor.view.ViewProperty
              android:id="@+id/view_property"
@@ -45615,10 +46364,21 @@ index 478d214..8206fe1 100644
  </menu>
 \ No newline at end of file
 diff --git a/app/src/main/res/menu/design_view_menu.xml b/app/src/main/res/menu/design_view_menu.xml
-index f0ba2d1..97ef0f9 100644
+index f0ba2d1..f4ac4a3 100644
 --- a/app/src/main/res/menu/design_view_menu.xml
 +++ b/app/src/main/res/menu/design_view_menu.xml
-@@ -5,14 +5,14 @@
+@@ -1,18 +1,25 @@
+ <menu xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto">
+ 
++    <item
++        android:id="@+id/menu_view_hierarchy"
++        android:icon="@drawable/ic_mtrl_ai_tree"
++        android:orderInCategory="90"
++        android:title="@string/forge_layout_hierarchy"
++        app:showAsAction="always" />
++
+     <item
          android:id="@+id/menu_view_undo"
          android:icon="@drawable/ic_mtrl_undo"
          android:orderInCategory="100"
@@ -51147,10 +51907,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..18b5845
+index 0000000..9b66250
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3944 @@
+@@ -0,0 +1,3953 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -54488,6 +55248,15 @@ index 0000000..18b5845
 +    <string name="infinyte_syntax_copied">Erro de sintaxe copiado</string>
 +    <string name="infinyte_hide_palette">Esconder paleta de widgets</string>
 +    <string name="infinyte_show_palette">Mostrar paleta de widgets</string>
++    <string name="forge_design_mode">Modo de design</string>
++    <string name="forge_design">Design</string>
++    <string name="forge_blueprint">Blueprint</string>
++    <string name="forge_show_all_relations">Mostrar todas as relações</string>
++    <string name="forge_center_horizontal_parent">Centralizar horizontalmente no pai</string>
++    <string name="forge_center_vertical_parent">Centralizar verticalmente no pai</string>
++    <string name="forge_remove_position_rules">Remover regras de posição</string>
++    <string name="forge_layout_hierarchy">Hierarquia de Layout</string>
++    <string name="forge_hierarchy_empty">Nenhuma view neste layout ainda</string>
 +    <string name="infinyte_preview_zoom_in">Aumentar prévia</string>
 +    <string name="infinyte_preview_zoom_out">Diminuir prévia</string>
 +    <string name="infinyte_webview_unsaved_title">Alterações não salvas</string>
@@ -55519,7 +56288,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..8c0dc1f 100644
+index 8d0ca8a..2f7e677 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -55568,7 +56337,7 @@ index 8d0ca8a..8c0dc1f 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1670 @@ Please try again later"</string>
+@@ -2288,4 +2290,1679 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -56632,6 +57401,15 @@ index 8d0ca8a..8c0dc1f 100644
 +    <string name="infinyte_syntax_copied">Syntax error copied</string>
 +    <string name="infinyte_hide_palette">Hide widget palette</string>
 +    <string name="infinyte_show_palette">Show widget palette</string>
++    <string name="forge_design_mode">Design mode</string>
++    <string name="forge_design">Design</string>
++    <string name="forge_blueprint">Blueprint</string>
++    <string name="forge_show_all_relations">Show all relations</string>
++    <string name="forge_center_horizontal_parent">Center horizontally in parent</string>
++    <string name="forge_center_vertical_parent">Center vertically in parent</string>
++    <string name="forge_remove_position_rules">Remove position rules</string>
++    <string name="forge_layout_hierarchy">Layout Hierarchy</string>
++    <string name="forge_hierarchy_empty">No views in this layout yet</string>
 +    <string name="infinyte_preview_zoom_in">Zoom in preview</string>
 +    <string name="infinyte_preview_zoom_out">Zoom out preview</string>
 +    <string name="infinyte_webview_unsaved_title">Unsaved changes</string>
