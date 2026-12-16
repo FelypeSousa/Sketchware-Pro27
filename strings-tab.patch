@@ -8582,7 +8582,7 @@ index 6ffa99f..eb64ae6 100644
                  MyProjectButton.create(context, 3, R.drawable.ic_delete_grey_48dp, Helper.getResString(this, R.string.myprojects_list_menu_title_delete)),
                  MyProjectButton.create(context, 4, R.drawable.ic_mtrl_settings, "Config")
 diff --git a/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java b/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
-index 9f6f44f..7a1db56 100644
+index 9f6f44f..ea0704b 100644
 --- a/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
 +++ b/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
 @@ -5,7 +5,9 @@ import static mod.hey.studios.util.ProjectFile.getDefaultColor;
@@ -8661,7 +8661,7 @@ index 9f6f44f..7a1db56 100644
      }
  
      @Override
-@@ -248,6 +265,369 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+@@ -248,6 +265,367 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
          }
      }
  
@@ -8700,10 +8700,8 @@ index 9f6f44f..7a1db56 100644
 +     * icone e a imagem gerada vira o icone do projeto.
 +     */
 +    private void setupAiIcon() {
-+        if (updatingExistingProject) {
-+            binding.cardAiIcon.setVisibility(View.GONE);
-+            return;
-+        }
++        // Gerar icone com IA fica sempre visivel (criar e editar projeto).
++        binding.cardAiIcon.setVisibility(View.VISIBLE);
 +        binding.switchAiIcon.setChecked(false);
 +        binding.layoutAiIconOptions.setVisibility(View.GONE);
 +        binding.switchAiIcon.setOnCheckedChangeListener((button, checked) -> {
@@ -21941,7 +21939,7 @@ index 4383716..bde7b09 100644
  
          dialog.setOnShowListener(dialogInterface -> {
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa..713159e 100644
+index 3a4d2aa..6022b76 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -8,12 +8,13 @@ import android.graphics.Color;
@@ -22353,15 +22351,16 @@ index 3a4d2aa..713159e 100644
          }
          throw new IllegalArgumentException();
      }
-@@ -322,6 +506,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -322,6 +506,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          FragmentTransaction transaction = fm.beginTransaction();
  
          binding.createNewProject.show();
++        binding.appbar.setVisibility(android.view.View.VISIBLE);
 +        positionCreateProjectButton();
          if (activeFragment != null) transaction.hide(activeFragment);
          if (fm.findFragmentByTag(PROJECTS_FRAGMENT_TAG) == null) {
              shouldShow = false;
-@@ -332,48 +517,58 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -332,48 +518,61 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          activeFragment = projectsFragment;
          currentNavItemId = R.id.item_projects;
@@ -22388,6 +22387,7 @@ index 3a4d2aa..713159e 100644
  
 -        binding.createNewProject.hide();
 +        binding.createNewProject.show();
++        binding.appbar.setVisibility(android.view.View.VISIBLE);
 +        positionCreateProjectButton();
          if (activeFragment != null) transaction.hide(activeFragment);
 -        if (fm.findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG) == null) {
@@ -22434,6 +22434,8 @@ index 3a4d2aa..713159e 100644
 +        FragmentTransaction transaction = fm.beginTransaction();
 +
 +        binding.createNewProject.hide();
++        // A busca de projetos nao pertence a aba Perfil.
++        binding.appbar.setVisibility(android.view.View.GONE);
 +        if (activeFragment != null) transaction.hide(activeFragment);
 +        if (fm.findFragmentByTag(PROFILE_FRAGMENT_TAG) == null) {
 +            shouldShow = false;
@@ -22447,7 +22449,7 @@ index 3a4d2aa..713159e 100644
      }
  
      @Override
-@@ -394,9 +589,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -394,9 +593,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
      }
  
@@ -22470,7 +22472,7 @@ index 3a4d2aa..713159e 100644
          /* Check if the device is running low on storage space */
          long freeMegabytes = GB.c();
          if (freeMegabytes < 100 && freeMegabytes > 0) {
-@@ -408,7 +616,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -408,7 +620,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -22481,7 +22483,7 @@ index 3a4d2aa..713159e 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +629,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +633,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -29267,10 +29269,10 @@ index 0000000..66fd52a
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
 new file mode 100644
-index 0000000..c0d4607
+index 0000000..b8c6933
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
-@@ -0,0 +1,609 @@
+@@ -0,0 +1,610 @@
 +package pro.sketchware.activities.main.fragments.profile;
 +
 +import android.content.Intent;
@@ -29340,7 +29342,8 @@ index 0000000..c0d4607
 +        scroll.setFillViewport(true);
 +        content = new LinearLayout(requireContext());
 +        content.setOrientation(LinearLayout.VERTICAL);
-+        content.setPadding(dp(16), dp(16), dp(16), dp(120));
++        content.setPadding(dp(16), dp(16), dp(16), dp(160));
++        scroll.setClipToPadding(false);
 +        scroll.addView(content);
 +        root.addView(scroll, new LinearLayout.LayoutParams(
 +                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
