@@ -23439,7 +23439,7 @@ index ff7887e..506b838 100644
              SketchwareUtil.toastError(e.toString());
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java
 new file mode 100644
-index 0000000..a4b8f95
+index 0000000..5cd28b8
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java
 @@ -0,0 +1,391 @@
@@ -23567,7 +23567,7 @@ index 0000000..a4b8f95
 +    }
 +
 +    @Override
-+    protected void onDestroy() {
++    public void onDestroy() {
 +        stopDiscovery();
 +        super.onDestroy();
 +    }
