@@ -52752,7 +52752,7 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..592ef04
+index 0000000..c6c5265
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
 @@ -0,0 +1,3988 @@
@@ -56709,7 +56709,7 @@ index 0000000..592ef04
 +    <string name="infinyte_profile_provider_hint">Adiciona teus próprios provedores e chaves de API. O Forge não cobra nada.</string>
 +    <string name="infinyte_profile_change_provider">Trocar provedor ou chave</string>
 +    <string name="infinyte_forge_google_web_client_id" formatted="false">242181838059-cbvui434rjmn2gqcppud2dofno24nf8b.apps.googleusercontent.com</string>
-+    <string name="forge_xml2block_title">Xml2Block</string>
++    <string name="forge_xml2block_title">Code2Blocks</string>
 +    <string name="forge_xml2block_hint">Cole o código XML do layout e transforme em blocos editáveis. Mude os valores nos blocos e aplique de volta no layout.</string>
 +    <string name="forge_xml2block_paste_hint">Cole seu XML de layout aqui</string>
 +    <string name="forge_xml2block_convert">Código em blocos</string>
@@ -57168,7 +57168,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..ff58b0b 100644
+index 8d0ca8a..198da7b 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -58897,7 +58897,7 @@ index 8d0ca8a..ff58b0b 100644
 +    <string name="infinyte_profile_provider_hint">Add your own providers and API keys. Nothing is charged by Forge.</string>
 +    <string name="infinyte_profile_change_provider">Change provider or key</string>
 +    <string name="infinyte_forge_google_web_client_id" formatted="false">242181838059-cbvui434rjmn2gqcppud2dofno24nf8b.apps.googleusercontent.com</string>
-+    <string name="forge_xml2block_title">Xml2Block</string>
++    <string name="forge_xml2block_title">Code2Blocks</string>
 +    <string name="forge_xml2block_hint">Paste layout XML code and turn it into editable blocks. Change values in the blocks and apply back to the layout.</string>
 +    <string name="forge_xml2block_paste_hint">Paste your layout XML here</string>
 +    <string name="forge_xml2block_convert">Code to blocks</string>
