@@ -19398,7 +19398,7 @@ index 0000000..c154683
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
 new file mode 100644
-index 0000000..3184730
+index 0000000..2e1d155
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
 @@ -0,0 +1,293 @@
@@ -19425,7 +19425,7 @@ index 0000000..3184730
 + * no header X-Forge-Device e, quando logado, o token do Supabase
 + * Auth vai no Authorization.
 + */
-+public class ForgeIaStore {
++public class ForgeIaStore { // build 89: rebuild apos falha de servico/cache do GitHub
 +
 +    public static final String PROVIDER_ID = "forge_ia";
 +    public static final String PROJECT_URL =
