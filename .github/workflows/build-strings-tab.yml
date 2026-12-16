@@ -26,7 +26,6 @@ jobs:
       COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'Build manual (workflow_dispatch)' }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
-      RELEASE_APK_URL: https://github.com/${{ github.repository }}/releases/download/sketchware-infinyte-latest/Sketchware-Infinyte.apk
       TELEGRAM_LOCAL_API_READY: "0"
       TELEGRAM_DIRECT_APK_CONFIGURED: "0"
       BUILD_LOG: /tmp/forge-build.log
@@ -300,17 +299,17 @@ jobs:
                       send_message(
                           BUILDS_THREAD_ID,
                           caption
-                          + "\n\n⚠️ Não consegui anexar o APK direto; "
-                          + "baixe pela Release:\n"
-                          + clean(os.environ.get("RELEASE_APK_URL", ""), 500),
+                          + "\n\n⚠️ Falha ao anexar o APK direto. "
+                          + "Erro registrado no tópico de erros, sem link.",
                       )
                       raise SystemExit(1)
               send_message(
                   BUILDS_THREAD_ID,
                   caption
-                  + "\n\n⚠️ Envio direto ainda não configurado. APK na Release:\n"
-                  + clean(os.environ.get("RELEASE_APK_URL", ""), 500),
+                  + "\n\n⚠️ Falha ao anexar o APK direto (servidor local indisponível). "
+                  + "Erro registrado no tópico de erros, sem link.",
               )
+              raise SystemExit(1)
 
 
           def failure():
@@ -377,61 +376,6 @@ jobs:
           PY
           python3 -m py_compile "$RUNNER_TEMP/telegram_notify.py"
 
-      - name: Start local Telegram Bot API server
-        continue-on-error: true
-        env:
-          TELEGRAM_BUILD_BOT_TOKEN: ${{ secrets.TELEGRAM_BUILD_BOT_TOKEN }}
-          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
-          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-        run: |
-          set -u
-          if [ -z "$TELEGRAM_BUILD_BOT_TOKEN" ]; then
-            echo "::warning::TELEGRAM_BUILD_BOT_TOKEN ausente; Telegram desativado neste build."
-            exit 0
-          fi
-          if [ -z "$TELEGRAM_API_ID" ] || [ -z "$TELEGRAM_API_HASH" ]; then
-            echo "::warning::TELEGRAM_API_ID/TELEGRAM_API_HASH ausentes; usando Bot API cloud com link da Release."
-            exit 0
-          fi
-
-          echo "TELEGRAM_DIRECT_APK_CONFIGURED=1" >> "$GITHUB_ENV"
-          docker pull aiogram/telegram-bot-api:10.3
-          docker rm -f forge-telegram-bot-api >/dev/null 2>&1 || true
-          docker run -d --rm \
-            --name forge-telegram-bot-api \
-            -p 127.0.0.1:8081:8081 \
-            -e TELEGRAM_API_ID \
-            -e TELEGRAM_API_HASH \
-            -e TELEGRAM_LOCAL=1 \
-            -v forge-telegram-bot-api-data:/var/lib/telegram-bot-api \
-            aiogram/telegram-bot-api:10.3 >/dev/null
-
-          ready=0
-          for _ in $(seq 1 30); do
-            if curl -sS --max-time 2 http://127.0.0.1:8081/ >/dev/null 2>&1; then
-              ready=1
-              break
-            fi
-            sleep 1
-          done
-          if [ "$ready" != "1" ]; then
-            echo "::warning::Servidor local do Telegram não respondeu; usando fallback."
-            docker rm -f forge-telegram-bot-api >/dev/null 2>&1 || true
-            exit 1
-          fi
-
-          # Bot dedicado de builds: pode sair da cloud para usar o servidor
-          # local efêmero. Nunca fazer isso com o @Sketchware_forge_bot.
-          python3 "$RUNNER_TEMP/telegram_notify.py" cloud-logout || \
-            echo "::warning::logOut da cloud não confirmado; tentando servidor local mesmo assim."
-
-          if ! python3 "$RUNNER_TEMP/telegram_notify.py" get-me-local; then
-            echo "::warning::Bot de builds não autenticou no servidor local; usando fallback."
-            docker rm -f forge-telegram-bot-api >/dev/null 2>&1 || true
-            exit 1
-          fi
-          echo "TELEGRAM_LOCAL_API_READY=1" >> "$GITHUB_ENV"
-
       - name: Notify Telegram build started
         continue-on-error: true
         env:
@@ -496,6 +440,61 @@ jobs:
           fi
           gh release upload "$TAG" Sketchware-Infinyte.apk --repo "$GITHUB_REPOSITORY" --clobber
           echo "Download direto: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/Sketchware-Infinyte.apk"
+
+      - name: Start local Telegram Bot API server
+        continue-on-error: true
+        env:
+          TELEGRAM_BUILD_BOT_TOKEN: ${{ secrets.TELEGRAM_BUILD_BOT_TOKEN }}
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          set -u
+          if [ -z "$TELEGRAM_BUILD_BOT_TOKEN" ]; then
+            echo "::warning::TELEGRAM_BUILD_BOT_TOKEN ausente; Telegram desativado neste build."
+            exit 0
+          fi
+          if [ -z "$TELEGRAM_API_ID" ] || [ -z "$TELEGRAM_API_HASH" ]; then
+            echo "::warning::TELEGRAM_API_ID/TELEGRAM_API_HASH ausentes; sem envio direto neste build."
+            exit 0
+          fi
+
+          echo "TELEGRAM_DIRECT_APK_CONFIGURED=1" >> "$GITHUB_ENV"
+          docker pull aiogram/telegram-bot-api:10.3
+          docker rm -f forge-telegram-bot-api >/dev/null 2>&1 || true
+          docker run -d --rm \
+            --name forge-telegram-bot-api \
+            -p 127.0.0.1:8081:8081 \
+            -e TELEGRAM_API_ID \
+            -e TELEGRAM_API_HASH \
+            -e TELEGRAM_LOCAL=1 \
+            -v forge-telegram-bot-api-data:/var/lib/telegram-bot-api \
+            aiogram/telegram-bot-api:10.3 >/dev/null
+
+          ready=0
+          for _ in $(seq 1 30); do
+            if curl -sS --max-time 2 http://127.0.0.1:8081/ >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            echo "::warning::Servidor local do Telegram não respondeu; sem envio direto neste build."
+            docker rm -f forge-telegram-bot-api >/dev/null 2>&1 || true
+            exit 1
+          fi
+
+          # Bot dedicado de builds: pode sair da cloud para usar o servidor
+          # local efêmero. Nunca fazer isso com o @Sketchware_forge_bot.
+          python3 "$RUNNER_TEMP/telegram_notify.py" cloud-logout || \
+            echo "::warning::logOut da cloud não confirmado; tentando servidor local mesmo assim."
+
+          if ! python3 "$RUNNER_TEMP/telegram_notify.py" get-me-local; then
+            echo "::warning::Bot de builds não autenticou no servidor local; sem envio direto neste build."
+            docker rm -f forge-telegram-bot-api >/dev/null 2>&1 || true
+            exit 1
+          fi
+          echo "TELEGRAM_LOCAL_API_READY=1" >> "$GITHUB_ENV"
 
       - name: Send APK to Telegram Updates topic
         id: telegram_finish
