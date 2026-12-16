@@ -1,11 +1,12 @@
 name: Build Sketchware Pro (Strings tab)
 
-on:
+"on":
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'strings-tab.patch'
+      - '.github/workflows/build-strings-tab.yml'
 
 permissions:
   contents: write
@@ -18,7 +19,426 @@ jobs:
   build:
     name: Build APK
     runs-on: ubuntu-latest
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      COMMIT_SHA: ${{ github.sha }}
+      COMMIT_AUTHOR: ${{ github.event.head_commit.author.name || github.actor }}
+      COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'Build manual (workflow_dispatch)' }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      RELEASE_APK_URL: https://github.com/${{ github.repository }}/releases/download/sketchware-infinyte-latest/Sketchware-Infinyte.apk
+      TELEGRAM_LOCAL_API_READY: "0"
+      TELEGRAM_DIRECT_APK_CONFIGURED: "0"
     steps:
+      - name: Prepare Telegram helper
+        run: |
+          cat > "$RUNNER_TEMP/telegram_notify.py" <<'PY'
+          #!/usr/bin/env python3
+          import http.client
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          import uuid
+
+          CHAT_ID = "-1005866885050"
+          BUILDS_THREAD_ID = 161
+          ERRORS_THREAD_ID = 151
+          CLOUD_API = "https://api.telegram.org"
+          LOCAL_API = "http://127.0.0.1:8081"
+
+
+          def token():
+              return os.environ.get("TELEGRAM_BUILD_BOT_TOKEN", "").strip()
+
+
+          def clean(value, limit=500):
+              text = str(value or "").strip()
+              secret = token()
+              if secret:
+                  text = text.replace(secret, "<redacted>")
+              if len(text) > limit:
+                  text = text[: limit - 1].rstrip() + "…"
+              return text
+
+
+          def short_sha():
+              return clean(os.environ.get("COMMIT_SHA", ""), 40)[:7] or "unknown"
+
+
+          def build_number():
+              return clean(os.environ.get("BUILD_NUMBER", "?"), 20)
+
+
+          def author():
+              return clean(os.environ.get("COMMIT_AUTHOR", "unknown"), 100)
+
+
+          def commit_message(limit=500):
+              return clean(os.environ.get("COMMIT_MESSAGE", "Sem mensagem"), limit)
+
+
+          def local_ready():
+              return os.environ.get("TELEGRAM_LOCAL_API_READY") == "1"
+
+
+          def direct_configured():
+              return os.environ.get("TELEGRAM_DIRECT_APK_CONFIGURED") == "1"
+
+
+          def api_base():
+              return LOCAL_API if local_ready() else CLOUD_API
+
+
+          def parse_response(raw, status):
+              try:
+                  payload = json.loads(raw.decode("utf-8", errors="replace"))
+              except Exception:
+                  raise RuntimeError(f"Telegram HTTP {status}: resposta inválida")
+              if not payload.get("ok"):
+                  description = clean(payload.get("description", "erro desconhecido"), 300)
+                  raise RuntimeError(f"Telegram HTTP {status}: {description}")
+              return payload.get("result")
+
+
+          def request_json(method, payload=None, base=None, timeout=30):
+              secret = token()
+              if not secret:
+                  raise RuntimeError("TELEGRAM_BUILD_BOT_TOKEN ausente")
+              url = f"{base or api_base()}/bot{secret}/{method}"
+              data = json.dumps(payload or {}).encode("utf-8")
+              request = urllib.request.Request(
+                  url,
+                  data=data,
+                  headers={"Content-Type": "application/json"},
+                  method="POST",
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=timeout) as response:
+                      return parse_response(response.read(), response.status)
+              except urllib.error.HTTPError as exc:
+                  return parse_response(exc.read(), exc.code)
+
+
+          def send_message(thread_id, text):
+              result = request_json(
+                  "sendMessage",
+                  {
+                      "chat_id": CHAT_ID,
+                      "message_thread_id": thread_id,
+                      "text": text[:4096],
+                      "disable_web_page_preview": True,
+                  },
+              )
+              message_id = result.get("message_id") if isinstance(result, dict) else "?"
+              print(f"Telegram message_id={message_id} thread={thread_id}")
+              return result
+
+
+          def send_document(thread_id, path, filename, caption):
+              secret = token()
+              if not secret:
+                  raise RuntimeError("TELEGRAM_BUILD_BOT_TOKEN ausente")
+              if not os.path.isfile(path):
+                  raise RuntimeError(f"APK não encontrado: {path}")
+
+              boundary = "----forge-" + uuid.uuid4().hex
+              fields = {
+                  "chat_id": CHAT_ID,
+                  "message_thread_id": str(thread_id),
+                  "caption": caption[:1024],
+              }
+              prefix = b""
+              for name, value in fields.items():
+                  prefix += (
+                      f"--{boundary}\r\n"
+                      f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+                      f"{value}\r\n"
+                  ).encode("utf-8")
+              prefix += (
+                  f"--{boundary}\r\n"
+                  f'Content-Disposition: form-data; name="document"; filename="{filename}"\r\n'
+                  "Content-Type: application/vnd.android.package-archive\r\n\r\n"
+              ).encode("utf-8")
+              suffix = f"\r\n--{boundary}--\r\n".encode("utf-8")
+              content_length = len(prefix) + os.path.getsize(path) + len(suffix)
+
+              parsed = urllib.parse.urlsplit(api_base())
+              if parsed.scheme == "https":
+                  connection = http.client.HTTPSConnection(
+                      parsed.hostname, parsed.port or 443, timeout=900
+                  )
+              else:
+                  connection = http.client.HTTPConnection(
+                      parsed.hostname, parsed.port or 80, timeout=900
+                  )
+              try:
+                  connection.putrequest("POST", f"/bot{secret}/sendDocument")
+                  connection.putheader(
+                      "Content-Type", f"multipart/form-data; boundary={boundary}"
+                  )
+                  connection.putheader("Content-Length", str(content_length))
+                  connection.endheaders()
+                  connection.send(prefix)
+                  with open(path, "rb") as apk:
+                      while True:
+                          chunk = apk.read(1024 * 1024)
+                          if not chunk:
+                              break
+                          connection.send(chunk)
+                  connection.send(suffix)
+                  response = connection.getresponse()
+                  result = parse_response(response.read(), response.status)
+              finally:
+                  connection.close()
+
+              message_id = result.get("message_id") if isinstance(result, dict) else "?"
+              print(f"Telegram document message_id={message_id} thread={thread_id}")
+              return result
+
+
+          def android_minimum():
+              candidates = [
+                  "sketchware/app/build.gradle",
+                  "sketchware/app/build.gradle.kts",
+              ]
+              sdk = None
+              for candidate in candidates:
+                  if not os.path.isfile(candidate):
+                      continue
+                  with open(candidate, "r", encoding="utf-8", errors="ignore") as source:
+                      match = re.search(
+                          r"\bminSdk(?:Version)?\s*(?:=|\()\s*(\d+)", source.read()
+                      )
+                  if match:
+                      sdk = int(match.group(1))
+                      break
+              if sdk is None:
+                  return "Android mínimo: não identificado"
+              versions = {
+                  21: "5.0",
+                  22: "5.1",
+                  23: "6.0",
+                  24: "7.0",
+                  25: "7.1",
+                  26: "8.0",
+                  27: "8.1",
+                  28: "9",
+                  29: "10",
+                  30: "11",
+                  31: "12",
+                  32: "12L",
+                  33: "13",
+                  34: "14",
+                  35: "15",
+                  36: "16",
+              }
+              version = versions.get(sdk)
+              if version:
+                  return f"Android >= {version} (API {sdk})"
+              return f"Android API >= {sdk}"
+
+
+          def warn_missing_token(action):
+              print(
+                  "::warning::TELEGRAM_BUILD_BOT_TOKEN ausente; "
+                  f"aviso de {action} no Telegram ignorado."
+              )
+
+
+          def start():
+              if not token():
+                  warn_missing_token("início")
+                  return
+              lines = [
+                  "🚀 Novo commit no Sketchware Forge",
+                  "",
+                  f"Autor: {author()}",
+                  f"Commit: {commit_message()}",
+                  f"Hash: #{short_sha()}",
+                  f"Build: #{build_number()}",
+                  "",
+                  "Estou compilando agora e envio o APK aqui quando terminar "
+                  "(~6 min se o build der certo).",
+              ]
+              if local_ready():
+                  lines.append("📦 O APK será enviado direto neste tópico.")
+              elif direct_configured():
+                  lines.append(
+                      "⚠️ Servidor local do Telegram indisponível neste runner; "
+                      "se não recuperar, envio o link da Release aqui."
+                  )
+              else:
+                  lines.append(
+                      "⚠️ Envio direto do APK ainda não configurado; "
+                      "quando terminar, envio o link da Release aqui."
+                  )
+              send_message(BUILDS_THREAD_ID, "\n".join(lines))
+
+
+          def finish():
+              if not token():
+                  warn_missing_token("conclusão")
+                  return
+              caption = "\n".join(
+                  [
+                      f"🔥 Sketchware Forge build #{build_number()} pronto!",
+                      "",
+                      f"Commit by: {author()}",
+                      f"Commit message: {commit_message(420)}",
+                      f"Commit hash: #{short_sha()}",
+                      f"Version: {android_minimum()}",
+                  ]
+              )
+              if local_ready():
+                  apk_path = os.environ.get("APK_PATH", "Sketchware-Infinyte.apk")
+                  filename = f"Sketchware-Forge-{short_sha()}.apk"
+                  try:
+                      send_document(BUILDS_THREAD_ID, apk_path, filename, caption)
+                      return
+                  except Exception as exc:
+                      print(
+                          "::warning::Falha ao enviar APK direto pelo servidor local: "
+                          + clean(exc, 300)
+                      )
+                      send_message(
+                          BUILDS_THREAD_ID,
+                          caption
+                          + "\n\n⚠️ Não consegui anexar o APK direto; "
+                          + "baixe pela Release:\n"
+                          + clean(os.environ.get("RELEASE_APK_URL", ""), 500),
+                      )
+                      raise SystemExit(1)
+              send_message(
+                  BUILDS_THREAD_ID,
+                  caption
+                  + "\n\n⚠️ Envio direto ainda não configurado. APK na Release:\n"
+                  + clean(os.environ.get("RELEASE_APK_URL", ""), 500),
+              )
+
+
+          def failure():
+              if not token():
+                  warn_missing_token("falha")
+                  return
+              context = os.environ.get("FAILURE_CONTEXT", "build")
+              if context == "telegram-upload":
+                  title = "🐞 Falha no envio direto do APK"
+                  detail = (
+                      "O build e a Release terminaram, mas o anexo direto no "
+                      "Telegram falhou. O link de fallback ficou só em 🔄 Últimas Atualizações."
+                  )
+              else:
+                  title = "🐞 Build do Sketchware Forge falhou"
+                  detail = "Veja a etapa e o log completo no GitHub Actions."
+              text = "\n".join(
+                  [
+                      title,
+                      "",
+                      f"Autor: {author()}",
+                      f"Commit: {commit_message()}",
+                      f"Hash: #{short_sha()}",
+                      f"Build: #{build_number()}",
+                      "",
+                      detail,
+                      clean(os.environ.get("RUN_URL", ""), 500),
+                  ]
+              )
+              send_message(ERRORS_THREAD_ID, text)
+
+
+          def main():
+              command = sys.argv[1] if len(sys.argv) > 1 else ""
+              if command == "start":
+                  start()
+              elif command == "finish":
+                  finish()
+              elif command == "failure":
+                  failure()
+              elif command == "cloud-logout":
+                  if token():
+                      request_json("logOut", {}, base=CLOUD_API)
+                      print("Bot de builds deslogado da Bot API cloud.")
+              elif command == "local-logout":
+                  if token():
+                      request_json("logOut", {}, base=LOCAL_API)
+                      print("Bot de builds deslogado do servidor local efêmero.")
+              elif command == "get-me-local":
+                  result = request_json("getMe", {}, base=LOCAL_API)
+                  username = result.get("username", "?") if isinstance(result, dict) else "?"
+                  print(f"Servidor local do Telegram pronto para @{username}.")
+              else:
+                  raise SystemExit(f"Comando desconhecido: {command}")
+
+
+          if __name__ == "__main__":
+              main()
+          PY
+          python3 -m py_compile "$RUNNER_TEMP/telegram_notify.py"
+
+      - name: Start local Telegram Bot API server
+        continue-on-error: true
+        env:
+          TELEGRAM_BUILD_BOT_TOKEN: ${{ secrets.TELEGRAM_BUILD_BOT_TOKEN }}
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          set -u
+          if [ -z "$TELEGRAM_BUILD_BOT_TOKEN" ]; then
+            echo "::warning::TELEGRAM_BUILD_BOT_TOKEN ausente; Telegram desativado neste build."
+            exit 0
+          fi
+          if [ -z "$TELEGRAM_API_ID" ] || [ -z "$TELEGRAM_API_HASH" ]; then
+            echo "::warning::TELEGRAM_API_ID/TELEGRAM_API_HASH ausentes; usando Bot API cloud com link da Release."
+            exit 0
+          fi
+
+          echo "TELEGRAM_DIRECT_APK_CONFIGURED=1" >> "$GITHUB_ENV"
+          docker pull aiogram/telegram-bot-api:10.3
+          docker rm -f forge-telegram-bot-api >/dev/null 2>&1 || true
+          docker run -d --rm \
+            --name forge-telegram-bot-api \
+            -p 127.0.0.1:8081:8081 \
+            -e TELEGRAM_API_ID \
+            -e TELEGRAM_API_HASH \
+            -e TELEGRAM_LOCAL=1 \
+            -v forge-telegram-bot-api-data:/var/lib/telegram-bot-api \
+            aiogram/telegram-bot-api:10.3 >/dev/null
+
+          ready=0
+          for _ in $(seq 1 30); do
+            if curl -sS --max-time 2 http://127.0.0.1:8081/ >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            echo "::warning::Servidor local do Telegram não respondeu; usando fallback."
+            docker rm -f forge-telegram-bot-api >/dev/null 2>&1 || true
+            exit 1
+          fi
+
+          # Bot dedicado de builds: pode sair da cloud para usar o servidor
+          # local efêmero. Nunca fazer isso com o @Sketchware_forge_bot.
+          python3 "$RUNNER_TEMP/telegram_notify.py" cloud-logout || \
+            echo "::warning::logOut da cloud não confirmado; tentando servidor local mesmo assim."
+
+          if ! python3 "$RUNNER_TEMP/telegram_notify.py" get-me-local; then
+            echo "::warning::Bot de builds não autenticou no servidor local; usando fallback."
+            docker rm -f forge-telegram-bot-api >/dev/null 2>&1 || true
+            exit 1
+          fi
+          echo "TELEGRAM_LOCAL_API_READY=1" >> "$GITHUB_ENV"
+
+      - name: Notify Telegram build started
+        continue-on-error: true
+        env:
+          TELEGRAM_BUILD_BOT_TOKEN: ${{ secrets.TELEGRAM_BUILD_BOT_TOKEN }}
+        run: python3 "$RUNNER_TEMP/telegram_notify.py" start
+
       - name: Check out patch
         uses: actions/checkout@v4
         with:
@@ -61,7 +481,7 @@ jobs:
 
       - name: Publish APK to GitHub Release (direct download, no ZIP)
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="sketchware-infinyte-latest"
           TITLE="Sketchware Infinyte (latest build #${{ github.run_number }})"
@@ -74,12 +494,30 @@ jobs:
           gh release upload "$TAG" Sketchware-Infinyte.apk --repo "$GITHUB_REPOSITORY" --clobber
           echo "Download direto: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/Sketchware-Infinyte.apk"
 
-      - name: Publish to Telegram group
+      - name: Send APK to Telegram Updates topic
+        id: telegram_finish
         if: success()
+        continue-on-error: true
         env:
-          TELEGRAM_BOT_TOKEN: "9227603752:AAEokVpoV3KWTNRfpBbQRsKaaPLxdbszWvs"
-          TELEGRAM_CHAT_ID: "-1005866885050"
+          TELEGRAM_BUILD_BOT_TOKEN: ${{ secrets.TELEGRAM_BUILD_BOT_TOKEN }}
+          APK_PATH: Sketchware-Infinyte.apk
+        run: python3 "$RUNNER_TEMP/telegram_notify.py" finish
+
+      - name: Notify Telegram Errors topic
+        if: ${{ failure() || steps.telegram_finish.outcome == 'failure' }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BUILD_BOT_TOKEN: ${{ secrets.TELEGRAM_BUILD_BOT_TOKEN }}
+          FAILURE_CONTEXT: ${{ steps.telegram_finish.outcome == 'failure' && 'telegram-upload' || 'build' }}
+        run: python3 "$RUNNER_TEMP/telegram_notify.py" failure
+
+      - name: Stop local Telegram Bot API server
+        if: always()
+        continue-on-error: true
+        env:
+          TELEGRAM_BUILD_BOT_TOKEN: ${{ secrets.TELEGRAM_BUILD_BOT_TOKEN }}
         run: |
-          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then echo "Telegram secrets missing, skipping"; exit 0; fi
-          TEXT="🔥 Sketchware Forge build #${{ github.run_number }} pronto!%0A%0A📥 APK direto:%0Ahttps://github.com/$GITHUB_REPOSITORY/releases/download/sketchware-infinyte-latest/Sketchware-Infinyte.apk"
-          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" -d chat_id="$TELEGRAM_CHAT_ID" -d text="$TEXT"
+          if [ "$TELEGRAM_LOCAL_API_READY" = "1" ]; then
+            python3 "$RUNNER_TEMP/telegram_notify.py" local-logout || true
+          fi
+          docker rm -f forge-telegram-bot-api >/dev/null 2>&1 || true
