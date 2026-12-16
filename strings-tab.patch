@@ -4534,7 +4534,7 @@ index de94866..dd55b19 100644
  
      public BuiltInLibraryManager getBuiltInLibraryManager() {
 diff --git a/app/src/main/java/a/a/a/ViewEditorFragment.java b/app/src/main/java/a/a/a/ViewEditorFragment.java
-index ab1bf8c..6ed0bef 100644
+index ab1bf8c..08c8e3b 100644
 --- a/app/src/main/java/a/a/a/ViewEditorFragment.java
 +++ b/app/src/main/java/a/a/a/ViewEditorFragment.java
 @@ -435,6 +435,514 @@ public class ViewEditorFragment extends qA {
@@ -5052,7 +5052,18 @@ index ab1bf8c..6ed0bef 100644
      @Override
      public void onActivityCreated(Bundle savedInstanceState) {
          super.onActivityCreated(savedInstanceState);
-@@ -505,6 +1013,8 @@ public class ViewEditorFragment extends qA {
+@@ -459,6 +967,10 @@ public class ViewEditorFragment extends qA {
+             }
+             invalidateOptionsMenu();
+         }
++        if (requestCode == 214 && resultCode == -1 && projectFileBean != null) {
++            // Code2Blocks XML applied: refresh the phone preview.
++            initialize(projectFileBean);
++        }
+     }
+ 
+     @Override
+@@ -505,6 +1017,8 @@ public class ViewEditorFragment extends qA {
              onRedo();
          } else if (itemId == R.id.menu_view_undo) {
              onUndo();
@@ -24054,10 +24065,10 @@ index 0000000..da082dc
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
-index 0000000..997969a
+index 0000000..ce11e4e
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
-@@ -0,0 +1,1355 @@
+@@ -0,0 +1,1361 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.graphics.Color;
@@ -24404,6 +24415,12 @@ index 0000000..997969a
 +        renderBlocks();
 +        status.setText(R.string.forge_xml2block_converted);
 +        showBlocks();
++        // XML from the Run menu: converting applies and saves to the
++        // project layout right away (with backup), so it appears in
++        // the phone preview and persists when leaving/returning.
++        if (scId != null && !scId.isEmpty()) {
++            applyToLayout();
++        }
 +    }
 +
 +    private XmlNode parse(String xml) throws Exception {
