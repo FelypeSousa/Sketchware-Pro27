@@ -19030,10 +19030,10 @@ index 0000000..106403c
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
 new file mode 100644
-index 0000000..4b4e10f
+index 0000000..39b4605
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeAccountActivity.java
-@@ -0,0 +1,489 @@
+@@ -0,0 +1,502 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Intent;
@@ -19146,14 +19146,14 @@ index 0000000..4b4e10f
 +                                                    Toast.LENGTH_SHORT).show();
 +                                            finish();
 +                                        } else {
-+                                            startGoogleOAuthFallback();
++                                            showNativeGoogleError(String.valueOf(result.error));
 +                                        }
 +                                    });
 +                                });
 +                            } catch (Exception e) {
 +                                runOnUiThread(() -> {
 +                                    setBusy(false);
-+                                    startGoogleOAuthFallback();
++                                    showNativeGoogleError(String.valueOf(e.getMessage()));
 +                                });
 +                            }
 +                        }
@@ -19166,14 +19166,27 @@ index 0000000..4b4e10f
 +                                if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException) {
 +                                    return;
 +                                }
-+                                startGoogleOAuthFallback();
++                                showNativeGoogleError(e.getClass().getSimpleName()
++                                        + ": " + String.valueOf(e.getMessage()));
 +                            });
 +                        }
 +                    });
 +        } catch (Exception e) {
 +            setBusy(false);
-+            startGoogleOAuthFallback();
++            showNativeGoogleError(String.valueOf(e.getMessage()));
 +        }
++    }
++
++    /** Erro do seletor nativo: explica a causa provável em vez de cair pra web em silêncio. */
++    private void showNativeGoogleError(String detail) {
++        if (isFinishing() || isDestroyed()) return;
++        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_forge_google_native_error_title)
++                .setMessage(getString(R.string.infinyte_forge_google_native_error, detail))
++                .setPositiveButton(R.string.infinyte_forge_google_continue_web,
++                        (d, w) -> startGoogleOAuthFallback())
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
 +    }
 +
 +    private void startGoogleOAuthFallback() {
@@ -50969,10 +50982,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..0961941
+index 0000000..18b5845
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,3941 @@
+@@ -0,0 +1,3944 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -54894,6 +54907,9 @@ index 0000000..0961941
 +    <string name="infinyte_forge_account_signed_out">Saiu da conta.</string>
 +    <string name="infinyte_forge_account_google">Continuar com Google</string>
 +    <string name="infinyte_forge_account_google_error">Login com Google não terminou. Tenta de novo ou usa email e senha.</string>
++    <string name="infinyte_forge_google_native_error_title">Login Google no app falhou</string>
++    <string name="infinyte_forge_google_native_error">O seletor de contas dentro do app não abriu. Isso geralmente significa que a credencial OAuth Android está faltando ou não confere com este app no Google Cloud (pacote com.infinyte.sketchware e o SHA-1 da assinatura). Detalhe: %1$s</string>
++    <string name="infinyte_forge_google_continue_web">Continuar na web</string>
 +    <string name="infinyte_connector_unityads">Unity Ads</string>
 +    <string name="infinyte_connector_unityads_desc">Anúncios banner, interstitial e rewarded no teu projeto</string>
 +    <string name="infinyte_connector_unityads_guide">1) Cria conta Unity grátis em dashboard.unity3d.com. 2) Cria um projeto e ativa Ads / Monetization. 3) Copia o Game ID Android (só números). 4) Cria os placements: Banner, Interstitial e Rewarded, e copia o ID de cada um. 5) Cola aqui, testa e depois Integrar com IA. Test mode true mostra anúncio de teste enquanto desenvolve.</string>
@@ -55338,7 +55354,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..b0388bc 100644
+index 8d0ca8a..8c0dc1f 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -55387,7 +55403,7 @@ index 8d0ca8a..b0388bc 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1667 @@ Please try again later"</string>
+@@ -2288,4 +2290,1670 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -57035,6 +57051,9 @@ index 8d0ca8a..b0388bc 100644
 +    <string name="infinyte_forge_account_signed_out">Signed out.</string>
 +    <string name="infinyte_forge_account_google">Continue with Google</string>
 +    <string name="infinyte_forge_account_google_error">Google sign-in did not finish. Try again or use email and password.</string>
++    <string name="infinyte_forge_google_native_error_title">In-app Google sign-in failed</string>
++    <string name="infinyte_forge_google_native_error">The in-app account picker could not open. This usually means the Android OAuth credential is missing or does not match this app in Google Cloud (package com.infinyte.sketchware and the signing SHA-1). Detail: %1$s</string>
++    <string name="infinyte_forge_google_continue_web">Continue on the web</string>
 +    <string name="infinyte_connector_unityads">Unity Ads</string>
 +    <string name="infinyte_connector_unityads_desc">Banner, interstitial and rewarded ads in your project</string>
 +    <string name="infinyte_connector_unityads_guide">1) Create a free Unity account at dashboard.unity3d.com. 2) Create a project and enable Ads / Monetization. 3) Copy the Android Game ID (numbers only). 4) Create placements: Banner, Interstitial and Rewarded, and copy each placement ID. 5) Paste them here, test, then Integrate with AI. Test mode true shows test ads while developing.</string>
