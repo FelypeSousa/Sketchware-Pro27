@@ -9353,10 +9353,10 @@ index 0000000..891fefd
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewChargerView.java b/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewChargerView.java
 new file mode 100644
-index 0000000..fd8a09f
+index 0000000..95f3180
 --- /dev/null
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewChargerView.java
-@@ -0,0 +1,262 @@
+@@ -0,0 +1,264 @@
 +package com.besome.sketch.editor.view;
 +
 +import android.content.Context;
@@ -9478,7 +9478,9 @@ index 0000000..fd8a09f
 +        disconnectT = disconnectT * disconnectT;
 +        float plugged = connectT * (1f - disconnectT);
 +
-+        float plugTopConnected = portY - metalHeight + dip * 2f;
++        // Only the metallic connector enters the phone; the white plug
++        // head stays fully outside, below the device.
++        float plugTopConnected = portY + dip * 1f;
 +        float plugTopDropped = getHeight() - plugHeight - dip * 6f;
 +        float plugTop = plugTopDropped + (plugTopConnected - plugTopDropped) * plugged;
 +        float plugLeft = portX - plugWidth / 2f;
