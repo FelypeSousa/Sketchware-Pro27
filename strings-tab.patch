@@ -46,7 +46,7 @@ index c13ebca..1c3a262 100644
  
      implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043..fa88746 100644
+index e8c8043..70f5e79 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -4,6 +4,7 @@
@@ -154,7 +154,7 @@ index e8c8043..fa88746 100644
          <activity
              android:name="com.besome.sketch.editor.manage.library.admob.ManageAdmobActivity"
              android:configChanges="orientation|screenSize" />
-@@ -313,6 +374,14 @@
+@@ -313,6 +374,18 @@
              android:name=".activities.editor.view.ViewCodeEditorActivity"
              android:configChanges="orientation|screenSize" />
  
@@ -164,6 +164,10 @@ index e8c8043..fa88746 100644
 +
 +        <activity
 +            android:name=".activities.editor.view.WirelessDebuggingActivity"
++            android:configChanges="orientation|screenSize" />
++
++        <activity
++            android:name=".activities.editor.view.LogcatReaderActivity"
 +            android:configChanges="orientation|screenSize" />
 +
          <activity
@@ -23380,6 +23384,148 @@ index 75bfe27..ad647a0 100644
          options.setExtensions(new String[]{"json"});
  
          FilePickerCallback callback = new FilePickerCallback() {
+diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/LogcatReaderActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/LogcatReaderActivity.java
+new file mode 100644
+index 0000000..fe81ba7
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/editor/view/LogcatReaderActivity.java
+@@ -0,0 +1,136 @@
++package pro.sketchware.activities.editor.view;
++
++import android.content.Intent;
++import android.os.Bundle;
++import android.text.InputType;
++import android.view.View;
++import android.widget.EditText;
++import android.widget.ScrollView;
++import android.widget.TextView;
++
++import com.besome.sketch.lib.base.BaseAppCompatActivity;
++import com.google.android.material.appbar.MaterialToolbar;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++
++import pro.sketchware.R;
++import pro.sketchware.tools.AdbClient;
++
++/**
++ * Logcat Reader: streams the remote test device Logcat (same look as the
++ * reference: title, Remote · package subtitle, share/filter/menu,
++ * empty state until the app runs).
++ */
++public class LogcatReaderActivity extends BaseAppCompatActivity {
++
++    private TextView logText;
++    private View logEmpty;
++    private ScrollView logScroll;
++    private AdbClient client;
++    private String filter = "";
++    private final StringBuilder allLines = new StringBuilder();
++
++    @Override
++    public void onCreate(Bundle savedInstanceState) {
++        enableEdgeToEdgeNoContrast();
++        super.onCreate(savedInstanceState);
++        setContentView(R.layout.activity_logcat_reader);
++
++        String host = getIntent().getStringExtra("host");
++        int port = getIntent().getIntExtra("port", 5555);
++        String pkg = getIntent().getStringExtra("package_name");
++
++        MaterialToolbar toolbar = findViewById(R.id.toolbar);
++        toolbar.setTitle(R.string.forge_logcat_reader);
++        toolbar.setSubtitle(getString(R.string.forge_logcat_remote,
++                pkg == null || pkg.isEmpty() ? host + ":" + port : pkg));
++        toolbar.setNavigationOnClickListener(v -> finish());
++        toolbar.inflateMenu(R.menu.logcat_menu);
++        toolbar.setOnMenuItemClickListener(item -> {
++            int id = item.getItemId();
++            if (id == R.id.menu_logcat_share) {
++                shareLog();
++                return true;
++            } else if (id == R.id.menu_logcat_filter) {
++                showFilterDialog();
++                return true;
++            } else if (id == R.id.menu_logcat_clear) {
++                allLines.setLength(0);
++                render();
++                return true;
++            }
++            return false;
++        });
++
++        logText = findViewById(R.id.log_text);
++        logEmpty = findViewById(R.id.log_empty);
++        logScroll = findViewById(R.id.log_scroll);
++
++        client = new AdbClient(WirelessDebuggingActivity.adbKeyFile(this));
++        new Thread(() -> {
++            try {
++                client.connect(host, port);
++                client.logcat(line -> runOnUiThread(() -> appendLine(line)));
++            } catch (Exception e) {
++                runOnUiThread(() -> appendLine(getString(
++                        R.string.forge_wireless_connect_failed,
++                        String.valueOf(e.getMessage()))));
++            } finally {
++                client.close();
++            }
++        }).start();
++    }
++
++    @Override
++    public void onDestroy() {
++        if (client != null) client.close();
++        super.onDestroy();
++    }
++
++    private void appendLine(String line) {
++        allLines.append(line).append('\n');
++        if (allLines.length() > 160000) {
++            allLines.delete(0, allLines.length() - 100000);
++        }
++        render();
++    }
++
++    private void render() {
++        String text = allLines.toString();
++        if (!filter.isEmpty()) {
++            StringBuilder filtered = new StringBuilder();
++            for (String line : text.split("\n")) {
++                if (line.toLowerCase().contains(filter.toLowerCase())) {
++                    filtered.append(line).append('\n');
++                }
++            }
++            text = filtered.toString();
++        }
++        logText.setText(text);
++        logEmpty.setVisibility(text.trim().isEmpty() ? View.VISIBLE : View.GONE);
++        logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
++    }
++
++    private void shareLog() {
++        Intent intent = new Intent(Intent.ACTION_SEND);
++        intent.setType("text/plain");
++        intent.putExtra(Intent.EXTRA_TEXT, allLines.toString());
++        startActivity(Intent.createChooser(intent,
++                getString(R.string.forge_logcat_share)));
++    }
++
++    private void showFilterDialog() {
++        EditText input = new EditText(this);
++        input.setInputType(InputType.TYPE_CLASS_TEXT);
++        input.setHint(R.string.forge_logcat_filter_hint);
++        input.setText(filter);
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.forge_logcat_filter)
++                .setView(input)
++                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
++                    filter = input.getText().toString().trim();
++                    render();
++                })
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/ViewCodeEditorActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/ViewCodeEditorActivity.java
 index ff7887e..506b838 100644
 --- a/app/src/main/java/pro/sketchware/activities/editor/view/ViewCodeEditorActivity.java
@@ -23463,10 +23609,10 @@ index ff7887e..506b838 100644
              SketchwareUtil.toastError(e.toString());
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java
 new file mode 100644
-index 0000000..5cd28b8
+index 0000000..da082dc
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java
-@@ -0,0 +1,391 @@
+@@ -0,0 +1,399 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.content.Context;
@@ -23570,21 +23716,24 @@ index 0000000..5cd28b8
 +        findViewById(R.id.btn_search_again).setOnClickListener(v -> startDiscovery());
 +
 +        View advancedPanel = findViewById(R.id.advanced_panel);
-+        findViewById(R.id.btn_advanced).setOnClickListener(v ->
-+                advancedPanel.setVisibility(advancedPanel.getVisibility() == View.VISIBLE
-+                        ? View.GONE : View.VISIBLE));
++        android.widget.ImageView chevron = findViewById(R.id.advanced_chevron);
++        findViewById(R.id.btn_advanced).setOnClickListener(v -> {
++            boolean show = advancedPanel.getVisibility() != View.VISIBLE;
++            advancedPanel.setVisibility(show ? View.VISIBLE : View.GONE);
++            chevron.setImageResource(show
++                    ? R.drawable.ic_mtrl_arrow_up : R.drawable.ic_mtrl_arrow_down);
++        });
 +
 +        TextInputEditText inputIp = findViewById(R.id.input_ip);
 +        TextInputEditText inputPort = findViewById(R.id.input_port);
-+        TextInputEditText inputCode = findViewById(R.id.input_code);
 +        String savedHost = selectedHost(this);
 +        if (savedHost != null) inputIp.setText(savedHost);
 +        inputPort.setText(String.valueOf(selectedPort(this)));
 +
-+        findViewById(R.id.btn_test).setOnClickListener(v ->
-+                connect(inputIp, inputPort, inputCode, false));
++        findViewById(R.id.btn_pair).setOnClickListener(v ->
++                showPairDeviceDialog(inputIp));
 +        findViewById(R.id.btn_connect).setOnClickListener(v ->
-+                connect(inputIp, inputPort, inputCode, true));
++                connect(inputIp, inputPort, null, true));
 +        findViewById(R.id.btn_logcat).setOnClickListener(v -> openLogcat());
 +
 +        startDiscovery();
@@ -23761,7 +23910,7 @@ index 0000000..5cd28b8
 +            port = Integer.parseInt(String.valueOf(inputPort.getText()).trim());
 +        } catch (Exception ignored) {
 +        }
-+        String code = String.valueOf(inputCode.getText()).trim();
++        String code = inputCode == null ? "" : String.valueOf(inputCode.getText()).trim();
 +        if (!code.isEmpty()) {
 +            prefs.edit().putString("pair_code_" + host, code).apply();
 +        }
@@ -23802,61 +23951,66 @@ index 0000000..5cd28b8
 +        }).start();
 +    }
 +
++
++    private void showPairDeviceDialog(TextInputEditText inputIp) {
++        String host = String.valueOf(inputIp.getText()).trim();
++        LinearLayout box = new LinearLayout(this);
++        box.setOrientation(LinearLayout.VERTICAL);
++        box.setPadding(48, 16, 48, 0);
++        EditText pairPort = new EditText(this);
++        pairPort.setInputType(InputType.TYPE_CLASS_NUMBER);
++        pairPort.setHint(R.string.forge_wireless_pair_port_hint);
++        box.addView(pairPort);
++        EditText codeInput = new EditText(this);
++        codeInput.setInputType(InputType.TYPE_CLASS_NUMBER);
++        codeInput.setHint(R.string.forge_wireless_code_hint);
++        box.addView(codeInput);
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.forge_wireless_pair_device)
++                .setMessage(R.string.forge_wireless_pair_dialog_msg)
++                .setView(box)
++                .setPositiveButton(R.string.forge_wireless_pair_device, (dialog, which) -> {
++                    if (host.isEmpty()) {
++                        SketchwareUtil.toastError(R.string.forge_wireless_ip_hint);
++                        return;
++                    }
++                    prefs.edit()
++                            .putString("pair_code_" + host,
++                                    codeInput.getText().toString().trim())
++                            .putString("pair_port_" + host,
++                                    pairPort.getText().toString().trim())
++                            .putString("host", host)
++                            .apply();
++                    refreshSelected();
++                    SketchwareUtil.toast(getString(
++                            R.string.forge_wireless_pair_saved, host));
++                })
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++    }
++
 +    private void openLogcat() {
 +        String host = selectedHost(this);
 +        if (host == null) {
 +            SketchwareUtil.toast(R.string.forge_wireless_no_selected_logcat);
 +            return;
 +        }
-+        int port = selectedPort(this);
-+        ScrollView scroll = new ScrollView(this);
-+        TextView logView = new TextView(this);
-+        logView.setTypeface(android.graphics.Typeface.MONOSPACE);
-+        logView.setTextSize(11);
-+        logView.setPadding(24, 16, 24, 16);
-+        logView.setTextIsSelectable(true);
-+        scroll.addView(logView);
-+        AdbClient client = new AdbClient(adbKeyFile(this));
-+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-+                .setTitle(getString(R.string.forge_wireless_logcat_title,
-+                        host + ":" + port))
-+                .setView(scroll)
-+                .setPositiveButton(android.R.string.ok, (dialog, which) -> client.close())
-+                .setOnDismissListener(dialog -> client.close());
-+        builder.show();
-+        new Thread(() -> {
-+            try {
-+                client.connect(host, port);
-+                client.logcat(line -> runOnUiThread(() -> {
-+                    logView.append(line + "\n");
-+                    scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
-+                }));
-+            } catch (Exception e) {
-+                runOnUiThread(() -> logView.append(
-+                        getString(R.string.forge_wireless_connect_failed,
-+                                String.valueOf(e.getMessage())) + "\n"));
-+            } finally {
-+                client.close();
++        String pkg = null;
++        try {
++            java.util.HashMap<String, Object> metadata = a.a.a.lC.b(scId);
++            if (metadata != null && metadata.get("my_sc_pkg_name") != null) {
++                pkg = String.valueOf(metadata.get("my_sc_pkg_name"));
 +            }
-+        }).start();
-+        // Keep the log bounded.
-+        logView.addTextChangedListener(new android.text.TextWatcher() {
-+            @Override
-+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-+            }
-+
-+            @Override
-+            public void onTextChanged(CharSequence s, int a, int b, int c) {
-+                if (s.length() > 120000) {
-+                    logView.setText(s.subSequence(s.length() - 80000, s.length()));
-+                }
-+            }
-+
-+            @Override
-+            public void afterTextChanged(android.text.Editable s) {
-+            }
-+        });
++        } catch (Exception ignored) {
++        }
++        android.content.Intent intent = new android.content.Intent(
++                this, LogcatReaderActivity.class);
++        intent.putExtra("host", host);
++        intent.putExtra("port", selectedPort(this));
++        intent.putExtra("package_name", pkg);
++        startActivity(intent);
 +    }
++}
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
@@ -43296,6 +43450,85 @@ index bcc654e..9f7c609 100644
  
                  </LinearLayout>
              </com.google.android.material.card.MaterialCardView>
+diff --git a/app/src/main/res/layout/activity_logcat_reader.xml b/app/src/main/res/layout/activity_logcat_reader.xml
+new file mode 100644
+index 0000000..1ed9a4e
+--- /dev/null
++++ b/app/src/main/res/layout/activity_logcat_reader.xml
+@@ -0,0 +1,73 @@
++<?xml version="1.0" encoding="utf-8"?>
++<androidx.coordinatorlayout.widget.CoordinatorLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <com.google.android.material.appbar.AppBarLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="?attr/colorSurface"
++        android:fitsSystemWindows="true"
++        app:layout_behavior="com.google.android.material.appbar.AppBarLayout$Behavior">
++
++        <com.google.android.material.appbar.MaterialToolbar
++            android:id="@+id/toolbar"
++            android:layout_width="match_parent"
++            android:layout_height="?attr/actionBarSize"
++            app:navigationIcon="?attr/homeAsUpIndicator" />
++
++    </com.google.android.material.appbar.AppBarLayout>
++
++    <FrameLayout
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior">
++
++        <ScrollView
++            android:id="@+id/log_scroll"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent">
++
++            <TextView
++                android:id="@+id/log_text"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:fontFamily="monospace"
++                android:padding="14dp"
++                android:textIsSelectable="true"
++                android:textSize="11sp" />
++
++        </ScrollView>
++
++        <LinearLayout
++            android:id="@+id/log_empty"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:gravity="center"
++            android:orientation="vertical"
++            android:padding="32dp">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:gravity="center"
++                android:text="@string/forge_logcat_empty_title"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:gravity="center"
++                android:text="@string/forge_logcat_empty_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?attr/colorOnSurfaceVariant" />
++
++        </LinearLayout>
++
++    </FrameLayout>
++
++</androidx.coordinatorlayout.widget.CoordinatorLayout>
 diff --git a/app/src/main/res/layout/activity_logcatreader.xml b/app/src/main/res/layout/activity_logcatreader.xml
 index bfe0be6..4c4985b 100644
 --- a/app/src/main/res/layout/activity_logcatreader.xml
@@ -43404,10 +43637,10 @@ index 0000000..dde5bce
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/activity_wireless_debugging.xml b/app/src/main/res/layout/activity_wireless_debugging.xml
 new file mode 100644
-index 0000000..90a1218
+index 0000000..48def00
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_wireless_debugging.xml
-@@ -0,0 +1,278 @@
+@@ -0,0 +1,300 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<androidx.coordinatorlayout.widget.CoordinatorLayout
 +    xmlns:android="http://schemas.android.com/apk/res/android"
@@ -43440,72 +43673,45 @@ index 0000000..90a1218
 +            android:layout_width="match_parent"
 +            android:layout_height="wrap_content"
 +            android:orientation="vertical"
-+            android:padding="16dp">
++            android:paddingStart="16dp"
++            android:paddingTop="12dp"
++            android:paddingEnd="16dp"
++            android:paddingBottom="28dp">
 +
 +            <com.google.android.material.card.MaterialCardView
 +                android:layout_width="match_parent"
 +                android:layout_height="wrap_content"
-+                app:cardCornerRadius="24dp"
++                app:cardCornerRadius="28dp"
++                app:cardElevation="0dp"
 +                style="@style/Widget.Material3.CardView.Outlined">
 +
 +                <LinearLayout
 +                    android:layout_width="match_parent"
 +                    android:layout_height="wrap_content"
 +                    android:orientation="vertical"
-+                    android:padding="18dp">
-+
-+                    <LinearLayout
-+                        android:layout_width="match_parent"
-+                        android:layout_height="wrap_content"
-+                        android:gravity="center_vertical"
-+                        android:orientation="horizontal">
-+
-+                        <ImageView
-+                            android:layout_width="56dp"
-+                            android:layout_height="56dp"
-+                            android:background="?attr/colorPrimaryContainer"
-+                            android:contentDescription="@string/forge_wireless_test_device"
-+                            android:padding="14dp"
-+                            android:src="@drawable/ic_mtrl_devices" />
-+
-+                        <LinearLayout
-+                            android:layout_width="0dp"
-+                            android:layout_height="wrap_content"
-+                            android:layout_marginStart="14dp"
-+                            android:layout_weight="1"
-+                            android:orientation="vertical">
-+
-+                            <TextView
-+                                android:layout_width="wrap_content"
-+                                android:layout_height="wrap_content"
-+                                android:text="@string/forge_wireless_test_device"
-+                                android:textAppearance="?attr/textAppearanceBodySmall" />
-+
-+                            <TextView
-+                                android:id="@+id/device_name"
-+                                android:layout_width="wrap_content"
-+                                android:layout_height="wrap_content"
-+                                android:text="@string/forge_wireless_no_device"
-+                                android:textAppearance="?attr/textAppearanceTitleLarge"
-+                                android:textStyle="bold" />
-+
-+                        </LinearLayout>
-+
-+                    </LinearLayout>
++                    android:padding="20dp">
 +
 +                    <TextView
 +                        android:id="@+id/device_status"
 +                        android:layout_width="match_parent"
 +                        android:layout_height="wrap_content"
-+                        android:layout_marginTop="14dp"
 +                        android:text="@string/forge_wireless_choose"
 +                        android:textAppearance="?attr/textAppearanceBodyMedium" />
++
++                    <TextView
++                        android:id="@+id/device_name"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:layout_marginTop="6dp"
++                        android:text="@string/forge_wireless_no_device"
++                        android:textAppearance="?attr/textAppearanceBodySmall"
++                        android:textColor="?attr/colorOnSurfaceVariant" />
 +
 +                    <View
 +                        android:layout_width="match_parent"
 +                        android:layout_height="1dp"
-+                        android:layout_marginTop="16dp"
-+                        android:layout_marginBottom="16dp"
++                        android:layout_marginTop="18dp"
++                        android:layout_marginBottom="18dp"
 +                        android:background="?attr/colorOutlineVariant" />
 +
 +                    <LinearLayout
@@ -43532,9 +43738,10 @@ index 0000000..90a1218
 +                    <TextView
 +                        android:layout_width="match_parent"
 +                        android:layout_height="wrap_content"
-+                        android:layout_marginTop="8dp"
++                        android:layout_marginTop="10dp"
 +                        android:text="@string/forge_wireless_run_remote_desc"
-+                        android:textAppearance="?attr/textAppearanceBodyMedium" />
++                        android:textAppearance="?attr/textAppearanceBodyMedium"
++                        android:textColor="?attr/colorOnSurfaceVariant" />
 +
 +                </LinearLayout>
 +
@@ -43543,7 +43750,7 @@ index 0000000..90a1218
 +            <LinearLayout
 +                android:layout_width="match_parent"
 +                android:layout_height="wrap_content"
-+                android:layout_marginTop="24dp"
++                android:layout_marginTop="28dp"
 +                android:gravity="center_vertical"
 +                android:orientation="horizontal">
 +
@@ -43560,7 +43767,8 @@ index 0000000..90a1218
 +                    style="@style/Widget.Material3.Button.TextButton"
 +                    android:layout_width="wrap_content"
 +                    android:layout_height="wrap_content"
-+                    android:text="@string/forge_wireless_search_again" />
++                    android:text="@string/forge_wireless_search_again"
++                    app:icon="@drawable/ic_mtrl_refresh" />
 +
 +            </LinearLayout>
 +
@@ -43568,7 +43776,7 @@ index 0000000..90a1218
 +                android:id="@+id/nearby_status"
 +                android:layout_width="match_parent"
 +                android:layout_height="wrap_content"
-+                android:layout_marginTop="8dp"
++                android:layout_marginTop="10dp"
 +                android:text="@string/forge_wireless_searching"
 +                android:textAppearance="?attr/textAppearanceBodyMedium" />
 +
@@ -43582,103 +43790,150 @@ index 0000000..90a1218
 +            <TextView
 +                android:layout_width="match_parent"
 +                android:layout_height="wrap_content"
-+                android:layout_marginTop="14dp"
++                android:layout_marginTop="16dp"
 +                android:text="@string/forge_wireless_instructions"
-+                android:textAppearance="?attr/textAppearanceBodyMedium" />
++                android:textAppearance="?attr/textAppearanceBodySmall"
++                android:textColor="?attr/colorOnSurfaceVariant" />
 +
-+            <com.google.android.material.button.MaterialButton
-+                android:id="@+id/btn_advanced"
-+                style="@style/Widget.Material3.Button.OutlinedButton"
++            <com.google.android.material.card.MaterialCardView
 +                android:layout_width="match_parent"
 +                android:layout_height="wrap_content"
-+                android:layout_marginTop="18dp"
-+                android:minHeight="56dp"
-+                android:text="@string/forge_wireless_advanced" />
-+
-+            <LinearLayout
-+                android:id="@+id/advanced_panel"
-+                android:layout_width="match_parent"
-+                android:layout_height="wrap_content"
-+                android:layout_marginTop="10dp"
-+                android:orientation="vertical"
-+                android:visibility="gone">
-+
-+                <com.google.android.material.textfield.TextInputLayout
-+                    android:layout_width="match_parent"
-+                    android:layout_height="wrap_content"
-+                    android:hint="@string/forge_wireless_ip_hint">
-+
-+                    <com.google.android.material.textfield.TextInputEditText
-+                        android:id="@+id/input_ip"
-+                        android:layout_width="match_parent"
-+                        android:layout_height="wrap_content"
-+                        android:inputType="text" />
-+
-+                </com.google.android.material.textfield.TextInputLayout>
-+
-+                <com.google.android.material.textfield.TextInputLayout
-+                    android:layout_width="match_parent"
-+                    android:layout_height="wrap_content"
-+                    android:layout_marginTop="8dp"
-+                    android:hint="@string/forge_wireless_port_hint">
-+
-+                    <com.google.android.material.textfield.TextInputEditText
-+                        android:id="@+id/input_port"
-+                        android:layout_width="match_parent"
-+                        android:layout_height="wrap_content"
-+                        android:inputType="number"
-+                        android:text="5555" />
-+
-+                </com.google.android.material.textfield.TextInputLayout>
-+
-+                <com.google.android.material.textfield.TextInputLayout
-+                    android:layout_width="match_parent"
-+                    android:layout_height="wrap_content"
-+                    android:layout_marginTop="8dp"
-+                    android:hint="@string/forge_wireless_code_hint">
-+
-+                    <com.google.android.material.textfield.TextInputEditText
-+                        android:id="@+id/input_code"
-+                        android:layout_width="match_parent"
-+                        android:layout_height="wrap_content"
-+                        android:inputType="number" />
-+
-+                </com.google.android.material.textfield.TextInputLayout>
++                android:layout_marginTop="22dp"
++                app:cardCornerRadius="28dp"
++                app:cardElevation="0dp"
++                style="@style/Widget.Material3.CardView.Outlined">
 +
 +                <LinearLayout
 +                    android:layout_width="match_parent"
 +                    android:layout_height="wrap_content"
-+                    android:layout_marginTop="12dp"
-+                    android:orientation="horizontal">
++                    android:orientation="vertical"
++                    android:padding="20dp">
 +
-+                    <com.google.android.material.button.MaterialButton
-+                        android:id="@+id/btn_test"
-+                        style="@style/Widget.Material3.Button.OutlinedButton"
-+                        android:layout_width="0dp"
++                    <LinearLayout
++                        android:id="@+id/btn_advanced"
++                        android:layout_width="match_parent"
 +                        android:layout_height="wrap_content"
-+                        android:layout_weight="1"
-+                        android:text="@string/forge_wireless_test_connection" />
++                        android:gravity="center_vertical"
++                        android:orientation="horizontal">
 +
-+                    <com.google.android.material.button.MaterialButton
-+                        android:id="@+id/btn_connect"
-+                        android:layout_width="0dp"
++                        <TextView
++                            android:layout_width="0dp"
++                            android:layout_height="wrap_content"
++                            android:layout_weight="1"
++                            android:text="@string/forge_wireless_advanced"
++                            android:textAppearance="?attr/textAppearanceTitleMedium"
++                            android:textColor="?attr/colorPrimary"
++                            android:textStyle="bold" />
++
++                        <ImageView
++                            android:id="@+id/advanced_chevron"
++                            android:layout_width="24dp"
++                            android:layout_height="24dp"
++                            android:contentDescription="@string/forge_wireless_advanced"
++                            android:src="@drawable/ic_mtrl_arrow_up" />
++
++                    </LinearLayout>
++
++                    <LinearLayout
++                        android:id="@+id/advanced_panel"
++                        android:layout_width="match_parent"
 +                        android:layout_height="wrap_content"
-+                        android:layout_marginStart="10dp"
-+                        android:layout_weight="1"
-+                        android:text="@string/forge_wireless_connect" />
++                        android:orientation="vertical">
++
++                        <TextView
++                            android:layout_width="match_parent"
++                            android:layout_height="wrap_content"
++                            android:layout_marginTop="14dp"
++                            android:text="@string/forge_wireless_advanced_desc"
++                            android:textAppearance="?attr/textAppearanceBodyMedium"
++                            android:textColor="?attr/colorOnSurfaceVariant" />
++
++                        <com.google.android.material.textfield.TextInputLayout
++                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
++                            android:layout_width="match_parent"
++                            android:layout_height="wrap_content"
++                            android:layout_marginTop="16dp"
++                            android:hint="@string/forge_wireless_ip_hint"
++                            app:boxCornerRadiusBottomEnd="18dp"
++                            app:boxCornerRadiusBottomStart="18dp"
++                            app:boxCornerRadiusTopEnd="18dp"
++                            app:boxCornerRadiusTopStart="18dp">
++
++                            <com.google.android.material.textfield.TextInputEditText
++                                android:id="@+id/input_ip"
++                                android:layout_width="match_parent"
++                                android:layout_height="wrap_content"
++                                android:inputType="text" />
++
++                        </com.google.android.material.textfield.TextInputLayout>
++
++                        <com.google.android.material.textfield.TextInputLayout
++                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
++                            android:layout_width="match_parent"
++                            android:layout_height="wrap_content"
++                            android:layout_marginTop="14dp"
++                            android:hint="@string/forge_wireless_port_hint"
++                            app:boxCornerRadiusBottomEnd="18dp"
++                            app:boxCornerRadiusBottomStart="18dp"
++                            app:boxCornerRadiusTopEnd="18dp"
++                            app:boxCornerRadiusTopStart="18dp">
++
++                            <com.google.android.material.textfield.TextInputEditText
++                                android:id="@+id/input_port"
++                                android:layout_width="match_parent"
++                                android:layout_height="wrap_content"
++                                android:inputType="number" />
++
++                        </com.google.android.material.textfield.TextInputLayout>
++
++                        <TextView
++                            android:layout_width="match_parent"
++                            android:layout_height="wrap_content"
++                            android:layout_marginTop="12dp"
++                            android:text="@string/forge_wireless_port_note"
++                            android:textAppearance="?attr/textAppearanceBodySmall"
++                            android:textColor="?attr/colorOnSurfaceVariant" />
++
++                        <LinearLayout
++                            android:layout_width="match_parent"
++                            android:layout_height="wrap_content"
++                            android:layout_marginTop="18dp"
++                            android:orientation="horizontal">
++
++                            <com.google.android.material.button.MaterialButton
++                                android:id="@+id/btn_connect"
++                                android:layout_width="0dp"
++                                android:layout_height="wrap_content"
++                                android:layout_weight="1"
++                                android:minHeight="56dp"
++                                android:text="@string/forge_wireless_connect_reconnect" />
++
++                            <com.google.android.material.button.MaterialButton
++                                android:id="@+id/btn_pair"
++                                style="@style/Widget.Material3.Button.OutlinedButton"
++                                android:layout_width="0dp"
++                                android:layout_height="wrap_content"
++                                android:layout_marginStart="12dp"
++                                android:layout_weight="1"
++                                android:minHeight="56dp"
++                                android:text="@string/forge_wireless_pair_device" />
++
++                        </LinearLayout>
++
++                    </LinearLayout>
 +
 +                </LinearLayout>
 +
-+            </LinearLayout>
++            </com.google.android.material.card.MaterialCardView>
 +
 +            <com.google.android.material.button.MaterialButton
 +                android:id="@+id/btn_logcat"
 +                android:layout_width="match_parent"
 +                android:layout_height="wrap_content"
-+                android:layout_marginTop="16dp"
-+                android:layout_marginBottom="24dp"
-+                android:minHeight="56dp"
++                android:layout_marginTop="22dp"
++                android:minHeight="60dp"
 +                android:text="@string/forge_wireless_open_logcat"
++                app:cornerRadius="30dp"
 +                app:icon="@drawable/ic_mtrl_terminal" />
 +
 +        </LinearLayout>
@@ -50312,6 +50567,36 @@ index 1eaee06..16c5b60 100644
          android:orderInCategory="101"
          android:showAsAction="never" />
  </menu>
+diff --git a/app/src/main/res/menu/logcat_menu.xml b/app/src/main/res/menu/logcat_menu.xml
+new file mode 100644
+index 0000000..d7ebe0a
+--- /dev/null
++++ b/app/src/main/res/menu/logcat_menu.xml
+@@ -0,0 +1,24 @@
++<menu xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto">
++
++    <item
++        android:id="@+id/menu_logcat_share"
++        android:icon="@drawable/selector_ic_share"
++        android:orderInCategory="10"
++        android:title="@string/forge_logcat_share"
++        app:showAsAction="always" />
++
++    <item
++        android:id="@+id/menu_logcat_filter"
++        android:icon="@drawable/ic_mtrl_filter"
++        android:orderInCategory="20"
++        android:title="@string/forge_logcat_filter"
++        app:showAsAction="always" />
++
++    <item
++        android:id="@+id/menu_logcat_clear"
++        android:orderInCategory="30"
++        android:title="@string/forge_logcat_clear"
++        app:showAsAction="never" />
++
++</menu>
 diff --git a/app/src/main/res/menu/logic_menu.xml b/app/src/main/res/menu/logic_menu.xml
 index 7aa1668..66aeca6 100644
 --- a/app/src/main/res/menu/logic_menu.xml
@@ -55866,10 +56151,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..42ebd2e
+index 0000000..28458fa
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4023 @@
+@@ -0,0 +1,4036 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -59871,8 +60156,8 @@ index 0000000..42ebd2e
 +    <string name="forge_wireless_none_found">Nenhum aparelho encontrado. Conecte os dois aparelhos na mesma rede e ative a Depuração sem fio no aparelho de teste. Para parear pela primeira vez, mantenha a janela do código de pareamento aberta, ou use a Conexão avançada.</string>
 +    <string name="forge_wireless_instructions">Conecte os dois aparelhos na mesma rede Wi-Fi ou hotspot. No aparelho de teste (Android 11+), abra Depuração sem fio → Parear dispositivo com código de pareamento e mantenha a janela aberta.</string>
 +    <string name="forge_wireless_advanced">Conexão avançada</string>
-+    <string name="forge_wireless_ip_hint">Endereço IP do aparelho</string>
-+    <string name="forge_wireless_port_hint">Porta (5555 para ADB legado)</string>
++    <string name="forge_wireless_ip_hint">Endereço IP do aparelho de teste</string>
++    <string name="forge_wireless_port_hint">Porta de conexão</string>
 +    <string name="forge_wireless_code_hint">Código de pareamento (6 dígitos, se aparecer)</string>
 +    <string name="forge_wireless_connect">Conectar</string>
 +    <string name="forge_wireless_test_connection">Testar conexão</string>
@@ -59889,6 +60174,19 @@ index 0000000..42ebd2e
 +    <string name="forge_wireless_no_selected_logcat">Selecione e conecte um aparelho primeiro para abrir o Logcat.</string>
 +    <string name="forge_wireless_installing_remote">Instalando no aparelho de teste %1$s…</string>
 +    <string name="forge_wireless_installed_remote">Instalado e aberto no aparelho de teste.</string>
++    <string name="forge_wireless_advanced_desc">Se a descoberta automática não estiver disponível, digite o endereço IP do aparelho de teste. A porta de conexão aparece na tela principal de Depuração sem fio.</string>
++    <string name="forge_wireless_port_note">Use “Endereço IP e porta” na tela principal de Depuração sem fio. É diferente da porta de pareamento e pode mudar.</string>
++    <string name="forge_wireless_connect_reconnect">Conectar / reconectar</string>
++    <string name="forge_wireless_pair_device">Parear aparelho</string>
++    <string name="forge_wireless_pair_port_hint">Porta de pareamento</string>
++    <string name="forge_logcat_reader">Leitor de Logcat</string>
++    <string name="forge_logcat_remote">Remoto · %1$s</string>
++    <string name="forge_logcat_empty_title">O Logcat ainda não capturou nada</string>
++    <string name="forge_logcat_empty_desc">Mantenha esta tela aberta e rode seu app</string>
++    <string name="forge_logcat_filter">Filtrar</string>
++    <string name="forge_logcat_filter_hint">Texto para filtrar</string>
++    <string name="forge_logcat_clear">Limpar</string>
++    <string name="forge_logcat_share">Compartilhar log</string>
 +    <string name="forge_wireless_remote_failed">Falha na instalação remota: %1$s. Instalando neste aparelho.</string>
 +    <string name="forge_phone_lying">Celular deitado na mesa</string>
 +    <string name="forge_phone_standing">Celular em pé</string>
@@ -60317,7 +60615,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..ac4f92c 100644
+index 8d0ca8a..a890754 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -60366,7 +60664,7 @@ index 8d0ca8a..ac4f92c 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1749 @@ Please try again later"</string>
+@@ -2288,4 +2290,1762 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -62094,8 +62392,8 @@ index 8d0ca8a..ac4f92c 100644
 +    <string name="forge_wireless_none_found">No devices found. Connect both devices to the same network and enable Wireless debugging on the test device. For first-time pairing, keep its pairing-code dialog open, or use Advanced connection.</string>
 +    <string name="forge_wireless_instructions">Connect both devices to the same Wi-Fi network or hotspot. On the test device (Android 11+), open Wireless debugging → Pair device with pairing code and keep the dialog open.</string>
 +    <string name="forge_wireless_advanced">Advanced connection</string>
-+    <string name="forge_wireless_ip_hint">Device IP address</string>
-+    <string name="forge_wireless_port_hint">Port (5555 for legacy ADB)</string>
++    <string name="forge_wireless_ip_hint">Test device IP address</string>
++    <string name="forge_wireless_port_hint">Connection port</string>
 +    <string name="forge_wireless_code_hint">Pairing code (6 digits, if shown)</string>
 +    <string name="forge_wireless_connect">Connect</string>
 +    <string name="forge_wireless_test_connection">Test connection</string>
@@ -62112,6 +62410,19 @@ index 8d0ca8a..ac4f92c 100644
 +    <string name="forge_wireless_no_selected_logcat">Select and connect a device first to open Logcat.</string>
 +    <string name="forge_wireless_installing_remote">Installing on test device %1$s…</string>
 +    <string name="forge_wireless_installed_remote">Installed and launched on test device.</string>
++    <string name="forge_wireless_advanced_desc">If automatic discovery is unavailable, enter the test device's IP address. The connection port is shown on the main Wireless debugging screen.</string>
++    <string name="forge_wireless_port_note">Use “IP address &amp; port” on the main Wireless debugging screen. This is different from the pairing port and may change.</string>
++    <string name="forge_wireless_connect_reconnect">Connect / reconnect</string>
++    <string name="forge_wireless_pair_device">Pair device</string>
++    <string name="forge_wireless_pair_port_hint">Pairing port</string>
++    <string name="forge_logcat_reader">Logcat Reader</string>
++    <string name="forge_logcat_remote">Remote · %1$s</string>
++    <string name="forge_logcat_empty_title">Logcat hasn't captured anything yet</string>
++    <string name="forge_logcat_empty_desc">Keep this screen open then run your app</string>
++    <string name="forge_logcat_filter">Filter</string>
++    <string name="forge_logcat_filter_hint">Text to filter</string>
++    <string name="forge_logcat_clear">Clear</string>
++    <string name="forge_logcat_share">Share log</string>
 +    <string name="forge_wireless_remote_failed">Remote install failed: %1$s. Installing on this device instead.</string>
 +    <string name="forge_phone_lying">Phone lying on table</string>
 +    <string name="forge_phone_standing">Phone standing</string>
