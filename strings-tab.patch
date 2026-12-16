@@ -23165,7 +23165,7 @@ index 0000000..5f60271
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 0000000..30545d1
+index 0000000..d3a16a3
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 @@ -0,0 +1,5934 @@
@@ -24025,7 +24025,7 @@ index 0000000..30545d1
 +                + "and dependencies, and check whether one of them is "
 +                + "what the user is asking for: payment/Pix/plans -> "
 +                + "Mercado Pago; login/database/files -> Supabase or "
-+                + Firebase; alerts/messages -> Telegram; ads -> AdMob or Unity Ads (Unity mentioned -> Unity Ads); "
++                + "Firebase; alerts/messages -> Telegram; ads -> AdMob or Unity Ads (Unity mentioned -> Unity Ads); "
 +                + "backup/repository -> GitHub; external API -> Custom. "
 +                + "If a matching connector is configured, really use it "
 +                + "in the implementation (values are read at runtime "
@@ -57178,6 +57178,23 @@ index 2a7b418..08626ea 100644
 +        app:summary="@string/infinyte_settings_backup_filename_summary"
 +        app:title="@string/infinyte_i18n_backup_filename_format" />
  </PreferenceScreen>
+diff --git a/javac.20261216_013223.args b/javac.20261216_013223.args
+new file mode 100644
+index 0000000..32150e8
+--- /dev/null
++++ b/javac.20261216_013223.args
+@@ -0,0 +1,11 @@
++-encoding
++UTF-8
++-cp
++/home/hatch/workspace/tools/android-sdk/platforms/android-34/android.jar:/tmp/deps/material/classes.jar:/tmp/deps/appcompat/classes.jar:/tmp/deps/recyclerview/classes.jar:/tmp/deps/core/classes.jar:/tmp/deps/fragment/classes.jar:/tmp/deps/activity/classes.jar:/tmp/deps/cardview/classes.jar:/tmp/deps/annotation.jar
++-sourcepath
++app/src/main/java
++-d
++/tmp/stub-out2
++app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java
++app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java
++app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
 diff --git a/public-stable-ids.txt b/public-stable-ids.txt
 index a7fe3ad..175843a 100644
 --- a/public-stable-ids.txt
