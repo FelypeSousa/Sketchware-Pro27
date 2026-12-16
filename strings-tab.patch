@@ -29269,10 +29269,10 @@ index 0000000..66fd52a
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
 new file mode 100644
-index 0000000..b8c6933
+index 0000000..1f99b09
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
-@@ -0,0 +1,610 @@
+@@ -0,0 +1,612 @@
 +package pro.sketchware.activities.main.fragments.profile;
 +
 +import android.content.Intent;
@@ -29332,6 +29332,8 @@ index 0000000..b8c6933
 +        LinearLayout root = new LinearLayout(requireContext());
 +        root.setOrientation(LinearLayout.VERTICAL);
 +        root.setBackgroundColor(attrColor(android.R.attr.colorBackground));
++        root.setElevation(dp(8));
++        root.setClickable(true);
 +
 +        progress = new LinearProgressIndicator(requireContext());
 +        progress.setIndeterminate(true);
