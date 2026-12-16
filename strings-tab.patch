@@ -9353,10 +9353,10 @@ index 0000000..891fefd
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewChargerView.java b/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewChargerView.java
 new file mode 100644
-index 0000000..01fd6e1
+index 0000000..71b9f65
 --- /dev/null
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewChargerView.java
-@@ -0,0 +1,287 @@
+@@ -0,0 +1,327 @@
 +package com.besome.sketch.editor.view;
 +
 +import android.content.Context;
@@ -9466,8 +9466,8 @@ index 0000000..01fd6e1
 +
 +        float portX = phoneLeft + phoneWidth / 2f;
 +        float portY = phoneTop + phoneHeight + bezel; // bottom edge of device
-+        float plugWidth = dip * 30f;
-+        float plugHeight = dip * 40f;
++        float plugWidth = dip * 27f;
++        float plugHeight = dip * 46f;
 +        float metalHeight = dip * 9f;
 +
 +        // Cable rises and connects when compiling starts; drops on error.
@@ -9539,7 +9539,7 @@ index 0000000..01fd6e1
 +                          float plugged, boolean night, long now) {
 +        float cx = plug.centerX();
 +        // Metallic USB-C connector above the plug head.
-+        float metalWidth = dip * 13f;
++        float metalWidth = dip * 15f;
 +        RectF metal = new RectF(cx - metalWidth / 2, plug.top - metalHeight + dip * 2f,
 +                cx + metalWidth / 2, plug.top + dip * 3f);
 +        paint.setStyle(Paint.Style.FILL);
@@ -9559,34 +9559,74 @@ index 0000000..01fd6e1
 +                        metal.left + dip * 4.6f, metal.bottom - dip * 1f),
 +                dip * 1.4f, dip * 1.4f, paint);
 +
-+        // Realistic white plug head with shading and shadow.
++        // 3D-ish elongated white plug head: side face, top face, front.
++        float depth = dip * 6f;
 +        paint.setStyle(Paint.Style.FILL);
 +        paint.setColor(night ? 0x55000000 : 0x2E000000);
 +        RectF shadow = new RectF(plug);
-+        shadow.offset(dip * 2f, dip * 3f);
-+        canvas.drawRoundRect(shadow, dip * 8f, dip * 8f, paint);
++        shadow.offset(dip * 3f, dip * 4f);
++        canvas.drawRoundRect(shadow, dip * 9f, dip * 9f, paint);
++        // Side face (right, darker).
++        Path side = new Path();
++        side.moveTo(plug.right - dip * 4f, plug.top + dip * 3f);
++        side.lineTo(plug.right + depth, plug.top - depth * 0.55f + dip * 3f);
++        side.lineTo(plug.right + depth, plug.bottom - depth * 0.55f - dip * 3f);
++        side.lineTo(plug.right - dip * 4f, plug.bottom - dip * 3f);
++        side.close();
++        paint.setShader(new LinearGradient(plug.right, plug.top,
++                plug.right + depth, plug.bottom,
++                new int[]{0xFFDDE0E5, 0xFFB9BEC7}, null, Shader.TileMode.CLAMP));
++        canvas.drawPath(side, paint);
++        // Top face (lighter).
++        Path topFace = new Path();
++        topFace.moveTo(plug.left + dip * 4f, plug.top + dip * 2f);
++        topFace.lineTo(plug.left + dip * 4f + depth, plug.top - depth * 0.55f + dip * 2f);
++        topFace.lineTo(plug.right + depth, plug.top - depth * 0.55f + dip * 2f);
++        topFace.lineTo(plug.right - dip * 4f, plug.top + dip * 2f);
++        topFace.close();
++        paint.setShader(new LinearGradient(plug.left, plug.top - depth,
++                plug.right, plug.top,
++                new int[]{0xFFFFFFFF, 0xFFE9EBEF}, null, Shader.TileMode.CLAMP));
++        canvas.drawPath(topFace, paint);
++        // Front face with gradient.
 +        paint.setShader(new LinearGradient(plug.left, plug.top, plug.right, plug.bottom,
 +                new int[]{0xFFFFFFFF, 0xFFF6F7F9, 0xFFE4E7EC, 0xFFCBD0D8},
 +                null, Shader.TileMode.CLAMP));
 +        canvas.drawRoundRect(plug, dip * 9f, dip * 9f, paint);
 +        paint.setShader(null);
-+        // Glossy highlight along the top-left of the head.
++        // Glossy highlight along the left edge.
 +        paint.setColor(0xD9FFFFFF);
-+        canvas.drawRoundRect(new RectF(plug.left + dip * 3f, plug.top + dip * 2.5f,
-+                        plug.left + dip * 9f, plug.bottom - dip * 10f),
-+                dip * 3f, dip * 3f, paint);
-+        paint.setColor(0x40FFFFFF);
-+        canvas.drawRoundRect(new RectF(plug.left + dip * 3f, plug.top + dip * 2.5f,
-+                        plug.right - dip * 3f, plug.top + dip * 8f),
-+                dip * 3f, dip * 3f, paint);
++        canvas.drawRoundRect(new RectF(plug.left + dip * 3f, plug.top + dip * 3f,
++                        plug.left + dip * 8f, plug.bottom - dip * 12f),
++                dip * 2.6f, dip * 2.6f, paint);
 +        paint.setStyle(Paint.Style.STROKE);
 +        paint.setStrokeWidth(Math.max(1f, dip * 0.8f));
 +        paint.setColor(0x26000000);
-+        canvas.drawRoundRect(plug, dip * 8f, dip * 8f, paint);
++        canvas.drawRoundRect(plug, dip * 9f, dip * 9f, paint);
++        // Engraved bolt on the head (gray groove with light offset).
++        float boltH = plug.height() * 0.34f;
++        float boltW = boltH * 0.52f;
++        float boltCy = plug.top + plug.height() * 0.34f;
++        Path engraved = new Path();
++        engraved.moveTo(cx + boltW * 0.18f, boltCy - boltH / 2);
++        engraved.lineTo(cx - boltW / 2, boltCy + boltH * 0.08f);
++        engraved.lineTo(cx - boltW * 0.02f, boltCy + boltH * 0.08f);
++        engraved.lineTo(cx - boltW * 0.18f, boltCy + boltH / 2);
++        engraved.lineTo(cx + boltW / 2, boltCy - boltH * 0.08f);
++        engraved.lineTo(cx + boltW * 0.02f, boltCy - boltH * 0.08f);
++        engraved.close();
++        paint.setStyle(Paint.Style.FILL);
++        paint.setColor(0xFFFFFFFF);
++        canvas.save();
++        canvas.translate(0, dip * 1.1f);
++        canvas.drawPath(engraved, paint);
++        canvas.restore();
++        paint.setColor(0xFFB4B9C2);
++        canvas.drawPath(engraved, paint);
 +        // Tapered strain-relief with rings where the cable leaves the head.
 +        paint.setStyle(Paint.Style.FILL);
 +        for (int i = 0; i < 4; i++) {
-+            float ringWidth = plug.width() * (0.52f - i * 0.07f);
++            float ringWidth = plug.width() * (0.40f - i * 0.055f);
 +            float ringTop = plug.bottom - dip * 2f + i * dip * 4.2f;
 +            paint.setShader(new LinearGradient(cx - ringWidth / 2, ringTop,
 +                    cx + ringWidth / 2, ringTop,
