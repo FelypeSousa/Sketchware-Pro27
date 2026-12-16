@@ -4518,7 +4518,7 @@ index de94866..dd55b19 100644
  
      public BuiltInLibraryManager getBuiltInLibraryManager() {
 diff --git a/app/src/main/java/a/a/a/ViewEditorFragment.java b/app/src/main/java/a/a/a/ViewEditorFragment.java
-index ab1bf8c..4f3e7ff 100644
+index ab1bf8c..e82c33a 100644
 --- a/app/src/main/java/a/a/a/ViewEditorFragment.java
 +++ b/app/src/main/java/a/a/a/ViewEditorFragment.java
 @@ -435,6 +435,502 @@ public class ViewEditorFragment extends qA {
@@ -5024,14 +5024,12 @@ index ab1bf8c..4f3e7ff 100644
      @Override
      public void onActivityCreated(Bundle savedInstanceState) {
          super.onActivityCreated(savedInstanceState);
-@@ -505,6 +1001,10 @@ public class ViewEditorFragment extends qA {
+@@ -505,6 +1001,8 @@ public class ViewEditorFragment extends qA {
              onRedo();
          } else if (itemId == R.id.menu_view_undo) {
              onUndo();
 +        } else if (itemId == R.id.menu_view_hierarchy) {
 +            showLayoutHierarchy();
-+        } else if (itemId == R.id.menu_view_xml2block) {
-+            openXml2Block();
          }
          return true;
      }
@@ -6291,7 +6289,7 @@ index 95151e7..6f36d90 100644
                      binding.editor.setTextSize(editorFontSize);
                  })
 diff --git a/app/src/main/java/com/besome/sketch/design/DesignActivity.java b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
-index eaf71b8..303e02f 100644
+index eaf71b8..9ce5b24 100644
 --- a/app/src/main/java/com/besome/sketch/design/DesignActivity.java
 +++ b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
 @@ -63,7 +63,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -6380,7 +6378,7 @@ index eaf71b8..303e02f 100644
                      requestPackageInstallerInstall();
                  }
              });
-@@ -466,55 +468,53 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -466,58 +468,62 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          findViewById(R.id.file_name_container).setOnClickListener(this);
  
          btnRun = findViewById(R.id.btn_run);
@@ -6454,21 +6452,48 @@ index eaf71b8..303e02f 100644
              toViewCodeEditor();
              return true;
          });
-@@ -558,7 +558,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
++        bottomMenu.add(Menu.NONE, 8, Menu.NONE, R.string.forge_xml2block_title).setOnMenuItemClickListener(item -> {
++            if (viewTabAdapter != null) {
++                viewTabAdapter.openXml2Block();
++            }
++            return true;
++        });
+         bottomPopupMenu.setOnDismissListener(menu -> btnOptions.setChecked(false));
+ 
+         xmlLayoutOrientation = findViewById(R.id.img_orientation);
+@@ -545,12 +551,14 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+                 }
+                 if (position == 0) {
+                     bottomMenu.findItem(7).setVisible(true);
++                    bottomMenu.findItem(8).setVisible(true);
+                     if (viewTabAdapter != null) {
+                         viewTabAdapter.showHidePropertyView(true);
+                         xmlLayoutOrientation.setImageResource(R.drawable.ic_mtrl_screen);
+                     }
+                 } else if (position == 1) {
+                     bottomMenu.findItem(7).setVisible(false);
++                    bottomMenu.findItem(8).setVisible(false);
+                     if (viewTabAdapter != null) {
+                         xmlLayoutOrientation.setImageResource(R.drawable.ic_mtrl_code);
+                         viewTabAdapter.showHidePropertyView(false);
+@@ -558,8 +566,9 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                              eventTabAdapter.refreshEvents();
                          }
                      }
 -                } else {
 +                } else if (position == 2) {
                      bottomMenu.findItem(7).setVisible(false);
++                    bottomMenu.findItem(8).setVisible(false);
                      if (viewTabAdapter != null) {
                          xmlLayoutOrientation.setImageResource(R.drawable.ic_mtrl_code);
-@@ -567,7 +567,23 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+                         viewTabAdapter.showHidePropertyView(false);
+@@ -567,7 +576,24 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                              componentTabAdapter.refreshData();
                          }
                      }
 +                } else {
 +                    bottomMenu.findItem(7).setVisible(false);
++                    bottomMenu.findItem(8).setVisible(false);
 +                    if (viewTabAdapter != null) {
 +                        xmlLayoutOrientation.setImageResource(R.drawable.ic_mtrl_code);
 +                        viewTabAdapter.showHidePropertyView(false);
@@ -6487,7 +6512,7 @@ index eaf71b8..303e02f 100644
                  refresh();
                  currentTabNumber = position;
              }
-@@ -648,13 +664,49 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -648,13 +674,49 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          }
      }
  
@@ -6538,7 +6563,7 @@ index eaf71b8..303e02f 100644
          long freeMegabytes = GB.c();
          if (freeMegabytes < 100L && freeMegabytes > 0L) {
              warnAboutInsufficientStorageSpace();
-@@ -796,7 +848,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -796,7 +858,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                  if (isFinishing()) return;
                  h();
                  if (code.isEmpty()) {
@@ -6547,7 +6572,7 @@ index eaf71b8..303e02f 100644
                      return;
                  }
                  var scheme = filename.endsWith(".xml") ? CodeViewerActivity.SCHEME_XML : CodeViewerActivity.SCHEME_JAVA;
-@@ -1077,7 +1129,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1077,7 +1139,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              try {
                  var q = activity.q;
                  var sc_id = DesignActivity.sc_id;
@@ -6556,7 +6581,7 @@ index eaf71b8..303e02f 100644
                  FileUtil.deleteFile(q.projectMyscPath);
  
                  q.c(activity.getApplicationContext());
-@@ -1098,7 +1150,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1098,7 +1160,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      }
                  }
  
@@ -6565,7 +6590,7 @@ index eaf71b8..303e02f 100644
                  kC kC = jC.d(sc_id);
                  kC.b(q.resDirectoryPath + File.separator + "drawable-xhdpi");
                  kC = jC.d(sc_id);
-@@ -1122,19 +1174,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1122,19 +1184,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6588,7 +6613,7 @@ index eaf71b8..303e02f 100644
                  builder.generateViewBinding();
                  if (canceled) {
                      return;
-@@ -1145,7 +1197,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1145,7 +1207,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6597,7 +6622,7 @@ index eaf71b8..303e02f 100644
                  builder.compileJavaCode();
                  if (canceled) {
                      return;
-@@ -1169,19 +1221,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1169,19 +1231,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6620,7 +6645,7 @@ index eaf71b8..303e02f 100644
                  builder.signDebugApk();
                  if (canceled) {
                      return;
-@@ -1196,23 +1248,23 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1196,23 +1258,23 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
                      MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(activity);
                      if (isMissingDirectory) {
@@ -6652,7 +6677,7 @@ index eaf71b8..303e02f 100644
                      dialog.show();
                  });
              } catch (zy zy) {
-@@ -1240,7 +1292,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1240,7 +1302,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      updateNotification(progress + " (" + step + " / " + totalSteps + ")");
                  }
                  progressText.setText(progress);
@@ -6661,7 +6686,7 @@ index eaf71b8..303e02f 100644
                  progressBar.setProgress(progressInt, true);
                  Log.d("DesignActivity$BuildTask", step + " / " + totalSteps);
              });
-@@ -1265,7 +1317,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1265,7 +1327,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
          public void cancelBuild() {
              canceled = true;
@@ -6670,7 +6695,7 @@ index eaf71b8..303e02f 100644
              if (isShowingNotification) {
                  notificationManager.cancel(notificationId);
                  isShowingNotification = false;
-@@ -1287,11 +1339,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1287,11 +1349,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
                  NotificationCompat.Builder builder = new NotificationCompat.Builder(activity, CHANNEL_ID)
                          .setSmallIcon(R.drawable.ic_mtrl_code)
@@ -6684,7 +6709,7 @@ index eaf71b8..303e02f 100644
  
                  notificationManager.notify(notificationId, builder.build());
                  isShowingNotification = true;
-@@ -1304,7 +1356,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1304,7 +1366,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
              NotificationCompat.Builder builder = new NotificationCompat.Builder(activity, CHANNEL_ID)
                      .setSmallIcon(R.drawable.ic_mtrl_code)
@@ -6693,7 +6718,7 @@ index eaf71b8..303e02f 100644
                      .setContentText(progress)
                      .setOngoing(true)
                      .setProgress(0, 0, true)
-@@ -1326,7 +1378,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1326,7 +1388,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              if (activity == null) return;
  
              CharSequence name = "Build Notifications";
@@ -6702,7 +6727,7 @@ index eaf71b8..303e02f 100644
              int importance = NotificationManager.IMPORTANCE_LOW;
              NotificationChannel channel = new NotificationChannel(CHANNEL_ID, name, importance);
              channel.setDescription(description);
-@@ -1497,12 +1549,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1497,12 +1559,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              labels = new String[]{
                      Helper.getResString(R.string.design_tab_title_view),
                      Helper.getResString(R.string.design_tab_title_event),
@@ -6718,7 +6743,7 @@ index eaf71b8..303e02f 100644
          }
  
          @Override
-@@ -1518,8 +1571,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1518,8 +1581,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                  viewTabAdapter = (ViewEditorFragment) fragment;
              } else if (position == 1) {
                  eventTabAdapter = (rs) fragment;
@@ -6730,7 +6755,7 @@ index eaf71b8..303e02f 100644
              }
  
              return fragment;
-@@ -1530,8 +1585,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1530,8 +1595,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          public Fragment getItem(int position) {
              if (position == 0) {
                  return new ViewEditorFragment();
@@ -22176,31 +22201,31 @@ index ff7887e..506b838 100644
              SketchwareUtil.toastError(e.toString());
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
-index 0000000..f1e78e2
+index 0000000..3566075
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
-@@ -0,0 +1,617 @@
+@@ -0,0 +1,576 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.graphics.Color;
 +import android.graphics.Typeface;
 +import android.graphics.drawable.GradientDrawable;
 +import android.os.Bundle;
-+import android.text.InputType;
 +import android.view.Gravity;
 +import android.view.View;
 +import android.view.ViewGroup;
 +import android.widget.AdapterView;
 +import android.widget.ArrayAdapter;
-+import android.widget.Button;
 +import android.widget.EditText;
-+import android.widget.HorizontalScrollView;
 +import android.widget.LinearLayout;
-+import android.widget.ScrollView;
 +import android.widget.Spinner;
 +import android.widget.TextView;
 +
-+import androidx.appcompat.widget.Toolbar;
++import com.google.android.material.appbar.MaterialToolbar;
++import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
++
++import io.github.rosemoe.sora.widget.CodeEditor;
++import io.github.rosemoe.sora.widget.component.EditorAutoCompletion;
 +
 +import com.besome.sketch.beans.HistoryViewBean;
 +import com.besome.sketch.lib.base.BaseAppCompatActivity;
@@ -22229,6 +22254,7 @@ index 0000000..f1e78e2
 +import pro.sketchware.R;
 +import pro.sketchware.managers.inject.InjectRootLayoutManager;
 +import pro.sketchware.tools.ViewBeanParser;
++import pro.sketchware.utility.EditorUtils;
 +import pro.sketchware.utility.SketchwareUtil;
 +
 +/**
@@ -22248,14 +22274,16 @@ index 0000000..f1e78e2
 +    private static final int ORANGE_GLOW = 0xFFFF8F2E;
 +    private int TEXT = 0xFFF2F3F5;
 +    private int MUTED = 0xFFB8BDC7;
-+    private boolean wordWrap = true;
++    private boolean wordWrap = false;
 +    private boolean autoComplete = true;
 +    private boolean customCollection = false;
 +
 +    private String scId;
 +    private String title;
 +    private String originalContent;
-+    private EditText codeInput;
++    private CodeEditor editor;
++    private View blocksPanel;
++    private ExtendedFloatingActionButton fabConvert;
 +    private LinearLayout blocksContainer;
 +    private TextView status;
 +    private XmlNode root;
@@ -22284,156 +22312,127 @@ index 0000000..f1e78e2
 +        title = getIntent().getStringExtra("title");
 +        if (title == null) title = "main.xml";
 +        originalContent = getIntent().getStringExtra("content");
-+
-+        LinearLayout rootView = new LinearLayout(this);
-+        rootView.setOrientation(LinearLayout.VERTICAL);
-+        rootView.setBackgroundColor(BG);
-+
-+        Toolbar toolbar = new Toolbar(this);
-+        toolbar.setBackgroundColor(CARD);
-+        toolbar.setTitle(title);
-+        toolbar.setSubtitle(R.string.forge_xml2block_title);
-+        toolbar.setTitleTextColor(TEXT);
-+        toolbar.setSubtitleTextColor(ORANGE_GLOW);
-+        toolbar.setNavigationIcon(R.drawable.ic_forge_puzzle);
-+        toolbar.setNavigationOnClickListener(v -> finish());
-+        toolbar.inflateMenu(R.menu.xml2block_menu);
-+        toolbar.setOnMenuItemClickListener(item -> onOverflowItem(item.getItemId()));
-+        rootView.addView(toolbar, matchWrap());
-+
-+        ScrollView scroll = new ScrollView(this);
-+        LinearLayout body = new LinearLayout(this);
-+        body.setOrientation(LinearLayout.VERTICAL);
-+        body.setPadding(dp(14), dp(12), dp(14), dp(24));
-+        scroll.addView(body, matchWrap());
-+        rootView.addView(scroll, new LinearLayout.LayoutParams(
-+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
-+        frame.addView(rootView, new android.widget.FrameLayout.LayoutParams(
-+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-+        com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fab =
-+                new com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton(this);
-+        fab.setText(R.string.forge_xml2block_fab);
-+        fab.setIconResource(R.drawable.ic_forge_puzzle);
-+        fab.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ORANGE));
-+        fab.setTextColor(Color.WHITE);
-+        fab.setIconTint(android.content.res.ColorStateList.valueOf(Color.WHITE));
-+        fab.setOnClickListener(v -> convertToBlocks());
-+        android.widget.FrameLayout.LayoutParams fabLp = new android.widget.FrameLayout.LayoutParams(
-+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-+                Gravity.BOTTOM | Gravity.END);
-+        fabLp.setMargins(dp(16), dp(16), dp(16), dp(24));
-+        frame.addView(fab, fabLp);
-+        setContentView(frame);
-+
-+        TextView hint = label(getString(R.string.forge_xml2block_hint), 14, MUTED, false);
-+        body.addView(hint, matchWrap());
-+
-+        codeInput = new EditText(this);
-+        codeInput.setHint(R.string.forge_xml2block_paste_hint);
-+        codeInput.setHintTextColor(MUTED);
-+        codeInput.setTextColor(TEXT);
-+        codeInput.setTypeface(Typeface.MONOSPACE);
-+        codeInput.setTextSize(13);
-+        codeInput.setGravity(Gravity.TOP | Gravity.START);
-+        codeInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-+        codeInput.setMinLines(7);
-+        codeInput.setMaxLines(12);
-+        codeInput.setPadding(dp(12), dp(10), dp(12), dp(10));
-+        codeInput.setBackground(rounded(CARD, ORANGE, 14));
-+        if (originalContent != null) codeInput.setText(originalContent);
-+        LinearLayout.LayoutParams codeLp = matchWrap();
-+        codeLp.topMargin = dp(10);
-+        body.addView(codeInput, codeLp);
-+
-+        LinearLayout buttons = new LinearLayout(this);
-+        buttons.setOrientation(LinearLayout.HORIZONTAL);
-+        Button convert = actionButton(getString(R.string.forge_xml2block_convert), ORANGE);
-+        convert.setOnClickListener(v -> convertToBlocks());
-+        Button viewCode = actionButton(getString(R.string.forge_xml2block_view_code), CARD);
-+        viewCode.setOnClickListener(v -> showGeneratedCode());
-+        Button apply = actionButton(getString(R.string.forge_xml2block_apply), BLUE_DARK);
-+        apply.setOnClickListener(v -> confirmApply());
-+        buttons.addView(convert, weight());
-+        buttons.addView(viewCode, weight());
-+        buttons.addView(apply, weight());
-+        LinearLayout.LayoutParams btnLp = matchWrap();
-+        btnLp.topMargin = dp(10);
-+        body.addView(buttons, btnLp);
-+
-+        status = label("", 13, ORANGE_GLOW, false);
-+        status.setPadding(0, dp(8), 0, dp(4));
-+        body.addView(status, matchWrap());
-+
-+        HorizontalScrollView hScroll = new HorizontalScrollView(this);
-+        blocksContainer = new LinearLayout(this);
-+        blocksContainer.setOrientation(LinearLayout.VERTICAL);
-+        blocksContainer.setPadding(dp(2), dp(6), dp(24), dp(6));
-+        hScroll.addView(blocksContainer, wrapWrap());
-+        body.addView(hScroll, matchWrap());
-+
 +        customCollection = getSharedPreferences("xml2block", MODE_PRIVATE)
 +                .getBoolean("custom_collection", false);
-+        if (originalContent != null && !originalContent.trim().isEmpty()) {
-+            convertToBlocks();
-+        }
++        wordWrap = getSharedPreferences("xml2block", MODE_PRIVATE)
++                .getBoolean("word_wrap", false);
++        autoComplete = getSharedPreferences("xml2block", MODE_PRIVATE)
++                .getBoolean("auto_complete", true);
++
++        setContentView(R.layout.activity_xml2block);
++
++        MaterialToolbar toolbar = findViewById(R.id.toolbar);
++        toolbar.setTitle(title);
++        toolbar.setSubtitle(R.string.forge_xml2block_title);
++        toolbar.setNavigationOnClickListener(v -> {
++            if (blocksPanel.getVisibility() == View.VISIBLE) {
++                showCode();
++            } else {
++                finish();
++            }
++        });
++        toolbar.inflateMenu(R.menu.xml2block_menu);
++        toolbar.getMenu().findItem(R.id.menu_xml2block_wrap).setChecked(wordWrap);
++        toolbar.getMenu().findItem(R.id.menu_xml2block_autocomplete).setChecked(autoComplete);
++        toolbar.getMenu().findItem(R.id.menu_xml2block_custom).setChecked(customCollection);
++        toolbar.setOnMenuItemClickListener(item -> {
++            if (item.isCheckable()) item.setChecked(!item.isChecked());
++            return onOverflowItem(item.getItemId(), item.isChecked());
++        });
++
++        editor = findViewById(R.id.editor);
++        editor.setTypefaceText(EditorUtils.getTypeface(this));
++        editor.setTextSize(14);
++        EditorUtils.loadXmlConfig(editor);
++        editor.setWordwrap(wordWrap);
++        editor.getComponent(EditorAutoCompletion.class).setEnabled(autoComplete);
++        editor.getProps().symbolPairAutoCompletion = autoComplete;
++        if (originalContent != null) editor.setText(originalContent);
++
++        blocksPanel = findViewById(R.id.blocks_panel);
++        blocksPanel.setBackgroundColor(BG);
++        blocksContainer = findViewById(R.id.blocks_container);
++        status = findViewById(R.id.status);
++        status.setTextColor(ORANGE_GLOW);
++        findViewById(R.id.btn_back_code).setOnClickListener(v -> showGeneratedCode());
++        findViewById(R.id.btn_apply).setOnClickListener(v -> confirmApply());
++
++        fabConvert = findViewById(R.id.fab_convert);
++        fabConvert.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ORANGE));
++        fabConvert.setTextColor(Color.WHITE);
++        fabConvert.setIconTint(android.content.res.ColorStateList.valueOf(Color.WHITE));
++        fabConvert.setOnClickListener(v -> convertToBlocks());
 +    }
 +
-+    private boolean onOverflowItem(int id) {
-+        if (id == R.id.menu_xml2block_format) {
++    private void showCode() {
++        blocksPanel.setVisibility(View.GONE);
++        editor.setVisibility(View.VISIBLE);
++        fabConvert.setVisibility(View.VISIBLE);
++    }
++
++    private void showBlocks() {
++        editor.setVisibility(View.GONE);
++        fabConvert.setVisibility(View.GONE);
++        blocksPanel.setVisibility(View.VISIBLE);
++    }
++
++    private boolean onOverflowItem(int id, boolean checked) {
++        if (id == R.id.menu_xml2block_undo) {
++            editor.undo();
++            return true;
++        } else if (id == R.id.menu_xml2block_redo) {
++            editor.redo();
++            return true;
++        } else if (id == R.id.menu_xml2block_format) {
 +            try {
-+                root = parse(codeInput.getText().toString().trim());
-+                codeInput.setText(generateXml());
-+                renderBlocks();
-+                status.setText(R.string.forge_xml2block_formatted);
++                root = parse(editor.getText().toString().trim());
++                editor.setText(generateXml());
++                SketchwareUtil.toast(R.string.forge_xml2block_formatted);
 +            } catch (Exception e) {
-+                status.setText(getString(R.string.forge_xml2block_invalid,
++                SketchwareUtil.toastError(getString(R.string.forge_xml2block_invalid,
 +                        String.valueOf(e.getMessage())));
 +            }
 +            return true;
 +        } else if (id == R.id.menu_xml2block_wrap) {
-+            wordWrap = !wordWrap;
-+            codeInput.setHorizontallyScrolling(!wordWrap);
-+            status.setText(wordWrap ? R.string.forge_xml2block_wrap_on
-+                    : R.string.forge_xml2block_wrap_off);
++            wordWrap = checked;
++            editor.setWordwrap(wordWrap);
++            getSharedPreferences("xml2block", MODE_PRIVATE).edit()
++                    .putBoolean("word_wrap", wordWrap).apply();
 +            return true;
 +        } else if (id == R.id.menu_xml2block_autocomplete) {
-+            autoComplete = !autoComplete;
-+            codeInput.setInputType(InputType.TYPE_CLASS_TEXT
-+                    | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-+                    | (autoComplete ? 0 : InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS));
-+            status.setText(autoComplete ? R.string.forge_xml2block_ac_on
-+                    : R.string.forge_xml2block_ac_off);
++            autoComplete = checked;
++            editor.getComponent(EditorAutoCompletion.class).setEnabled(autoComplete);
++            editor.getProps().symbolPairAutoCompletion = autoComplete;
++            getSharedPreferences("xml2block", MODE_PRIVATE).edit()
++                    .putBoolean("auto_complete", autoComplete).apply();
 +            return true;
 +        } else if (id == R.id.menu_xml2block_custom) {
-+            customCollection = !customCollection;
++            customCollection = checked;
 +            getSharedPreferences("xml2block", MODE_PRIVATE).edit()
 +                    .putBoolean("custom_collection", customCollection).apply();
-+            status.setText(customCollection ? R.string.forge_xml2block_custom_on
-+                    : R.string.forge_xml2block_custom_off);
-+            if (root != null) renderBlocks();
++            if (root != null && blocksPanel.getVisibility() == View.VISIBLE) renderBlocks();
 +            return true;
 +        }
 +        return false;
 +    }
 +
 +    private void convertToBlocks() {
-+        String xml = codeInput.getText().toString().trim();
++        String xml = editor.getText().toString().trim();
 +        if (xml.isEmpty()) {
-+            status.setText(R.string.forge_xml2block_empty);
++            SketchwareUtil.toast(R.string.forge_xml2block_empty);
 +            return;
 +        }
 +        try {
 +            root = parse(xml);
 +        } catch (Exception e) {
 +            root = null;
-+            blocksContainer.removeAllViews();
-+            status.setText(getString(R.string.forge_xml2block_invalid, String.valueOf(e.getMessage())));
++            SketchwareUtil.toastError(getString(R.string.forge_xml2block_invalid,
++                    String.valueOf(e.getMessage())));
 +            return;
 +        }
 +        renderBlocks();
 +        status.setText(R.string.forge_xml2block_converted);
++        showBlocks();
 +    }
 +
 +    private XmlNode parse(String xml) throws Exception {
@@ -22656,7 +22655,7 @@ index 0000000..f1e78e2
 +    }
 +
 +    private String generateXml() {
-+        if (root == null) return codeInput.getText().toString();
++        if (root == null) return editor.getText().toString();
 +        StringBuilder out = new StringBuilder();
 +        out.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
 +        writeNode(out, root, 0);
@@ -22693,8 +22692,9 @@ index 0000000..f1e78e2
 +            convertToBlocks();
 +            if (root == null) return;
 +        }
-+        codeInput.setText(generateXml());
-+        status.setText(R.string.forge_xml2block_code_updated);
++        editor.setText(generateXml());
++        showCode();
++        SketchwareUtil.toast(R.string.forge_xml2block_code_updated);
 +    }
 +
 +    private void confirmApply() {
@@ -22703,7 +22703,7 @@ index 0000000..f1e78e2
 +            if (root == null) return;
 +        }
 +        if (scId == null || scId.isEmpty()) {
-+            status.setText(R.string.forge_xml2block_no_project);
++            SketchwareUtil.toast(R.string.forge_xml2block_no_project);
 +            return;
 +        }
 +        new MaterialAlertDialogBuilder(this)
@@ -22747,6 +22747,8 @@ index 0000000..f1e78e2
 +            finish();
 +        } catch (Exception e) {
 +            status.setText(getString(R.string.forge_xml2block_invalid, String.valueOf(e.getMessage())));
++            SketchwareUtil.toastError(getString(R.string.forge_xml2block_invalid,
++                    String.valueOf(e.getMessage())));
 +        }
 +    }
 +
@@ -22759,14 +22761,6 @@ index 0000000..f1e78e2
 +        return view;
 +    }
 +
-+    private Button actionButton(String text, int color) {
-+        Button button = new Button(this);
-+        button.setText(text);
-+        button.setTextColor(Color.WHITE);
-+        button.setAllCaps(false);
-+        button.setBackground(rounded(color, ORANGE_GLOW, 12));
-+        return button;
-+    }
 +
 +    private GradientDrawable rounded(int fill, int stroke, int radiusDp) {
 +        GradientDrawable drawable = new GradientDrawable();
@@ -22776,22 +22770,12 @@ index 0000000..f1e78e2
 +        return drawable;
 +    }
 +
-+    private LinearLayout.LayoutParams matchWrap() {
-+        return new LinearLayout.LayoutParams(
-+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-+    }
 +
 +    private LinearLayout.LayoutParams wrapWrap() {
 +        return new LinearLayout.LayoutParams(
 +                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 +    }
 +
-+    private LinearLayout.LayoutParams weight() {
-+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-+        lp.rightMargin = dp(8);
-+        return lp;
-+    }
 +
 +    private int dp(int value) {
 +        return Math.round(value * getResources().getDisplayMetrics().density);
@@ -40729,6 +40713,118 @@ index 0000000..dde5bce
 +        app:waveAmplitude="2dp"
 +        app:wavelength="20dp" />
 +</LinearLayout>
+diff --git a/app/src/main/res/layout/activity_xml2block.xml b/app/src/main/res/layout/activity_xml2block.xml
+new file mode 100644
+index 0000000..372ec54
+--- /dev/null
++++ b/app/src/main/res/layout/activity_xml2block.xml
+@@ -0,0 +1,106 @@
++<?xml version="1.0" encoding="utf-8"?>
++<androidx.coordinatorlayout.widget.CoordinatorLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:id="@+id/coordinator"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <com.google.android.material.appbar.AppBarLayout
++        android:id="@+id/appbar"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="?attr/colorSurface"
++        android:fitsSystemWindows="true"
++        app:layout_behavior="com.google.android.material.appbar.AppBarLayout$Behavior">
++
++        <com.google.android.material.appbar.MaterialToolbar
++            android:id="@+id/toolbar"
++            android:layout_width="match_parent"
++            android:layout_height="?attr/actionBarSize"
++            app:navigationIcon="?attr/homeAsUpIndicator" />
++
++    </com.google.android.material.appbar.AppBarLayout>
++
++    <io.github.rosemoe.sora.widget.CodeEditor
++        android:id="@+id/editor"
++        style="@style/AppTheme.Et"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior" />
++
++    <LinearLayout
++        android:id="@+id/blocks_panel"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:orientation="vertical"
++        android:visibility="gone"
++        app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior">
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:paddingStart="10dp"
++            android:paddingTop="8dp"
++            android:paddingEnd="10dp"
++            android:paddingBottom="4dp">
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/btn_back_code"
++                style="@style/Widget.Material3.Button.OutlinedButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="@string/forge_xml2block_view_code" />
++
++            <TextView
++                android:id="@+id/status"
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="10dp"
++                android:layout_weight="1"
++                android:textAppearance="?attr/textAppearanceBodySmall" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/btn_apply"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="@string/forge_xml2block_apply" />
++
++        </LinearLayout>
++
++        <ScrollView
++            android:layout_width="match_parent"
++            android:layout_height="match_parent">
++
++            <HorizontalScrollView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content">
++
++                <LinearLayout
++                    android:id="@+id/blocks_container"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:orientation="vertical"
++                    android:paddingStart="12dp"
++                    android:paddingTop="8dp"
++                    android:paddingEnd="24dp"
++                    android:paddingBottom="96dp" />
++
++            </HorizontalScrollView>
++
++        </ScrollView>
++
++    </LinearLayout>
++
++    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
++        android:id="@+id/fab_convert"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_gravity="bottom|end"
++        android:layout_margin="16dp"
++        android:text="@string/forge_xml2block_fab"
++        app:icon="@drawable/ic_forge_puzzle" />
++
++</androidx.coordinatorlayout.widget.CoordinatorLayout>
 diff --git a/app/src/main/res/layout/add_custom_list.xml b/app/src/main/res/layout/add_custom_list.xml
 index 783a286..6b1aaa0 100644
 --- a/app/src/main/res/layout/add_custom_list.xml
@@ -47157,20 +47253,13 @@ index 478d214..8206fe1 100644
  </menu>
 \ No newline at end of file
 diff --git a/app/src/main/res/menu/design_view_menu.xml b/app/src/main/res/menu/design_view_menu.xml
-index f0ba2d1..a03d25b 100644
+index f0ba2d1..f4ac4a3 100644
 --- a/app/src/main/res/menu/design_view_menu.xml
 +++ b/app/src/main/res/menu/design_view_menu.xml
-@@ -1,18 +1,32 @@
+@@ -1,18 +1,25 @@
  <menu xmlns:android="http://schemas.android.com/apk/res/android"
      xmlns:app="http://schemas.android.com/apk/res-auto">
  
-+    <item
-+        android:id="@+id/menu_view_xml2block"
-+        android:icon="@drawable/ic_forge_puzzle"
-+        android:orderInCategory="80"
-+        android:title="@string/forge_xml2block_title"
-+        app:showAsAction="always" />
-+
 +    <item
 +        android:id="@+id/menu_view_hierarchy"
 +        android:icon="@drawable/ic_mtrl_ai_tree"
@@ -47738,34 +47827,51 @@ index 5078b9e..9748aaa 100644
  </menu>
 diff --git a/app/src/main/res/menu/xml2block_menu.xml b/app/src/main/res/menu/xml2block_menu.xml
 new file mode 100644
-index 0000000..8892d74
+index 0000000..899326b
 --- /dev/null
 +++ b/app/src/main/res/menu/xml2block_menu.xml
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,45 @@
 +<menu xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto">
 +
 +    <item
-+        android:id="@+id/menu_xml2block_format"
++        android:id="@+id/menu_xml2block_undo"
++        android:icon="@drawable/ic_mtrl_undo"
 +        android:orderInCategory="10"
++        android:title="@string/infinyte_i18n_undo"
++        app:showAsAction="always" />
++
++    <item
++        android:id="@+id/menu_xml2block_redo"
++        android:icon="@drawable/ic_mtrl_redo"
++        android:orderInCategory="20"
++        android:title="@string/infinyte_i18n_redo"
++        app:showAsAction="always" />
++
++    <item
++        android:id="@+id/menu_xml2block_format"
++        android:orderInCategory="30"
 +        android:title="@string/forge_xml2block_format"
 +        app:showAsAction="never" />
 +
 +    <item
 +        android:id="@+id/menu_xml2block_wrap"
-+        android:orderInCategory="20"
++        android:checkable="true"
++        android:orderInCategory="40"
 +        android:title="@string/forge_xml2block_wrap"
 +        app:showAsAction="never" />
 +
 +    <item
 +        android:id="@+id/menu_xml2block_autocomplete"
-+        android:orderInCategory="30"
++        android:checkable="true"
++        android:orderInCategory="50"
 +        android:title="@string/forge_xml2block_autocomplete"
 +        app:showAsAction="never" />
 +
 +    <item
 +        android:id="@+id/menu_xml2block_custom"
-+        android:orderInCategory="40"
++        android:checkable="true"
++        android:orderInCategory="60"
 +        android:title="@string/forge_xml2block_custom"
 +        app:showAsAction="never" />
 +
