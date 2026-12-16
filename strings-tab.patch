@@ -21495,6 +21495,152 @@ index 4383716..bde7b09 100644
                  .create();
  
          dialog.setOnShowListener(dialogInterface -> {
+diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/ForgeFireView.java b/app/src/main/java/pro/sketchware/activities/main/activities/ForgeFireView.java
+new file mode 100644
+index 0000000..6faf693
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/activities/ForgeFireView.java
+@@ -0,0 +1,140 @@
++package pro.sketchware.activities.main.activities;
++
++import android.content.Context;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.RadialGradient;
++import android.graphics.Shader;
++import android.os.SystemClock;
++import android.util.AttributeSet;
++import android.view.View;
++
++import java.util.Random;
++
++/**
++ * Fogo vivo da splash do Sketchware Forge, desenhado em código:
++ * línguas de chama ondulando atrás do ícone, brilho quente e brasas
++ * subindo. Leve (poucas dezenas de partículas), sem imagem nem GIF.
++ * Só anima enquanto está na tela.
++ */
++public class ForgeFireView extends View {
++
++    private static final int EMBERS = 42;
++    private static final int TONGUES = 9;
++
++    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Path path = new Path();
++    private final Random random = new Random(7);
++
++    // Brasas: x relativo, fase, velocidade, tamanho, deriva.
++    private final float[] emberX = new float[EMBERS];
++    private final float[] emberPhase = new float[EMBERS];
++    private final float[] emberSpeed = new float[EMBERS];
++    private final float[] emberSize = new float[EMBERS];
++    private final float[] emberDrift = new float[EMBERS];
++
++    private long startMs;
++    private boolean running;
++
++    public ForgeFireView(Context context) {
++        super(context);
++        init();
++    }
++
++    public ForgeFireView(Context context, AttributeSet attrs) {
++        super(context, attrs);
++        init();
++    }
++
++    private void init() {
++        for (int i = 0; i < EMBERS; i++) {
++            emberX[i] = 0.18f + random.nextFloat() * 0.64f;
++            emberPhase[i] = random.nextFloat();
++            emberSpeed[i] = 0.10f + random.nextFloat() * 0.16f;
++            emberSize[i] = 0.006f + random.nextFloat() * 0.012f;
++            emberDrift[i] = (random.nextFloat() - 0.5f) * 0.10f;
++        }
++    }
++
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        startMs = SystemClock.uptimeMillis();
++        running = true;
++        postInvalidateOnAnimation();
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        running = false;
++        super.onDetachedFromWindow();
++    }
++
++    @Override
++    protected void onDraw(Canvas canvas) {
++        super.onDraw(canvas);
++        float w = getWidth();
++        float h = getHeight();
++        if (w <= 0 || h <= 0) return;
++        float t = (SystemClock.uptimeMillis() - startMs) / 1000f;
++        float cx = w / 2f;
++        float baseY = h * 0.96f;
++
++        // Brilho quente atrás do ícone, pulsando devagar.
++        float glowR = w * (0.46f + 0.02f * (float) Math.sin(t * 2.4f));
++        paint.setShader(new RadialGradient(cx, h * 0.58f, glowR,
++                new int[]{Color.argb(120, 255, 140, 0), Color.argb(45, 255, 90, 0),
++                        Color.argb(0, 255, 90, 0)},
++                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
++        canvas.drawCircle(cx, h * 0.58f, glowR, paint);
++        paint.setShader(null);
++
++        // Línguas de chama: camadas de fora (vermelho) para dentro (amarelo).
++        drawTongues(canvas, w, h, cx, baseY, t, 1.00f, Color.argb(150, 230, 60, 0));
++        drawTongues(canvas, w, h, cx, baseY, t * 1.18f + 2.1f, 0.78f, Color.argb(175, 255, 110, 0));
++        drawTongues(canvas, w, h, cx, baseY, t * 1.42f + 4.3f, 0.54f, Color.argb(200, 255, 170, 20));
++        drawTongues(canvas, w, h, cx, baseY, t * 1.70f + 1.2f, 0.32f, Color.argb(215, 255, 220, 90));
++
++        // Brasas subindo e apagando.
++        for (int i = 0; i < EMBERS; i++) {
++            float life = (emberPhase[i] + t * emberSpeed[i]) % 1f;
++            float x = w * (emberX[i] + emberDrift[i] * life
++                    + 0.02f * (float) Math.sin(t * 3f + i));
++            float y = baseY - life * h * 0.78f;
++            int alpha = (int) (220f * (1f - life) * Math.min(1f, life * 6f));
++            paint.setColor(Color.argb(alpha, 255, 150, 30));
++            canvas.drawCircle(x, y, w * emberSize[i] * (1f - life * 0.5f), paint);
++        }
++
++        if (running) postInvalidateOnAnimation();
++    }
++
++    private void drawTongues(Canvas canvas, float w, float h, float cx, float baseY,
++                             float t, float scale, int color) {
++        paint.setColor(color);
++        for (int i = 0; i < TONGUES; i++) {
++            float frac = TONGUES == 1 ? 0.5f : (float) i / (TONGUES - 1);
++            float x = cx + (frac - 0.5f) * w * 0.92f * scale;
++            // Chamas do meio mais altas; cada uma ondula no seu ritmo.
++            float centerBoost = 1f - Math.abs(frac - 0.5f) * 1.15f;
++            float flicker = 0.82f + 0.18f * (float) Math.sin(t * 5.2f + i * 1.7f)
++                    + 0.08f * (float) Math.sin(t * 9.1f + i * 3.3f);
++            float height = h * 0.98f * scale * centerBoost * flicker;
++            float halfWidth = w * 0.085f * scale * (0.8f + 0.2f * centerBoost);
++            float sway = w * 0.045f * (float) Math.sin(t * 3.4f + i * 2.2f);
++            float tipX = x + sway;
++            float tipY = baseY - height;
++
++            path.reset();
++            path.moveTo(x - halfWidth, baseY);
++            path.cubicTo(x - halfWidth, baseY - height * 0.45f,
++                    tipX - halfWidth * 0.35f, baseY - height * 0.72f, tipX, tipY);
++            path.cubicTo(tipX + halfWidth * 0.35f, baseY - height * 0.72f,
++                    x + halfWidth, baseY - height * 0.45f, x + halfWidth, baseY);
++            path.close();
++            canvas.drawPath(path, paint);
++        }
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 index 3a4d2aa..6022b76 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
@@ -38981,10 +39127,10 @@ index 3efaf30..974db38 100644
          android:layout_height="wrap_content"
 diff --git a/app/src/main/res/layout/activity_splash_forge.xml b/app/src/main/res/layout/activity_splash_forge.xml
 new file mode 100644
-index 0000000..99c1133
+index 0000000..36dba55
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_splash_forge.xml
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,56 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -38995,11 +39141,21 @@ index 0000000..99c1133
 +    android:orientation="vertical"
 +    android:padding="32dp">
 +
-+    <ImageView
-+        android:layout_width="190dp"
-+        android:layout_height="190dp"
-+        android:contentDescription="@string/app_name"
-+        android:src="@drawable/splash_forge_icon" />
++    <FrameLayout
++        android:layout_width="300dp"
++        android:layout_height="300dp">
++
++        <pro.sketchware.activities.main.activities.ForgeFireView
++            android:layout_width="match_parent"
++            android:layout_height="match_parent" />
++
++        <ImageView
++            android:layout_width="170dp"
++            android:layout_height="170dp"
++            android:layout_gravity="center"
++            android:contentDescription="@string/app_name"
++            android:src="@drawable/splash_forge_icon" />
++    </FrameLayout>
 +
 +    <TextView
 +        android:layout_width="wrap_content"
