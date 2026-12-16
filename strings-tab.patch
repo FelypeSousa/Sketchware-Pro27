@@ -8793,8 +8793,148 @@ index 0000000..e1d03a3
 +        }
 +    }
 +}
+diff --git a/app/src/main/java/com/besome/sketch/editor/view/ForgePhoneFrameView.java b/app/src/main/java/com/besome/sketch/editor/view/ForgePhoneFrameView.java
+new file mode 100644
+index 0000000..c0ce6df
+--- /dev/null
++++ b/app/src/main/java/com/besome/sketch/editor/view/ForgePhoneFrameView.java
+@@ -0,0 +1,134 @@
++package com.besome.sketch.editor.view;
++
++import android.content.Context;
++import android.content.res.Configuration;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.LinearGradient;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.RectF;
++import android.graphics.Shader;
++import android.view.View;
++
++/**
++ * Realistic phone frame around the layout preview: rounded bezel, side
++ * buttons, punch-hole camera and soft shadow. Two layers are used — one
++ * behind the preview (shadow/buttons/body) and one overlay (bezel ring
++ * covering the square screen corners + camera). Neither layer consumes
++ * touches, so dragging, Blueprint and the palette keep working.
++ */
++public class ForgePhoneFrameView extends View {
++
++    public static final int LAYER_BEHIND = 0;
++    public static final int LAYER_OVERLAY = 1;
++
++    private final int layer;
++    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final RectF screen = new RectF();
++    private float bezel;
++    private float radius;
++    private boolean hasRect;
++
++    public ForgePhoneFrameView(Context context, int layer) {
++        super(context);
++        this.layer = layer;
++        setClickable(false);
++        setFocusable(false);
++        setVisibility(INVISIBLE);
++    }
++
++    public void setScreenRect(float left, float top, float width, float height,
++                              float bezelPx, float radiusPx) {
++        screen.set(left, top, left + width, top + height);
++        bezel = bezelPx;
++        radius = radiusPx;
++        hasRect = width > 0 && height > 0;
++        setVisibility(hasRect ? VISIBLE : INVISIBLE);
++        invalidate();
++    }
++
++    private boolean isNight() {
++        return (getResources().getConfiguration().uiMode
++                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
++    }
++
++    @Override
++    protected void onDraw(Canvas canvas) {
++        super.onDraw(canvas);
++        if (!hasRect) return;
++        RectF outer = new RectF(screen.left - bezel, screen.top - bezel,
++                screen.right + bezel, screen.bottom + bezel);
++        float outerRadius = radius + bezel;
++        if (layer == LAYER_BEHIND) {
++            drawBehind(canvas, outer, outerRadius);
++        } else {
++            drawOverlay(canvas, outer, outerRadius);
++        }
++    }
++
++    private void drawBehind(Canvas canvas, RectF outer, float outerRadius) {
++        // Soft shadow under the device.
++        paint.setStyle(Paint.Style.FILL);
++        paint.setShader(null);
++        paint.setColor(isNight() ? 0x66000000 : 0x33000000);
++        RectF shadow = new RectF(outer);
++        shadow.offset(0, bezel * 0.9f);
++        canvas.drawRoundRect(shadow, outerRadius, outerRadius, paint);
++        paint.setColor(isNight() ? 0x33000000 : 0x1A000000);
++        shadow.offset(0, bezel * 0.7f);
++        canvas.drawRoundRect(shadow, outerRadius, outerRadius, paint);
++
++        // Side buttons (power + volume) on the right edge.
++        paint.setColor(0xFF3A3E46);
++        float btnWidth = Math.max(3f, bezel * 0.32f);
++        float btnX = outer.right - btnWidth * 0.4f;
++        float powerTop = outer.top + outer.height() * 0.16f;
++        canvas.drawRoundRect(new RectF(btnX, powerTop, btnX + btnWidth,
++                powerTop + outer.height() * 0.07f), btnWidth / 2, btnWidth / 2, paint);
++        float volumeTop = powerTop + outer.height() * 0.09f;
++        canvas.drawRoundRect(new RectF(btnX, volumeTop, btnX + btnWidth,
++                volumeTop + outer.height() * 0.12f), btnWidth / 2, btnWidth / 2, paint);
++
++        // Device body with a subtle metallic gradient.
++        paint.setShader(new LinearGradient(outer.left, outer.top, outer.right, outer.bottom,
++                new int[]{0xFF3C4048, 0xFF17191E, 0xFF26292F},
++                null, Shader.TileMode.CLAMP));
++        canvas.drawRoundRect(outer, outerRadius, outerRadius, paint);
++        paint.setShader(null);
++    }
++
++    private void drawOverlay(Canvas canvas, RectF outer, float outerRadius) {
++        // Bezel ring: outer rounded rect minus the screen rounded rect,
++        // covering the square corners of the preview content.
++        Path ring = new Path();
++        ring.setFillType(Path.FillType.EVEN_ODD);
++        ring.addRoundRect(outer, outerRadius, outerRadius, Path.Direction.CW);
++        ring.addRoundRect(screen, radius, radius, Path.Direction.CW);
++        paint.setStyle(Paint.Style.FILL);
++        paint.setShader(new LinearGradient(outer.left, outer.top, outer.right, outer.bottom,
++                new int[]{0xFF34373F, 0xFF101216, 0xFF23262D},
++                null, Shader.TileMode.CLAMP));
++        canvas.drawPath(ring, paint);
++        paint.setShader(null);
++
++        // Thin Forge-orange glow line around the screen.
++        paint.setStyle(Paint.Style.STROKE);
++        paint.setStrokeWidth(Math.max(1f, bezel * 0.09f));
++        paint.setColor(0x99EF6C00);
++        canvas.drawRoundRect(screen, radius, radius, paint);
++
++        // Punch-hole camera centered on the status bar.
++        float camRadius = Math.max(4f, bezel * 0.62f);
++        float camX = screen.centerX();
++        float camY = screen.top + camRadius + bezel * 0.55f;
++        paint.setStyle(Paint.Style.FILL);
++        paint.setColor(Color.BLACK);
++        canvas.drawCircle(camX, camY, camRadius, paint);
++        paint.setColor(0xFF1D2B3A);
++        canvas.drawCircle(camX, camY, camRadius * 0.55f, paint);
++        paint.setColor(0xFF4D7CA8);
++        canvas.drawCircle(camX - camRadius * 0.22f, camY - camRadius * 0.22f,
++                camRadius * 0.2f, paint);
++    }
++}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
-index 50143ae..4da6c6d 100644
+index 50143ae..b73cfe2 100644
 --- a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 @@ -3,6 +3,7 @@ package com.besome.sketch.editor.view;
@@ -8838,17 +8978,19 @@ index 50143ae..4da6c6d 100644
      private String a;
      private LinearLayout aa;
      private String b;
-@@ -105,6 +118,9 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -105,6 +118,11 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
      private ImageView imgPhoneTopBg;
      private LinearLayout toolbar;
      private ViewPane viewPane;
++    private ForgePhoneFrameView phoneFrameBehind;
++    private ForgePhoneFrameView phoneFrameOverlay;
 +    private ForgeBlueprintOverlay blueprintOverlay;
 +    private boolean blueprintMode;
 +    private boolean showAllRelations;
      private Vibrator vibrator;
      private View currentTouchedView = null;
      private boolean isDragged = false;
-@@ -498,6 +514,87 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -498,6 +516,87 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
      }
  
@@ -8936,7 +9078,7 @@ index 50143ae..4da6c6d 100644
      private void initialize(Context context) {
          wB.a(context, this, R.layout.view_editor);
  
-@@ -508,7 +605,29 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -508,7 +607,29 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          deleteText = findViewById(R.id.text_delete);
          deleteView = findViewById(R.id.delete_view);
          FrameLayout shape = findViewById(R.id.shape);
@@ -8966,7 +9108,20 @@ index 50143ae..4da6c6d 100644
  
          addPaletteGroupItems();
  
-@@ -562,7 +681,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -525,6 +646,12 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+         aa.setOrientation(LinearLayout.VERTICAL);
+         aa.setGravity(Gravity.CENTER);
+         aa.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, displayHeight));
++        // Infinyte: realistic phone frame around the preview.
++        phoneFrameBehind = new ForgePhoneFrameView(context,
++                ForgePhoneFrameView.LAYER_BEHIND);
++        phoneFrameBehind.setLayoutParams(new FrameLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
++        shape.addView(phoneFrameBehind);
+         shape.addView(aa);
+ 
+         bgStatus = new LinearLayout(context);
+@@ -562,7 +689,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          tvToolbar.setPadding((int) (dip * 16f), 0, 0, 0);
          tvToolbar.setGravity(Gravity.CENTER_VERTICAL);
          tvToolbar.setTextSize(15f);
@@ -8975,10 +9130,16 @@ index 50143ae..4da6c6d 100644
          tvToolbar.setTypeface(null, Typeface.BOLD);
          toolbar.addView(tvToolbar);
          shape.addView(toolbar);
-@@ -572,6 +691,20 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -571,6 +698,25 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+         viewPane.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, displayHeight));
          viewPane.setOnTouchListener(this);
          shape.addView(viewPane);
- 
++        phoneFrameOverlay = new ForgePhoneFrameView(context,
++                ForgePhoneFrameView.LAYER_OVERLAY);
++        phoneFrameOverlay.setLayoutParams(new FrameLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
++        shape.addView(phoneFrameOverlay);
++
 +        // Infinyte: Blueprint / relations overlay over the preview.
 +        blueprintOverlay = new ForgeBlueprintOverlay(context);
 +        blueprintOverlay.setLayoutParams(new RelativeLayout.LayoutParams(
@@ -8992,11 +9153,10 @@ index 50143ae..4da6c6d 100644
 +                        ? selectedItem.getBean().id : null);
 +            }
 +        });
-+
+ 
          vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
          useVibrate = new DB(context, "P12").a("P12I0", true);
-         minDist = ViewConfiguration.get(context).getScaledTouchSlop();
-@@ -800,10 +933,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -800,10 +946,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
      private void b(boolean z, boolean isCustomWidget) {
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
@@ -9009,7 +9169,7 @@ index 50143ae..4da6c6d 100644
              setDeleteViewIconAndTextUi(false);
          }
          deleteView.bringToFront();
-@@ -847,6 +980,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -847,6 +993,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          isLayoutChanged = true;
      }
  
@@ -9056,8 +9216,14 @@ index 50143ae..4da6c6d 100644
      public void updateSelection(String tag) {
          ItemView syVar;
          ItemView itemView = viewPane.findItemViewByTag(tag);
-@@ -872,23 +1045,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
-         int var5 = (int) (dip * (!isLandscapeMode ? 20.0F : 10.0F));
+@@ -868,27 +1054,50 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+         displayWidth = getResources().getDisplayMetrics().widthPixels;
+         displayHeight = getResources().getDisplayMetrics().heightPixels;
+         boolean isLandscapeMode = displayWidth > displayHeight;
+-        int var4 = (int) (dip * (!isLandscapeMode ? 12.0F : 24.0F));
+-        int var5 = (int) (dip * (!isLandscapeMode ? 20.0F : 10.0F));
++        int var4 = (int) (dip * (!isLandscapeMode ? 26.0F : 38.0F));
++        int var5 = (int) (dip * (!isLandscapeMode ? 34.0F : 24.0F));
          int statusBarHeight = GB.f(getContext());
          int toolBarHeight = GB.a(getContext());
 -        int var9 = displayWidth - (int) (120.0F * dip);
@@ -9112,7 +9278,35 @@ index 50143ae..4da6c6d 100644
          if (bgStatus.getVisibility() == View.VISIBLE) {
              bgStatus.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, statusBarHeight));
              bgStatus.setScaleX(var3);
-@@ -1067,10 +1263,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -927,6 +1136,27 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+         var11 = var5;
+         viewPane.setX(var10);
+         viewPane.setY(var8 - (int) ((var11 - var3 * var11) / 2.0F));
++        // Infinyte: position the realistic phone frame around the screen.
++        if (phoneFrameBehind != null && phoneFrameOverlay != null) {
++            float screenTop;
++            if (bgStatus.getVisibility() == View.VISIBLE) {
++                screenTop = bgStatus.getY()
++                        + (statusBarHeight - statusBarHeight * var3) / 2.0F;
++            } else if (toolbar.getVisibility() == View.VISIBLE) {
++                screenTop = toolbar.getY()
++                        + (toolBarHeight - toolBarHeight * var3) / 2.0F;
++            } else {
++                screenTop = viewPane.getY() + (var5 - var3 * var5) / 2.0F;
++            }
++            float screenBottom = viewPane.getY() + (var5 + var3 * var5) / 2.0F;
++            float bezel = Math.max(dip * 6.0F, dip * 13.0F * var3 / Math.max(0.01F, fitScale));
++            float cornerRadius = Math.max(dip * 14.0F,
++                    dip * 30.0F * var3 / Math.max(0.01F, fitScale));
++            phoneFrameBehind.setScreenRect(left, screenTop, phoneWidth,
++                    screenBottom - screenTop, bezel, cornerRadius);
++            phoneFrameOverlay.setScreenRect(left, screenTop, phoneWidth,
++                    screenBottom - screenTop, bezel, cornerRadius);
++        }
+         isLayoutChanged = false;
+     }
+ 
+@@ -1067,10 +1297,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
