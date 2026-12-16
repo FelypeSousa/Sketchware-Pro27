@@ -8935,34 +8935,27 @@ index 0000000..c0ce6df
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewBackgroundView.java b/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewBackgroundView.java
 new file mode 100644
-index 0000000..4c5d72b
+index 0000000..76d82e3
 --- /dev/null
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ForgePreviewBackgroundView.java
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,50 @@
 +package com.besome.sketch.editor.view;
 +
 +import android.content.Context;
 +import android.content.res.Configuration;
 +import android.graphics.Canvas;
 +import android.graphics.Paint;
-+import android.graphics.RectF;
 +import android.view.View;
 +
-+import java.util.Random;
-+
 +/**
-+ * Development-themed backdrop behind the phone preview: a soft dot grid,
-+ * faint code lines and a few discreet colored puzzle blocks at the edges.
-+ * Drawn in code, theme aware, never consumes touches and stays subtle so
-+ * reading and selection on the preview are not disturbed.
++ * Backdrop behind the phone preview: just a discreet dot grid, drawn in
++ * code, theme aware, never consumes touches and stays subtle so reading
++ * and selection on the preview are not disturbed.
 + */
 +public class ForgePreviewBackgroundView extends View {
 +
 +    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 +    private final float dip;
-+
-+    // Block/code colors: orange, blue, green, purple (Forge palette).
-+    private static final int[] COLORS = {0xEF6C00, 0x1E88E5, 0x2E9E7B, 0x6A4FC4, 0x546E7A};
 +
 +    public ForgePreviewBackgroundView(Context context) {
 +        super(context);
@@ -8974,10 +8967,6 @@ index 0000000..4c5d72b
 +    private boolean isNight() {
 +        return (getResources().getConfiguration().uiMode
 +                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-+    }
-+
-+    private int withAlpha(int rgb, int alpha) {
-+        return (alpha << 24) | (rgb & 0x00FFFFFF);
 +    }
 +
 +    @Override
@@ -8999,51 +8988,6 @@ index 0000000..4c5d72b
 +            }
 +        }
 +
-+        // Soft code lines: short rounded bars in muted block colors.
-+        Random random = new Random(42);
-+        int lineCount = 46;
-+        for (int i = 0; i < lineCount; i++) {
-+            float x = random.nextFloat() * width;
-+            float y = random.nextFloat() * height;
-+            float length = dip * (28f + random.nextFloat() * 110f);
-+            float thickness = dip * (3f + random.nextFloat() * 2.5f);
-+            int color = COLORS[random.nextInt(COLORS.length)];
-+            paint.setColor(withAlpha(color, night ? 0x38 : 0x2A));
-+            canvas.drawRoundRect(new RectF(x, y, x + length, y + thickness),
-+                    thickness / 2, thickness / 2, paint);
-+        }
-+
-+        // A few discreet puzzle blocks near the edges.
-+        drawBlock(canvas, width * 0.02f, height * 0.10f, dip * 74f, COLORS[0], night);
-+        drawBlock(canvas, width * 0.86f, height * 0.16f, dip * 64f, COLORS[2], night);
-+        drawBlock(canvas, width * 0.03f, height * 0.74f, dip * 68f, COLORS[1], night);
-+        drawBlock(canvas, width * 0.85f, height * 0.80f, dip * 78f, COLORS[3], night);
-+        drawBlock(canvas, width * 0.88f, height * 0.52f, dip * 52f, COLORS[0], night);
-+        drawBlock(canvas, width * 0.01f, height * 0.42f, dip * 48f, COLORS[2], night);
-+    }
-+
-+    /** One puzzle block: rounded bar with a knob on top and a notch below. */
-+    private void drawBlock(Canvas canvas, float x, float y, float width,
-+                           int rgb, boolean night) {
-+        float height = width * 0.34f;
-+        float radius = dip * 7f;
-+        paint.setStyle(Paint.Style.FILL);
-+        paint.setColor(withAlpha(rgb, night ? 0x59 : 0x40));
-+        canvas.drawRoundRect(new RectF(x, y, x + width, y + height),
-+                radius, radius, paint);
-+        // Knob.
-+        float knobWidth = width * 0.22f;
-+        float knobX = x + width * 0.18f;
-+        canvas.drawRoundRect(new RectF(knobX, y - height * 0.28f,
-+                        knobX + knobWidth, y + height * 0.2f),
-+                radius * 0.7f, radius * 0.7f, paint);
-+        // Inner code line detail.
-+        paint.setColor(withAlpha(0xFFFFFF, night ? 0x2E : 0x38));
-+        float lineY = y + height * 0.42f;
-+        canvas.drawRoundRect(new RectF(x + width * 0.14f, lineY,
-+                        x + width * 0.62f, lineY + dip * 3.5f),
-+                dip * 2f, dip * 2f, paint);
-+    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 index 50143ae..506e885 100644
