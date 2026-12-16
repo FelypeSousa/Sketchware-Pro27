@@ -8513,10 +8513,10 @@ index 1d9b4f2..488606b 100644
          if (classInfo.a("TextView")) {
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ForgeBlueprintOverlay.java b/app/src/main/java/com/besome/sketch/editor/view/ForgeBlueprintOverlay.java
 new file mode 100644
-index 0000000..4d9fb51
+index 0000000..e1d03a3
 --- /dev/null
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ForgeBlueprintOverlay.java
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,185 @@
 +package com.besome.sketch.editor.view;
 +
 +import android.content.Context;
@@ -8641,7 +8641,8 @@ index 0000000..4d9fb51
 +        for (ItemView item : items) {
 +            float left = 0f;
 +            float top = 0f;
-+            View current = (View) item;
++            View itemView = (View) item;
++            View current = itemView;
 +            while (current != null && current != viewPane) {
 +                left += current.getLeft();
 +                top += current.getTop();
@@ -8654,13 +8655,13 @@ index 0000000..4d9fb51
 +                current = parent;
 +            }
 +            if (current == null) continue;
-+            float width = item.getWidth() * scale;
-+            float height = item.getHeight() * scale;
++            float width = itemView.getWidth() * scale;
++            float height = itemView.getHeight() * scale;
 +            if (width <= 0 || height <= 0) continue;
 +            rects.put(item.getBean().id, new RectF(
 +                    paneLeft + left * scale, paneTop + top * scale,
-+                    paneLeft + (left + item.getWidth()) * scale,
-+                    paneTop + (top + item.getHeight()) * scale));
++                    paneLeft + (left + itemView.getWidth()) * scale,
++                    paneTop + (top + itemView.getHeight()) * scale));
 +            parents.put(item.getBean().id, item.getBean().parent);
 +        }
 +
