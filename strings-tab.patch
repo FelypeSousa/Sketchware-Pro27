@@ -4619,10 +4619,10 @@ index de94866..dd55b19 100644
  
      public BuiltInLibraryManager getBuiltInLibraryManager() {
 diff --git a/app/src/main/java/a/a/a/ViewEditorFragment.java b/app/src/main/java/a/a/a/ViewEditorFragment.java
-index ab1bf8c..8695972 100644
+index ab1bf8c..96500a8 100644
 --- a/app/src/main/java/a/a/a/ViewEditorFragment.java
 +++ b/app/src/main/java/a/a/a/ViewEditorFragment.java
-@@ -49,6 +49,20 @@ public class ViewEditorFragment extends qA {
+@@ -49,9 +49,28 @@ public class ViewEditorFragment extends qA {
      public ViewEditorFragment() {
      }
  
@@ -4643,7 +4643,15 @@ index ab1bf8c..8695972 100644
      private void initialize(ViewGroup viewGroup) {
          setHasOptionsMenu(true);
          viewEditor = viewGroup.findViewById(R.id.view_editor);
-@@ -435,6 +449,514 @@ public class ViewEditorFragment extends qA {
++        viewGroup.findViewById(R.id.btn_manifest_manager).setOnClickListener(v -> {
++            if (requireActivity() instanceof DesignActivity designActivity) {
++                designActivity.openAndroidManifestManager();
++            }
++        });
+         viewEditor.setScreenType(getResources().getConfiguration().orientation);
+         widgetsCreatorManager = new WidgetsCreatorManager(this);
+         viewEditor.widgetsCreatorManager = widgetsCreatorManager;
+@@ -435,6 +454,514 @@ public class ViewEditorFragment extends qA {
          viewProperty.addActivityViews(viewBeanArrayList, viewBean);
      }
  
@@ -5158,7 +5166,7 @@ index ab1bf8c..8695972 100644
      @Override
      public void onActivityCreated(Bundle savedInstanceState) {
          super.onActivityCreated(savedInstanceState);
-@@ -459,6 +981,10 @@ public class ViewEditorFragment extends qA {
+@@ -459,6 +986,10 @@ public class ViewEditorFragment extends qA {
              }
              invalidateOptionsMenu();
          }
@@ -5169,7 +5177,7 @@ index ab1bf8c..8695972 100644
      }
  
      @Override
-@@ -505,6 +1031,8 @@ public class ViewEditorFragment extends qA {
+@@ -505,6 +1036,8 @@ public class ViewEditorFragment extends qA {
              onRedo();
          } else if (itemId == R.id.menu_view_undo) {
              onUndo();
@@ -6434,7 +6442,7 @@ index 95151e7..6f36d90 100644
                      binding.editor.setTextSize(editorFontSize);
                  })
 diff --git a/app/src/main/java/com/besome/sketch/design/DesignActivity.java b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
-index eaf71b8..faf2b76 100644
+index eaf71b8..d13950e 100644
 --- a/app/src/main/java/com/besome/sketch/design/DesignActivity.java
 +++ b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
 @@ -63,7 +63,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -6700,13 +6708,13 @@ index eaf71b8..faf2b76 100644
 +                    if (stringsTabAdapter != null) {
 +                        stringsTabAdapter.refreshData();
 +                    }
-+                }
+                 }
 +                View viewProperty = findViewById(R.id.view_property);
 +                if (viewProperty != null) {
 +                    // Fora da aba View o painel de propriedades nao pode
 +                    // ficar sobre o FAB "+" nem sobre o Executar.
 +                    viewProperty.setVisibility(position == 0 ? View.VISIBLE : View.GONE);
-                 }
++                }
 +                setupRunButtons();
                  refresh();
                  currentTabNumber = position;
@@ -6771,7 +6779,18 @@ index eaf71b8..faf2b76 100644
                      return;
                  }
                  var scheme = filename.endsWith(".xml") ? CodeViewerActivity.SCHEME_XML : CodeViewerActivity.SCHEME_JAVA;
-@@ -1038,6 +1141,8 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -877,6 +980,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+     /**
+      * Opens {@link AndroidManifestInjection}.
+      */
++    public void openAndroidManifestManager() {
++        toAndroidManifestManager();
++    }
++
+     void toAndroidManifestManager() {
+         if (projectFile == null) return;
+         launchActivity(AndroidManifestInjection.class, null, new Pair<>("file_name", currentJavaFileName));
+@@ -1038,6 +1145,8 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          private final LinearLayout progressContainer;
          private final TextView progressText;
          private final LinearProgressIndicator progressBar;
@@ -6780,7 +6799,7 @@ index eaf71b8..faf2b76 100644
          public volatile boolean canceled;
          private volatile boolean isBuildFinished;
          private boolean isShowingNotification = false;
-@@ -1050,6 +1155,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1050,6 +1159,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              progressContainer = activity.findViewById(R.id.progress_container);
              progressText = activity.findViewById(R.id.progress_text);
              progressBar = activity.findViewById(R.id.progress);
@@ -6788,7 +6807,7 @@ index eaf71b8..faf2b76 100644
          }
  
          public void execute() {
-@@ -1062,6 +1168,9 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1062,6 +1172,9 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              if (activity == null) return;
  
              activity.runOnUiThread(() -> {
@@ -6798,7 +6817,7 @@ index eaf71b8..faf2b76 100644
                  updateRunButton(true);
                  activity.r.a("P1I10", true);
                  activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-@@ -1077,7 +1186,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1077,7 +1190,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              try {
                  var q = activity.q;
                  var sc_id = DesignActivity.sc_id;
@@ -6807,7 +6826,7 @@ index eaf71b8..faf2b76 100644
                  FileUtil.deleteFile(q.projectMyscPath);
  
                  q.c(activity.getApplicationContext());
-@@ -1098,7 +1207,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1098,7 +1211,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      }
                  }
  
@@ -6816,7 +6835,7 @@ index eaf71b8..faf2b76 100644
                  kC kC = jC.d(sc_id);
                  kC.b(q.resDirectoryPath + File.separator + "drawable-xhdpi");
                  kC = jC.d(sc_id);
-@@ -1122,19 +1231,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1122,19 +1235,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6839,7 +6858,7 @@ index eaf71b8..faf2b76 100644
                  builder.generateViewBinding();
                  if (canceled) {
                      return;
-@@ -1145,7 +1254,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1145,7 +1258,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6848,7 +6867,7 @@ index eaf71b8..faf2b76 100644
                  builder.compileJavaCode();
                  if (canceled) {
                      return;
-@@ -1169,19 +1278,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1169,19 +1282,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6871,7 +6890,7 @@ index eaf71b8..faf2b76 100644
                  builder.signDebugApk();
                  if (canceled) {
                      return;
-@@ -1190,35 +1299,38 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1190,35 +1303,38 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                  activity.installBuiltApk();
                  isBuildFinished = true;
              } catch (MissingFileException e) {
@@ -6918,7 +6937,7 @@ index eaf71b8..faf2b76 100644
                  isBuildFinished = true;
                  LogUtil.e("DesignActivity$BuildTask", "Failed to build project", tr);
                  activity.indicateCompileErrorOccurred(Log.getStackTraceString(tr));
-@@ -1240,8 +1352,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1240,8 +1356,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      updateNotification(progress + " (" + step + " / " + totalSteps + ")");
                  }
                  progressText.setText(progress);
@@ -6931,7 +6950,7 @@ index eaf71b8..faf2b76 100644
                  Log.d("DesignActivity$BuildTask", step + " / " + totalSteps);
              });
          }
-@@ -1256,8 +1371,18 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1256,8 +1375,18 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                          notificationManager.cancel(notificationId);
                          isShowingNotification = false;
                      }
@@ -6952,7 +6971,7 @@ index eaf71b8..faf2b76 100644
                      activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                  }
              });
-@@ -1265,7 +1390,8 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1265,7 +1394,8 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
          public void cancelBuild() {
              canceled = true;
@@ -6962,7 +6981,7 @@ index eaf71b8..faf2b76 100644
              if (isShowingNotification) {
                  notificationManager.cancel(notificationId);
                  isShowingNotification = false;
-@@ -1287,11 +1413,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1287,11 +1417,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
                  NotificationCompat.Builder builder = new NotificationCompat.Builder(activity, CHANNEL_ID)
                          .setSmallIcon(R.drawable.ic_mtrl_code)
@@ -6976,7 +6995,7 @@ index eaf71b8..faf2b76 100644
  
                  notificationManager.notify(notificationId, builder.build());
                  isShowingNotification = true;
-@@ -1304,7 +1430,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1304,7 +1434,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
              NotificationCompat.Builder builder = new NotificationCompat.Builder(activity, CHANNEL_ID)
                      .setSmallIcon(R.drawable.ic_mtrl_code)
@@ -6985,7 +7004,7 @@ index eaf71b8..faf2b76 100644
                      .setContentText(progress)
                      .setOngoing(true)
                      .setProgress(0, 0, true)
-@@ -1326,7 +1452,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1326,7 +1456,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              if (activity == null) return;
  
              CharSequence name = "Build Notifications";
@@ -6994,7 +7013,7 @@ index eaf71b8..faf2b76 100644
              int importance = NotificationManager.IMPORTANCE_LOW;
              NotificationChannel channel = new NotificationChannel(CHANNEL_ID, name, importance);
              channel.setDescription(description);
-@@ -1497,12 +1623,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1497,12 +1627,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              labels = new String[]{
                      Helper.getResString(R.string.design_tab_title_view),
                      Helper.getResString(R.string.design_tab_title_event),
@@ -7010,7 +7029,7 @@ index eaf71b8..faf2b76 100644
          }
  
          @Override
-@@ -1518,8 +1645,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1518,8 +1649,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                  viewTabAdapter = (ViewEditorFragment) fragment;
              } else if (position == 1) {
                  eventTabAdapter = (rs) fragment;
@@ -7022,7 +7041,7 @@ index eaf71b8..faf2b76 100644
              }
  
              return fragment;
-@@ -1530,8 +1659,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1530,8 +1663,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          public Fragment getItem(int position) {
              if (position == 0) {
                  return new ViewEditorFragment();
@@ -46644,6 +46663,34 @@ index f7dc77c..e09fe0e 100644
          android:id="@+id/fab"
          android:layout_width="wrap_content"
          android:layout_height="wrap_content"
+diff --git a/app/src/main/res/layout/fr_graphic_editor.xml b/app/src/main/res/layout/fr_graphic_editor.xml
+index d350bff..3a26264 100644
+--- a/app/src/main/res/layout/fr_graphic_editor.xml
++++ b/app/src/main/res/layout/fr_graphic_editor.xml
+@@ -1,5 +1,6 @@
+ <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent">
+ 
+@@ -9,4 +10,16 @@
+         android:layout_height="match_parent"
+         android:forceDarkAllowed="false"
+         tools:ignore="UnusedAttribute" />
++
++    <com.google.android.material.floatingactionbutton.FloatingActionButton
++        android:id="@+id/btn_manifest_manager"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_alignParentTop="true"
++        android:layout_alignParentEnd="true"
++        android:layout_margin="12dp"
++        android:contentDescription="AndroidManifest Manager"
++        android:src="@drawable/ic_mtrl_settings_applications"
++        app:backgroundTint="#FF7A00"
++        app:tint="#FFFFFF" />
+ </RelativeLayout>
 diff --git a/app/src/main/res/layout/fr_logic_list.xml b/app/src/main/res/layout/fr_logic_list.xml
 index f1be226..9f17906 100644
 --- a/app/src/main/res/layout/fr_logic_list.xml
