@@ -7502,7 +7502,7 @@ index 0000000..b2303b5
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
-index d104bbe..90dc502 100644
+index d104bbe..4bec730 100644
 --- a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 @@ -71,7 +71,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -7849,7 +7849,7 @@ index d104bbe..90dc502 100644
          o = viewLogicEditor.getBlockPane();
          J = findViewById(R.id.layout_palette);
          K = findViewById(R.id.area_palette);
-@@ -1970,6 +2172,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1970,6 +2172,17 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              undo();
          } else if (itemId == R.id.menu_logic_showsource) {
              showSourceCode();
@@ -7861,11 +7861,13 @@ index d104bbe..90dc502 100644
 +            String javaName = M.getJavaName();
 +            intent.putExtra("title", javaName.endsWith(".java") ? javaName : javaName + ".java");
 +            intent.putExtra("from_logic_editor", true);
++            // Isolated pasted code per project+Activity+event/component.
++            intent.putExtra("code_key", M.getJavaName() + "_" + id + "_" + eventName);
 +            startActivityForResult(intent, 225);
          }
  
          return super.onOptionsItemSelected(menuItem);
-@@ -1980,7 +2191,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1980,7 +2193,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          super.onPostCreate(bundle);
  
          String title;
@@ -7877,7 +7879,7 @@ index d104bbe..90dc502 100644
              title = getString(R.string.root_spec_common_define) + " " + ReturnMoreblockManager.getLogicEditorTitle(jC.a(scId).b(M.getJavaName(), id));
          } else if (id.equals("_fab")) {
              title = xB.b().a(getContext(), "fab", eventName);
-@@ -2023,6 +2237,96 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2023,6 +2239,96 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          if (!super.isStoragePermissionGranted()) {
              finish();
          }
@@ -7974,7 +7976,7 @@ index d104bbe..90dc502 100644
      }
  
      @Override
-@@ -2032,6 +2336,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2032,6 +2338,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          bundle.putString("event", eventName);
          bundle.putParcelable("project_file", M);
          super.onSaveInstanceState(bundle);
@@ -7982,7 +7984,7 @@ index d104bbe..90dc502 100644
          ArrayList<BlockBean> blocks = o.getBlocks();
          eC a2 = jC.a(scId);
          String javaName = M.getJavaName();
-@@ -2269,7 +2574,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2269,7 +2576,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                          }
                          for (int i = 0; i < clone2.parameters.size(); i++) {
                              String parameter = clone2.parameters.get(i);
@@ -7991,7 +7993,7 @@ index d104bbe..90dc502 100644
                                  clone2.parameters.set(i, "@" + (Integer.parseInt(parameter.substring(1)) + 99000000));
                              }
                          }
-@@ -2525,7 +2830,11 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2525,7 +2832,11 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              LogicEditorActivity activity = getActivity();
              if (activity != null) {
                  activity.loadEventBlocks();
@@ -24366,10 +24368,10 @@ index 0000000..c1b6ecf
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
-index 0000000..360957d
+index 0000000..f5d2cd1
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
-@@ -0,0 +1,1456 @@
+@@ -0,0 +1,1458 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.graphics.Color;
@@ -24579,8 +24581,10 @@ index 0000000..360957d
 +    // Pasted code persists per project + Activity/layout: leaving and
 +    // coming back never clears it. Previous version kept as backup.
 +    private java.io.File savedCodeFile(boolean backup) {
++        String codeKey = getIntent().getStringExtra("code_key");
 +        String key = (scId == null ? "none" : scId) + "_"
-+                + title.replaceAll("[^A-Za-z0-9_.-]", "_");
++                + (codeKey == null || codeKey.isEmpty() ? title : codeKey)
++                        .replaceAll("[^A-Za-z0-9_.-]", "_");
 +        java.io.File dir = new java.io.File(getFilesDir(), "code2blocks");
 +        if (!dir.exists()) dir.mkdirs();
 +        return new java.io.File(dir, key + (backup ? ".bak" : ".txt"));
