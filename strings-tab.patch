@@ -4534,10 +4534,31 @@ index de94866..dd55b19 100644
  
      public BuiltInLibraryManager getBuiltInLibraryManager() {
 diff --git a/app/src/main/java/a/a/a/ViewEditorFragment.java b/app/src/main/java/a/a/a/ViewEditorFragment.java
-index ab1bf8c..08c8e3b 100644
+index ab1bf8c..8695972 100644
 --- a/app/src/main/java/a/a/a/ViewEditorFragment.java
 +++ b/app/src/main/java/a/a/a/ViewEditorFragment.java
-@@ -435,6 +435,514 @@ public class ViewEditorFragment extends qA {
+@@ -49,6 +49,20 @@ public class ViewEditorFragment extends qA {
+     public ViewEditorFragment() {
+     }
+ 
++    @Override
++    public void onResume() {
++        super.onResume();
++        // Returning from Code2Blocks/design blocks: refresh the phone
++        // preview automatically with the saved layout.
++        try {
++            if (viewEditor != null && projectFileBean != null && sc_id != null) {
++                viewEditor.initialize(sc_id, projectFileBean);
++                viewEditor.h();
++            }
++        } catch (Exception ignored) {
++        }
++    }
++
+     private void initialize(ViewGroup viewGroup) {
+         setHasOptionsMenu(true);
+         viewEditor = viewGroup.findViewById(R.id.view_editor);
+@@ -435,6 +449,514 @@ public class ViewEditorFragment extends qA {
          viewProperty.addActivityViews(viewBeanArrayList, viewBean);
      }
  
@@ -5052,7 +5073,7 @@ index ab1bf8c..08c8e3b 100644
      @Override
      public void onActivityCreated(Bundle savedInstanceState) {
          super.onActivityCreated(savedInstanceState);
-@@ -459,6 +967,10 @@ public class ViewEditorFragment extends qA {
+@@ -459,6 +981,10 @@ public class ViewEditorFragment extends qA {
              }
              invalidateOptionsMenu();
          }
@@ -5063,7 +5084,7 @@ index ab1bf8c..08c8e3b 100644
      }
  
      @Override
-@@ -505,6 +1017,8 @@ public class ViewEditorFragment extends qA {
+@@ -505,6 +1031,8 @@ public class ViewEditorFragment extends qA {
              onRedo();
          } else if (itemId == R.id.menu_view_undo) {
              onUndo();
@@ -7481,7 +7502,7 @@ index 0000000..b2303b5
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
-index d104bbe..f27e458 100644
+index d104bbe..0b88485 100644
 --- a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 @@ -71,7 +71,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -7510,7 +7531,7 @@ index d104bbe..f27e458 100644
  import pro.sketchware.utility.SvgUtils;
  
  @SuppressLint({"ClickableViewAccessibility", "RtlHardcoded", "SetTextI18n", "DefaultLocale"})
-@@ -136,7 +139,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -136,13 +139,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
  
      private final Handler handler = new Handler();
      private final int[] v = new int[2];
@@ -7519,7 +7540,15 @@ index d104bbe..f27e458 100644
      public ProjectFileBean M;
      public PaletteBlock m;
      public BlockPane o;
-@@ -167,6 +170,18 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+     public String scId = "";
+     public String id = "";
+     public String eventName = "";
++    private boolean forgeDesignMode = false;
++    private boolean forgeDesignInserted = false;
+     private Vibrator vibrator;
+     private LinearLayout J, K;
+     private FloatingActionButton openBlocksMenuButton;
+@@ -167,6 +172,18 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
      private ArrayList<BlockBean> savedBlockBean = new ArrayList<>();
      private final Runnable longPressed = this::r;
      private Boolean isViewBindingEnabled;
@@ -7538,7 +7567,7 @@ index d104bbe..f27e458 100644
  
      public static ArrayList<String> getAllJavaFileNames(String projectScId) {
          ArrayList<String> javaFileNames = new ArrayList<>();
-@@ -997,6 +1012,22 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -997,6 +1014,22 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                                              eC.d(javaName, ComponentBean.COMPONENT_TYPE_REQUEST_NETWORK, parameter);
                                              break;
  
@@ -7561,7 +7590,7 @@ index d104bbe..f27e458 100644
                                          case "texttospeech":
                                              eC.d(javaName, ComponentBean.COMPONENT_TYPE_TEXT_TO_SPEECH, parameter);
                                              break;
-@@ -1362,7 +1393,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1362,7 +1395,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          linearLayout.addView(name);
          TextView preview = new TextView(this);
          preview.setLayoutParams(layoutParams);
@@ -7570,7 +7599,7 @@ index d104bbe..f27e458 100644
  
          Typeface typeface;
          if (fontName.equalsIgnoreCase("default_font")) {
-@@ -1374,7 +1405,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1374,7 +1407,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                  crashlytics.log("Loading font preview");
                  crashlytics.recordException(e);
                  typeface = Typeface.DEFAULT;
@@ -7579,7 +7608,7 @@ index d104bbe..f27e458 100644
              }
          }
  
-@@ -1567,7 +1598,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1567,7 +1600,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          }
  
          dialog.setView(customView);
@@ -7588,7 +7617,64 @@ index d104bbe..f27e458 100644
              AsdDialog editor = new AsdDialog(this);
              editor.setContent(ss.getArgValue().toString());
              editor.show();
-@@ -1832,6 +1863,57 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1823,6 +1856,56 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+         return true;
+     }
+ 
++    // Code2Blocks XML: insert converted design blocks into this official
++    // block editor, replace the previous conversion, save + flush to disk
++    // so blocks persist when leaving and returning.
++    private void insertForgeDesignBlocks() {
++        if (!forgeDesignMode || forgeDesignInserted) return;
++        forgeDesignInserted = true;
++        java.util.ArrayList<com.besome.sketch.beans.BlockBean> converted =
++                getIntent().getParcelableArrayListExtra("forge_design_blocks");
++        if (converted == null || converted.isEmpty()) return;
++        android.content.SharedPreferences prefs =
++                getSharedPreferences("code2blocks", MODE_PRIVATE);
++        String key = scId + "_" + M.getJavaName() + "_" + id + "_" + eventName;
++        try {
++            java.io.File dir = new java.io.File(getFilesDir(), "code2blocks");
++            if (!dir.exists()) dir.mkdirs();
++            StringBuilder backup = new StringBuilder();
++            for (com.besome.sketch.beans.BlockBean bean : o.getBlocks()) {
++                backup.append(bean.id).append(' ').append(bean.opCode)
++                        .append(' ').append(bean.spec).append('\n');
++            }
++            java.nio.file.Files.write(
++                    new java.io.File(dir, key.replaceAll("[^A-Za-z0-9_.-]", "_")
++                            + "-design-blocks.bak").toPath(),
++                    backup.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
++        } catch (Exception ignored) {
++        }
++        String previousIds = prefs.getString(key, "");
++        if (!previousIds.isEmpty()) {
++            java.util.HashSet<String> remove = new java.util.HashSet<>(
++                    java.util.Arrays.asList(previousIds.split(",")));
++            for (com.besome.sketch.beans.BlockBean bean :
++                    new java.util.ArrayList<>(o.getBlocks())) {
++                if (remove.contains(bean.id)) o.a(bean, false);
++            }
++        }
++        int[] loc = new int[2];
++        o.getLocationOnScreen(loc);
++        java.util.ArrayList<com.besome.sketch.beans.BlockBean> inserted =
++                a(converted, loc[0] + 40, loc[1] + 40, true);
++        StringBuilder ids = new StringBuilder();
++        for (com.besome.sketch.beans.BlockBean bean : inserted) {
++            if (ids.length() > 0) ids.append(',');
++            ids.append(bean.id);
++        }
++        prefs.edit().putString(key, ids.toString()).apply();
++        E();
++        jC.a(scId).k();
++        SketchwareUtil.toast(R.string.forge_xml2block_saved_editor);
++    }
++
+     @Override
+     public void onActivityResult(int requestCode, int resultCode, Intent data) {
+         super.onActivityResult(requestCode, resultCode, data);
+@@ -1832,6 +1915,59 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                  c(data.getStringExtra("block_name"), data.getStringExtra("block_spec"));
              } else if (requestCode == 224) {
                  a(7, 0xff2ca5e2);
@@ -7639,14 +7725,27 @@ index d104bbe..f27e458 100644
 +                        ids.append(bean.id);
 +                    }
 +                    prefs.edit().putString(key, ids.toString()).apply();
-+                    // Save into the project right away (same path as leaving).
++                    // Save into the project right away and flush to disk,
++                    // so converted blocks survive leaving/returning.
 +                    E();
++                    jC.a(scId).k();
 +                    SketchwareUtil.toast(R.string.forge_xml2block_saved_editor);
 +                }
              }
          }
      }
-@@ -1938,6 +2020,29 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1931,13 +2067,39 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+         minDist = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+         String eventText = getIntent().getStringExtra("event_text");
+-        toolbar.setTitle(id.equals("_fab") ? "fab" : ReturnMoreblockManager.getMbName(id));
++        forgeDesignMode = getIntent().getBooleanExtra("forge_design_mode", false);
++        toolbar.setTitle(forgeDesignMode ? id.replace("_forge_design_", "")
++                : id.equals("_fab") ? "fab" : ReturnMoreblockManager.getMbName(id));
+         toolbar.setSubtitle(eventText);
+         paletteSelector = findViewById(R.id.palette_selector);
++        paletteSelector.setDesignOnly(forgeDesignMode);
+         paletteSelector.setOnBlockCategorySelectListener(this);
          m = findViewById(R.id.palette_block);
          dummy = findViewById(R.id.dummy);
          viewLogicEditor = findViewById(R.id.editor);
@@ -7676,7 +7775,7 @@ index d104bbe..f27e458 100644
          o = viewLogicEditor.getBlockPane();
          J = findViewById(R.id.layout_palette);
          K = findViewById(R.id.area_palette);
-@@ -1970,6 +2075,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1970,6 +2132,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              undo();
          } else if (itemId == R.id.menu_logic_showsource) {
              showSourceCode();
@@ -7692,7 +7791,19 @@ index d104bbe..f27e458 100644
          }
  
          return super.onOptionsItemSelected(menuItem);
-@@ -2023,6 +2137,73 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1980,7 +2151,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+         super.onPostCreate(bundle);
+ 
+         String title;
+-        if (eventName.equals("moreBlock")) {
++        if (forgeDesignMode) {
++            title = getIntent().getStringExtra("event_text");
++            if (title == null || title.isEmpty()) title = "Design";
++        } else if (eventName.equals("moreBlock")) {
+             title = getString(R.string.root_spec_common_define) + " " + ReturnMoreblockManager.getLogicEditorTitle(jC.a(scId).b(M.getJavaName(), id));
+         } else if (id.equals("_fab")) {
+             title = xB.b().a(getContext(), "fab", eventName);
+@@ -2023,6 +2197,82 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          if (!super.isStoragePermissionGranted()) {
              finish();
          }
@@ -7703,6 +7814,15 @@ index d104bbe..f27e458 100644
 +    @Override
 +    public void onPause() {
 +        handler.removeCallbacks(syntaxCheckRunnable);
++        // Persist blocks (including Code2Blocks conversions) to disk so
++        // leaving and returning never loses them.
++        try {
++            if (o != null && M != null && scId != null && !scId.isEmpty()) {
++                E();
++                jC.a(scId).k();
++            }
++        } catch (Exception ignored) {
++        }
 +        super.onPause();
 +    }
 +
@@ -7766,6 +7886,18 @@ index d104bbe..f27e458 100644
      }
  
      @Override
+@@ -2525,7 +2775,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+             LogicEditorActivity activity = getActivity();
+             if (activity != null) {
+                 activity.loadEventBlocks();
+-                activity.runOnUiThread(activity::h);
++                activity.runOnUiThread(() -> {
++                    activity.h();
++                    activity.insertForgeDesignBlocks();
++                });
+             }
+         }
+ 
 diff --git a/app/src/main/java/com/besome/sketch/editor/component/AddComponentBottomSheet.java b/app/src/main/java/com/besome/sketch/editor/component/AddComponentBottomSheet.java
 index b2e2e05..ca2a69f 100644
 --- a/app/src/main/java/com/besome/sketch/editor/component/AddComponentBottomSheet.java
@@ -7808,6 +7940,52 @@ index 90baf27..649a338 100644
      }
  
      public boolean isInsideCopyArea(float x, float y) {
+diff --git a/app/src/main/java/com/besome/sketch/editor/logic/PaletteSelector.java b/app/src/main/java/com/besome/sketch/editor/logic/PaletteSelector.java
+index aa82e3c..0ca56ab 100644
+--- a/app/src/main/java/com/besome/sketch/editor/logic/PaletteSelector.java
++++ b/app/src/main/java/com/besome/sketch/editor/logic/PaletteSelector.java
+@@ -53,6 +53,7 @@ public class PaletteSelector extends RecyclerView {
+     };
+ 
+     private String searchValue = "";
++    private boolean designOnly = false;
+     private PaletteSelectorAdapter paletteAdapter;
+     private List<paletteSelectorRecord> allPalettes;
+ 
+@@ -74,12 +75,19 @@ public class PaletteSelector extends RecyclerView {
+         allPalettes = new ArrayList<>();
+ 
+         for (int i = 0; i < MainCategoriesNames.length; i++) {
++            // Code2Blocks design mode: only View (design/layout) and
++            // Strings categories, no logic/click/component blocks.
++            if (designOnly && MainCategoriesIds[i] != 6 && MainCategoriesIds[i] != -1) {
++                continue;
++            }
+             allPalettes.add(new paletteSelectorRecord(MainCategoriesIds[i], MainCategoriesNames[i], MainCategoriesColors[i]));
+         }
+ 
+-        new mod.agus.jcoderz.editor.manage.block.palette.PaletteSelector()
+-                .getPaletteSelector()
+-                .forEach(this::addDynamicPalette);
++        if (!designOnly) {
++            new mod.agus.jcoderz.editor.manage.block.palette.PaletteSelector()
++                    .getPaletteSelector()
++                    .forEach(this::addDynamicPalette);
++        }
+ 
+         paletteAdapter.setPalettes(allPalettes);
+ 
+@@ -152,6 +160,10 @@ public class PaletteSelector extends RecyclerView {
+         initialize(listener);
+     }
+ 
++    public void setDesignOnly(boolean designOnly) {
++        this.designOnly = designOnly;
++    }
++
+     public record paletteSelectorRecord(int index, String text, int color) {
+     }
+ 
 diff --git a/app/src/main/java/com/besome/sketch/editor/makeblock/MoreBlockBuilderView.java b/app/src/main/java/com/besome/sketch/editor/makeblock/MoreBlockBuilderView.java
 index 133ff7a..86ceeb6 100644
 --- a/app/src/main/java/com/besome/sketch/editor/makeblock/MoreBlockBuilderView.java
@@ -24064,10 +24242,10 @@ index 0000000..c1b6ecf
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
-index 0000000..ce11e4e
+index 0000000..71250e6
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
-@@ -0,0 +1,1361 @@
+@@ -0,0 +1,1449 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.graphics.Color;
@@ -24411,14 +24589,17 @@ index 0000000..ce11e4e
 +                    String.valueOf(e.getMessage())));
 +            return;
 +        }
-+        renderBlocks();
 +        status.setText(R.string.forge_xml2block_converted);
-+        showBlocks();
-+        // XML from the Run menu: converting applies and saves to the
-+        // project layout right away (with backup), so it appears in
-+        // the phone preview and persists when leaving/returning.
++        // XML: converting applies and saves to the project layout right
++        // away (with backup), then opens the OFFICIAL Sketchware block
++        // manager (same screen/palette) in design-only mode, connected
++        // to this screen/Activity. No custom ugly blocks screen.
 +        if (scId != null && !scId.isEmpty()) {
-+            applyToLayout();
++            if (applyToLayout(false)) {
++                openOfficialDesignBlocks();
++            }
++        } else {
++            SketchwareUtil.toast(R.string.forge_xml2block_no_project);
 +        }
 +    }
 +
@@ -24715,12 +24896,12 @@ index 0000000..ce11e4e
 +        new MaterialAlertDialogBuilder(this)
 +                .setTitle(R.string.forge_xml2block_apply)
 +                .setMessage(getString(R.string.forge_xml2block_apply_confirm, title))
-+                .setPositiveButton(R.string.forge_xml2block_apply, (d, w) -> applyToLayout())
++                .setPositiveButton(R.string.forge_xml2block_apply, (d, w) -> applyToLayout(true))
 +                .setNegativeButton(android.R.string.cancel, null)
 +                .show();
 +    }
 +
-+    private void applyToLayout() {
++    private boolean applyToLayout(boolean finishAfter) {
 +        String xml = generateXml();
 +        try {
 +            // Validate exactly like the direct XML editor before touching anything.
@@ -24748,14 +24929,99 @@ index 0000000..ce11e4e
 +            cc.a(title);
 +            cc.a(title, bean);
 +            jC.a(scId).c.put(title, parsedLayout);
++            // Flush project data to disk so the layout persists.
++            jC.a(scId).k();
 +            SketchwareUtil.toast(R.string.forge_xml2block_applied);
 +            setResult(RESULT_OK);
-+            finish();
++            if (finishAfter) finish();
++            return true;
 +        } catch (Exception e) {
 +            status.setText(getString(R.string.forge_xml2block_invalid, String.valueOf(e.getMessage())));
 +            SketchwareUtil.toastError(getString(R.string.forge_xml2block_invalid,
 +                    String.valueOf(e.getMessage())));
++            return false;
 +        }
++    }
++
++    // Open the official Sketchware block manager for this screen in
++    // design-only mode, carrying the converted design blocks.
++    private void openOfficialDesignBlocks() {
++        try {
++            com.besome.sketch.beans.ProjectFileBean projectFile =
++                    jC.b(scId).b(title);
++            if (projectFile == null) {
++                SketchwareUtil.toast(R.string.forge_xml2block_no_project);
++                return;
++            }
++            android.content.Intent intent = new android.content.Intent(
++                    this, com.besome.sketch.editor.LogicEditorActivity.class);
++            intent.setFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
++            intent.putExtra("sc_id", scId);
++            intent.putExtra("id", "_forge_design_" + title);
++            intent.putExtra("event", "forgeDesign");
++            intent.putExtra("project_file", projectFile);
++            intent.putExtra("event_text", title);
++            intent.putExtra("forge_design_mode", true);
++            intent.putParcelableArrayListExtra("forge_design_blocks",
++                    buildDesignBeans());
++            startActivity(intent);
++        } catch (Exception e) {
++            SketchwareUtil.toastError(String.valueOf(e.getMessage()));
++        }
++    }
++
++    // XML tree -> real official-editor BlockBeans, design/layout only:
++    // container blocks nest children, attributes are editable blocks.
++    private ArrayList<BlockBean> buildDesignBeans() {
++        officialBeans.clear();
++        nextBeanId = 99000001;
++        if (root != null) buildDesignNode(root);
++        return new ArrayList<>(officialBeans);
++    }
++
++    private BlockBean buildDesignNode(XmlNode node) {
++        String simpleTag = node.tag;
++        int dot = simpleTag.lastIndexOf('.');
++        if (dot >= 0) simpleTag = simpleTag.substring(dot + 1);
++        String idValue = node.attrs.getOrDefault("android:id", "");
++        boolean container = !node.children.isEmpty()
++                || simpleTag.endsWith("Layout") || simpleTag.endsWith("Group")
++                || simpleTag.equals("ScrollView")
++                || simpleTag.equals("HorizontalScrollView");
++        BlockBean bean = bean(simpleTag + " %s.inputOnly",
++                container ? "c" : " ", "forgeDesignView",
++                container ? 0xFF4A6CD4 : 0xFF2CA5E2,
++                idValue.isEmpty() ? simpleTag : idValue);
++        // Children chain: attribute blocks first, then child views.
++        BlockBean firstChild = null;
++        BlockBean previous = null;
++        for (Map.Entry<String, String> attr : node.attrs.entrySet()) {
++            if (attr.getKey().startsWith("xmlns:")) continue;
++            BlockBean attrBean = bean(attr.getKey() + " %s.inputOnly", " ",
++                    "forgeDesignAttr", 0xFFEF6C00, attr.getValue());
++            if (firstChild == null) firstChild = attrBean;
++            if (previous != null) previous.nextBlock = Integer.parseInt(attrBean.id);
++            previous = attrBean;
++        }
++        if (!node.text.isEmpty()) {
++            BlockBean textBean = bean("text %s.inputOnly", " ",
++                    "forgeDesignAttr", 0xFF546E7A, node.text);
++            if (firstChild == null) firstChild = textBean;
++            if (previous != null) previous.nextBlock = Integer.parseInt(textBean.id);
++            previous = textBean;
++        }
++        for (XmlNode child : node.children) {
++            BlockBean childBean = buildDesignNode(child);
++            if (firstChild == null) firstChild = childBean;
++            if (previous != null) previous.nextBlock = Integer.parseInt(childBean.id);
++            previous = childBean;
++        }
++        if (container && firstChild != null) {
++            bean.subStack1 = Integer.parseInt(firstChild.id);
++        } else if (firstChild != null) {
++            bean.nextBlock = Integer.parseInt(firstChild.id);
++        }
++        return bean;
 +    }
 +
 +
