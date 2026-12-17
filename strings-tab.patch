@@ -3683,7 +3683,7 @@ index cfd92d8..71a9261 100644
                  }
              }
 diff --git a/app/src/main/java/a/a/a/Jx.java b/app/src/main/java/a/a/a/Jx.java
-index 4d7df0f..21180ca 100644
+index 4d7df0f..c2a351f 100644
 --- a/app/src/main/java/a/a/a/Jx.java
 +++ b/app/src/main/java/a/a/a/Jx.java
 @@ -28,6 +28,7 @@ import mod.hilal.saif.blocks.CommandBlock;
@@ -3708,7 +3708,7 @@ index 4d7df0f..21180ca 100644
      /**
       * Code of More Blocks that have been created
       */
-@@ -126,6 +134,32 @@ public class Jx {
+@@ -126,6 +134,55 @@ public class Jx {
                              initializeMethodCode.add(block.parameters.get(0));
                          }
                          break;
@@ -3731,17 +3731,40 @@ index 4d7df0f..21180ca 100644
 +                        }
 +                        break;
 +
-+                    case "forgeMethod":
-+                        if (!block.parameters.isEmpty()
-+                                && !block.parameters.get(0).trim().isEmpty()
-+                                && !moreBlocks.contains(block.parameters.get(0).trim())) {
-+                            moreBlocks.add(block.parameters.get(0).trim());
++                    case "forgeMethod": {
++                        if (block.parameters.isEmpty()
++                                || block.parameters.get(0).trim().isEmpty()) break;
++                        String header = block.parameters.get(0).trim();
++                        String methodCode;
++                        if (block.subStack1 >= 0) {
++                            // Container method block: header + the
++                            // blocks inside it, generated normally.
++                            StringBuilder body = new StringBuilder();
++                            Fx fx = new Fx(projectFileBean.getActivityName(),
++                                    buildConfig, blocks.getValue(),
++                                    isViewBindingEnabled);
++                            fx.blockMap = new java.util.HashMap<>();
++                            for (BlockBean b : blocks.getValue()) {
++                                fx.blockMap.put(b.id, b);
++                            }
++                            BlockBean child = fx.blockMap.get(
++                                    String.valueOf(block.subStack1));
++                            if (child != null) {
++                                body.append(fx.generateBlock(child, ""));
++                            }
++                            methodCode = header + " {\n" + body + "\n}";
++                        } else {
++                            methodCode = header;
++                        }
++                        if (!moreBlocks.contains(methodCode)) {
++                            moreBlocks.add(methodCode);
 +                        }
 +                        break;
++                    }
                  }
              }
          }
-@@ -466,6 +500,12 @@ public class Jx {
+@@ -466,6 +523,12 @@ public class Jx {
              sb.append(hxG);
          }
  
@@ -3754,7 +3777,7 @@ index 4d7df0f..21180ca 100644
          String hxC = eventManager.generateComponentEvents();
          if (!hxC.isEmpty()) {
              sb.append(EOL);
-@@ -480,6 +520,12 @@ public class Jx {
+@@ -480,6 +543,12 @@ public class Jx {
              sb.append(hxD);
          }
  
@@ -3767,7 +3790,7 @@ index 4d7df0f..21180ca 100644
          String hxF = eventManager.generateAuthEvents();
          if (!hxF.isEmpty()) {
              sb.append(EOL);
-@@ -594,6 +640,7 @@ public class Jx {
+@@ -594,6 +663,7 @@ public class Jx {
                      .replaceAll("AlertDialog.Builder\\(this\\);", "AlertDialog.Builder(getActivity());")
                      .replaceAll("SpeechRecognizer.createSpeechRecognizer\\(this\\);", "SpeechRecognizer.createSpeechRecognizer(getContext());")
                      .replaceAll("new RequestNetwork\\(this\\);", "new RequestNetwork((Activity) getContext());")
@@ -3775,7 +3798,7 @@ index 4d7df0f..21180ca 100644
                      .replaceAll("new BluetoothConnect\\(this\\);", "new BluetoothConnect((Activity) getContext());")
                      .replaceAll("MobileAds.getRewardedVideoAdInstance\\(this\\);", "MobileAds.getRewardedVideoAdInstance(getContext());")
                      .replaceAll("runOnUiThread\\(new", "getActivity().runOnUiThread(new")
-@@ -720,7 +767,28 @@ public class Jx {
+@@ -720,7 +790,28 @@ public class Jx {
       * @see Lx#getComponentInitializerCode(String, String, String...)
       */
      private String getComponentBeanInitializer(ComponentBean componentBean) {
@@ -3805,7 +3828,7 @@ index 4d7df0f..21180ca 100644
      }
  
      private void handleAppCompat() {
-@@ -983,6 +1051,42 @@ public class Jx {
+@@ -983,6 +1074,42 @@ public class Jx {
       */
      private void addDrawerComponentInitializer() {
          ArrayList<ViewBean> viewBeans = projectDataManager.d(projectFileBean.getXmlName());
@@ -14737,7 +14760,7 @@ index 3443165..b19db58 100644
                  if (!failed) {
                      binding.editor.setText(code);
 diff --git a/app/src/main/java/mod/hilal/saif/blocks/BlocksHandler.java b/app/src/main/java/mod/hilal/saif/blocks/BlocksHandler.java
-index 76afa61..00baa5b 100644
+index 76afa61..bbc7977 100644
 --- a/app/src/main/java/mod/hilal/saif/blocks/BlocksHandler.java
 +++ b/app/src/main/java/mod/hilal/saif/blocks/BlocksHandler.java
 @@ -10,6 +10,7 @@ import java.util.HashMap;
@@ -15185,12 +15208,12 @@ index 76afa61..00baa5b 100644
 +
 +        hashMap = new HashMap<>();
 +        hashMap.put("name", "forgeMethod");
-+        hashMap.put("type", " ");
++        hashMap.put("type", "c");
 +        hashMap.put("typeName", "");
 +        hashMap.put("code", "%s");
 +        hashMap.put("color", "#b8860b");
 +        hashMap.put("palette", "-1");
-+        hashMap.put("spec", "method advanced %s.inputOnly");
++        hashMap.put("spec", "method %s.inputOnly");
 +        arrayList.add(hashMap);
 +
 +        hashMap = new HashMap<>();
@@ -24529,10 +24552,10 @@ index 0000000..c1b6ecf
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
-index 0000000..35cdd66
+index 0000000..1a1a19a
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
-@@ -0,0 +1,1675 @@
+@@ -0,0 +1,1703 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.graphics.Color;
@@ -25461,9 +25484,17 @@ index 0000000..35cdd66
 +                javaBlocks.add(new JavaBlock("method", 0, header));
 +                parseJavaBody(code.substring(member[1] + 1,
 +                        Math.max(member[1] + 1, member[2] - 1)), 1);
++            } else if (member[3] == 1) {
++                // Other methods become an official container block:
++                // header on top, statement blocks inside it.
++                String header = code.substring(member[0], member[1])
++                        .replaceAll("\\s+", " ").trim();
++                javaBlocks.add(new JavaBlock("methodFull", 0, header, names.get(m)));
++                parseJavaBody(code.substring(member[1] + 1,
++                        Math.max(member[1] + 1, member[2] - 1)), 1);
 +            } else {
-+                // Whole method / nested class inside one advanced block.
-+                javaBlocks.add(new JavaBlock("methodFull", 0, text, names.get(m)));
++                // Nested class stays whole inside one advanced block.
++                javaBlocks.add(new JavaBlock("classFull", 0, text, names.get(m)));
 +            }
 +        }
 +    }
@@ -25730,6 +25761,23 @@ index 0000000..35cdd66
 +                    previous = bean;
 +                }
 +                i++;
++                if (bean != null && block.kind.equals("methodFull")) {
++                    int from = i;
++                    int baseDepth = Integer.MAX_VALUE;
++                    while (i < javaBlocks.size() && isStatement(javaBlocks.get(i))) {
++                        baseDepth = Math.min(baseDepth, javaBlocks.get(i).depth);
++                        i++;
++                    }
++                    List<JavaBlock> body = new ArrayList<>();
++                    for (int j = from; j < i; j++) {
++                        if (!javaBlocks.get(j).kind.equals("close")) {
++                            body.add(javaBlocks.get(j));
++                        }
++                    }
++                    if (!body.isEmpty()) {
++                        bean.subStack1 = buildSequence(body, 0, body.size(), baseDepth);
++                    }
++                }
 +                continue;
 +            }
 +            int from = i;
@@ -25783,7 +25831,10 @@ index 0000000..35cdd66
 +                return bean("method %s.inputOnly", " ", "forgeMethodHeader",
 +                        0xFFF2A900, block.parts.get(0));
 +            case "methodFull":
-+                return bean("method advanced %s.inputOnly", " ", "forgeMethod",
++                return bean("method %s.inputOnly", "c", "forgeMethod",
++                        0xFFB8860B, block.parts.get(0));
++            case "classFull":
++                return bean("class advanced %s.inputOnly", " ", "forgeMethod",
 +                        0xFFB8860B, block.parts.get(0));
 +            default:
 +                return null;
@@ -25793,7 +25844,7 @@ index 0000000..35cdd66
 +    private boolean isStatement(JavaBlock block) {
 +        switch (block.kind) {
 +            case "package": case "import": case "class": case "method":
-+            case "methodFull": case "field": case "annotation":
++            case "methodFull": case "classFull": case "field": case "annotation":
 +                return false;
 +            default:
 +                return true;
