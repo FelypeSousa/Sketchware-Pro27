@@ -7502,7 +7502,7 @@ index 0000000..b2303b5
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
-index d104bbe..0b88485 100644
+index d104bbe..e1f5618 100644
 --- a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 @@ -71,7 +71,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -7567,6 +7567,33 @@ index d104bbe..0b88485 100644
  
      public static ArrayList<String> getAllJavaFileNames(String projectScId) {
          ArrayList<String> javaFileNames = new ArrayList<>();
+@@ -231,7 +248,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+                     for (int i = 0; i < next2.parameters.size(); i++) {
+                         String parameter = next2.parameters.get(i);
+                         if (parameter != null && !parameter.isEmpty()) {
+-                            if (parameter.charAt(0) == '@') {
++                            if (parameter.matches("@[0-9]+")) {
+                                 Rs parameterBlock = blockIdsAndBlocks.get(Integer.valueOf(parameter.substring(1)));
+                                 if (parameterBlock != null) {
+                                     int finalI = i;
+@@ -608,7 +625,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+             }
+             for (int j = 0; j < block.parameters.size(); j++) {
+                 String parameter = block.parameters.get(j);
+-                if (parameter != null && !parameter.isEmpty() && parameter.charAt(0) == '@') {
++                if (parameter != null && parameter.matches("@[0-9]+")) {
+                     int parameterId = Integer.parseInt(parameter.substring(1));
+                     int parameterAsBlockId = hashMap.containsKey(parameterId) ? hashMap.get(parameterId) : 0;
+                     if (parameterAsBlockId >= 0) {
+@@ -820,7 +837,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+             for (int i = 0; i < blockBean.parameters.size(); i++) {
+                 String parameter = blockBean.parameters.get(i);
+                 if (parameter != null) {
+-                    if (!parameter.isEmpty() && parameter.charAt(0) == '@') {
++                    if (parameter.matches("@[0-9]+")) {
+                         int blockId = Integer.parseInt(parameter.substring(1));
+                         if (blockId > 0) {
+                             Rs parameterBlock = o.a(blockId);
 @@ -997,6 +1014,22 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                                              eC.d(javaName, ComponentBean.COMPONENT_TYPE_REQUEST_NETWORK, parameter);
                                              break;
@@ -7886,6 +7913,15 @@ index d104bbe..0b88485 100644
      }
  
      @Override
+@@ -2269,7 +2519,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+                         }
+                         for (int i = 0; i < clone2.parameters.size(); i++) {
+                             String parameter = clone2.parameters.get(i);
+-                            if (parameter != null && !parameter.isEmpty() && parameter.charAt(0) == '@') {
++                            if (parameter != null && parameter.matches("@[0-9]+")) {
+                                 clone2.parameters.set(i, "@" + (Integer.parseInt(parameter.substring(1)) + 99000000));
+                             }
+                         }
 @@ -2525,7 +2775,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              LogicEditorActivity activity = getActivity();
              if (activity != null) {
@@ -8054,9 +8090,18 @@ index dae6a30..ad887d0 100644
              }
          }
 diff --git a/app/src/main/java/com/besome/sketch/editor/manage/ShowBlockCollectionActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/ShowBlockCollectionActivity.java
-index ae1c462..6ba2741 100644
+index ae1c462..baf7e4e 100644
 --- a/app/src/main/java/com/besome/sketch/editor/manage/ShowBlockCollectionActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/manage/ShowBlockCollectionActivity.java
+@@ -88,7 +88,7 @@ public class ShowBlockCollectionActivity extends BaseAppCompatActivity implement
+                     String parameter = blockBean.parameters.get(i);
+ 
+                     if (parameter != null && !parameter.isEmpty()) {
+-                        if (parameter.charAt(0) == '@') {
++                        if (parameter.matches("@[0-9]+")) {
+                             Rs parameterBlock = blockIdsWithBlocks.get(Integer.valueOf(parameter.substring(1)));
+                             if (parameterBlock != null) {
+                                 block.a((Ts) block.V.get(i), parameterBlock);
 @@ -169,7 +169,7 @@ public class ShowBlockCollectionActivity extends BaseAppCompatActivity implement
              addBlocks(block.blocks);
              resizeBottomViews();
@@ -8088,9 +8133,18 @@ index ae1c462..6ba2741 100644
          }
  
 diff --git a/app/src/main/java/com/besome/sketch/editor/manage/ShowMoreBlockCollectionActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/ShowMoreBlockCollectionActivity.java
-index 818655e..fbb54e5 100644
+index 818655e..f7aff01 100644
 --- a/app/src/main/java/com/besome/sketch/editor/manage/ShowMoreBlockCollectionActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/manage/ShowMoreBlockCollectionActivity.java
+@@ -87,7 +87,7 @@ public class ShowMoreBlockCollectionActivity extends BaseAppCompatActivity imple
+                     String parameter = parameters.get(i);
+ 
+                     if (parameter != null && !parameter.isEmpty()) {
+-                        if (parameter.charAt(0) == '@') {
++                        if (parameter.matches("@[0-9]+")) {
+                             Rs parameterBlock = hashMap.get(Integer.valueOf(parameter.substring(1)));
+                             if (parameterBlock != null) {
+                                 block.a((Ts) block.V.get(i), parameterBlock);
 @@ -177,7 +177,7 @@ public class ShowMoreBlockCollectionActivity extends BaseAppCompatActivity imple
              addBlocks(moreBlock.blocks);
              resizeBottomViews();
@@ -24242,10 +24296,10 @@ index 0000000..c1b6ecf
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
-index 0000000..71250e6
+index 0000000..360957d
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
-@@ -0,0 +1,1449 @@
+@@ -0,0 +1,1456 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.graphics.Color;
@@ -25230,7 +25284,14 @@ index 0000000..71250e6
 +                           String... params) {
 +        BlockBean bean = new BlockBean(String.valueOf(nextBeanId++), spec, type, "", opCode);
 +        bean.color = color;
-+        bean.parameters.addAll(Arrays.asList(params));
++        // The official editor treats a parameter starting with '@' as a
++        // block reference and parseInts the rest, so literal values like
++        // @+id/txt_footer, @string/app_name or @Override must not start
++        // with '@'. Real block references are '@' + digits only.
++        for (String param : params) {
++            bean.parameters.add(param != null && param.startsWith("@")
++                    && !param.matches("@[0-9]+") ? " " + param : param);
++        }
 +        officialBeans.add(bean);
 +        return bean;
 +    }
