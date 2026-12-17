@@ -7502,7 +7502,7 @@ index 0000000..b2303b5
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
-index d104bbe..c74a81d 100644
+index d104bbe..90dc502 100644
 --- a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 @@ -71,7 +71,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -7655,10 +7655,44 @@ index d104bbe..c74a81d 100644
              AsdDialog editor = new AsdDialog(this);
              editor.setContent(ss.getArgValue().toString());
              editor.show();
-@@ -1823,6 +1860,56 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1823,6 +1860,91 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          return true;
      }
  
++
++    // Connect converted blocks under the orange root/event block so they
++    // are part of the event chain (and therefore saved/reloaded), instead
++    // of floating loose on top of the root.
++    private void connectForgeBlocksToRoot(
++            java.util.ArrayList<com.besome.sketch.beans.BlockBean> inserted) {
++        if (inserted == null || inserted.isEmpty() || o == null) return;
++        java.util.HashSet<Integer> referenced = new java.util.HashSet<>();
++        for (com.besome.sketch.beans.BlockBean bean : inserted) {
++            if (bean.nextBlock > 0) referenced.add(bean.nextBlock);
++            if (bean.subStack1 > 0) referenced.add(bean.subStack1);
++            if (bean.subStack2 > 0) referenced.add(bean.subStack2);
++            for (String param : bean.parameters) {
++                if (param != null && param.matches("@[0-9]+")) {
++                    referenced.add(Integer.parseInt(param.substring(1)));
++                }
++            }
++        }
++        Rs root = o.getRoot();
++        if (root == null) return;
++        for (com.besome.sketch.beans.BlockBean bean : inserted) {
++            int beanId;
++            try { beanId = Integer.parseInt(bean.id); } catch (Exception e) { continue; }
++            if (referenced.contains(beanId)) continue;
++            Rs head = o.a(beanId);
++            if (head != null) {
++                root.b(head);
++                root.k();
++                o.b();
++                return;
++            }
++        }
++    }
++
 +    // Code2Blocks XML: insert converted design blocks into this official
 +    // block editor, replace the previous conversion, save + flush to disk
 +    // so blocks persist when leaving and returning.
@@ -7697,7 +7731,8 @@ index d104bbe..c74a81d 100644
 +        int[] loc = new int[2];
 +        o.getLocationOnScreen(loc);
 +        java.util.ArrayList<com.besome.sketch.beans.BlockBean> inserted =
-+                a(converted, loc[0] + 40, loc[1] + 40, true);
++                a(converted, loc[0] + 40, loc[1] + 160, true);
++        connectForgeBlocksToRoot(inserted);
 +        StringBuilder ids = new StringBuilder();
 +        for (com.besome.sketch.beans.BlockBean bean : inserted) {
 +            if (ids.length() > 0) ids.append(',');
@@ -7712,7 +7747,7 @@ index d104bbe..c74a81d 100644
      @Override
      public void onActivityResult(int requestCode, int resultCode, Intent data) {
          super.onActivityResult(requestCode, resultCode, data);
-@@ -1832,6 +1919,59 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1832,6 +1954,60 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                  c(data.getStringExtra("block_name"), data.getStringExtra("block_spec"));
              } else if (requestCode == 224) {
                  a(7, 0xff2ca5e2);
@@ -7756,7 +7791,8 @@ index d104bbe..c74a81d 100644
 +                    int[] loc = new int[2];
 +                    o.getLocationOnScreen(loc);
 +                    java.util.ArrayList<com.besome.sketch.beans.BlockBean> inserted =
-+                            a(converted, loc[0] + 40, loc[1] + 40, true);
++                            a(converted, loc[0] + 40, loc[1] + 160, true);
++                    connectForgeBlocksToRoot(inserted);
 +                    StringBuilder ids = new StringBuilder();
 +                    for (com.besome.sketch.beans.BlockBean bean : inserted) {
 +                        if (ids.length() > 0) ids.append(',');
@@ -7772,7 +7808,7 @@ index d104bbe..c74a81d 100644
              }
          }
      }
-@@ -1931,13 +2071,39 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1931,13 +2107,39 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          minDist = ViewConfiguration.get(getContext()).getScaledTouchSlop();
          vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
          String eventText = getIntent().getStringExtra("event_text");
@@ -7813,7 +7849,7 @@ index d104bbe..c74a81d 100644
          o = viewLogicEditor.getBlockPane();
          J = findViewById(R.id.layout_palette);
          K = findViewById(R.id.area_palette);
-@@ -1970,6 +2136,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1970,6 +2172,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              undo();
          } else if (itemId == R.id.menu_logic_showsource) {
              showSourceCode();
@@ -7829,7 +7865,7 @@ index d104bbe..c74a81d 100644
          }
  
          return super.onOptionsItemSelected(menuItem);
-@@ -1980,7 +2155,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1980,7 +2191,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          super.onPostCreate(bundle);
  
          String title;
@@ -7841,7 +7877,7 @@ index d104bbe..c74a81d 100644
              title = getString(R.string.root_spec_common_define) + " " + ReturnMoreblockManager.getLogicEditorTitle(jC.a(scId).b(M.getJavaName(), id));
          } else if (id.equals("_fab")) {
              title = xB.b().a(getContext(), "fab", eventName);
-@@ -2023,6 +2201,96 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2023,6 +2237,96 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          if (!super.isStoragePermissionGranted()) {
              finish();
          }
@@ -7938,7 +7974,7 @@ index d104bbe..c74a81d 100644
      }
  
      @Override
-@@ -2032,6 +2300,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2032,6 +2336,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          bundle.putString("event", eventName);
          bundle.putParcelable("project_file", M);
          super.onSaveInstanceState(bundle);
@@ -7946,7 +7982,7 @@ index d104bbe..c74a81d 100644
          ArrayList<BlockBean> blocks = o.getBlocks();
          eC a2 = jC.a(scId);
          String javaName = M.getJavaName();
-@@ -2269,7 +2538,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2269,7 +2574,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                          }
                          for (int i = 0; i < clone2.parameters.size(); i++) {
                              String parameter = clone2.parameters.get(i);
@@ -7955,7 +7991,7 @@ index d104bbe..c74a81d 100644
                                  clone2.parameters.set(i, "@" + (Integer.parseInt(parameter.substring(1)) + 99000000));
                              }
                          }
-@@ -2525,7 +2794,11 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2525,7 +2830,11 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              LogicEditorActivity activity = getActivity();
              if (activity != null) {
                  activity.loadEventBlocks();
