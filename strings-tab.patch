@@ -3590,6 +3590,35 @@ index e248d21..b81c032 100644
                          return true;
                      }
                      ((ManageViewActivity) getActivity()).a(true);
+diff --git a/app/src/main/java/a/a/a/Fx.java b/app/src/main/java/a/a/a/Fx.java
+index f5a15a6..9076873 100644
+--- a/app/src/main/java/a/a/a/Fx.java
++++ b/app/src/main/java/a/a/a/Fx.java
+@@ -479,9 +479,24 @@ public class Fx {
+                 opcode = String.format("new DecimalFormat(%s).format(%s)", params.get(1), params.get(0));
+                 break;
+             case "addSourceDirectly":
++            case "forgeSource":
++                // Advanced source block: thousands of lines inside one
++                // connected block, generated verbatim.
+                 String asd = bean.parameters.get(0);
+                 opcode = (asd != null) ? asd : opcode;
+                 break;
++            case "forgePackage":
++            case "forgeImport":
++            case "forgeClass":
++            case "forgeField":
++            case "forgeMethod":
++            case "forgeMethodHeader":
++            case "forgeAnnotation":
++                // Shell blocks from Code2Blocks: no code inside the
++                // event. Imports/fields/methods are hoisted to their
++                // real place in the class by Jx.extraVariables().
++                opcode = "";
++                break;
+             case "strToMap":
+                 opcode = String.format("%s = new Gson().fromJson(%s, new TypeToken<HashMap<String, Object>>(){}.getType());", params.get(1), params.get(0));
+                 break;
 diff --git a/app/src/main/java/a/a/a/Gx.java b/app/src/main/java/a/a/a/Gx.java
 index 6e0e580..1482956 100644
 --- a/app/src/main/java/a/a/a/Gx.java
@@ -3654,7 +3683,7 @@ index cfd92d8..71a9261 100644
                  }
              }
 diff --git a/app/src/main/java/a/a/a/Jx.java b/app/src/main/java/a/a/a/Jx.java
-index 4d7df0f..b00aaca 100644
+index 4d7df0f..21180ca 100644
 --- a/app/src/main/java/a/a/a/Jx.java
 +++ b/app/src/main/java/a/a/a/Jx.java
 @@ -28,6 +28,7 @@ import mod.hilal.saif.blocks.CommandBlock;
@@ -3679,7 +3708,40 @@ index 4d7df0f..b00aaca 100644
      /**
       * Code of More Blocks that have been created
       */
-@@ -466,6 +474,12 @@ public class Jx {
+@@ -126,6 +134,32 @@ public class Jx {
+                             initializeMethodCode.add(block.parameters.get(0));
+                         }
+                         break;
++
++                    // Code2Blocks intelligent blocks: each piece of a
++                    // pasted class is hoisted to its real place.
++                    case "forgeImport":
++                        if (!block.parameters.isEmpty()
++                                && !block.parameters.get(0).trim().isEmpty()
++                                && !imports.contains(block.parameters.get(0).trim())) {
++                            imports.add(block.parameters.get(0).trim());
++                        }
++                        break;
++
++                    case "forgeField":
++                        if (!block.parameters.isEmpty()
++                                && !block.parameters.get(0).trim().isEmpty()
++                                && !fields.contains(block.parameters.get(0).trim())) {
++                            fields.add(block.parameters.get(0).trim());
++                        }
++                        break;
++
++                    case "forgeMethod":
++                        if (!block.parameters.isEmpty()
++                                && !block.parameters.get(0).trim().isEmpty()
++                                && !moreBlocks.contains(block.parameters.get(0).trim())) {
++                            moreBlocks.add(block.parameters.get(0).trim());
++                        }
++                        break;
+                 }
+             }
+         }
+@@ -466,6 +500,12 @@ public class Jx {
              sb.append(hxG);
          }
  
@@ -3692,7 +3754,7 @@ index 4d7df0f..b00aaca 100644
          String hxC = eventManager.generateComponentEvents();
          if (!hxC.isEmpty()) {
              sb.append(EOL);
-@@ -480,6 +494,12 @@ public class Jx {
+@@ -480,6 +520,12 @@ public class Jx {
              sb.append(hxD);
          }
  
@@ -3705,7 +3767,7 @@ index 4d7df0f..b00aaca 100644
          String hxF = eventManager.generateAuthEvents();
          if (!hxF.isEmpty()) {
              sb.append(EOL);
-@@ -594,6 +614,7 @@ public class Jx {
+@@ -594,6 +640,7 @@ public class Jx {
                      .replaceAll("AlertDialog.Builder\\(this\\);", "AlertDialog.Builder(getActivity());")
                      .replaceAll("SpeechRecognizer.createSpeechRecognizer\\(this\\);", "SpeechRecognizer.createSpeechRecognizer(getContext());")
                      .replaceAll("new RequestNetwork\\(this\\);", "new RequestNetwork((Activity) getContext());")
@@ -3713,7 +3775,7 @@ index 4d7df0f..b00aaca 100644
                      .replaceAll("new BluetoothConnect\\(this\\);", "new BluetoothConnect((Activity) getContext());")
                      .replaceAll("MobileAds.getRewardedVideoAdInstance\\(this\\);", "MobileAds.getRewardedVideoAdInstance(getContext());")
                      .replaceAll("runOnUiThread\\(new", "getActivity().runOnUiThread(new")
-@@ -720,7 +741,28 @@ public class Jx {
+@@ -720,7 +767,28 @@ public class Jx {
       * @see Lx#getComponentInitializerCode(String, String, String...)
       */
      private String getComponentBeanInitializer(ComponentBean componentBean) {
@@ -3743,7 +3805,7 @@ index 4d7df0f..b00aaca 100644
      }
  
      private void handleAppCompat() {
-@@ -983,6 +1025,42 @@ public class Jx {
+@@ -983,6 +1051,42 @@ public class Jx {
       */
      private void addDrawerComponentInitializer() {
          ArrayList<ViewBean> viewBeans = projectDataManager.d(projectFileBean.getXmlName());
@@ -7502,7 +7564,7 @@ index 0000000..b2303b5
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
-index d104bbe..4bec730 100644
+index d104bbe..e93edfd 100644
 --- a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 @@ -71,7 +71,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -7849,7 +7911,7 @@ index d104bbe..4bec730 100644
          o = viewLogicEditor.getBlockPane();
          J = findViewById(R.id.layout_palette);
          K = findViewById(R.id.area_palette);
-@@ -1970,6 +2172,17 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1970,6 +2172,18 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              undo();
          } else if (itemId == R.id.menu_logic_showsource) {
              showSourceCode();
@@ -7861,13 +7923,14 @@ index d104bbe..4bec730 100644
 +            String javaName = M.getJavaName();
 +            intent.putExtra("title", javaName.endsWith(".java") ? javaName : javaName + ".java");
 +            intent.putExtra("from_logic_editor", true);
++            intent.putExtra("event_name", eventName);
 +            // Isolated pasted code per project+Activity+event/component.
 +            intent.putExtra("code_key", M.getJavaName() + "_" + id + "_" + eventName);
 +            startActivityForResult(intent, 225);
          }
  
          return super.onOptionsItemSelected(menuItem);
-@@ -1980,7 +2193,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1980,7 +2194,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          super.onPostCreate(bundle);
  
          String title;
@@ -7879,7 +7942,7 @@ index d104bbe..4bec730 100644
              title = getString(R.string.root_spec_common_define) + " " + ReturnMoreblockManager.getLogicEditorTitle(jC.a(scId).b(M.getJavaName(), id));
          } else if (id.equals("_fab")) {
              title = xB.b().a(getContext(), "fab", eventName);
-@@ -2023,6 +2239,96 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2023,6 +2240,96 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          if (!super.isStoragePermissionGranted()) {
              finish();
          }
@@ -7976,7 +8039,7 @@ index d104bbe..4bec730 100644
      }
  
      @Override
-@@ -2032,6 +2338,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2032,6 +2339,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          bundle.putString("event", eventName);
          bundle.putParcelable("project_file", M);
          super.onSaveInstanceState(bundle);
@@ -7984,7 +8047,7 @@ index d104bbe..4bec730 100644
          ArrayList<BlockBean> blocks = o.getBlocks();
          eC a2 = jC.a(scId);
          String javaName = M.getJavaName();
-@@ -2269,7 +2576,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2269,7 +2577,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                          }
                          for (int i = 0; i < clone2.parameters.size(); i++) {
                              String parameter = clone2.parameters.get(i);
@@ -7993,7 +8056,7 @@ index d104bbe..4bec730 100644
                                  clone2.parameters.set(i, "@" + (Integer.parseInt(parameter.substring(1)) + 99000000));
                              }
                          }
-@@ -2525,7 +2832,11 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2525,7 +2833,11 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              LogicEditorActivity activity = getActivity();
              if (activity != null) {
                  activity.loadEventBlocks();
@@ -14674,7 +14737,7 @@ index 3443165..b19db58 100644
                  if (!failed) {
                      binding.editor.setText(code);
 diff --git a/app/src/main/java/mod/hilal/saif/blocks/BlocksHandler.java b/app/src/main/java/mod/hilal/saif/blocks/BlocksHandler.java
-index 76afa61..71d730e 100644
+index 76afa61..00baa5b 100644
 --- a/app/src/main/java/mod/hilal/saif/blocks/BlocksHandler.java
 +++ b/app/src/main/java/mod/hilal/saif/blocks/BlocksHandler.java
 @@ -10,6 +10,7 @@ import java.util.HashMap;
@@ -15066,7 +15129,94 @@ index 76afa61..71d730e 100644
          hashMap = new HashMap<>();
          hashMap.put("name", "progressdialogSetCanceledOutside");
          hashMap.put("type", " ");
-@@ -2611,7 +2986,7 @@ public class BlocksHandler {
+@@ -2476,6 +2851,86 @@ public class BlocksHandler {
+         hashMap.put("spec", "add source directly %s.inputOnly");
+         arrayList.add(hashMap);
+ 
++        hashMap = new HashMap<>();
++        hashMap.put("name", "forgeSource");
++        hashMap.put("type", " ");
++        hashMap.put("typeName", "");
++        hashMap.put("code", "%s");
++        hashMap.put("color", "#3e8e00");
++        hashMap.put("palette", "-1");
++        hashMap.put("spec", "add source advanced %s.inputOnly");
++        arrayList.add(hashMap);
++
++        hashMap = new HashMap<>();
++        hashMap.put("name", "forgePackage");
++        hashMap.put("type", " ");
++        hashMap.put("typeName", "");
++        hashMap.put("code", "%s");
++        hashMap.put("color", "#f2a900");
++        hashMap.put("palette", "-1");
++        hashMap.put("spec", "package %s.inputOnly");
++        arrayList.add(hashMap);
++
++        hashMap = new HashMap<>();
++        hashMap.put("name", "forgeImport");
++        hashMap.put("type", " ");
++        hashMap.put("typeName", "");
++        hashMap.put("code", "%s");
++        hashMap.put("color", "#ee7d15");
++        hashMap.put("palette", "-1");
++        hashMap.put("spec", "import %s.inputOnly");
++        arrayList.add(hashMap);
++
++        hashMap = new HashMap<>();
++        hashMap.put("name", "forgeClass");
++        hashMap.put("type", " ");
++        hashMap.put("typeName", "");
++        hashMap.put("code", "%s");
++        hashMap.put("color", "#f2a900");
++        hashMap.put("palette", "-1");
++        hashMap.put("spec", "class %s.inputOnly");
++        arrayList.add(hashMap);
++
++        hashMap = new HashMap<>();
++        hashMap.put("name", "forgeField");
++        hashMap.put("type", " ");
++        hashMap.put("typeName", "");
++        hashMap.put("code", "%s");
++        hashMap.put("color", "#8a55d7");
++        hashMap.put("palette", "-1");
++        hashMap.put("spec", "field %s.inputOnly");
++        arrayList.add(hashMap);
++
++        hashMap = new HashMap<>();
++        hashMap.put("name", "forgeMethod");
++        hashMap.put("type", " ");
++        hashMap.put("typeName", "");
++        hashMap.put("code", "%s");
++        hashMap.put("color", "#b8860b");
++        hashMap.put("palette", "-1");
++        hashMap.put("spec", "method advanced %s.inputOnly");
++        arrayList.add(hashMap);
++
++        hashMap = new HashMap<>();
++        hashMap.put("name", "forgeMethodHeader");
++        hashMap.put("type", " ");
++        hashMap.put("typeName", "");
++        hashMap.put("code", "%s");
++        hashMap.put("color", "#f2a900");
++        hashMap.put("palette", "-1");
++        hashMap.put("spec", "method %s.inputOnly");
++        arrayList.add(hashMap);
++
++        hashMap = new HashMap<>();
++        hashMap.put("name", "forgeAnnotation");
++        hashMap.put("type", " ");
++        hashMap.put("typeName", "");
++        hashMap.put("code", "%s");
++        hashMap.put("color", "#f2a900");
++        hashMap.put("palette", "-1");
++        hashMap.put("spec", "annotation %s.inputOnly");
++        arrayList.add(hashMap);
++
+         hashMap = new HashMap<>();
+         hashMap.put("name", "asdBoolean");
+         hashMap.put("type", "b");
+@@ -2611,7 +3066,7 @@ public class BlocksHandler {
              boolean isIntUsed,
              boolean isStrUsed,
              boolean isMapUsed) {
@@ -15075,7 +15225,7 @@ index 76afa61..71d730e 100644
          if (showAll() || isBoolUsed) {
              logicEditorActivity.a(" ", "setVarBoolean");
          }
-@@ -2625,7 +3000,7 @@ public class BlocksHandler {
+@@ -2625,7 +3080,7 @@ public class BlocksHandler {
          }
          if (showAll() || isMapUsed) {
              logicEditorActivity.a(" ", "mapCreateNew");
@@ -15084,7 +15234,7 @@ index 76afa61..71d730e 100644
              logicEditorActivity.a(" ", "mapPut");
          }
          if (showBuiltIn() && (showAll() || isMapUsed)) {
-@@ -2637,18 +3012,18 @@ public class BlocksHandler {
+@@ -2637,18 +3092,18 @@ public class BlocksHandler {
              logicEditorActivity.a(" ", "hashmapPutListmap");
          }
          if (showAll() || isMapUsed) {
@@ -15107,7 +15257,7 @@ index 76afa61..71d730e 100644
              logicEditorActivity.a("b", "mapIsEmpty");
              logicEditorActivity.a("b", "mapContainKey");
              logicEditorActivity.a("b", "mapContainValue");
-@@ -2668,7 +3043,7 @@ public class BlocksHandler {
+@@ -2668,7 +3123,7 @@ public class BlocksHandler {
          boolean inOnBindCustomViewEvent = eventName.equals("onBindCustomView");
          boolean inOnFilesPickedEvent = eventName.equals("onFilesPicked");
          if (showAll() || isListNumUsed) {
@@ -15116,7 +15266,7 @@ index 76afa61..71d730e 100644
              logicEditorActivity.a("b", "containListInt");
              logicEditorActivity.a("d", "getAtListInt");
              logicEditorActivity.a("d", "indexListInt");
-@@ -2682,7 +3057,7 @@ public class BlocksHandler {
+@@ -2682,7 +3137,7 @@ public class BlocksHandler {
              logicEditorActivity.a(" ", "sortListnum");
          }
          if (showAll() || isListStrUsed || inOnFilesPickedEvent) {
@@ -15125,7 +15275,7 @@ index 76afa61..71d730e 100644
              logicEditorActivity.a("b", "containListStr");
              logicEditorActivity.a("d", "indexListStr");
              logicEditorActivity.a("s", "getAtListStr");
-@@ -2696,7 +3071,7 @@ public class BlocksHandler {
+@@ -2696,7 +3151,7 @@ public class BlocksHandler {
              logicEditorActivity.a(" ", "sortList");
          }
          if (showAll() || isListMapUsed || inOnBindCustomViewEvent) {
@@ -15134,7 +15284,7 @@ index 76afa61..71d730e 100644
              logicEditorActivity.a("b", "containListMap");
              logicEditorActivity.a("s", "getAtListMap");
              if (showBuiltIn()) {
-@@ -2720,7 +3095,7 @@ public class BlocksHandler {
+@@ -2720,7 +3175,7 @@ public class BlocksHandler {
                  || isListNumUsed
                  || inOnBindCustomViewEvent
                  || inOnFilesPickedEvent) {
@@ -15143,6 +15293,17 @@ index 76afa61..71d730e 100644
              logicEditorActivity.a(" ", "listAddAll");
              logicEditorActivity.a("d", "lengthList");
              logicEditorActivity.a(" ", "deleteList");
+@@ -2826,6 +3281,10 @@ public class BlocksHandler {
+         }
+         logicEditorActivity.a("add source directly", getTitleBgColor(logicEditorActivity));
+         logicEditorActivity.a(" ", "addSourceDirectly");
++        logicEditorActivity.a(" ", "forgeSource");
++        logicEditorActivity.a(" ", "forgeImport");
++        logicEditorActivity.a(" ", "forgeField");
++        logicEditorActivity.a(" ", "forgeMethod");
+         logicEditorActivity.a("b", "asdBoolean");
+         logicEditorActivity.a("d", "asdNumber");
+         logicEditorActivity.a("s", "asdString");
 diff --git a/app/src/main/java/mod/hilal/saif/components/ComponentsHandler.java b/app/src/main/java/mod/hilal/saif/components/ComponentsHandler.java
 index 771275c..6b17e41 100644
 --- a/app/src/main/java/mod/hilal/saif/components/ComponentsHandler.java
@@ -24368,10 +24529,10 @@ index 0000000..c1b6ecf
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
-index 0000000..6dd43d8
+index 0000000..35cdd66
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
-@@ -0,0 +1,1461 @@
+@@ -0,0 +1,1675 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.graphics.Color;
@@ -25170,111 +25331,281 @@ index 0000000..6dd43d8
 +                || trimmed.startsWith("class ");
 +    }
 +
++    // Intelligent mapping: every piece of a pasted Java class becomes
++    // its own block -- package, each import, class, each field, each
++    // method. The chosen event method (onCreate by default) is opened
++    // up into statement blocks; other methods stay whole inside an
++    // advanced method block that can hold thousands of lines and is
++    // hoisted back into the generated class (see Jx.extraVariables).
 +    private void parseJava(String code) {
 +        javaBlocks.clear();
-+        String[] lines = code.split("\n");
++        String masked = maskCode(code);
++        java.util.regex.Matcher classMatcher = java.util.regex.Pattern.compile(
++                "\\b(class|interface|enum)\\s+(\\w+)").matcher(masked);
++        if (!classMatcher.find()) {
++            parseJavaBody(code, 0);
++            return;
++        }
++        int classStart = classMatcher.start();
++        int brace = masked.indexOf('{', classMatcher.end());
++        if (brace < 0) {
++            parseJavaBody(code, 0);
++            return;
++        }
++        // package + imports before the class, one small block each.
++        String head = code.substring(0, classStart);
++        String headMasked = masked.substring(0, classStart);
++        java.util.regex.Matcher headMatcher = java.util.regex.Pattern.compile(
++                "\\b(package|import)\\s+([^;]+);").matcher(headMasked);
++        while (headMatcher.find()) {
++            String value = head.substring(headMatcher.start(2), headMatcher.end(2))
++                    .replaceAll("\\s+", " ").trim();
++            javaBlocks.add(new JavaBlock(headMatcher.group(1), 0, value));
++        }
++        // Class header block (modifiers may precede the keyword).
++        int headerStart = classStart;
++        String before = masked.substring(Math.max(0, classStart - 80), classStart);
++        java.util.regex.Matcher modMatcher = java.util.regex.Pattern.compile(
++                "((?:public|private|protected|static|final|abstract|\\s)+)$").matcher(before);
++        if (modMatcher.find()) headerStart = classStart - modMatcher.group(1).length()
++                + (modMatcher.group(1).length() - modMatcher.group(1).stripLeading().length());
++        String classHeader = code.substring(headerStart, brace).replaceAll("\\s+", " ").trim();
++        javaBlocks.add(new JavaBlock("class", 0, classHeader));
++        int classEnd = matchingBrace(masked, brace);
++        if (classEnd < 0) classEnd = code.length() - 1;
++        parseClassMembers(code, masked, brace + 1, classEnd);
++    }
++
++    private void parseClassMembers(String code, String masked, int from, int to) {
++        String event = getIntent().getStringExtra("event_name");
++        // First pass: collect members so the chosen method is known
++        // before deciding which one to open into statement blocks.
++        List<int[]> members = new ArrayList<>(); // start, braceOrSemi, end, kind(0 field,1 method,2 nested)
++        List<String> names = new ArrayList<>();
++        int i = from;
++        while (i < to) {
++            while (i < to && Character.isWhitespace(masked.charAt(i))) i++;
++            if (i >= to) break;
++            int start = i;
++            int paren = 0;
++            int j = i;
++            while (j < to) {
++                char c = masked.charAt(j);
++                if (c == '(') paren++;
++                else if (c == ')') paren--;
++                else if (paren == 0 && (c == ';' || c == '{')) break;
++                j++;
++            }
++            if (j >= to) break;
++            if (masked.charAt(j) == ';') {
++                members.add(new int[]{start, j, j + 1, 0});
++                names.add("");
++                i = j + 1;
++            } else {
++                int end = matchingBrace(masked, j);
++                if (end < 0 || end > to) end = to;
++                String header = masked.substring(start, j);
++                String name = "";
++                java.util.regex.Matcher nameMatcher = java.util.regex.Pattern.compile(
++                        "(\\w+)\\s*\\([^()]*\\)\\s*(?:throws[^{]*)?$")
++                        .matcher(header.trim());
++                boolean nested = header.matches(
++                        "(?s).*\\b(class|interface|enum)\\s+\\w+.*");
++                if (!nested && nameMatcher.find()
++                        && !header.contains("=")
++                        && !header.trim().matches("(?s).*\\bnew\\s+\\w+\\s*\\([^()]*\\)$")) {
++                    name = nameMatcher.group(1);
++                }
++                members.add(new int[]{start, j, end + 1, nested ? 2 : 1});
++                names.add(name);
++                i = end + 1;
++                // Anonymous/array field initializers end with ';' after '}'.
++                int k = i;
++                while (k < to && Character.isWhitespace(masked.charAt(k))) k++;
++                if (k < to && masked.charAt(k) == ';' && name.isEmpty()) {
++                    members.get(members.size() - 1)[2] = k + 1;
++                    members.get(members.size() - 1)[3] = 0;
++                    i = k + 1;
++                }
++            }
++        }
++        String chosen = null;
++        for (String name : names) {
++            if (event != null && event.equals(name)) chosen = name;
++        }
++        if (chosen == null && names.contains("onCreate")) chosen = "onCreate";
++        if (chosen == null) {
++            for (String name : names) {
++                if (!name.isEmpty()) { chosen = name; break; }
++            }
++        }
++        boolean chosenUsed = false;
++        for (int m = 0; m < members.size(); m++) {
++            int[] member = members.get(m);
++            String text = code.substring(member[0], Math.min(member[2], code.length())).trim();
++            if (member[3] == 0) {
++                javaBlocks.add(new JavaBlock("field", 0, text));
++            } else if (member[3] == 1 && !chosenUsed && names.get(m).equals(chosen)) {
++                chosenUsed = true;
++                String header = code.substring(member[0], member[1])
++                        .replaceAll("\\s+", " ").trim();
++                // Annotations get their own small blocks.
++                java.util.regex.Matcher annMatcher = java.util.regex.Pattern.compile(
++                        "^(@\\w+(?:\\([^)]*\\))?)\\s+").matcher(header);
++                while (annMatcher.find()) {
++                    javaBlocks.add(new JavaBlock("annotation", 0, annMatcher.group(1)));
++                    header = header.substring(annMatcher.end()).trim();
++                    annMatcher = java.util.regex.Pattern.compile(
++                            "^(@\\w+(?:\\([^)]*\\))?)\\s+").matcher(header);
++                }
++                javaBlocks.add(new JavaBlock("method", 0, header));
++                parseJavaBody(code.substring(member[1] + 1,
++                        Math.max(member[1] + 1, member[2] - 1)), 1);
++            } else {
++                // Whole method / nested class inside one advanced block.
++                javaBlocks.add(new JavaBlock("methodFull", 0, text, names.get(m)));
++            }
++        }
++    }
++
++    /** Blanks strings, chars and comments, preserving length/newlines. */
++    private String maskCode(String code) {
++        char[] out = code.toCharArray();
++        int i = 0;
++        while (i < out.length) {
++            char c = out[i];
++            if (c == '/' && i + 1 < out.length && out[i + 1] == '/') {
++                while (i < out.length && out[i] != '\n') out[i++] = ' ';
++            } else if (c == '/' && i + 1 < out.length && out[i + 1] == '*') {
++                out[i] = ' '; out[i + 1] = ' '; i += 2;
++                while (i < out.length && !(out[i] == '*' && i + 1 < out.length
++                        && out[i + 1] == '/')) {
++                    if (out[i] != '\n') out[i] = ' ';
++                    i++;
++                }
++                if (i < out.length) { out[i] = ' '; if (i + 1 < out.length) out[i + 1] = ' '; i += 2; }
++            } else if (c == '"' || c == '\'') {
++                char quote = c;
++                out[i++] = ' ';
++                while (i < out.length && out[i] != quote && out[i] != '\n') {
++                    if (out[i] == '\\' && i + 1 < out.length) {
++                        out[i] = ' ';
++                        if (out[i + 1] != '\n') out[i + 1] = ' ';
++                        i += 2;
++                    } else {
++                        out[i++] = ' ';
++                    }
++                }
++                if (i < out.length && out[i] == quote) out[i++] = ' ';
++            } else {
++                i++;
++            }
++        }
++        return new String(out);
++    }
++
++    private int matchingBrace(String masked, int open) {
 +        int depth = 0;
++        for (int i = open; i < masked.length(); i++) {
++            char c = masked.charAt(i);
++            if (c == '{') depth++;
++            else if (c == '}' && --depth == 0) return i;
++        }
++        return -1;
++    }
++
++    private int[] balances(String masked) {
++        int paren = 0, brace = 0, bracket = 0;
++        for (int i = 0; i < masked.length(); i++) {
++            switch (masked.charAt(i)) {
++                case '(': paren++; break;
++                case ')': paren--; break;
++                case '{': brace++; break;
++                case '}': brace--; break;
++                case '[': bracket++; break;
++                case ']': bracket--; break;
++                default: break;
++            }
++        }
++        return new int[]{paren, brace, bracket};
++    }
++
++    // Statement blocks for a method body (or a pasted snippet). A
++    // statement is joined across lines until parens/braces balance
++    // and it ends with ';' -- so an anonymous Runnable inside a
++    // Handler.postDelayed(...) stays one whole advanced source block
++    // instead of being dropped or chopped. Control headers ending
++    // with '{' open a nested level; trailing comments never glue
++    // two statements together.
++    private void parseJavaBody(String code, int baseDepth) {
++        int depth = baseDepth;
 +        StringBuilder pending = new StringBuilder();
-+        for (String rawLine : lines) {
++        for (String rawLine : code.split("\n", -1)) {
 +            String line = rawLine.trim();
-+            if (line.isEmpty()) continue;
-+            if (pending.length() > 0) {
-+                pending.append(' ').append(line);
-+                if (!statementComplete(pending.toString())) continue;
-+                line = pending.toString();
++            if (pending.length() == 0 && line.isEmpty()) continue;
++            if (pending.length() > 0) pending.append('\n');
++            pending.append(rawLine.stripTrailing());
++            String joined = pending.toString();
++            String maskedJoined = maskCode(joined).trim();
++            if (maskedJoined.isEmpty()) {
++                // Comment-only line: keep it as its own block.
++                if (line.startsWith("//") || line.startsWith("/*")) {
++                    javaBlocks.add(new JavaBlock("source", depth, line));
++                }
 +                pending.setLength(0);
-+            } else if (!statementComplete(line)
-+                    && !line.endsWith("{") && !line.equals("}")
-+                    && !line.startsWith("//")) {
-+                pending.append(line);
 +                continue;
 +            }
-+            depth = parseJavaLine(line, depth);
++            int[] bal = balances(maskedJoined);
++            boolean controlHeader = bal[0] <= 0 && bal[1] == 1
++                    && maskedJoined.endsWith("{")
++                    && isControlHeader(maskedJoined);
++            boolean complete = controlHeader
++                    || (bal[0] <= 0 && bal[1] <= 0 && bal[2] <= 0
++                            && (maskedJoined.endsWith(";")
++                                    || maskedJoined.endsWith("}")
++                                    || maskedJoined.startsWith("@")
++                                    || line.startsWith("//")));
++            if (!complete) continue;
++            pending.setLength(0);
++            depth = parseJavaStatement(joined.trim(), maskedJoined, depth, baseDepth);
 +        }
-+        if (pending.length() > 0) {
-+            javaBlocks.add(new JavaBlock("source", depth, pending.toString()));
++        if (pending.toString().trim().length() > 0) {
++            javaBlocks.add(new JavaBlock("source", depth, pending.toString().trim()));
 +        }
 +    }
 +
-+    private boolean statementComplete(String line) {
-+        int paren = 0;
-+        boolean inString = false;
-+        for (int i = 0; i < line.length(); i++) {
-+            char c = line.charAt(i);
-+            if (c == '"' && (i == 0 || line.charAt(i - 1) != '\\')) inString = !inString;
-+            if (inString) continue;
-+            if (c == '(') paren++;
-+            if (c == ')') paren--;
-+        }
-+        return paren <= 0 && (line.endsWith(";") || line.endsWith("{")
-+                || line.endsWith("}") || line.startsWith("@")
-+                || line.startsWith("//"));
++    private boolean isControlHeader(String masked) {
++        return masked.matches("(?s)^(if|else if|for|while|switch|catch)\\s*\\(.*\\)\\s*\\{$")
++                || masked.matches("^(else|try|finally|do)\\s*\\{$")
++                || masked.matches("(?s)^}\\s*(else if|else|catch|finally)\\b.*\\{$");
 +    }
 +
-+    private int parseJavaLine(String line, int depth) {
-+        if (line.equals("}") || line.equals("};")) {
-+            int newDepth = Math.max(0, depth - 1);
-+            javaBlocks.add(new JavaBlock("close", newDepth));
-+            return newDepth;
++    private int parseJavaStatement(String line, String masked, int depth, int baseDepth) {
++        if (masked.equals("}") || masked.equals("};")) {
++            if (depth > baseDepth) {
++                int newDepth = depth - 1;
++                javaBlocks.add(new JavaBlock("close", newDepth));
++                return newDepth;
++            }
++            return depth; // stray brace: never becomes a block
 +        }
-+        if (line.startsWith("} else")) {
-+            int newDepth = Math.max(0, depth - 1);
++        if (masked.startsWith("} else") || masked.startsWith("} catch")
++                || masked.startsWith("} finally")) {
++            int newDepth = Math.max(baseDepth, depth - 1);
 +            javaBlocks.add(new JavaBlock("else", newDepth,
 +                    line.replaceAll("^\\}\\s*", "").replaceAll("\\{\\s*$", "").trim()));
 +            return newDepth + 1;
-+        }
-+        if (line.startsWith("package ") && line.endsWith(";")) {
-+            javaBlocks.add(new JavaBlock("package", depth,
-+                    line.substring(8, line.length() - 1).trim()));
-+            return depth;
-+        }
-+        if (line.startsWith("import ") && line.endsWith(";")) {
-+            javaBlocks.add(new JavaBlock("import", depth,
-+                    line.substring(7, line.length() - 1).trim()));
-+            return depth;
 +        }
 +        if (line.startsWith("//") || line.startsWith("/*") || line.startsWith("*")) {
 +            javaBlocks.add(new JavaBlock("source", depth, line));
 +            return depth;
 +        }
-+        if (line.startsWith("@")) {
++        if (masked.startsWith("@") && !masked.contains(";")) {
 +            javaBlocks.add(new JavaBlock("annotation", depth, line));
 +            return depth;
 +        }
-+        java.util.regex.Matcher classMatcher = java.util.regex.Pattern.compile(
-+                "^((?:public|private|protected|static|final|abstract|\\s)+)?"
-+                        + "(class|interface|enum)\\s+(\\w+)(<[^>]*>)?"
-+                        + "(?:\\s+extends\\s+([\\w.<>, ]+?))?"
-+                        + "(?:\\s+implements\\s+([\\w.<>, ]+?))?\\s*\\{$")
-+                .matcher(line);
-+        if (classMatcher.matches()) {
-+            javaBlocks.add(new JavaBlock("class", depth,
-+                    trimOr(classMatcher.group(1), ""),
-+                    classMatcher.group(2),
-+                    classMatcher.group(3),
-+                    trimOr(classMatcher.group(4), ""),
-+                    trimOr(classMatcher.group(5), ""),
-+                    trimOr(classMatcher.group(6), "")));
-+            return depth + 1;
-+        }
-+        java.util.regex.Matcher methodMatcher = java.util.regex.Pattern.compile(
-+                "^((?:public|private|protected|static|final|abstract|synchronized|\\s)+)?"
-+                        + "([\\w.<>\\[\\]]+)\\s+(\\w+)\\s*\\((.*)\\)\\s*"
-+                        + "(?:throws\\s+[\\w., ]+)?\\{$")
-+                .matcher(line);
-+        if (methodMatcher.matches()
-+                && !line.startsWith("if") && !line.startsWith("for")
-+                && !line.startsWith("while") && !line.startsWith("switch")
-+                && !line.startsWith("catch")) {
-+            javaBlocks.add(new JavaBlock("method", depth,
-+                    trimOr(methodMatcher.group(1), ""),
-+                    methodMatcher.group(2),
-+                    methodMatcher.group(3),
-+                    methodMatcher.group(4).trim()));
-+            return depth + 1;
-+        }
-+        if (line.matches("^(if|for|while|switch|catch|else if)\\s*\\(.*\\)\\s*\\{$")) {
-+            String keyword = line.substring(0, line.indexOf('(')).trim();
++        if (masked.matches("(?s)^(if|for|while|switch|catch|else if)\\s*\\(.*\\)\\s*\\{$")) {
++            String keyword = masked.substring(0, masked.indexOf('(')).trim();
 +            String condition = line.substring(line.indexOf('(') + 1,
 +                    line.lastIndexOf(')')).trim();
 +            String[] cmp = splitComparison(condition);
@@ -25285,10 +25616,10 @@ index 0000000..6dd43d8
 +            }
 +            return depth + 1;
 +        }
-+        if (line.equals("else {") || line.equals("try {") || line.equals("finally {")
-+                || line.equals("do {")) {
++        if (masked.equals("else {") || masked.equals("try {")
++                || masked.equals("finally {") || masked.equals("do {")) {
 +            javaBlocks.add(new JavaBlock("control", depth,
-+                    line.replace(" {", ""), ""));
++                    masked.replace(" {", ""), ""));
 +            return depth + 1;
 +        }
 +        // Declaration / assignment with a simple type -> set block.
@@ -25296,7 +25627,7 @@ index 0000000..6dd43d8
 +                "^(?:(int|long|double|float|short|byte|String|boolean|char)\\s+)?"
 +                        + "([A-Za-z_]\\w*)\\s*=\\s*(.+);$")
 +                .matcher(line);
-+        if (setMatcher.matches() && depth >= 2) {
++        if (setMatcher.matches() && !line.contains("\n")) {
 +            String type = setMatcher.group(1);
 +            String kind = "String".equals(type) ? "setString"
 +                    : "boolean".equals(type) ? "setBoolean" : "setNumber";
@@ -25306,16 +25637,11 @@ index 0000000..6dd43d8
 +                    type == null ? "" : type));
 +            return depth;
 +        }
-+        if (line.endsWith("{")) {
-+            javaBlocks.add(new JavaBlock("control", depth,
-+                    line.substring(0, line.length() - 1).trim(), ""));
-+            return depth + 1;
-+        }
-+        // Fields, calls, returns, everything else: one whole green block.
++        // Everything else -- calls, declarations, anonymous classes,
++        // lambdas, whole multi-line statements -- one whole block.
 +        javaBlocks.add(new JavaBlock("source", depth, line));
 +        return depth;
 +    }
-+
 +    private String trimOr(String value, String fallback) {
 +        return value == null ? fallback : value.trim();
 +    }
@@ -25371,6 +25697,13 @@ index 0000000..6dd43d8
 +    }
 +
 +    private BlockBean asd(String value) {
++        // Multi-line / huge code goes into the advanced source block,
++        // which holds thousands of lines inside one connected block;
++        // Sketchware generates its content verbatim.
++        if (value.contains("\n") || value.length() > 120) {
++            return bean("add source advanced %s.inputOnly", " ", "forgeSource",
++                    0xFF3E8E00, value);
++        }
 +        return bean("add source directly %s.inputOnly", " ", "addSourceDirectly",
 +                0xFF5CB722, value);
 +    }
@@ -25378,25 +25711,89 @@ index 0000000..6dd43d8
 +    private ArrayList<BlockBean> buildOfficialBeans() {
 +        officialBeans.clear();
 +        nextBeanId = 99000001;
-+        // Body statements only: skip package/import/class/method shells,
-+        // the official editor root already is the event (onCreate...).
-+        int baseDepth = Integer.MAX_VALUE;
-+        for (JavaBlock block : javaBlocks) {
-+            if (isStatement(block)) baseDepth = Math.min(baseDepth, block.depth);
++        // Every piece maps to its own block, all chained from the
++        // orange root: package, imports, class, fields, methods and
++        // the chosen event's statements. Shell blocks (package /
++        // class / event header) generate no code in the event -- the
++        // project already has them; import/field/method blocks are
++        // hoisted to their real place by the generator (Jx).
++        BlockBean previous = null;
++        int i = 0;
++        while (i < javaBlocks.size()) {
++            JavaBlock block = javaBlocks.get(i);
++            if (!isStatement(block)) {
++                BlockBean bean = buildShellBlock(block);
++                if (bean != null) {
++                    if (previous != null) {
++                        previous.nextBlock = Integer.parseInt(bean.id);
++                    }
++                    previous = bean;
++                }
++                i++;
++                continue;
++            }
++            int from = i;
++            int baseDepth = block.depth;
++            while (i < javaBlocks.size() && isStatement(javaBlocks.get(i))) {
++                baseDepth = Math.min(baseDepth, javaBlocks.get(i).depth);
++                i++;
++            }
++            List<JavaBlock> body = new ArrayList<>();
++            for (int j = from; j < i; j++) {
++                JavaBlock stmt = javaBlocks.get(j);
++                // Generated onCreate shell already calls these.
++                if (stmt.kind.equals("source")
++                        && stmt.parts.get(0).matches(
++                                "(?s)^super\\.onCreate\\(.*\\);$"
++                                        + "|^setContentView\\(R\\.layout\\..*\\);$")) {
++                    continue;
++                }
++                if (!stmt.kind.equals("close")) body.add(stmt);
++            }
++            if (!body.isEmpty()) {
++                int firstId = buildSequence(body, 0, body.size(), baseDepth);
++                if (firstId >= 0) {
++                    if (previous != null) previous.nextBlock = firstId;
++                    BlockBean tail = lastInChain(firstId);
++                    if (tail != null) previous = tail;
++                }
++            }
 +        }
-+        if (baseDepth == Integer.MAX_VALUE) return officialBeans;
-+        List<JavaBlock> body = new ArrayList<>();
-+        for (JavaBlock block : javaBlocks) {
-+            if (block.depth >= baseDepth && isStatement(block)) body.add(block);
-+        }
-+        buildSequence(body, 0, body.size(), baseDepth);
 +        return officialBeans;
++    }
++
++    private BlockBean buildShellBlock(JavaBlock block) {
++        switch (block.kind) {
++            case "package":
++                return bean("package %s.inputOnly", " ", "forgePackage",
++                        0xFFF2A900, block.parts.get(0));
++            case "import":
++                return bean("import %s.inputOnly", " ", "forgeImport",
++                        0xFFEE7D15, block.parts.get(0));
++            case "class":
++                return bean("class %s.inputOnly", " ", "forgeClass",
++                        0xFFF2A900, block.parts.get(0));
++            case "annotation":
++                return bean("annotation %s.inputOnly", " ", "forgeAnnotation",
++                        0xFFF2A900, block.parts.get(0));
++            case "field":
++                return bean("field %s.inputOnly", " ", "forgeField",
++                        0xFF8A55D7, block.parts.get(0));
++            case "method":
++                return bean("method %s.inputOnly", " ", "forgeMethodHeader",
++                        0xFFF2A900, block.parts.get(0));
++            case "methodFull":
++                return bean("method advanced %s.inputOnly", " ", "forgeMethod",
++                        0xFFB8860B, block.parts.get(0));
++            default:
++                return null;
++        }
 +    }
 +
 +    private boolean isStatement(JavaBlock block) {
 +        switch (block.kind) {
 +            case "package": case "import": case "class": case "method":
-+            case "annotation": case "close":
++            case "methodFull": case "field": case "annotation":
 +                return false;
 +            default:
 +                return true;
@@ -25611,28 +26008,21 @@ index 0000000..6dd43d8
 +            case "annotation":
 +                row.addView(blockLabel(block.parts.get(0)));
 +                break;
-+            case "class":
-+                row.addView(blockLabel("modifiers :"));
++            case "field":
++                row.addView(blockLabel("field"));
 +                row.addView(field(block, 0));
-+                row.addView(blockLabel(block.parts.get(1) + "  name :"));
-+                row.addView(field(block, 2));
-+                row.addView(blockLabel("typeParameters :"));
-+                row.addView(field(block, 3));
-+                row.addView(blockLabel("extends :"));
-+                row.addView(field(block, 4));
-+                row.addView(blockLabel("implements :"));
-+                row.addView(field(block, 5));
++                break;
++            case "methodFull":
++                row.addView(blockLabel("method advanced"));
++                row.addView(field(block, 0));
++                break;
++            case "class":
++                row.addView(blockLabel("class"));
++                row.addView(field(block, 0));
 +                break;
 +            case "method":
-+                row.addView(blockLabel("modifiers :"));
++                row.addView(blockLabel("method"));
 +                row.addView(field(block, 0));
-+                row.addView(blockLabel("returnType :"));
-+                row.addView(field(block, 1));
-+                row.addView(blockLabel("name :"));
-+                row.addView(field(block, 2));
-+                row.addView(blockLabel("("));
-+                row.addView(field(block, 3));
-+                row.addView(blockLabel(")"));
 +                break;
 +            case "ifcmp":
 +                row.addView(blockLabel("if"));
@@ -25742,32 +26132,17 @@ index 0000000..6dd43d8
 +                case "annotation":
 +                    out.append(indent).append(block.parts.get(0)).append('\n');
 +                    break;
-+                case "class": {
-+                    out.append('\n').append(indent);
-+                    if (!block.parts.get(0).isEmpty()) {
-+                        out.append(block.parts.get(0)).append(' ');
-+                    }
-+                    out.append(block.parts.get(1)).append(' ').append(block.parts.get(2));
-+                    if (!block.parts.get(3).isEmpty()) out.append(block.parts.get(3));
-+                    if (!block.parts.get(4).isEmpty()) {
-+                        out.append(" extends ").append(block.parts.get(4));
-+                    }
-+                    if (!block.parts.get(5).isEmpty()) {
-+                        out.append(" implements ").append(block.parts.get(5));
-+                    }
-+                    out.append(" {\n");
++                case "class":
++                    out.append('\n').append(indent).append(block.parts.get(0))
++                            .append(" {\n");
 +                    break;
-+                }
-+                case "method": {
-+                    out.append(indent);
-+                    if (!block.parts.get(0).isEmpty()) {
-+                        out.append(block.parts.get(0)).append(' ');
-+                    }
-+                    out.append(block.parts.get(1)).append(' ')
-+                            .append(block.parts.get(2)).append('(')
-+                            .append(block.parts.get(3)).append(") {\n");
++                case "method":
++                    out.append(indent).append(block.parts.get(0)).append(" {\n");
 +                    break;
-+                }
++                case "field":
++                case "methodFull":
++                    out.append(indent).append(block.parts.get(0)).append('\n');
++                    break;
 +                case "ifcmp":
 +                    out.append(indent).append("if (").append(block.parts.get(0))
 +                            .append(' ').append(block.parts.get(1)).append(' ')
