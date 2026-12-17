@@ -23660,10 +23660,10 @@ index ff7887e..506b838 100644
              SketchwareUtil.toastError(e.toString());
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java
 new file mode 100644
-index 0000000..da082dc
+index 0000000..c1b6ecf
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/WirelessDebuggingActivity.java
-@@ -0,0 +1,399 @@
+@@ -0,0 +1,398 @@
 +package pro.sketchware.activities.editor.view;
 +
 +import android.content.Context;
@@ -24061,7 +24061,6 @@ index 0000000..da082dc
 +        intent.putExtra("package_name", pkg);
 +        startActivity(intent);
 +    }
-+}
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
