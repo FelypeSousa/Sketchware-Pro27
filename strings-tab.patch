@@ -7502,7 +7502,7 @@ index 0000000..b2303b5
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
-index d104bbe..e1f5618 100644
+index d104bbe..c74a81d 100644
 --- a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 @@ -71,7 +71,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -7531,7 +7531,7 @@ index d104bbe..e1f5618 100644
  import pro.sketchware.utility.SvgUtils;
  
  @SuppressLint({"ClickableViewAccessibility", "RtlHardcoded", "SetTextI18n", "DefaultLocale"})
-@@ -136,13 +139,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -136,13 +139,16 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
  
      private final Handler handler = new Handler();
      private final int[] v = new int[2];
@@ -7545,10 +7545,11 @@ index d104bbe..e1f5618 100644
      public String eventName = "";
 +    private boolean forgeDesignMode = false;
 +    private boolean forgeDesignInserted = false;
++    private boolean forgeBlocksLoaded = false;
      private Vibrator vibrator;
      private LinearLayout J, K;
      private FloatingActionButton openBlocksMenuButton;
-@@ -167,6 +172,18 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -167,6 +173,18 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
      private ArrayList<BlockBean> savedBlockBean = new ArrayList<>();
      private final Runnable longPressed = this::r;
      private Boolean isViewBindingEnabled;
@@ -7567,7 +7568,7 @@ index d104bbe..e1f5618 100644
  
      public static ArrayList<String> getAllJavaFileNames(String projectScId) {
          ArrayList<String> javaFileNames = new ArrayList<>();
-@@ -231,7 +248,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -231,7 +249,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                      for (int i = 0; i < next2.parameters.size(); i++) {
                          String parameter = next2.parameters.get(i);
                          if (parameter != null && !parameter.isEmpty()) {
@@ -7576,7 +7577,17 @@ index d104bbe..e1f5618 100644
                                  Rs parameterBlock = blockIdsAndBlocks.get(Integer.valueOf(parameter.substring(1)));
                                  if (parameterBlock != null) {
                                      int finalI = i;
-@@ -608,7 +625,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -304,6 +322,9 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+     }
+ 
+     public void E() {
++        // Never save before the async load finished: an empty pane would
++        // overwrite the stored blocks (converted blocks disappearing).
++        if (!forgeBlocksLoaded) return;
+         eC a2 = jC.a(scId);
+         String javaName = M.getJavaName();
+         a2.a(javaName, id + "_" + eventName, o.getBlocks());
+@@ -608,7 +629,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              }
              for (int j = 0; j < block.parameters.size(); j++) {
                  String parameter = block.parameters.get(j);
@@ -7585,7 +7596,7 @@ index d104bbe..e1f5618 100644
                      int parameterId = Integer.parseInt(parameter.substring(1));
                      int parameterAsBlockId = hashMap.containsKey(parameterId) ? hashMap.get(parameterId) : 0;
                      if (parameterAsBlockId >= 0) {
-@@ -820,7 +837,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -820,7 +841,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              for (int i = 0; i < blockBean.parameters.size(); i++) {
                  String parameter = blockBean.parameters.get(i);
                  if (parameter != null) {
@@ -7594,7 +7605,7 @@ index d104bbe..e1f5618 100644
                          int blockId = Integer.parseInt(parameter.substring(1));
                          if (blockId > 0) {
                              Rs parameterBlock = o.a(blockId);
-@@ -997,6 +1014,22 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -997,6 +1018,22 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                                              eC.d(javaName, ComponentBean.COMPONENT_TYPE_REQUEST_NETWORK, parameter);
                                              break;
  
@@ -7617,7 +7628,7 @@ index d104bbe..e1f5618 100644
                                          case "texttospeech":
                                              eC.d(javaName, ComponentBean.COMPONENT_TYPE_TEXT_TO_SPEECH, parameter);
                                              break;
-@@ -1362,7 +1395,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1362,7 +1399,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          linearLayout.addView(name);
          TextView preview = new TextView(this);
          preview.setLayoutParams(layoutParams);
@@ -7626,7 +7637,7 @@ index d104bbe..e1f5618 100644
  
          Typeface typeface;
          if (fontName.equalsIgnoreCase("default_font")) {
-@@ -1374,7 +1407,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1374,7 +1411,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                  crashlytics.log("Loading font preview");
                  crashlytics.recordException(e);
                  typeface = Typeface.DEFAULT;
@@ -7635,7 +7646,7 @@ index d104bbe..e1f5618 100644
              }
          }
  
-@@ -1567,7 +1600,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1567,7 +1604,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          }
  
          dialog.setView(customView);
@@ -7644,7 +7655,7 @@ index d104bbe..e1f5618 100644
              AsdDialog editor = new AsdDialog(this);
              editor.setContent(ss.getArgValue().toString());
              editor.show();
-@@ -1823,6 +1856,56 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1823,6 +1860,56 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          return true;
      }
  
@@ -7701,7 +7712,7 @@ index d104bbe..e1f5618 100644
      @Override
      public void onActivityResult(int requestCode, int resultCode, Intent data) {
          super.onActivityResult(requestCode, resultCode, data);
-@@ -1832,6 +1915,59 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1832,6 +1919,59 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                  c(data.getStringExtra("block_name"), data.getStringExtra("block_spec"));
              } else if (requestCode == 224) {
                  a(7, 0xff2ca5e2);
@@ -7761,7 +7772,7 @@ index d104bbe..e1f5618 100644
              }
          }
      }
-@@ -1931,13 +2067,39 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1931,13 +2071,39 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          minDist = ViewConfiguration.get(getContext()).getScaledTouchSlop();
          vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
          String eventText = getIntent().getStringExtra("event_text");
@@ -7802,7 +7813,7 @@ index d104bbe..e1f5618 100644
          o = viewLogicEditor.getBlockPane();
          J = findViewById(R.id.layout_palette);
          K = findViewById(R.id.area_palette);
-@@ -1970,6 +2132,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1970,6 +2136,15 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              undo();
          } else if (itemId == R.id.menu_logic_showsource) {
              showSourceCode();
@@ -7818,7 +7829,7 @@ index d104bbe..e1f5618 100644
          }
  
          return super.onOptionsItemSelected(menuItem);
-@@ -1980,7 +2151,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1980,7 +2155,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          super.onPostCreate(bundle);
  
          String title;
@@ -7830,7 +7841,7 @@ index d104bbe..e1f5618 100644
              title = getString(R.string.root_spec_common_define) + " " + ReturnMoreblockManager.getLogicEditorTitle(jC.a(scId).b(M.getJavaName(), id));
          } else if (id.equals("_fab")) {
              title = xB.b().a(getContext(), "fab", eventName);
-@@ -2023,6 +2197,82 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2023,6 +2201,96 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          if (!super.isStoragePermissionGranted()) {
              finish();
          }
@@ -7864,17 +7875,28 @@ index d104bbe..e1f5618 100644
 +            }
 +            code = new Fx(M.getActivityName(), syntaxBuildConfig, o.getBlocks(), isViewBindingEnabled).a();
 +        } catch (Exception e) {
++            // Generation itself failed: that is a syntax problem, show it.
++            String detail = e.getMessage();
++            if (detail == null || detail.isEmpty()) detail = e.toString();
++            final String result = detail;
++            runOnUiThread(() -> showSyntaxResult(result));
 +            return;
 +        }
-+        int hash = code.hashCode();
++        int blockCount = o.getBlocks().size();
++        int hash = code.hashCode() * 31 + blockCount;
 +        if (hash == lastSyntaxCodeHash) return;
 +        lastSyntaxCodeHash = hash;
-+        if (code.trim().isEmpty()) {
-+            // No blocks/code yet: show nothing at all.
++        if (blockCount == 0) {
 +            syntaxErrorDetail = null;
 +            runOnUiThread(() -> {
 +                if (syntaxStatus != null) syntaxStatus.setVisibility(View.GONE);
 +            });
++            return;
++        }
++        if (code.trim().isEmpty()) {
++            // Blocks exist (even just the first/root) and generate no
++            // code yet: syntax is OK, say so.
++            runOnUiThread(() -> showSyntaxResult(null));
 +            return;
 +        }
 +        syntaxExecutor.execute(() -> {
@@ -7888,32 +7910,43 @@ index d104bbe..e1f5618 100644
 +                }
 +            }
 +            final String result = error;
-+            runOnUiThread(() -> {
-+                if (isFinishing() || syntaxStatus == null) return;
-+                syntaxErrorDetail = result;
-+                syntaxStatus.setVisibility(View.VISIBLE);
-+                android.graphics.drawable.GradientDrawable chip =
-+                        new android.graphics.drawable.GradientDrawable();
-+                chip.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-+                chip.setCornerRadius(999f);
-+                if (result == null) {
-+                    syntaxStatus.setText(R.string.infinyte_syntax_ok);
-+                    syntaxStatus.setTextColor(0xFF1B5E20);
-+                    chip.setColor(0xFFDFF2E3);
-+                    chip.setStroke(2, 0xFF8FD0A0);
-+                } else {
-+                    syntaxStatus.setText(R.string.infinyte_syntax_error_tap);
-+                    syntaxStatus.setTextColor(0xFFB71C1C);
-+                    chip.setColor(0xFFFDE7E7);
-+                    chip.setStroke(2, 0xFFF1A9A9);
-+                }
-+                syntaxStatus.setBackground(chip);
-+            });
++            runOnUiThread(() -> showSyntaxResult(result));
 +        });
++    }
++
++
++    private void showSyntaxResult(String result) {
++        if (isFinishing() || syntaxStatus == null) return;
++        syntaxErrorDetail = result;
++        syntaxStatus.setVisibility(View.VISIBLE);
++        android.graphics.drawable.GradientDrawable chip =
++                new android.graphics.drawable.GradientDrawable();
++        chip.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
++        chip.setCornerRadius(999f);
++        if (result == null) {
++            syntaxStatus.setText(R.string.infinyte_syntax_ok);
++            syntaxStatus.setTextColor(0xFF1B5E20);
++            chip.setColor(0xFFDFF2E3);
++            chip.setStroke(2, 0xFF8FD0A0);
++        } else {
++            syntaxStatus.setText(R.string.infinyte_syntax_error_tap);
++            syntaxStatus.setTextColor(0xFFB71C1C);
++            chip.setColor(0xFFFDE7E7);
++            chip.setStroke(2, 0xFFF1A9A9);
++        }
++        syntaxStatus.setBackground(chip);
      }
  
      @Override
-@@ -2269,7 +2519,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2032,6 +2300,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+         bundle.putString("event", eventName);
+         bundle.putParcelable("project_file", M);
+         super.onSaveInstanceState(bundle);
++        if (!forgeBlocksLoaded) return;
+         ArrayList<BlockBean> blocks = o.getBlocks();
+         eC a2 = jC.a(scId);
+         String javaName = M.getJavaName();
+@@ -2269,7 +2538,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                          }
                          for (int i = 0; i < clone2.parameters.size(); i++) {
                              String parameter = clone2.parameters.get(i);
@@ -7922,13 +7955,14 @@ index d104bbe..e1f5618 100644
                                  clone2.parameters.set(i, "@" + (Integer.parseInt(parameter.substring(1)) + 99000000));
                              }
                          }
-@@ -2525,7 +2775,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2525,7 +2794,11 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              LogicEditorActivity activity = getActivity();
              if (activity != null) {
                  activity.loadEventBlocks();
 -                activity.runOnUiThread(activity::h);
 +                activity.runOnUiThread(() -> {
 +                    activity.h();
++                    activity.forgeBlocksLoaded = true;
 +                    activity.insertForgeDesignBlocks();
 +                });
              }
