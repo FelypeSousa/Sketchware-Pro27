@@ -4619,10 +4619,10 @@ index de94866..dd55b19 100644
  
      public BuiltInLibraryManager getBuiltInLibraryManager() {
 diff --git a/app/src/main/java/a/a/a/ViewEditorFragment.java b/app/src/main/java/a/a/a/ViewEditorFragment.java
-index ab1bf8c..241d573 100644
+index ab1bf8c..946ebbb 100644
 --- a/app/src/main/java/a/a/a/ViewEditorFragment.java
 +++ b/app/src/main/java/a/a/a/ViewEditorFragment.java
-@@ -49,9 +49,28 @@ public class ViewEditorFragment extends qA {
+@@ -49,9 +49,31 @@ public class ViewEditorFragment extends qA {
      public ViewEditorFragment() {
      }
  
@@ -4635,6 +4635,9 @@ index ab1bf8c..241d573 100644
 +            if (viewEditor != null && projectFileBean != null && sc_id != null) {
 +                viewEditor.initialize(sc_id, projectFileBean);
 +                viewEditor.h();
++                // Real refresh: reload layout beans (incl. Code2Blocks
++                // converted layout) and FAB into the phone preview.
++                i();
 +            }
 +        } catch (Exception ignored) {
 +        }
@@ -4651,7 +4654,7 @@ index ab1bf8c..241d573 100644
          viewEditor.setScreenType(getResources().getConfiguration().orientation);
          widgetsCreatorManager = new WidgetsCreatorManager(this);
          viewEditor.widgetsCreatorManager = widgetsCreatorManager;
-@@ -435,6 +454,514 @@ public class ViewEditorFragment extends qA {
+@@ -435,6 +457,514 @@ public class ViewEditorFragment extends qA {
          viewProperty.addActivityViews(viewBeanArrayList, viewBean);
      }
  
@@ -5166,7 +5169,7 @@ index ab1bf8c..241d573 100644
      @Override
      public void onActivityCreated(Bundle savedInstanceState) {
          super.onActivityCreated(savedInstanceState);
-@@ -459,6 +986,10 @@ public class ViewEditorFragment extends qA {
+@@ -459,6 +989,10 @@ public class ViewEditorFragment extends qA {
              }
              invalidateOptionsMenu();
          }
@@ -5177,7 +5180,7 @@ index ab1bf8c..241d573 100644
      }
  
      @Override
-@@ -505,6 +1036,8 @@ public class ViewEditorFragment extends qA {
+@@ -505,6 +1039,8 @@ public class ViewEditorFragment extends qA {
              onRedo();
          } else if (itemId == R.id.menu_view_undo) {
              onUndo();
@@ -10278,7 +10281,7 @@ index 0000000..71b9f65
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
-index 50143ae..6dc6792 100644
+index 50143ae..8cb8ebf 100644
 --- a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 @@ -3,6 +3,7 @@ package com.besome.sketch.editor.view;
@@ -10679,10 +10682,14 @@ index 50143ae..6dc6792 100644
              setDeleteViewIconAndTextUi(false);
          }
          deleteView.bringToFront();
-@@ -847,6 +1136,88 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -845,6 +1134,90 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+             T = false;
+         }
          isLayoutChanged = true;
-     }
- 
++        requestLayout();
++        invalidate();
++    }
++
 +    /** Infinyte: Design/Blueprint mode + Show all relations. */
 +    public void setDesignModes(boolean blueprint, boolean relations) {
 +        blueprintMode = blueprint;
@@ -10763,12 +10770,10 @@ index 50143ae..6dc6792 100644
 +            blueprintOverlay.refresh(selectedItem != null
 +                    ? selectedItem.getBean().id : null);
 +        }
-+    }
-+
+     }
+ 
      public void updateSelection(String tag) {
-         ItemView syVar;
-         ItemView itemView = viewPane.findItemViewByTag(tag);
-@@ -868,27 +1239,51 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -868,27 +1241,51 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          displayWidth = getResources().getDisplayMetrics().widthPixels;
          displayHeight = getResources().getDisplayMetrics().heightPixels;
          boolean isLandscapeMode = displayWidth > displayHeight;
@@ -10831,7 +10836,7 @@ index 50143ae..6dc6792 100644
          if (bgStatus.getVisibility() == View.VISIBLE) {
              bgStatus.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, statusBarHeight));
              bgStatus.setScaleX(var3);
-@@ -927,6 +1322,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -927,6 +1324,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          var11 = var5;
          viewPane.setX(var10);
          viewPane.setY(var8 - (int) ((var11 - var3 * var11) / 2.0F));
@@ -10878,7 +10883,22 @@ index 50143ae..6dc6792 100644
          isLayoutChanged = false;
      }
  
-@@ -1067,10 +1502,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -1029,6 +1466,14 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+         for (ViewBean view : arrayList) {
+             createAndAddView(view);
+         }
++        // Force the preview to measure/draw the (re)loaded layout now.
++        if (viewPane != null) {
++            viewPane.requestLayout();
++            viewPane.invalidate();
++        }
++        isLayoutChanged = true;
++        requestLayout();
++        invalidate();
+     }
+ 
+     public void addFab(ViewBean viewBean) {
+@@ -1067,10 +1512,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
