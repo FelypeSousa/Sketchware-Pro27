@@ -4621,7 +4621,7 @@ index de94866..dd55b19 100644
  
      public BuiltInLibraryManager getBuiltInLibraryManager() {
 diff --git a/app/src/main/java/a/a/a/ViewEditorFragment.java b/app/src/main/java/a/a/a/ViewEditorFragment.java
-index ab1bf8c..946ebbb 100644
+index ab1bf8c..0732656 100644
 --- a/app/src/main/java/a/a/a/ViewEditorFragment.java
 +++ b/app/src/main/java/a/a/a/ViewEditorFragment.java
 @@ -49,9 +49,31 @@ public class ViewEditorFragment extends qA {
@@ -4656,7 +4656,7 @@ index ab1bf8c..946ebbb 100644
          viewEditor.setScreenType(getResources().getConfiguration().orientation);
          widgetsCreatorManager = new WidgetsCreatorManager(this);
          viewEditor.widgetsCreatorManager = widgetsCreatorManager;
-@@ -435,6 +457,514 @@ public class ViewEditorFragment extends qA {
+@@ -435,6 +457,543 @@ public class ViewEditorFragment extends qA {
          viewProperty.addActivityViews(viewBeanArrayList, viewBean);
      }
  
@@ -4883,6 +4883,30 @@ index ab1bf8c..946ebbb 100644
 +        startActivity(intent);
 +    }
 +
++    // Infinyte: Layout Hierarchy follows the Forge theme (light outline /
++    // dark surface), instead of a fixed dark panel in both themes.
++    private boolean forgeNight() {
++        return (getResources().getConfiguration().uiMode
++                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
++                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
++    }
++
++    private int hierarchySurface() {
++        return forgeNight() ? 0xFF1A1D23 : 0xFFFFFFFF;
++    }
++
++    private int hierarchySearchBg() {
++        return forgeNight() ? 0xFF23262D : 0xFFF2F3F5;
++    }
++
++    private int hierarchyText() {
++        return forgeNight() ? 0xFFE6E8EE : 0xFF1B1E24;
++    }
++
++    private int hierarchyMuted() {
++        return forgeNight() ? 0xFF9AA1AD : 0xFF6B7280;
++    }
++
 +    public void showLayoutHierarchy() {
 +        if (projectFileBean == null || getContext() == null) return;
 +        java.util.ArrayList<ViewBean> beans =
@@ -4893,7 +4917,7 @@ index ab1bf8c..946ebbb 100644
 +        android.widget.LinearLayout container =
 +                new android.widget.LinearLayout(requireContext());
 +        container.setOrientation(android.widget.LinearLayout.VERTICAL);
-+        container.setBackground(panelBackground(0xFF1E2128, 24));
++        container.setBackground(panelBackground(hierarchySurface(), 24));
 +        container.setPadding(dp(18), dp(14), dp(18), dp(20));
 +
 +        android.widget.LinearLayout header =
@@ -4909,7 +4933,7 @@ index ab1bf8c..946ebbb 100644
 +        header.addView(headerIcon);
 +        android.widget.TextView title = new android.widget.TextView(requireContext());
 +        title.setText(R.string.forge_layout_hierarchy);
-+        title.setTextColor(0xFFFF7A1A);
++        title.setTextColor(hierarchyText());
 +        title.setTextSize(19f);
 +        title.setTypeface(null, android.graphics.Typeface.BOLD);
 +        android.widget.LinearLayout.LayoutParams titleParams =
@@ -4920,7 +4944,7 @@ index ab1bf8c..946ebbb 100644
 +        header.addView(title);
 +        android.widget.TextView count = new android.widget.TextView(requireContext());
 +        count.setText(String.valueOf(beans.size()));
-+        count.setTextColor(0xFF9AA1AD);
++        count.setTextColor(hierarchyMuted());
 +        count.setTextSize(14f);
 +        header.addView(count);
 +        container.addView(header);
@@ -4940,7 +4964,7 @@ index ab1bf8c..946ebbb 100644
 +                new android.widget.LinearLayout(requireContext());
 +        searchBar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
 +        searchBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-+        searchBar.setBackground(panelBackground(0xFF262B36, 14));
++        searchBar.setBackground(panelBackground(hierarchySearchBg(), 14));
 +        searchBar.setPadding(dp(12), dp(2), dp(12), dp(2));
 +        android.widget.LinearLayout.LayoutParams searchParams =
 +                new android.widget.LinearLayout.LayoutParams(
@@ -4958,8 +4982,8 @@ index ab1bf8c..946ebbb 100644
 +        android.widget.EditText searchField =
 +                new android.widget.EditText(requireContext());
 +        searchField.setHint(R.string.forge_hierarchy_search);
-+        searchField.setHintTextColor(0xFF9AA1AD);
-+        searchField.setTextColor(0xFFE8EAEE);
++        searchField.setHintTextColor(hierarchyMuted());
++        searchField.setTextColor(hierarchyText());
 +        searchField.setTextSize(15f);
 +        searchField.setSingleLine(true);
 +        searchField.setBackgroundColor(android.graphics.Color.TRANSPARENT);
@@ -4989,7 +5013,7 @@ index ab1bf8c..946ebbb 100644
 +                android.widget.TextView empty =
 +                        new android.widget.TextView(requireContext());
 +                empty.setText(R.string.forge_hierarchy_empty);
-+                empty.setTextColor(0xFF9AA1AD);
++                empty.setTextColor(hierarchyMuted());
 +                empty.setTextSize(15f);
 +                empty.setPadding(dp(6), dp(18), dp(6), dp(18));
 +                tree.addView(empty);
@@ -5034,6 +5058,11 @@ index ab1bf8c..946ebbb 100644
 +        });
 +
 +        dialog.setContentView(container);
++        if (dialog.getWindow() != null) {
++            dialog.getWindow().setBackgroundDrawable(
++                    new android.graphics.drawable.ColorDrawable(
++                            android.graphics.Color.TRANSPARENT));
++        }
 +        dialog.show();
 +    }
 +
@@ -5109,7 +5138,7 @@ index ab1bf8c..946ebbb 100644
 +                    new android.widget.ImageView(requireContext());
 +            icon.setImageResource(hasChildren
 +                    ? R.drawable.ic_mtrl_design : R.drawable.ic_mtrl_box);
-+            icon.setColorFilter(isSelected ? 0xFFFF7A1A : 0xFF9AA1AD);
++            icon.setColorFilter(isSelected ? 0xFFFF7A1A : hierarchyMuted());
 +            android.widget.LinearLayout.LayoutParams iconParams =
 +                    new android.widget.LinearLayout.LayoutParams(dp(22), dp(22));
 +            iconParams.setMarginStart(dp(4));
@@ -5128,7 +5157,7 @@ index ab1bf8c..946ebbb 100644
 +            android.widget.TextView idText =
 +                    new android.widget.TextView(requireContext());
 +            idText.setText(bean.id);
-+            idText.setTextColor(isSelected ? 0xFFFF7A1A : 0xFFE8EAEE);
++            idText.setTextColor(isSelected ? 0xFFFF7A1A : hierarchyText());
 +            idText.setTextSize(15f);
 +            idText.setTypeface(null, android.graphics.Typeface.BOLD);
 +            texts.addView(idText);
@@ -5138,7 +5167,7 @@ index ab1bf8c..946ebbb 100644
 +            String typeName = bean.name != null && !bean.name.isEmpty()
 +                    ? bean.name : bean.customView;
 +            typeText.setText(typeName != null ? typeName : "");
-+            typeText.setTextColor(0xFF9AA1AD);
++            typeText.setTextColor(hierarchyMuted());
 +            typeText.setTextSize(12f);
 +            texts.addView(typeText);
 +            row.addView(texts);
@@ -5171,7 +5200,7 @@ index ab1bf8c..946ebbb 100644
      @Override
      public void onActivityCreated(Bundle savedInstanceState) {
          super.onActivityCreated(savedInstanceState);
-@@ -459,6 +989,10 @@ public class ViewEditorFragment extends qA {
+@@ -459,6 +1018,10 @@ public class ViewEditorFragment extends qA {
              }
              invalidateOptionsMenu();
          }
@@ -5182,7 +5211,7 @@ index ab1bf8c..946ebbb 100644
      }
  
      @Override
-@@ -505,6 +1039,8 @@ public class ViewEditorFragment extends qA {
+@@ -505,6 +1068,8 @@ public class ViewEditorFragment extends qA {
              onRedo();
          } else if (itemId == R.id.menu_view_undo) {
              onUndo();
@@ -10307,8 +10336,308 @@ index 0000000..71b9f65
 +        canvas.drawPath(bolt, paint);
 +    }
 +}
+diff --git a/app/src/main/java/com/besome/sketch/editor/view/ForgeSelectionOverlay.java b/app/src/main/java/com/besome/sketch/editor/view/ForgeSelectionOverlay.java
+new file mode 100644
+index 0000000..52fe776
+--- /dev/null
++++ b/app/src/main/java/com/besome/sketch/editor/view/ForgeSelectionOverlay.java
+@@ -0,0 +1,294 @@
++package com.besome.sketch.editor.view;
++
++import android.content.Context;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.DashPathEffect;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.RectF;
++import android.view.View;
++import android.view.ViewGroup;
++
++/**
++ * Infinyte: visual-editor selection like the reference video - dashed
++ * selection box, 8 drag/resize handles, constraint springs to the parent
++ * edges, center guides and a live "W x H dp" size label over the phone
++ * preview. Drawing only; ViewEditor owns the touch handling.
++ */
++public class ForgeSelectionOverlay extends View {
++
++    public static final int HANDLE_NONE = -1;
++    public static final int HANDLE_TOP_LEFT = 0;
++    public static final int HANDLE_TOP = 1;
++    public static final int HANDLE_TOP_RIGHT = 2;
++    public static final int HANDLE_RIGHT = 3;
++    public static final int HANDLE_BOTTOM_RIGHT = 4;
++    public static final int HANDLE_BOTTOM = 5;
++    public static final int HANDLE_BOTTOM_LEFT = 6;
++    public static final int HANDLE_LEFT = 7;
++
++    private static final int BLUE = 0xFF1E88E5;
++
++    private final Paint boxPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint springPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint guidePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint handleFill = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint handleStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint labelBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Path springPath = new Path();
++
++    private ViewPane viewPane;
++    private View shapeLayout;
++    private ItemView selected;
++    private boolean guideHorizontal;
++    private boolean guideVertical;
++
++    public ForgeSelectionOverlay(Context context) {
++        super(context);
++        setClickable(false);
++        setFocusable(false);
++        float density = getResources().getDisplayMetrics().density;
++
++        boxPaint.setStyle(Paint.Style.STROKE);
++        boxPaint.setStrokeWidth(1.8f * density);
++        boxPaint.setColor(BLUE);
++        boxPaint.setPathEffect(new DashPathEffect(
++                new float[]{7f * density, 5f * density}, 0f));
++
++        springPaint.setStyle(Paint.Style.STROKE);
++        springPaint.setStrokeWidth(1.8f * density);
++        springPaint.setColor(BLUE);
++        springPaint.setStrokeCap(Paint.Cap.ROUND);
++        springPaint.setStrokeJoin(Paint.Join.ROUND);
++
++        guidePaint.setStyle(Paint.Style.STROKE);
++        guidePaint.setStrokeWidth(1.4f * density);
++        guidePaint.setColor(0xFFFF7A1A);
++        guidePaint.setPathEffect(new DashPathEffect(
++                new float[]{8f * density, 6f * density}, 0f));
++
++        handleFill.setStyle(Paint.Style.FILL);
++        handleFill.setColor(Color.WHITE);
++        handleStroke.setStyle(Paint.Style.STROKE);
++        handleStroke.setStrokeWidth(1.8f * density);
++        handleStroke.setColor(BLUE);
++
++        labelPaint.setColor(Color.WHITE);
++        labelPaint.setTextSize(12f * density);
++        labelPaint.setFakeBoldText(true);
++        labelPaint.setTextAlign(Paint.Align.CENTER);
++
++        labelBgPaint.setStyle(Paint.Style.FILL);
++        labelBgPaint.setColor(BLUE);
++    }
++
++    public void attach(ViewPane pane, View shape) {
++        this.viewPane = pane;
++        this.shapeLayout = shape;
++    }
++
++    public void setSelected(ItemView item) {
++        this.selected = item;
++        setVisibility(item != null ? VISIBLE : GONE);
++        invalidate();
++    }
++
++    public void setGuides(boolean horizontal, boolean vertical) {
++        if (guideHorizontal != horizontal || guideVertical != vertical) {
++            guideHorizontal = horizontal;
++            guideVertical = vertical;
++            invalidate();
++        }
++    }
++
++    public void refresh() {
++        if (getVisibility() == VISIBLE) invalidate();
++    }
++
++    /** Bounds of a preview view in this overlay's coordinates, or null. */
++    public RectF rectOf(View target) {
++        if (viewPane == null || target == null) return null;
++        float scale = viewPane.getScaleX();
++        float paneLeft = (shapeLayout != null ? shapeLayout.getLeft() : 0)
++                + viewPane.getX() + viewPane.getWidth() * (1f - scale) / 2f;
++        float paneTop = (shapeLayout != null ? shapeLayout.getTop() : 0)
++                + viewPane.getY() + viewPane.getHeight() * (1f - scale) / 2f;
++        float left = 0f;
++        float top = 0f;
++        View current = target;
++        while (current != null && current != viewPane) {
++            left += current.getLeft();
++            top += current.getTop();
++            View parent = current.getParent() instanceof View
++                    ? (View) current.getParent() : null;
++            if (parent != null && parent != viewPane) {
++                left -= parent.getScrollX();
++                top -= parent.getScrollY();
++            }
++            current = parent;
++        }
++        if (current == null || target.getWidth() <= 0 || target.getHeight() <= 0) {
++            return null;
++        }
++        return new RectF(paneLeft + left * scale, paneTop + top * scale,
++                paneLeft + (left + target.getWidth()) * scale,
++                paneTop + (top + target.getHeight()) * scale);
++    }
++
++    public RectF selectedRect() {
++        return selected != null ? rectOf((View) selected) : null;
++    }
++
++    public RectF parentRect() {
++        if (selected == null) return null;
++        View view = (View) selected;
++        View parent = view.getParent() instanceof View
++                ? (View) view.getParent() : null;
++        return parent != null ? rectOf(parent) : null;
++    }
++
++    private float[] handleCenter(RectF rect, int handle) {
++        return switch (handle) {
++            case HANDLE_TOP_LEFT -> new float[]{rect.left, rect.top};
++            case HANDLE_TOP -> new float[]{rect.centerX(), rect.top};
++            case HANDLE_TOP_RIGHT -> new float[]{rect.right, rect.top};
++            case HANDLE_RIGHT -> new float[]{rect.right, rect.centerY()};
++            case HANDLE_BOTTOM_RIGHT -> new float[]{rect.right, rect.bottom};
++            case HANDLE_BOTTOM -> new float[]{rect.centerX(), rect.bottom};
++            case HANDLE_BOTTOM_LEFT -> new float[]{rect.left, rect.bottom};
++            default -> new float[]{rect.left, rect.centerY()};
++        };
++    }
++
++    /** Which handle (if any) is under the point, in overlay coordinates. */
++    public int hitHandle(float x, float y) {
++        RectF rect = selectedRect();
++        if (rect == null) return HANDLE_NONE;
++        float density = getResources().getDisplayMetrics().density;
++        float radius = 22f * density;
++        int best = HANDLE_NONE;
++        float bestDist = Float.MAX_VALUE;
++        for (int handle = 0; handle < 8; handle++) {
++            float[] center = handleCenter(rect, handle);
++            float dist = (float) Math.hypot(x - center[0], y - center[1]);
++            if (dist <= radius && dist < bestDist) {
++                best = handle;
++                bestDist = dist;
++            }
++        }
++        return best;
++    }
++
++    /** Zigzag "spring" constraint line between two points. */
++    private void drawSpring(Canvas canvas, float x1, float y1, float x2, float y2) {
++        float density = getResources().getDisplayMetrics().density;
++        float length = (float) Math.hypot(x2 - x1, y2 - y1);
++        if (length < 14f * density) {
++            canvas.drawLine(x1, y1, x2, y2, springPaint);
++            return;
++        }
++        float ux = (x2 - x1) / length;
++        float uy = (y2 - y1) / length;
++        float px = -uy;
++        float py = ux;
++        float lead = Math.min(10f * density, length * 0.2f);
++        float amp = 4.5f * density;
++        int coils = Math.max(3, Math.round((length - lead * 2f) / (9f * density)));
++        springPath.reset();
++        springPath.moveTo(x1, y1);
++        springPath.lineTo(x1 + ux * lead, y1 + uy * lead);
++        for (int i = 1; i <= coils; i++) {
++            float t = lead + (length - lead * 2f) * i / (coils + 1f);
++            float side = (i % 2 == 0) ? amp : -amp;
++            springPath.lineTo(x1 + ux * t + px * side, y1 + uy * t + py * side);
++        }
++        springPath.lineTo(x2 - ux * lead, y2 - uy * lead);
++        springPath.lineTo(x2, y2);
++        canvas.drawPath(springPath, springPaint);
++        // Arrow head at the parent edge, like ConstraintLayout.
++        float ah = 7f * density;
++        springPath.reset();
++        springPath.moveTo(x2, y2);
++        springPath.lineTo(x2 - ux * ah + px * ah * 0.55f,
++                y2 - uy * ah + py * ah * 0.55f);
++        springPath.lineTo(x2 - ux * ah - px * ah * 0.55f,
++                y2 - uy * ah - py * ah * 0.55f);
++        springPath.close();
++        Paint fill = new Paint(springPaint);
++        fill.setStyle(Paint.Style.FILL);
++        canvas.drawPath(springPath, fill);
++    }
++
++    @Override
++    protected void onDraw(Canvas canvas) {
++        super.onDraw(canvas);
++        if (selected == null || viewPane == null) return;
++        RectF rect = selectedRect();
++        if (rect == null) return;
++        RectF parent = parentRect();
++        float density = getResources().getDisplayMetrics().density;
++
++        if (parent != null) {
++            // Constraint springs from each side to the parent edges.
++            drawSpring(canvas, rect.left, rect.centerY(), parent.left, rect.centerY());
++            drawSpring(canvas, rect.right, rect.centerY(), parent.right, rect.centerY());
++            drawSpring(canvas, rect.centerX(), rect.top, rect.centerX(), parent.top);
++            drawSpring(canvas, rect.centerX(), rect.bottom, rect.centerX(), parent.bottom);
++
++            // Center guides: shown while snapped/centered in the parent.
++            float tolerance = 2.5f * density;
++            boolean centeredH = guideHorizontal
++                    || Math.abs(rect.centerX() - parent.centerX()) <= tolerance;
++            boolean centeredV = guideVertical
++                    || Math.abs(rect.centerY() - parent.centerY()) <= tolerance;
++            if (centeredH) {
++                canvas.drawLine(parent.centerX(), parent.top,
++                        parent.centerX(), parent.bottom, guidePaint);
++            }
++            if (centeredV) {
++                canvas.drawLine(parent.left, parent.centerY(),
++                        parent.right, parent.centerY(), guidePaint);
++            }
++        }
++
++        canvas.drawRect(rect, boxPaint);
++
++        float handleRadius = 6f * density;
++        for (int handle = 0; handle < 8; handle++) {
++            float[] center = handleCenter(rect, handle);
++            canvas.drawCircle(center[0], center[1], handleRadius, handleFill);
++            canvas.drawCircle(center[0], center[1], handleRadius, handleStroke);
++        }
++
++        // Live size label above the widget, like "194 x 311 dp".
++        View view = (View) selected;
++        int widthDp = Math.round(view.getWidth() / density);
++        int heightDp = Math.round(view.getHeight() / density);
++        if (selected.getBean() != null && selected.getBean().layout != null) {
++            if (selected.getBean().layout.width > 0) {
++                widthDp = selected.getBean().layout.width;
++            }
++            if (selected.getBean().layout.height > 0) {
++                heightDp = selected.getBean().layout.height;
++            }
++        }
++        String label = widthDp + " \u00d7 " + heightDp + " dp";
++        float textWidth = labelPaint.measureText(label);
++        float labelWidth = textWidth + 18f * density;
++        float labelHeight = 24f * density;
++        float labelLeft = Math.max(4f * density,
++                Math.min(rect.centerX() - labelWidth / 2f,
++                        getWidth() - labelWidth - 4f * density));
++        float labelTop = rect.top - labelHeight - 10f * density;
++        if (labelTop < 4f * density) labelTop = rect.bottom + 10f * density;
++        RectF labelRect = new RectF(labelLeft, labelTop,
++                labelLeft + labelWidth, labelTop + labelHeight);
++        canvas.drawRoundRect(labelRect, labelHeight / 2f, labelHeight / 2f,
++                labelBgPaint);
++        Paint.FontMetrics fm = labelPaint.getFontMetrics();
++        float baseline = labelRect.centerY() - (fm.ascent + fm.descent) / 2f;
++        canvas.drawText(label, labelRect.centerX(), baseline, labelPaint);
++    }
++}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
-index 50143ae..0ae5eed 100644
+index 50143ae..d7af5b9 100644
 --- a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 @@ -3,6 +3,7 @@ package com.besome.sketch.editor.view;
@@ -10362,7 +10691,7 @@ index 50143ae..0ae5eed 100644
      private String a;
      private LinearLayout aa;
      private String b;
-@@ -105,9 +121,35 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -105,9 +121,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
      private ImageView imgPhoneTopBg;
      private LinearLayout toolbar;
      private ViewPane viewPane;
@@ -10385,6 +10714,17 @@ index 50143ae..0ae5eed 100644
 +    private float lastPinchFocusX;
 +    private float lastPinchFocusY;
 +    private ForgeBlueprintOverlay blueprintOverlay;
++    private ForgeSelectionOverlay selectionOverlay;
++    // Infinyte: direct drag/resize of the selected widget (reference video).
++    private int selectionHandle = ForgeSelectionOverlay.HANDLE_NONE;
++    private boolean selectionMoving;
++    private boolean selectionMoveCandidate;
++    private float selectionDownX;
++    private float selectionDownY;
++    private int selectionStartWidthDp;
++    private int selectionStartHeightDp;
++    private int selectionStartMarginLeft;
++    private int selectionStartMarginTop;
 +    private boolean blueprintMode;
 +    private boolean showAllRelations;
      private Vibrator vibrator;
@@ -10398,7 +10738,15 @@ index 50143ae..0ae5eed 100644
      private float posInitX = 0;
      private float posInitY = 0;
      private int minDist = 0;
-@@ -267,7 +309,146 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -198,6 +251,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+             selectedItem.setSelection(false);
+             selectedItem = null;
+         }
++        refreshSelectionOverlay();
+         if (widgetSelectedListener != null) widgetSelectedListener.a(false, "");
+     }
+ 
+@@ -267,7 +321,151 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          if (isLayoutChanged) a();
      }
  
@@ -10428,6 +10776,9 @@ index 50143ae..0ae5eed 100644
 +                lastPinchFocusY = (event.getY(0) + event.getY(1)) / 2f;
 +                // Cancel any single-finger drag/selection in progress.
 +                handler.removeCallbacks(longPressRunnable);
++                selectionHandle = ForgeSelectionOverlay.HANDLE_NONE;
++                selectionMoving = false;
++                selectionMoveCandidate = false;
 +                isDragged = false;
 +                dummyView.setDummyVisibility(View.GONE);
 +                viewPane.clearViews();
@@ -10450,6 +10801,8 @@ index 50143ae..0ae5eed 100644
 +            pinchZooming = false;
 +            return true;
 +        }
++        // Infinyte: drag the selected widget / resize by its handles.
++        if (handleSelectionTouch(event)) return true;
 +        // One finger outside the screen (frame/background) moves the phone;
 +        // a swipe inside the screen switches Activity. No conflict.
 +        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -10545,7 +10898,7 @@ index 50143ae..0ae5eed 100644
      public boolean onTouch(View view, MotionEvent motionEvent) {
          String str;
          int actionMasked = motionEvent.getActionMasked();
-@@ -498,6 +679,87 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -498,6 +696,87 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
      }
  
@@ -10633,7 +10986,7 @@ index 50143ae..0ae5eed 100644
      private void initialize(Context context) {
          wB.a(context, this, R.layout.view_editor);
  
-@@ -508,7 +770,29 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -508,7 +787,29 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          deleteText = findViewById(R.id.text_delete);
          deleteView = findViewById(R.id.delete_view);
          FrameLayout shape = findViewById(R.id.shape);
@@ -10663,7 +11016,7 @@ index 50143ae..0ae5eed 100644
  
          addPaletteGroupItems();
  
-@@ -525,8 +809,36 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -525,8 +826,36 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          aa.setOrientation(LinearLayout.VERTICAL);
          aa.setGravity(Gravity.CENTER);
          aa.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, displayHeight));
@@ -10700,7 +11053,7 @@ index 50143ae..0ae5eed 100644
          bgStatus = new LinearLayout(context);
          bgStatus.setBackgroundColor(0xff0084c2);
          bgStatus.setOrientation(LinearLayout.HORIZONTAL);
-@@ -562,15 +874,38 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -562,15 +891,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          tvToolbar.setPadding((int) (dip * 16f), 0, 0, 0);
          tvToolbar.setGravity(Gravity.CENTER_VERTICAL);
          tvToolbar.setTextSize(15f);
@@ -10732,17 +11085,25 @@ index 50143ae..0ae5eed 100644
 +        blueprintOverlay.attach(viewPane, shape);
 +        blueprintOverlay.setVisibility(View.GONE);
 +        addView(blueprintOverlay);
++        // Infinyte: selection handles/springs/size label over the preview.
++        selectionOverlay = new ForgeSelectionOverlay(context);
++        selectionOverlay.setLayoutParams(new RelativeLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
++        selectionOverlay.attach(viewPane, shape);
++        selectionOverlay.setVisibility(View.GONE);
++        addView(selectionOverlay);
 +        applyPhoneLying(false);
 +        getViewTreeObserver().addOnGlobalLayoutListener(() -> {
 +            if (blueprintOverlay.getVisibility() == View.VISIBLE) {
 +                blueprintOverlay.refresh(selectedItem != null
 +                        ? selectedItem.getBean().id : null);
 +            }
++            refreshSelectionOverlay();
 +        });
  
          vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
          useVibrate = new DB(context, "P12").a("P12I0", true);
-@@ -800,10 +1135,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -800,10 +1160,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
      private void b(boolean z, boolean isCustomWidget) {
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
@@ -10755,7 +11116,7 @@ index 50143ae..0ae5eed 100644
              setDeleteViewIconAndTextUi(false);
          }
          deleteView.bringToFront();
-@@ -845,6 +1180,90 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -845,6 +1205,105 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
              T = false;
          }
          isLayoutChanged = true;
@@ -10775,6 +11136,7 @@ index 50143ae..0ae5eed 100644
 +            blueprintOverlay.setModes(blueprint, relations,
 +                    selectedItem != null ? selectedItem.getBean().id : null);
 +            blueprintOverlay.bringToFront();
++            refreshSelectionOverlay();
 +            if (previewZoomBar != null) previewZoomBar.bringToFront();
 +        }
 +    }
@@ -10806,14 +11168,26 @@ index 50143ae..0ae5eed 100644
 +            blueprintOverlay.setPivotY(shapeLayout.getTop()
 +                    + shapeLayout.getHeight() * 0.62f);
 +        }
++        if (selectionOverlay != null) {
++            selectionOverlay.setCameraDistance(
++                    9000f * getResources().getDisplayMetrics().density);
++            selectionOverlay.setPivotX(shapeLayout.getLeft()
++                    + shapeLayout.getWidth() / 2f);
++            selectionOverlay.setPivotY(shapeLayout.getTop()
++                    + shapeLayout.getHeight() * 0.62f);
++        }
 +        if (animate) {
 +            shapeLayout.animate().rotationX(rotation).setDuration(420).start();
 +            if (blueprintOverlay != null) {
 +                blueprintOverlay.animate().rotationX(rotation).setDuration(420).start();
 +            }
++            if (selectionOverlay != null) {
++                selectionOverlay.animate().rotationX(rotation).setDuration(420).start();
++            }
 +        } else {
 +            shapeLayout.setRotationX(rotation);
 +            if (blueprintOverlay != null) blueprintOverlay.setRotationX(rotation);
++            if (selectionOverlay != null) selectionOverlay.setRotationX(rotation);
 +        }
 +    }
 +
@@ -10834,6 +11208,7 @@ index 50143ae..0ae5eed 100644
 +        if (itemView == null) return false;
 +        a(itemView, true);
 +        if (blueprintOverlay != null) blueprintOverlay.refresh(id);
++        refreshSelectionOverlay();
 +        return true;
 +    }
 +
@@ -10843,10 +11218,19 @@ index 50143ae..0ae5eed 100644
 +            blueprintOverlay.refresh(selectedItem != null
 +                    ? selectedItem.getBean().id : null);
 +        }
++        refreshSelectionOverlay();
      }
  
      public void updateSelection(String tag) {
-@@ -868,27 +1287,51 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -858,6 +1317,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+         }
+         itemView.setSelection(true);
+         selectedItem = itemView;
++        refreshSelectionOverlay();
+     }
+ 
+     private void a() {
+@@ -868,27 +1328,51 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          displayWidth = getResources().getDisplayMetrics().widthPixels;
          displayHeight = getResources().getDisplayMetrics().heightPixels;
          boolean isLandscapeMode = displayWidth > displayHeight;
@@ -10909,7 +11293,7 @@ index 50143ae..0ae5eed 100644
          if (bgStatus.getVisibility() == View.VISIBLE) {
              bgStatus.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, statusBarHeight));
              bgStatus.setScaleX(var3);
-@@ -927,6 +1370,47 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -927,6 +1411,47 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          var11 = var5;
          viewPane.setX(var10);
          viewPane.setY(var8 - (int) ((var11 - var3 * var11) / 2.0F));
@@ -10957,7 +11341,7 @@ index 50143ae..0ae5eed 100644
          isLayoutChanged = false;
      }
  
-@@ -1029,6 +1513,14 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -1029,6 +1554,14 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          for (ViewBean view : arrayList) {
              createAndAddView(view);
          }
@@ -10972,7 +11356,226 @@ index 50143ae..0ae5eed 100644
      }
  
      public void addFab(ViewBean viewBean) {
-@@ -1067,10 +1559,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -1041,11 +1574,218 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+         }
+         selectedItem = syVar;
+         selectedItem.setSelection(true);
++        refreshSelectionOverlay();
+         if (widgetSelectedListener != null) {
+             widgetSelectedListener.a(z, selectedItem.getBean().id);
+         }
+     }
+ 
++
++    /** Infinyte: keep the selection overlay glued to the selected widget. */
++    private void refreshSelectionOverlay() {
++        if (selectionOverlay == null) return;
++        ItemView item = selectedItem;
++        if (item != null && (item.getFixed() || item.getBean() == null
++                || "_fab".equals(item.getBean().id)
++                || "root".equals(item.getBean().id))) {
++            item = null;
++        }
++        selectionOverlay.setSelected(item);
++        if (item != null) {
++            selectionOverlay.bringToFront();
++            if (previewZoomBar != null) previewZoomBar.bringToFront();
++            if (togglePaletteButton != null) togglePaletteButton.bringToFront();
++        }
++    }
++
++    private boolean isSelectionEditable() {
++        return selectedItem != null && !selectedItem.getFixed()
++                && selectedItem.getBean() != null
++                && selectedItem.getBean().layout != null
++                && !"_fab".equals(selectedItem.getBean().id)
++                && !"root".equals(selectedItem.getBean().id)
++                && selectionOverlay != null && viewPane != null;
++    }
++
++    /**
++     * Infinyte: one finger on a handle resizes, one finger on the selected
++     * widget moves it (margins), snapping to the parent center with guides.
++     * Taps and long-press keep the existing select/drag-to-reparent flow.
++     */
++    private boolean handleSelectionTouch(MotionEvent event) {
++        int action = event.getActionMasked();
++        if (action == MotionEvent.ACTION_DOWN) {
++            selectionHandle = ForgeSelectionOverlay.HANDLE_NONE;
++            selectionMoving = false;
++            selectionMoveCandidate = false;
++            if (!isSelectionEditable()) return false;
++            int handle = selectionOverlay.hitHandle(event.getX(), event.getY());
++            android.graphics.RectF rect = selectionOverlay.selectedRect();
++            boolean inside = rect != null && rect.contains(event.getX(), event.getY());
++            if (handle == ForgeSelectionOverlay.HANDLE_NONE && !inside) return false;
++            selectionDownX = event.getX();
++            selectionDownY = event.getY();
++            float density = getResources().getDisplayMetrics().density;
++            View view = (View) selectedItem;
++            ViewBean bean = selectedItem.getBean();
++            selectionStartWidthDp = bean.layout.width > 0
++                    ? bean.layout.width : Math.round(view.getWidth() / density);
++            selectionStartHeightDp = bean.layout.height > 0
++                    ? bean.layout.height : Math.round(view.getHeight() / density);
++            selectionStartMarginLeft = bean.layout.marginLeft;
++            selectionStartMarginTop = bean.layout.marginTop;
++            if (handle != ForgeSelectionOverlay.HANDLE_NONE) {
++                selectionHandle = handle;
++                handler.removeCallbacks(longPressRunnable);
++                return true;
++            }
++            selectionMoveCandidate = true;
++            return false;
++        }
++        boolean active = selectionHandle != ForgeSelectionOverlay.HANDLE_NONE
++                || selectionMoving;
++        if (action == MotionEvent.ACTION_MOVE) {
++            if (!active && selectionMoveCandidate && isSelectionEditable()
++                    && Math.hypot(event.getX() - selectionDownX,
++                            event.getY() - selectionDownY) > minDist) {
++                selectionMoving = true;
++                active = true;
++                handler.removeCallbacks(longPressRunnable);
++                currentTouchedView = null;
++            }
++            if (!active || !isSelectionEditable()) return false;
++            applySelectionDrag(event.getX() - selectionDownX,
++                    event.getY() - selectionDownY);
++            return true;
++        }
++        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
++            boolean wasActive = active;
++            selectionMoveCandidate = false;
++            if (!wasActive) return false;
++            selectionHandle = ForgeSelectionOverlay.HANDLE_NONE;
++            selectionMoving = false;
++            if (selectionOverlay != null) selectionOverlay.setGuides(false, false);
++            if (action == MotionEvent.ACTION_UP && isSelectionEditable()) {
++                // Persist + history, then reselect the refreshed item.
++                ViewBean bean = selectedItem.getBean();
++                ItemView refreshed = b(bean, true);
++                ItemView updated = e(bean);
++                if (updated != null) refreshed = updated;
++                if (refreshed != null) {
++                    a(refreshed, true);
++                } else {
++                    refreshSelectionOverlay();
++                }
++            } else {
++                refreshSelectionOverlay();
++            }
++            return true;
++        }
++        return active;
++    }
++
++    private void applySelectionDrag(float dxPx, float dyPx) {
++        ViewBean bean = selectedItem.getBean();
++        View view = (View) selectedItem;
++        float density = getResources().getDisplayMetrics().density;
++        float scale = Math.max(0.05f, viewPane.getScaleX());
++        int dxDp = Math.round(dxPx / scale / density);
++        int dyDp = Math.round(dyPx / scale / density);
++        int minDp = 16;
++        if (selectionMoving) {
++            int marginLeft = selectionStartMarginLeft + dxDp;
++            int marginTop = selectionStartMarginTop + dyDp;
++            // Snap to the parent center (guides), like the reference.
++            boolean guideH = false;
++            boolean guideV = false;
++            View parent = view.getParent() instanceof View
++                    ? (View) view.getParent() : null;
++            if (parent != null && parent.getWidth() > 0) {
++                int parentWidthDp = Math.round(parent.getWidth() / density);
++                int parentHeightDp = Math.round(parent.getHeight() / density);
++                int centeredLeft = (parentWidthDp - selectionStartWidthDp) / 2;
++                int centeredTop = (parentHeightDp - selectionStartHeightDp) / 2;
++                if (Math.abs(marginLeft - centeredLeft) <= 6) {
++                    marginLeft = centeredLeft;
++                    guideH = true;
++                }
++                if (Math.abs(marginTop - centeredTop) <= 6) {
++                    marginTop = centeredTop;
++                    guideV = true;
++                }
++            }
++            bean.layout.marginLeft = Math.max(0, marginLeft);
++            bean.layout.marginTop = Math.max(0, marginTop);
++            // Free position now: drop center rules that would fight margins.
++            if (bean.parentAttributes != null) {
++                bean.parentAttributes.remove("android:layout_centerHorizontal");
++                bean.parentAttributes.remove("android:layout_centerVertical");
++                bean.parentAttributes.remove("android:layout_centerInParent");
++            }
++            bean.layout.layoutGravity &= ~(android.view.Gravity.CENTER_HORIZONTAL
++                    | android.view.Gravity.CENTER_VERTICAL);
++            if (selectionOverlay != null) selectionOverlay.setGuides(guideH, guideV);
++        } else {
++            int width = selectionStartWidthDp;
++            int height = selectionStartHeightDp;
++            int marginLeft = selectionStartMarginLeft;
++            int marginTop = selectionStartMarginTop;
++            switch (selectionHandle) {
++                case ForgeSelectionOverlay.HANDLE_LEFT,
++                     ForgeSelectionOverlay.HANDLE_TOP_LEFT,
++                     ForgeSelectionOverlay.HANDLE_BOTTOM_LEFT -> {
++                    width = Math.max(minDp, selectionStartWidthDp - dxDp);
++                    marginLeft = selectionStartMarginLeft
++                            + (selectionStartWidthDp - width);
++                }
++                case ForgeSelectionOverlay.HANDLE_RIGHT,
++                     ForgeSelectionOverlay.HANDLE_TOP_RIGHT,
++                     ForgeSelectionOverlay.HANDLE_BOTTOM_RIGHT ->
++                        width = Math.max(minDp, selectionStartWidthDp + dxDp);
++                default -> { }
++            }
++            switch (selectionHandle) {
++                case ForgeSelectionOverlay.HANDLE_TOP,
++                     ForgeSelectionOverlay.HANDLE_TOP_LEFT,
++                     ForgeSelectionOverlay.HANDLE_TOP_RIGHT -> {
++                    height = Math.max(minDp, selectionStartHeightDp - dyDp);
++                    marginTop = selectionStartMarginTop
++                            + (selectionStartHeightDp - height);
++                }
++                case ForgeSelectionOverlay.HANDLE_BOTTOM,
++                     ForgeSelectionOverlay.HANDLE_BOTTOM_LEFT,
++                     ForgeSelectionOverlay.HANDLE_BOTTOM_RIGHT ->
++                        height = Math.max(minDp, selectionStartHeightDp + dyDp);
++                default -> { }
++            }
++            bean.layout.width = width;
++            bean.layout.height = height;
++            bean.layout.marginLeft = Math.max(0, marginLeft);
++            bean.layout.marginTop = Math.max(0, marginTop);
++        }
++        // Live preview: same LayoutParams the bean will regenerate.
++        ViewGroup.LayoutParams params = view.getLayoutParams();
++        if (params != null) {
++            if (bean.layout.width > 0) {
++                params.width = Math.round(bean.layout.width * density);
++            }
++            if (bean.layout.height > 0) {
++                params.height = Math.round(bean.layout.height * density);
++            }
++            if (params instanceof ViewGroup.MarginLayoutParams margins) {
++                margins.leftMargin = Math.round(bean.layout.marginLeft * density);
++                margins.topMargin = Math.round(bean.layout.marginTop * density);
++                margins.rightMargin = Math.round(bean.layout.marginRight * density);
++                margins.bottomMargin = Math.round(bean.layout.marginBottom * density);
++            }
++            view.setLayoutParams(params);
++        }
++        view.requestLayout();
++        if (selectionOverlay != null) {
++            selectionOverlay.post(selectionOverlay::refresh);
++        }
++    }
++
+     private boolean hitTestIconDelete(float x, float y) {
+         int[] locationOnScreen = new int[2];
+         deleteView.getLocationOnScreen(locationOnScreen);
+@@ -1067,10 +1807,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
