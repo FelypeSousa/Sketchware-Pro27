@@ -39,6 +39,7 @@ h1{font-size:clamp(34px,6vw,54px);margin:18px 0 6px;letter-spacing:-.5px}h1 span
 .btn svg{width:20px;height:20px;fill:currentColor}
 .primary{background:#f26a1b;color:#fff}.primary:hover{background:#d95c12}
 .ghost{background:#fff;color:#2c3038;border:1.5px solid #d8dce4}
+.last-update{display:inline-flex;align-items:center;gap:8px;margin:18px auto 0;padding:8px 16px;border:1px solid #ffd9c2;background:#fff3ea;color:#9a3d08;border-radius:999px;font-size:14px;font-weight:700}.last-update::before{content:"";width:9px;height:9px;border-radius:50%;background:#f26a1b;flex:none}.band .last-update{margin-top:4px;margin-bottom:6px}
 h2{font-size:28px;text-align:center;margin:52px 0 6px}.lead{text-align:center;color:#6a707c;margin:0 auto 24px;max-width:640px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
 .card{background:#fff;border:1px solid #dde1e8;border-radius:22px;padding:24px;box-shadow:0 2px 12px rgba(20,24,40,.04)}
@@ -116,6 +117,7 @@ li.en{display:none}body.english li.pt{display:none}body.english li.en{display:li
 <a class="btn ghost" href="stocks.html"><span class="pt">Stocks — chaves por hora</span><span class="en">Stocks — keys by the hour</span></a>
 <a class="btn ghost" href="https://t.me/+EqYP2Rkm0fs2ZWMx" target="_blank" rel="noopener">Telegram</a>
 </div>
+<p class="last-update" aria-live="polite"><span class="pt">Última atualização: <span data-last-update-pt>carregando…</span></span><span class="en">Last updated: <span data-last-update-en>loading…</span></span></p>
 </header>
 
 <h2 id="recursos"><span class="pt">O que tem no Forge</span><span class="en">Inside Forge</span></h2>
@@ -155,6 +157,7 @@ li.en{display:none}body.english li.pt{display:none}body.english li.en{display:li
 <h2 style="margin-top:0"><span class="pt">Baixe o Sketchware Forge</span><span class="en">Download Sketchware Forge</span></h2>
 <p class="lead pt">APK direto, sempre a build mais recente. Depois entra no grupo do Telegram para novidades, suporte e ideias.</p>
 <p class="lead en">Direct APK, always the latest build. Then join the Telegram group for news, support and ideas.</p>
+<p class="last-update" aria-live="polite"><span class="pt">Última atualização: <span data-last-update-pt>carregando…</span></span><span class="en">Last updated: <span data-last-update-en>loading…</span></span></p>
 <div class="cta">
 <a class="btn primary" href="https://github.com/FelypeSousa/Sketchware-Pro27/releases/download/sketchware-infinyte-latest/Sketchware-Infinyte.apk"><span class="pt">Baixar o APK</span><span class="en">Download the APK</span></a>
 <a class="btn ghost" href="https://t.me/+EqYP2Rkm0fs2ZWMx" target="_blank" rel="noopener">Telegram</a>
@@ -198,6 +201,26 @@ li.en{display:none}body.english li.pt{display:none}body.english li.en{display:li
 function toggleDrawer(open){document.getElementById('drawer').classList.toggle('open',open);document.getElementById('scrim').classList.toggle('open',open);document.body.style.overflow=open?'hidden':'';}
 document.querySelectorAll('.drawer a').forEach(function(a){a.addEventListener('click',function(){toggleDrawer(false);});});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')toggleDrawer(false);});
+(function(){
+  var ptEls=document.querySelectorAll('[data-last-update-pt]');
+  var enEls=document.querySelectorAll('[data-last-update-en]');
+  function setText(els,text){els.forEach(function(el){el.textContent=text;});}
+  fetch('https://api.github.com/repos/FelypeSousa/Sketchware-Pro27/releases/tags/sketchware-infinyte-latest',{headers:{'Accept':'application/vnd.github+json'}})
+    .then(function(r){if(!r.ok)throw new Error('GitHub API '+r.status);return r.json();})
+    .then(function(release){
+      var asset=(release.assets||[]).filter(function(a){return a.name==='Sketchware-Infinyte.apk';})[0];
+      var raw=(asset&&asset.updated_at)||release.updated_at||release.published_at;
+      var date=new Date(raw);
+      if(isNaN(date))throw new Error('Invalid release date');
+      var opts={day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'America/Fortaleza'};
+      setText(ptEls,new Intl.DateTimeFormat('pt-BR',opts).format(date).replace(',',' às'));
+      setText(enEls,new Intl.DateTimeFormat('en-US',opts).format(date)+' (Fortaleza time)');
+    })
+    .catch(function(){
+      setText(ptEls,'data indisponível no momento');
+      setText(enEls,'date unavailable right now');
+    });
+})();
 </script>
 
 </body>
