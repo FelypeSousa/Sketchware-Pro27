@@ -6442,7 +6442,7 @@ index 95151e7..6f36d90 100644
                      binding.editor.setTextSize(editorFontSize);
                  })
 diff --git a/app/src/main/java/com/besome/sketch/design/DesignActivity.java b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
-index eaf71b8..b46080f 100644
+index eaf71b8..c2790ff 100644
 --- a/app/src/main/java/com/besome/sketch/design/DesignActivity.java
 +++ b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
 @@ -63,7 +63,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -6709,13 +6709,13 @@ index eaf71b8..b46080f 100644
 +                    if (stringsTabAdapter != null) {
 +                        stringsTabAdapter.refreshData();
 +                    }
-+                }
+                 }
 +                View viewProperty = findViewById(R.id.view_property);
 +                if (viewProperty != null) {
 +                    // Fora da aba View o painel de propriedades nao pode
 +                    // ficar sobre o FAB "+" nem sobre o Executar.
 +                    viewProperty.setVisibility(position == 0 ? View.VISIBLE : View.GONE);
-                 }
++                }
 +                setupRunButtons();
                  refresh();
                  currentTabNumber = position;
@@ -6780,7 +6780,7 @@ index eaf71b8..b46080f 100644
                      return;
                  }
                  var scheme = filename.endsWith(".xml") ? CodeViewerActivity.SCHEME_XML : CodeViewerActivity.SCHEME_JAVA;
-@@ -877,6 +981,24 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -877,6 +981,29 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
      /**
       * Opens {@link AndroidManifestInjection}.
       */
@@ -6795,7 +6795,12 @@ index eaf71b8..b46080f 100644
 +        }
 +        int next = (index + direction + activities.size()) % activities.size();
 +        projectFile = activities.get(next);
-+        refresh();
++        // Real screen change: reload every tab, not only the visible one.
++        refreshFileSelector();
++        refreshViewTabAdapter();
++        refreshEventTabAdapter();
++        refreshComponentTabAdapter();
++        if (stringsTabAdapter != null) stringsTabAdapter.refreshData();
 +    }
 +
 +    public void openAndroidManifestManager() {
@@ -6805,7 +6810,7 @@ index eaf71b8..b46080f 100644
      void toAndroidManifestManager() {
          if (projectFile == null) return;
          launchActivity(AndroidManifestInjection.class, null, new Pair<>("file_name", currentJavaFileName));
-@@ -1038,6 +1160,8 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1038,6 +1165,8 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          private final LinearLayout progressContainer;
          private final TextView progressText;
          private final LinearProgressIndicator progressBar;
@@ -6814,7 +6819,7 @@ index eaf71b8..b46080f 100644
          public volatile boolean canceled;
          private volatile boolean isBuildFinished;
          private boolean isShowingNotification = false;
-@@ -1050,6 +1174,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1050,6 +1179,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              progressContainer = activity.findViewById(R.id.progress_container);
              progressText = activity.findViewById(R.id.progress_text);
              progressBar = activity.findViewById(R.id.progress);
@@ -6822,7 +6827,7 @@ index eaf71b8..b46080f 100644
          }
  
          public void execute() {
-@@ -1062,6 +1187,9 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1062,6 +1192,9 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              if (activity == null) return;
  
              activity.runOnUiThread(() -> {
@@ -6832,7 +6837,7 @@ index eaf71b8..b46080f 100644
                  updateRunButton(true);
                  activity.r.a("P1I10", true);
                  activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-@@ -1077,7 +1205,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1077,7 +1210,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              try {
                  var q = activity.q;
                  var sc_id = DesignActivity.sc_id;
@@ -6841,7 +6846,7 @@ index eaf71b8..b46080f 100644
                  FileUtil.deleteFile(q.projectMyscPath);
  
                  q.c(activity.getApplicationContext());
-@@ -1098,7 +1226,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1098,7 +1231,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      }
                  }
  
@@ -6850,7 +6855,7 @@ index eaf71b8..b46080f 100644
                  kC kC = jC.d(sc_id);
                  kC.b(q.resDirectoryPath + File.separator + "drawable-xhdpi");
                  kC = jC.d(sc_id);
-@@ -1122,19 +1250,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1122,19 +1255,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6873,7 +6878,7 @@ index eaf71b8..b46080f 100644
                  builder.generateViewBinding();
                  if (canceled) {
                      return;
-@@ -1145,7 +1273,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1145,7 +1278,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6882,7 +6887,7 @@ index eaf71b8..b46080f 100644
                  builder.compileJavaCode();
                  if (canceled) {
                      return;
-@@ -1169,19 +1297,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1169,19 +1302,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      return;
                  }
  
@@ -6905,7 +6910,7 @@ index eaf71b8..b46080f 100644
                  builder.signDebugApk();
                  if (canceled) {
                      return;
-@@ -1190,35 +1318,38 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1190,35 +1323,38 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                  activity.installBuiltApk();
                  isBuildFinished = true;
              } catch (MissingFileException e) {
@@ -6952,7 +6957,7 @@ index eaf71b8..b46080f 100644
                  isBuildFinished = true;
                  LogUtil.e("DesignActivity$BuildTask", "Failed to build project", tr);
                  activity.indicateCompileErrorOccurred(Log.getStackTraceString(tr));
-@@ -1240,8 +1371,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1240,8 +1376,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                      updateNotification(progress + " (" + step + " / " + totalSteps + ")");
                  }
                  progressText.setText(progress);
@@ -6965,7 +6970,7 @@ index eaf71b8..b46080f 100644
                  Log.d("DesignActivity$BuildTask", step + " / " + totalSteps);
              });
          }
-@@ -1256,8 +1390,18 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1256,8 +1395,18 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                          notificationManager.cancel(notificationId);
                          isShowingNotification = false;
                      }
@@ -6986,7 +6991,7 @@ index eaf71b8..b46080f 100644
                      activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                  }
              });
-@@ -1265,7 +1409,8 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1265,7 +1414,8 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
          public void cancelBuild() {
              canceled = true;
@@ -6996,7 +7001,7 @@ index eaf71b8..b46080f 100644
              if (isShowingNotification) {
                  notificationManager.cancel(notificationId);
                  isShowingNotification = false;
-@@ -1287,11 +1432,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1287,11 +1437,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
                  NotificationCompat.Builder builder = new NotificationCompat.Builder(activity, CHANNEL_ID)
                          .setSmallIcon(R.drawable.ic_mtrl_code)
@@ -7010,7 +7015,7 @@ index eaf71b8..b46080f 100644
  
                  notificationManager.notify(notificationId, builder.build());
                  isShowingNotification = true;
-@@ -1304,7 +1449,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1304,7 +1454,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
  
              NotificationCompat.Builder builder = new NotificationCompat.Builder(activity, CHANNEL_ID)
                      .setSmallIcon(R.drawable.ic_mtrl_code)
@@ -7019,7 +7024,7 @@ index eaf71b8..b46080f 100644
                      .setContentText(progress)
                      .setOngoing(true)
                      .setProgress(0, 0, true)
-@@ -1326,7 +1471,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1326,7 +1476,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              if (activity == null) return;
  
              CharSequence name = "Build Notifications";
@@ -7028,7 +7033,7 @@ index eaf71b8..b46080f 100644
              int importance = NotificationManager.IMPORTANCE_LOW;
              NotificationChannel channel = new NotificationChannel(CHANNEL_ID, name, importance);
              channel.setDescription(description);
-@@ -1497,12 +1642,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1497,12 +1647,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
              labels = new String[]{
                      Helper.getResString(R.string.design_tab_title_view),
                      Helper.getResString(R.string.design_tab_title_event),
@@ -7044,7 +7049,7 @@ index eaf71b8..b46080f 100644
          }
  
          @Override
-@@ -1518,8 +1664,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1518,8 +1669,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                  viewTabAdapter = (ViewEditorFragment) fragment;
              } else if (position == 1) {
                  eventTabAdapter = (rs) fragment;
@@ -7056,7 +7061,7 @@ index eaf71b8..b46080f 100644
              }
  
              return fragment;
-@@ -1530,8 +1678,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+@@ -1530,8 +1683,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
          public Fragment getItem(int position) {
              if (position == 0) {
                  return new ViewEditorFragment();
@@ -10273,7 +10278,7 @@ index 0000000..71b9f65
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
-index 50143ae..ff007d1 100644
+index 50143ae..6dc6792 100644
 --- a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 @@ -3,6 +3,7 @@ package com.besome.sketch.editor.view;
@@ -10327,10 +10332,13 @@ index 50143ae..ff007d1 100644
      private String a;
      private LinearLayout aa;
      private String b;
-@@ -105,9 +121,26 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -105,9 +121,29 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
      private ImageView imgPhoneTopBg;
      private LinearLayout toolbar;
      private ViewPane viewPane;
++    private FrameLayout screenClip;
++    private float swipeClipHeight;
++    private boolean swipeAnimating;
 +    private ForgePhoneFrameView phoneFrameBehind;
 +    private ForgePhoneFrameView phoneFrameOverlay;
 +    private ForgePreviewChargerView previewCharger;
@@ -10354,7 +10362,7 @@ index 50143ae..ff007d1 100644
      private float posInitX = 0;
      private float posInitY = 0;
      private int minDist = 0;
-@@ -267,7 +300,90 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -267,7 +303,106 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          if (isLayoutChanged) a();
      }
  
@@ -10423,29 +10431,45 @@ index 50143ae..ff007d1 100644
 +        return super.dispatchTouchEvent(event);
 +    }
 +
-+    /** Only the inner screen (status+Toolbar+content) slides; the phone frame stays. */
++    /**
++     * Only Toolbar+content slide, clipped inside the phone screen below the
++     * fixed status bar; the frame and status bar stay still. The inner views
++     * are positioned with setX/setY (translation), so animate relative to
++     * their current translationY and by the scaled clip height — never to
++     * an absolute unscaled height, which threw them out of the frame.
++     */
 +    private void animateScreenSwipe(int direction) {
-+        if (toolbar == null || viewPane == null) { screenSwipeListener.onScreenSwipe(direction); return; }
-+        if (shapeLayout != null) shapeLayout.setClipChildren(true);
-+        float h = Math.max(viewPane.getHeight(), 1);
++        if (toolbar == null || viewPane == null || screenSwipeListener == null) return;
++        if (swipeAnimating) return;
++        swipeAnimating = true;
++        float h = swipeClipHeight > 0 ? swipeClipHeight
++                : Math.max(viewPane.getHeight() * viewPane.getScaleY(), 1f);
 +        float out = direction > 0 ? -h : h;
-+        android.view.View[] inner = {bgStatus, toolbar, viewPane};
-+        for (android.view.View v : inner) if (v != null) v.animate().cancel();
-+        viewPane.animate().translationY(out).setDuration(220)
++        float baseToolbar = toolbar.getTranslationY();
++        float basePane = viewPane.getTranslationY();
++        toolbar.animate().cancel();
++        viewPane.animate().cancel();
++        toolbar.animate().translationY(baseToolbar + out).setDuration(220).start();
++        viewPane.animate().translationY(basePane + out).setDuration(220)
 +            .withEndAction(() -> {
++                // Real screen change: View/Event/Component/Strings all reload.
 +                screenSwipeListener.onScreenSwipe(direction);
-+                for (android.view.View v : inner) if (v != null) v.setTranslationY(-out);
-+                for (android.view.View v : inner) if (v != null)
-+                    v.animate().translationY(0f).setDuration(220).start();
++                toolbar.setTranslationY(baseToolbar - out);
++                viewPane.setTranslationY(basePane - out);
++                toolbar.animate().translationY(baseToolbar).setDuration(220).start();
++                viewPane.animate().translationY(basePane).setDuration(220)
++                    .withEndAction(() -> {
++                        swipeAnimating = false;
++                        isLayoutChanged = true;
++                        requestLayout();
++                    }).start();
 +            }).start();
-+        if (toolbar != null) toolbar.animate().translationY(out).setDuration(220).start();
-+        if (bgStatus != null) bgStatus.animate().translationY(out).setDuration(220).start();
 +    }
 +
      public boolean onTouch(View view, MotionEvent motionEvent) {
          String str;
          int actionMasked = motionEvent.getActionMasked();
-@@ -498,6 +614,87 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -498,6 +633,87 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
      }
  
@@ -10533,7 +10557,7 @@ index 50143ae..ff007d1 100644
      private void initialize(Context context) {
          wB.a(context, this, R.layout.view_editor);
  
-@@ -508,7 +705,29 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -508,7 +724,29 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          deleteText = findViewById(R.id.text_delete);
          deleteView = findViewById(R.id.delete_view);
          FrameLayout shape = findViewById(R.id.shape);
@@ -10563,7 +10587,7 @@ index 50143ae..ff007d1 100644
  
          addPaletteGroupItems();
  
-@@ -525,6 +744,22 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -525,8 +763,36 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          aa.setOrientation(LinearLayout.VERTICAL);
          aa.setGravity(Gravity.CENTER);
          aa.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, displayHeight));
@@ -10585,8 +10609,22 @@ index 50143ae..ff007d1 100644
 +        shape.addView(phoneFrameBehind);
          shape.addView(aa);
  
++        // Infinyte: clip container for Toolbar+content only. It fills the
++        // shape (same coordinates as before) but its clipBounds are set to
++        // the phone screen rect below the status bar in a(), so a swipe
++        // slide can never escape the frame. The status bar is added after
++        // it, outside the clip, and stays fixed.
++        screenClip = new FrameLayout(context);
++        screenClip.setLayoutParams(new FrameLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
++        screenClip.setClipChildren(true);
++        screenClip.setClipToPadding(false);
++        shape.addView(screenClip);
++
          bgStatus = new LinearLayout(context);
-@@ -562,7 +797,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+         bgStatus.setBackgroundColor(0xff0084c2);
+         bgStatus.setOrientation(LinearLayout.HORIZONTAL);
+@@ -562,15 +828,38 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          tvToolbar.setPadding((int) (dip * 16f), 0, 0, 0);
          tvToolbar.setGravity(Gravity.CENTER_VERTICAL);
          tvToolbar.setTextSize(15f);
@@ -10594,11 +10632,14 @@ index 50143ae..ff007d1 100644
 +        tvToolbar.setText(R.string.infinyte_i18n_toolbar);
          tvToolbar.setTypeface(null, Typeface.BOLD);
          toolbar.addView(tvToolbar);
-         shape.addView(toolbar);
-@@ -571,6 +806,29 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+-        shape.addView(toolbar);
++        screenClip.addView(toolbar);
+ 
+         viewPane = new ViewPane(getContext());
          viewPane.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, displayHeight));
          viewPane.setOnTouchListener(this);
-         shape.addView(viewPane);
+-        shape.addView(viewPane);
++        screenClip.addView(viewPane);
 +        phoneFrameOverlay = new ForgePhoneFrameView(context,
 +                ForgePhoneFrameView.LAYER_OVERLAY);
 +        phoneFrameOverlay.setLayoutParams(new FrameLayout.LayoutParams(
@@ -10625,7 +10666,7 @@ index 50143ae..ff007d1 100644
  
          vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
          useVibrate = new DB(context, "P12").a("P12I0", true);
-@@ -800,10 +1058,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -800,10 +1089,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
      private void b(boolean z, boolean isCustomWidget) {
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
@@ -10638,7 +10679,7 @@ index 50143ae..ff007d1 100644
              setDeleteViewIconAndTextUi(false);
          }
          deleteView.bringToFront();
-@@ -847,6 +1105,88 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -847,6 +1136,88 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          isLayoutChanged = true;
      }
  
@@ -10727,7 +10768,7 @@ index 50143ae..ff007d1 100644
      public void updateSelection(String tag) {
          ItemView syVar;
          ItemView itemView = viewPane.findItemViewByTag(tag);
-@@ -868,27 +1208,51 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -868,27 +1239,51 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          displayWidth = getResources().getDisplayMetrics().widthPixels;
          displayHeight = getResources().getDisplayMetrics().heightPixels;
          boolean isLandscapeMode = displayWidth > displayHeight;
@@ -10790,7 +10831,7 @@ index 50143ae..ff007d1 100644
          if (bgStatus.getVisibility() == View.VISIBLE) {
              bgStatus.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, statusBarHeight));
              bgStatus.setScaleX(var3);
-@@ -927,6 +1291,37 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -927,6 +1322,46 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          var11 = var5;
          viewPane.setX(var10);
          viewPane.setY(var8 - (int) ((var11 - var3 * var11) / 2.0F));
@@ -10820,6 +10861,15 @@ index 50143ae..ff007d1 100644
 +                    screenBottom - screenTop, bezel, cornerRadius);
 +            phoneFrameOverlay.setScreenRect(left, screenTop, phoneWidth,
 +                    screenBottom - screenTop, bezel, cornerRadius);
++            // Clip Toolbar+content to the screen below the fixed status bar.
++            if (screenClip != null) {
++                float clipTop = bgStatus.getVisibility() == View.VISIBLE
++                        ? screenTop + statusBarHeight * var3 : screenTop;
++                swipeClipHeight = Math.max(screenBottom - clipTop, 1f);
++                screenClip.setClipBounds(new android.graphics.Rect(
++                        left, Math.round(clipTop),
++                        left + phoneWidth, Math.round(screenBottom)));
++            }
 +            if (previewCharger != null) {
 +                previewCharger.setPhoneRect(left, screenTop, phoneWidth,
 +                        screenBottom - screenTop, bezel);
@@ -10828,7 +10878,7 @@ index 50143ae..ff007d1 100644
          isLayoutChanged = false;
      }
  
-@@ -1067,10 +1462,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -1067,10 +1502,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
