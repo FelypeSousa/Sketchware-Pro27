@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index c13ebca..343bfed 100644
+index c13ebca..59e4c63 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -16,7 +16,7 @@ android {
@@ -20,20 +20,22 @@ index c13ebca..343bfed 100644
              proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
              signingConfig = signingConfigs.debug
          }
-@@ -54,6 +56,12 @@ android {
+@@ -54,6 +56,14 @@ android {
      }
  
      androidResources {
 +        // Prebuilt jar classes reference resources by hardcoded id, so ids
 +        // must stay stable. The stable-ids file entries are prefixed with
-+        // the applicationId (com.infinyte.sketchware): with the upstream
-+        // pro.sketchware prefix AAPT2 silently ignores them after the
-+        // applicationId change and reassigns ids, crashing e.g.
-+        // a.a.a.xw inflating layout/fr_manage_view_list (0x7f0b0072).
++        // the applicationId (com.infinyte.forgestudio): with any other
++        // prefix AAPT2 silently ignores them after an applicationId
++        // change and reassigns ids, crashing e.g. a.a.a.xw inflating
++        // layout/fr_manage_view_list (0x7f0b0072) or a.a.a.xB resolving
++        // string/root_spec_common_when (0x7f0e082a). Keep the prefix in
++        // public-stable-ids.txt in sync with applicationId above.
          additionalParameters.addAll("--stable-ids", "${rootDir}/public-stable-ids.txt")
      }
  
-@@ -123,6 +131,11 @@ dependencies {
+@@ -123,6 +133,11 @@ dependencies {
      implementation "com.github.Iyxan23:zipalign-java:1.2.2"
  
      implementation "com.google.code.gson:gson:2.13.1"
@@ -7629,7 +7631,7 @@ index 0000000..b2303b5
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
-index d104bbe..e93edfd 100644
+index d104bbe..66a5bb1 100644
 --- a/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/LogicEditorActivity.java
 @@ -71,7 +71,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -7976,7 +7978,7 @@ index d104bbe..e93edfd 100644
          o = viewLogicEditor.getBlockPane();
          J = findViewById(R.id.layout_palette);
          K = findViewById(R.id.area_palette);
-@@ -1970,6 +2172,18 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -1970,22 +2172,52 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              undo();
          } else if (itemId == R.id.menu_logic_showsource) {
              showSourceCode();
@@ -7995,7 +7997,25 @@ index d104bbe..e93edfd 100644
          }
  
          return super.onOptionsItemSelected(menuItem);
-@@ -1980,7 +2194,10 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+     }
+ 
++    // xB (prebuilt jar) resolves the "When" string by hardcoded resource id
++    // (0x7f0e082a). If stable ids ever drift again that throws
++    // Resources.NotFoundException and crashes the editor on open, so fall
++    // back to building the same title from R.string instead.
++    private String forgeEventTitle(String componentId) {
++        try {
++            String title = xB.b().a(getContext(), componentId, eventName);
++            if (title != null && !title.isEmpty()) {
++                return title;
++            }
++        } catch (Exception ignored) {
++        }
++        return getString(R.string.root_spec_common_when) + " " + componentId + " " + eventName;
++    }
++
+     @Override
+     public void onPostCreate(Bundle bundle) {
          super.onPostCreate(bundle);
  
          String title;
@@ -8006,8 +8026,15 @@ index d104bbe..e93edfd 100644
 +        } else if (eventName.equals("moreBlock")) {
              title = getString(R.string.root_spec_common_define) + " " + ReturnMoreblockManager.getLogicEditorTitle(jC.a(scId).b(M.getJavaName(), id));
          } else if (id.equals("_fab")) {
-             title = xB.b().a(getContext(), "fab", eventName);
-@@ -2023,6 +2240,96 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+-            title = xB.b().a(getContext(), "fab", eventName);
++            title = forgeEventTitle("fab");
+         } else {
+-            title = xB.b().a(getContext(), id, eventName);
++            title = forgeEventTitle(id);
+         }
+         String e1 = title;
+ 
+@@ -2023,6 +2255,96 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          if (!super.isStoragePermissionGranted()) {
              finish();
          }
@@ -8104,7 +8131,7 @@ index d104bbe..e93edfd 100644
      }
  
      @Override
-@@ -2032,6 +2339,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2032,6 +2354,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
          bundle.putString("event", eventName);
          bundle.putParcelable("project_file", M);
          super.onSaveInstanceState(bundle);
@@ -8112,7 +8139,7 @@ index d104bbe..e93edfd 100644
          ArrayList<BlockBean> blocks = o.getBlocks();
          eC a2 = jC.a(scId);
          String javaName = M.getJavaName();
-@@ -2269,7 +2577,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2269,7 +2592,7 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
                          }
                          for (int i = 0; i < clone2.parameters.size(); i++) {
                              String parameter = clone2.parameters.get(i);
@@ -8121,7 +8148,7 @@ index d104bbe..e93edfd 100644
                                  clone2.parameters.set(i, "@" + (Integer.parseInt(parameter.substring(1)) + 99000000));
                              }
                          }
-@@ -2525,7 +2833,11 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
+@@ -2525,7 +2848,11 @@ public class LogicEditorActivity extends BaseAppCompatActivity implements View.O
              LogicEditorActivity activity = getActivity();
              if (activity != null) {
                  activity.loadEventBlocks();
@@ -57083,7 +57110,7 @@ yn$8OBz8fjnm9)UbF7Ulz@}J=R|8h}X^SUy+{do%fa9Hx!P(9szTpu1m|M;&0J2dS8
 
 diff --git a/app/src/main/res/raw/keep.xml b/app/src/main/res/raw/keep.xml
 new file mode 100644
-index 0000000..85c0fb0
+index 0000000..7f69c5a
 --- /dev/null
 +++ b/app/src/main/res/raw/keep.xml
 @@ -0,0 +1,84 @@
@@ -57091,7 +57118,7 @@ index 0000000..85c0fb0
 +<!-- Infinyte: prebuilt jar classes (e.g. a.a.a.xw, the custom-views
 +     fragment) reference resources by hardcoded id (fr_manage_view_list =
 +     0x7f0b0072). The real fix is public-stable-ids.txt prefixed with the
-+     applicationId com.infinyte.sketchware (see app/build.gradle); this
++     applicationId com.infinyte.forgestudio (see app/build.gradle); this
 +     keep list is belt-and-braces against resource shrinking. -->
 +<resources xmlns:tools="http://schemas.android.com/tools"
 +    tools:keep="@anim/ani_1,
@@ -63900,7 +63927,7 @@ index 0000000..32150e8
 +app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java
 +app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
 diff --git a/public-stable-ids.txt b/public-stable-ids.txt
-index a7fe3ad..175843a 100644
+index a7fe3ad..885433e 100644
 --- a/public-stable-ids.txt
 +++ b/public-stable-ids.txt
 @@ -1,260 +1,260 @@
@@ -64164,266 +64191,266 @@ index a7fe3ad..175843a 100644
 -pro.sketchware:string/picker_color_title_delete_all_custom_color = 0x7f0e071b
 -pro.sketchware:string/picker_color_title_delete_custom_color = 0x7f0e071c
 -pro.sketchware:string/root_spec_common_when = 0x7f0e082a
-+com.infinyte.sketchware:anim/ani_1 = 0x7f01000c
-+com.infinyte.sketchware:anim/ani_fade_in = 0x7f01000e
-+com.infinyte.sketchware:anim/ani_fade_out = 0x7f01000f
-+com.infinyte.sketchware:color/color_accent = 0x7f05002f
-+com.infinyte.sketchware:color/scolor_blue_01 = 0x7f0500ac
-+com.infinyte.sketchware:color/scolor_dark_yellow_01 = 0x7f0500ad
-+com.infinyte.sketchware:color/scolor_green_normal = 0x7f0500b0
-+com.infinyte.sketchware:color/scolor_red_02 = 0x7f0500b6
-+com.infinyte.sketchware:color/transparent = 0x7f0500ce
-+com.infinyte.sketchware:drawable/abc_96_color = 0x7f070007
-+com.infinyte.sketchware:drawable/activity_0110 = 0x7f070063
-+com.infinyte.sketchware:drawable/activity_preset_1 = 0x7f07006d
-+com.infinyte.sketchware:drawable/activity_preset_4 = 0x7f070070
-+com.infinyte.sketchware:drawable/bg_outline_album = 0x7f0700a2
-+com.infinyte.sketchware:drawable/bg_outline_dark_yellow = 0x7f0700a4
-+com.infinyte.sketchware:drawable/block_96_white = 0x7f0700bf
-+com.infinyte.sketchware:drawable/block_flled_grey = 0x7f0700c0
-+com.infinyte.sketchware:drawable/bookmark_48_white = 0x7f0700c3
-+com.infinyte.sketchware:drawable/border_top_corner_grey_no_stroke = 0x7f0700cb
-+com.infinyte.sketchware:drawable/border_top_corner_white_no_stroke = 0x7f0700ce
-+com.infinyte.sketchware:drawable/checked_grey_32 = 0x7f0700e4
-+com.infinyte.sketchware:drawable/checked_white_32 = 0x7f0700e6
-+com.infinyte.sketchware:drawable/copy_48_gray = 0x7f070142
-+com.infinyte.sketchware:drawable/copy_48_white = 0x7f070143
-+com.infinyte.sketchware:drawable/default_album_art_200dp = 0x7f070150
-+com.infinyte.sketchware:drawable/delete_96 = 0x7f070154
-+com.infinyte.sketchware:drawable/ic_bookmark_red_48dp = 0x7f070204
-+com.infinyte.sketchware:drawable/ic_cancel_48dp = 0x7f070208
-+com.infinyte.sketchware:drawable/ic_checkmark_green_48dp = 0x7f07020b
-+com.infinyte.sketchware:drawable/ic_font_48dp = 0x7f07023b
-+com.infinyte.sketchware:drawable/ic_ok_48dp = 0x7f070269
-+com.infinyte.sketchware:drawable/ic_pause_circle_outline_black_36dp = 0x7f07026d
-+com.infinyte.sketchware:drawable/ic_play_circle_outline_black_36dp = 0x7f070274
-+com.infinyte.sketchware:drawable/ic_remove_grey600_24dp = 0x7f070287
-+com.infinyte.sketchware:drawable/ic_trashcan_white_48dp = 0x7f0702b3
-+com.infinyte.sketchware:drawable/icon_delete = 0x7f0702c8
-+com.infinyte.sketchware:drawable/progressbar_circle_48dp = 0x7f070350
-+com.infinyte.sketchware:drawable/progressbar_horizontal_48dp = 0x7f070351
-+com.infinyte.sketchware:drawable/selected_block_boolean = 0x7f070373
-+com.infinyte.sketchware:drawable/selected_block_command = 0x7f070374
-+com.infinyte.sketchware:drawable/selected_block_final = 0x7f070375
-+com.infinyte.sketchware:drawable/selected_block_ifelse = 0x7f070376
-+com.infinyte.sketchware:drawable/selected_block_integer = 0x7f070377
-+com.infinyte.sketchware:drawable/selected_block_loop = 0x7f070378
-+com.infinyte.sketchware:drawable/selected_block_string = 0x7f070379
-+com.infinyte.sketchware:drawable/selector_btnbar_center = 0x7f07037b
-+com.infinyte.sketchware:drawable/selector_btnbar_left = 0x7f07037c
-+com.infinyte.sketchware:drawable/selector_btnbar_right = 0x7f07037d
-+com.infinyte.sketchware:id/add_button = 0x7f080023
-+com.infinyte.sketchware:id/btn_cancel = 0x7f08005a
-+com.infinyte.sketchware:id/btn_decide = 0x7f080060
-+com.infinyte.sketchware:id/btn_delete = 0x7f080061
-+com.infinyte.sketchware:id/btn_import = 0x7f080070
-+com.infinyte.sketchware:id/button_bar = 0x7f080093
-+com.infinyte.sketchware:id/cancel_button = 0x7f080095
-+com.infinyte.sketchware:id/category_list = 0x7f08009c
-+com.infinyte.sketchware:id/checkbox = 0x7f0800a3
-+com.infinyte.sketchware:id/chk_collection = 0x7f0800a7
-+com.infinyte.sketchware:id/chk_samename = 0x7f0800ac
-+com.infinyte.sketchware:id/chk_select = 0x7f0800ad
-+com.infinyte.sketchware:id/color_list = 0x7f0800b9
-+com.infinyte.sketchware:id/common_dialog_cancel_button = 0x7f0800bd
-+com.infinyte.sketchware:id/common_dialog_ok_button = 0x7f0800c2
-+com.infinyte.sketchware:id/container = 0x7f0800d3
-+com.infinyte.sketchware:id/content = 0x7f0800d4
-+com.infinyte.sketchware:id/current_time = 0x7f0800d9
-+com.infinyte.sketchware:id/delete_img_container = 0x7f0800ef
-+com.infinyte.sketchware:id/ed_input = 0x7f08010e
-+com.infinyte.sketchware:id/ed_input_api_key = 0x7f08010f
-+com.infinyte.sketchware:id/ed_input_app_id = 0x7f080110
-+com.infinyte.sketchware:id/ed_input_project_id = 0x7f080117
-+com.infinyte.sketchware:id/ed_input_storage_url = 0x7f08011b
-+com.infinyte.sketchware:id/empty_message = 0x7f080129
-+com.infinyte.sketchware:id/et_custom_color = 0x7f080132
-+com.infinyte.sketchware:id/event_list = 0x7f080146
-+com.infinyte.sketchware:id/events_preview = 0x7f080149
-+com.infinyte.sketchware:id/fab = 0x7f08014e
-+com.infinyte.sketchware:id/file_length = 0x7f080151
-+com.infinyte.sketchware:id/file_name = 0x7f080153
-+com.infinyte.sketchware:id/font_list = 0x7f08015c
-+com.infinyte.sketchware:id/img = 0x7f08017e
-+com.infinyte.sketchware:id/img_activity = 0x7f080180
-+com.infinyte.sketchware:id/img_album = 0x7f080182
-+com.infinyte.sketchware:id/img_backbtn = 0x7f080189
-+com.infinyte.sketchware:id/img_conflict = 0x7f080196
-+com.infinyte.sketchware:id/img_delete = 0x7f08019c
-+com.infinyte.sketchware:id/img_dummy = 0x7f0801a1
-+com.infinyte.sketchware:id/img_edit = 0x7f0801a2
-+com.infinyte.sketchware:id/img_event = 0x7f0801a3
-+com.infinyte.sketchware:id/img_font = 0x7f0801aa
-+com.infinyte.sketchware:id/img_horizontal = 0x7f0801ae
-+com.infinyte.sketchware:id/img_icon = 0x7f0801af
-+com.infinyte.sketchware:id/img_notallowed = 0x7f0801bb
-+com.infinyte.sketchware:id/img_play = 0x7f0801bd
-+com.infinyte.sketchware:id/img_preset_setting = 0x7f0801c0
-+com.infinyte.sketchware:id/img_rotate = 0x7f0801c8
-+com.infinyte.sketchware:id/img_selected = 0x7f0801cd
-+com.infinyte.sketchware:id/img_selector = 0x7f0801ce
-+com.infinyte.sketchware:id/img_vertical = 0x7f0801e3
-+com.infinyte.sketchware:id/img_view = 0x7f0801e4
-+com.infinyte.sketchware:id/iv_bookmark = 0x7f0801fa
-+com.infinyte.sketchware:id/iv_copy = 0x7f0801fb
-+com.infinyte.sketchware:id/iv_detail = 0x7f0801fd
-+com.infinyte.sketchware:id/iv_trash = 0x7f080201
-+com.infinyte.sketchware:id/layout_btn_group = 0x7f080257
-+com.infinyte.sketchware:id/layout_check = 0x7f08025b
-+com.infinyte.sketchware:id/layout_color_item = 0x7f08025e
-+com.infinyte.sketchware:id/layout_color_title = 0x7f08025f
-+com.infinyte.sketchware:id/layout_control = 0x7f080266
-+com.infinyte.sketchware:id/layout_copy = 0x7f080268
-+com.infinyte.sketchware:id/layout_delete = 0x7f080269
-+com.infinyte.sketchware:id/layout_detail = 0x7f08026b
-+com.infinyte.sketchware:id/layout_dummy = 0x7f08026e
-+com.infinyte.sketchware:id/layout_favorite = 0x7f080273
-+com.infinyte.sketchware:id/layout_guide = 0x7f080276
-+com.infinyte.sketchware:id/layout_hsv_color = 0x7f080277
-+com.infinyte.sketchware:id/layout_img_inform = 0x7f08027a
-+com.infinyte.sketchware:id/layout_img_modify = 0x7f08027b
-+com.infinyte.sketchware:id/layout_item = 0x7f08027f
-+com.infinyte.sketchware:id/layout_switch = 0x7f0802b0
-+com.infinyte.sketchware:id/lib_switch = 0x7f0802c5
-+com.infinyte.sketchware:id/list_activities = 0x7f0802d2
-+com.infinyte.sketchware:id/list_xml = 0x7f0802ef
-+com.infinyte.sketchware:id/ll_img_event = 0x7f0802f3
-+com.infinyte.sketchware:id/menu_font_delete = 0x7f080316
-+com.infinyte.sketchware:id/moreblock_layout = 0x7f08033b
-+com.infinyte.sketchware:id/play = 0x7f08036f
-+com.infinyte.sketchware:id/recycler_list = 0x7f0803ae
-+com.infinyte.sketchware:id/rg = 0x7f0803b3
-+com.infinyte.sketchware:id/scroll_view = 0x7f0803cc
-+com.infinyte.sketchware:id/seek = 0x7f0803dc
-+com.infinyte.sketchware:id/select_file = 0x7f0803de
-+com.infinyte.sketchware:id/ti_custom_color = 0x7f08043f
-+com.infinyte.sketchware:id/tv_add_color = 0x7f080478
-+com.infinyte.sketchware:id/tv_add_photo = 0x7f080479
-+com.infinyte.sketchware:id/tv_api_key = 0x7f080483
-+com.infinyte.sketchware:id/tv_app_id = 0x7f080488
-+com.infinyte.sketchware:id/tv_category = 0x7f080496
-+com.infinyte.sketchware:id/tv_collection = 0x7f0804a9
-+com.infinyte.sketchware:id/tv_color_code = 0x7f0804ab
-+com.infinyte.sketchware:id/tv_color_name = 0x7f0804ac
-+com.infinyte.sketchware:id/tv_copy = 0x7f0804b7
-+com.infinyte.sketchware:id/tv_currentnum = 0x7f0804ba
-+com.infinyte.sketchware:id/tv_custom_color = 0x7f0804bc
-+com.infinyte.sketchware:id/tv_delete = 0x7f0804c3
-+com.infinyte.sketchware:id/tv_desc = 0x7f0804c8
-+com.infinyte.sketchware:id/tv_detail = 0x7f0804d3
-+com.infinyte.sketchware:id/tv_enable = 0x7f0804dd
-+com.infinyte.sketchware:id/tv_event_name = 0x7f0804e2
-+com.infinyte.sketchware:id/tv_favorite = 0x7f0804e7
-+com.infinyte.sketchware:id/tv_filename = 0x7f0804eb
-+com.infinyte.sketchware:id/tv_font_name = 0x7f0804ec
-+com.infinyte.sketchware:id/tv_font_preview = 0x7f0804ed
-+com.infinyte.sketchware:id/tv_guide = 0x7f0804fd
-+com.infinyte.sketchware:id/tv_imgcnt = 0x7f080504
-+com.infinyte.sketchware:id/tv_linked_filename = 0x7f080520
-+com.infinyte.sketchware:id/tv_name = 0x7f080537
-+com.infinyte.sketchware:id/tv_project_id = 0x7f080559
-+com.infinyte.sketchware:id/tv_samename = 0x7f08058a
-+com.infinyte.sketchware:id/tv_screen_name = 0x7f080590
-+com.infinyte.sketchware:id/tv_sendbtn = 0x7f080597
-+com.infinyte.sketchware:id/tv_sep = 0x7f080598
-+com.infinyte.sketchware:id/tv_storage_url = 0x7f0805b5
-+com.infinyte.sketchware:id/tv_target_id = 0x7f0805c0
-+com.infinyte.sketchware:id/tv_target_type = 0x7f0805c1
-+com.infinyte.sketchware:id/tv_title = 0x7f0805c3
-+com.infinyte.sketchware:id/tv_title_api_key = 0x7f0805c5
-+com.infinyte.sketchware:id/tv_title_app_id = 0x7f0805c7
-+com.infinyte.sketchware:id/tv_title_project_id = 0x7f0805e8
-+com.infinyte.sketchware:id/tv_title_storage_url = 0x7f0805f1
-+com.infinyte.sketchware:id/tv_totalnum = 0x7f080602
-+com.infinyte.sketchware:layout/color_picker_item = 0x7f0b002f
-+com.infinyte.sketchware:layout/dummy = 0x7f0b0053
-+com.infinyte.sketchware:layout/file_selector_popup_select_xml = 0x7f0b005b
-+com.infinyte.sketchware:layout/file_selector_popup_select_xml_activity_item = 0x7f0b005c
-+com.infinyte.sketchware:layout/fr_logic_list_category_icon_item = 0x7f0b0064
-+com.infinyte.sketchware:layout/fr_logic_list_item_addevent = 0x7f0b0066
-+com.infinyte.sketchware:layout/fr_logic_list_preview_with_event_item = 0x7f0b006c
-+com.infinyte.sketchware:layout/fr_manage_font_list = 0x7f0b006f
-+com.infinyte.sketchware:layout/fr_manage_view_list = 0x7f0b0072
-+com.infinyte.sketchware:layout/logic_editor_top_menu = 0x7f0b00a5
-+com.infinyte.sketchware:layout/logic_popup_add_event = 0x7f0b00a8
-+com.infinyte.sketchware:layout/manage_font_list_item = 0x7f0b00c4
-+com.infinyte.sketchware:layout/manage_image_add = 0x7f0b00c6
-+com.infinyte.sketchware:layout/manage_image_import = 0x7f0b00c7
-+com.infinyte.sketchware:layout/manage_import_list_item = 0x7f0b00ca
-+com.infinyte.sketchware:layout/manage_library_firebase_preview = 0x7f0b00d5
-+com.infinyte.sketchware:layout/manage_library_firebase_project_settings = 0x7f0b00d6
-+com.infinyte.sketchware:layout/manage_library_firebase_storage_url_settings = 0x7f0b00d8
-+com.infinyte.sketchware:layout/manage_sound_add = 0x7f0b00ed
-+com.infinyte.sketchware:layout/manage_sound_import = 0x7f0b00ee
-+com.infinyte.sketchware:layout/manage_view_custom_list_item = 0x7f0b00f2
-+com.infinyte.sketchware:layout/property_popup_selector_color = 0x7f0b0139
-+com.infinyte.sketchware:menu/manage_font_menu = 0x7f0c000d
-+com.infinyte.sketchware:string/collection_duplicated_name = 0x7f0e03c7
-+com.infinyte.sketchware:string/collection_failed_to_copy = 0x7f0e03c8
-+com.infinyte.sketchware:string/collection_no_exist_file = 0x7f0e03c9
-+com.infinyte.sketchware:string/common_error_activity_not_found = 0x7f0e03cb
-+com.infinyte.sketchware:string/common_message_complete_delete = 0x7f0e03e7
-+com.infinyte.sketchware:string/common_message_name_unavailable = 0x7f0e03f6
-+com.infinyte.sketchware:string/common_word_add = 0x7f0e040a
-+com.infinyte.sketchware:string/common_word_cancel = 0x7f0e040e
-+com.infinyte.sketchware:string/common_word_choose = 0x7f0e0410
-+com.infinyte.sketchware:string/common_word_collection = 0x7f0e0412
-+com.infinyte.sketchware:string/common_word_copy = 0x7f0e0416
-+com.infinyte.sketchware:string/common_word_custom_view = 0x7f0e0418
-+com.infinyte.sketchware:string/common_word_delete = 0x7f0e041a
-+com.infinyte.sketchware:string/common_word_detail = 0x7f0e041d
-+com.infinyte.sketchware:string/common_word_import = 0x7f0e042a
-+com.infinyte.sketchware:string/common_word_import_count = 0x7f0e042b
-+com.infinyte.sketchware:string/common_word_preview = 0x7f0e0437
-+com.infinyte.sketchware:string/common_word_save = 0x7f0e0447
-+com.infinyte.sketchware:string/common_word_view = 0x7f0e0456
-+com.infinyte.sketchware:string/design_library_firebase_message_not_input_text = 0x7f0e0508
-+com.infinyte.sketchware:string/design_library_firebase_title_api_key = 0x7f0e050f
-+com.infinyte.sketchware:string/design_library_firebase_title_app_id = 0x7f0e0510
-+com.infinyte.sketchware:string/design_library_firebase_title_project_id = 0x7f0e0516
-+com.infinyte.sketchware:string/design_library_firebase_title_storage_bucket_url = 0x7f0e0517
-+com.infinyte.sketchware:string/design_library_settings_title_enabled = 0x7f0e0521
-+com.infinyte.sketchware:string/design_manager_change_name_button = 0x7f0e0527
-+com.infinyte.sketchware:string/design_manager_font_description_example_sentence = 0x7f0e0528
-+com.infinyte.sketchware:string/design_manager_font_description_guide_add_font = 0x7f0e0529
-+com.infinyte.sketchware:string/design_manager_image_hint_enter_image_name = 0x7f0e0534
-+com.infinyte.sketchware:string/design_manager_image_title_add_image = 0x7f0e0538
-+com.infinyte.sketchware:string/design_manager_image_title_apply_same_naming = 0x7f0e0539
-+com.infinyte.sketchware:string/design_manager_image_title_edit_image = 0x7f0e053a
-+com.infinyte.sketchware:string/design_manager_image_title_edit_image_name = 0x7f0e053b
-+com.infinyte.sketchware:string/design_manager_message_add_complete = 0x7f0e053c
-+com.infinyte.sketchware:string/design_manager_message_collection_name_conflict = 0x7f0e053d
-+com.infinyte.sketchware:string/design_manager_message_collection_name_no_conflict = 0x7f0e053e
-+com.infinyte.sketchware:string/design_manager_message_edit_complete = 0x7f0e053f
-+com.infinyte.sketchware:string/design_manager_message_import_complete = 0x7f0e0540
-+com.infinyte.sketchware:string/design_manager_sound_hint_enter_sound_name = 0x7f0e0542
-+com.infinyte.sketchware:string/design_manager_sound_title_add_sound = 0x7f0e0543
-+com.infinyte.sketchware:string/design_manager_sound_title_apply_same_naming = 0x7f0e0544
-+com.infinyte.sketchware:string/design_manager_sound_title_edit_sound_name = 0x7f0e0546
-+com.infinyte.sketchware:string/design_manager_title_add_to_collection = 0x7f0e0549
-+com.infinyte.sketchware:string/design_manager_view_description_guide_create_custom_view = 0x7f0e054b
-+com.infinyte.sketchware:string/design_manager_view_message_no_view = 0x7f0e054e
-+com.infinyte.sketchware:string/event_message_new_event = 0x7f0e0573
-+com.infinyte.sketchware:string/event_message_new_events = 0x7f0e0574
-+com.infinyte.sketchware:string/event_message_no_avail_events = 0x7f0e0575
-+com.infinyte.sketchware:string/invalid_value_format = 0x7f0e05d7
-+com.infinyte.sketchware:string/invalid_value_max_lenth = 0x7f0e05d8
-+com.infinyte.sketchware:string/invalid_value_min_lenth = 0x7f0e05d9
-+com.infinyte.sketchware:string/invalid_value_rule_2 = 0x7f0e05db
-+com.infinyte.sketchware:string/invalid_value_rule_3 = 0x7f0e05dc
-+com.infinyte.sketchware:string/invalid_value_rule_4 = 0x7f0e05dd
-+com.infinyte.sketchware:string/invalid_value_rule_5 = 0x7f0e05de
-+com.infinyte.sketchware:string/logic_editor_message_reserved_keywords = 0x7f0e0617
-+com.infinyte.sketchware:string/logic_editor_message_variable_name_must_start_letter = 0x7f0e0619
-+com.infinyte.sketchware:string/myprojects_settings_message_contain_dot = 0x7f0e06d3
-+com.infinyte.sketchware:string/picker_color_already_exist = 0x7f0e0716
-+com.infinyte.sketchware:string/picker_color_custom_color_not_found = 0x7f0e0717
-+com.infinyte.sketchware:string/picker_color_hint_enter_hex_color_code = 0x7f0e0718
-+com.infinyte.sketchware:string/picker_color_message_delete_all_custom_color = 0x7f0e0719
-+com.infinyte.sketchware:string/picker_color_message_delete_custom_color = 0x7f0e071a
-+com.infinyte.sketchware:string/picker_color_title_delete_all_custom_color = 0x7f0e071b
-+com.infinyte.sketchware:string/picker_color_title_delete_custom_color = 0x7f0e071c
-+com.infinyte.sketchware:string/root_spec_common_when = 0x7f0e082a
++com.infinyte.forgestudio:anim/ani_1 = 0x7f01000c
++com.infinyte.forgestudio:anim/ani_fade_in = 0x7f01000e
++com.infinyte.forgestudio:anim/ani_fade_out = 0x7f01000f
++com.infinyte.forgestudio:color/color_accent = 0x7f05002f
++com.infinyte.forgestudio:color/scolor_blue_01 = 0x7f0500ac
++com.infinyte.forgestudio:color/scolor_dark_yellow_01 = 0x7f0500ad
++com.infinyte.forgestudio:color/scolor_green_normal = 0x7f0500b0
++com.infinyte.forgestudio:color/scolor_red_02 = 0x7f0500b6
++com.infinyte.forgestudio:color/transparent = 0x7f0500ce
++com.infinyte.forgestudio:drawable/abc_96_color = 0x7f070007
++com.infinyte.forgestudio:drawable/activity_0110 = 0x7f070063
++com.infinyte.forgestudio:drawable/activity_preset_1 = 0x7f07006d
++com.infinyte.forgestudio:drawable/activity_preset_4 = 0x7f070070
++com.infinyte.forgestudio:drawable/bg_outline_album = 0x7f0700a2
++com.infinyte.forgestudio:drawable/bg_outline_dark_yellow = 0x7f0700a4
++com.infinyte.forgestudio:drawable/block_96_white = 0x7f0700bf
++com.infinyte.forgestudio:drawable/block_flled_grey = 0x7f0700c0
++com.infinyte.forgestudio:drawable/bookmark_48_white = 0x7f0700c3
++com.infinyte.forgestudio:drawable/border_top_corner_grey_no_stroke = 0x7f0700cb
++com.infinyte.forgestudio:drawable/border_top_corner_white_no_stroke = 0x7f0700ce
++com.infinyte.forgestudio:drawable/checked_grey_32 = 0x7f0700e4
++com.infinyte.forgestudio:drawable/checked_white_32 = 0x7f0700e6
++com.infinyte.forgestudio:drawable/copy_48_gray = 0x7f070142
++com.infinyte.forgestudio:drawable/copy_48_white = 0x7f070143
++com.infinyte.forgestudio:drawable/default_album_art_200dp = 0x7f070150
++com.infinyte.forgestudio:drawable/delete_96 = 0x7f070154
++com.infinyte.forgestudio:drawable/ic_bookmark_red_48dp = 0x7f070204
++com.infinyte.forgestudio:drawable/ic_cancel_48dp = 0x7f070208
++com.infinyte.forgestudio:drawable/ic_checkmark_green_48dp = 0x7f07020b
++com.infinyte.forgestudio:drawable/ic_font_48dp = 0x7f07023b
++com.infinyte.forgestudio:drawable/ic_ok_48dp = 0x7f070269
++com.infinyte.forgestudio:drawable/ic_pause_circle_outline_black_36dp = 0x7f07026d
++com.infinyte.forgestudio:drawable/ic_play_circle_outline_black_36dp = 0x7f070274
++com.infinyte.forgestudio:drawable/ic_remove_grey600_24dp = 0x7f070287
++com.infinyte.forgestudio:drawable/ic_trashcan_white_48dp = 0x7f0702b3
++com.infinyte.forgestudio:drawable/icon_delete = 0x7f0702c8
++com.infinyte.forgestudio:drawable/progressbar_circle_48dp = 0x7f070350
++com.infinyte.forgestudio:drawable/progressbar_horizontal_48dp = 0x7f070351
++com.infinyte.forgestudio:drawable/selected_block_boolean = 0x7f070373
++com.infinyte.forgestudio:drawable/selected_block_command = 0x7f070374
++com.infinyte.forgestudio:drawable/selected_block_final = 0x7f070375
++com.infinyte.forgestudio:drawable/selected_block_ifelse = 0x7f070376
++com.infinyte.forgestudio:drawable/selected_block_integer = 0x7f070377
++com.infinyte.forgestudio:drawable/selected_block_loop = 0x7f070378
++com.infinyte.forgestudio:drawable/selected_block_string = 0x7f070379
++com.infinyte.forgestudio:drawable/selector_btnbar_center = 0x7f07037b
++com.infinyte.forgestudio:drawable/selector_btnbar_left = 0x7f07037c
++com.infinyte.forgestudio:drawable/selector_btnbar_right = 0x7f07037d
++com.infinyte.forgestudio:id/add_button = 0x7f080023
++com.infinyte.forgestudio:id/btn_cancel = 0x7f08005a
++com.infinyte.forgestudio:id/btn_decide = 0x7f080060
++com.infinyte.forgestudio:id/btn_delete = 0x7f080061
++com.infinyte.forgestudio:id/btn_import = 0x7f080070
++com.infinyte.forgestudio:id/button_bar = 0x7f080093
++com.infinyte.forgestudio:id/cancel_button = 0x7f080095
++com.infinyte.forgestudio:id/category_list = 0x7f08009c
++com.infinyte.forgestudio:id/checkbox = 0x7f0800a3
++com.infinyte.forgestudio:id/chk_collection = 0x7f0800a7
++com.infinyte.forgestudio:id/chk_samename = 0x7f0800ac
++com.infinyte.forgestudio:id/chk_select = 0x7f0800ad
++com.infinyte.forgestudio:id/color_list = 0x7f0800b9
++com.infinyte.forgestudio:id/common_dialog_cancel_button = 0x7f0800bd
++com.infinyte.forgestudio:id/common_dialog_ok_button = 0x7f0800c2
++com.infinyte.forgestudio:id/container = 0x7f0800d3
++com.infinyte.forgestudio:id/content = 0x7f0800d4
++com.infinyte.forgestudio:id/current_time = 0x7f0800d9
++com.infinyte.forgestudio:id/delete_img_container = 0x7f0800ef
++com.infinyte.forgestudio:id/ed_input = 0x7f08010e
++com.infinyte.forgestudio:id/ed_input_api_key = 0x7f08010f
++com.infinyte.forgestudio:id/ed_input_app_id = 0x7f080110
++com.infinyte.forgestudio:id/ed_input_project_id = 0x7f080117
++com.infinyte.forgestudio:id/ed_input_storage_url = 0x7f08011b
++com.infinyte.forgestudio:id/empty_message = 0x7f080129
++com.infinyte.forgestudio:id/et_custom_color = 0x7f080132
++com.infinyte.forgestudio:id/event_list = 0x7f080146
++com.infinyte.forgestudio:id/events_preview = 0x7f080149
++com.infinyte.forgestudio:id/fab = 0x7f08014e
++com.infinyte.forgestudio:id/file_length = 0x7f080151
++com.infinyte.forgestudio:id/file_name = 0x7f080153
++com.infinyte.forgestudio:id/font_list = 0x7f08015c
++com.infinyte.forgestudio:id/img = 0x7f08017e
++com.infinyte.forgestudio:id/img_activity = 0x7f080180
++com.infinyte.forgestudio:id/img_album = 0x7f080182
++com.infinyte.forgestudio:id/img_backbtn = 0x7f080189
++com.infinyte.forgestudio:id/img_conflict = 0x7f080196
++com.infinyte.forgestudio:id/img_delete = 0x7f08019c
++com.infinyte.forgestudio:id/img_dummy = 0x7f0801a1
++com.infinyte.forgestudio:id/img_edit = 0x7f0801a2
++com.infinyte.forgestudio:id/img_event = 0x7f0801a3
++com.infinyte.forgestudio:id/img_font = 0x7f0801aa
++com.infinyte.forgestudio:id/img_horizontal = 0x7f0801ae
++com.infinyte.forgestudio:id/img_icon = 0x7f0801af
++com.infinyte.forgestudio:id/img_notallowed = 0x7f0801bb
++com.infinyte.forgestudio:id/img_play = 0x7f0801bd
++com.infinyte.forgestudio:id/img_preset_setting = 0x7f0801c0
++com.infinyte.forgestudio:id/img_rotate = 0x7f0801c8
++com.infinyte.forgestudio:id/img_selected = 0x7f0801cd
++com.infinyte.forgestudio:id/img_selector = 0x7f0801ce
++com.infinyte.forgestudio:id/img_vertical = 0x7f0801e3
++com.infinyte.forgestudio:id/img_view = 0x7f0801e4
++com.infinyte.forgestudio:id/iv_bookmark = 0x7f0801fa
++com.infinyte.forgestudio:id/iv_copy = 0x7f0801fb
++com.infinyte.forgestudio:id/iv_detail = 0x7f0801fd
++com.infinyte.forgestudio:id/iv_trash = 0x7f080201
++com.infinyte.forgestudio:id/layout_btn_group = 0x7f080257
++com.infinyte.forgestudio:id/layout_check = 0x7f08025b
++com.infinyte.forgestudio:id/layout_color_item = 0x7f08025e
++com.infinyte.forgestudio:id/layout_color_title = 0x7f08025f
++com.infinyte.forgestudio:id/layout_control = 0x7f080266
++com.infinyte.forgestudio:id/layout_copy = 0x7f080268
++com.infinyte.forgestudio:id/layout_delete = 0x7f080269
++com.infinyte.forgestudio:id/layout_detail = 0x7f08026b
++com.infinyte.forgestudio:id/layout_dummy = 0x7f08026e
++com.infinyte.forgestudio:id/layout_favorite = 0x7f080273
++com.infinyte.forgestudio:id/layout_guide = 0x7f080276
++com.infinyte.forgestudio:id/layout_hsv_color = 0x7f080277
++com.infinyte.forgestudio:id/layout_img_inform = 0x7f08027a
++com.infinyte.forgestudio:id/layout_img_modify = 0x7f08027b
++com.infinyte.forgestudio:id/layout_item = 0x7f08027f
++com.infinyte.forgestudio:id/layout_switch = 0x7f0802b0
++com.infinyte.forgestudio:id/lib_switch = 0x7f0802c5
++com.infinyte.forgestudio:id/list_activities = 0x7f0802d2
++com.infinyte.forgestudio:id/list_xml = 0x7f0802ef
++com.infinyte.forgestudio:id/ll_img_event = 0x7f0802f3
++com.infinyte.forgestudio:id/menu_font_delete = 0x7f080316
++com.infinyte.forgestudio:id/moreblock_layout = 0x7f08033b
++com.infinyte.forgestudio:id/play = 0x7f08036f
++com.infinyte.forgestudio:id/recycler_list = 0x7f0803ae
++com.infinyte.forgestudio:id/rg = 0x7f0803b3
++com.infinyte.forgestudio:id/scroll_view = 0x7f0803cc
++com.infinyte.forgestudio:id/seek = 0x7f0803dc
++com.infinyte.forgestudio:id/select_file = 0x7f0803de
++com.infinyte.forgestudio:id/ti_custom_color = 0x7f08043f
++com.infinyte.forgestudio:id/tv_add_color = 0x7f080478
++com.infinyte.forgestudio:id/tv_add_photo = 0x7f080479
++com.infinyte.forgestudio:id/tv_api_key = 0x7f080483
++com.infinyte.forgestudio:id/tv_app_id = 0x7f080488
++com.infinyte.forgestudio:id/tv_category = 0x7f080496
++com.infinyte.forgestudio:id/tv_collection = 0x7f0804a9
++com.infinyte.forgestudio:id/tv_color_code = 0x7f0804ab
++com.infinyte.forgestudio:id/tv_color_name = 0x7f0804ac
++com.infinyte.forgestudio:id/tv_copy = 0x7f0804b7
++com.infinyte.forgestudio:id/tv_currentnum = 0x7f0804ba
++com.infinyte.forgestudio:id/tv_custom_color = 0x7f0804bc
++com.infinyte.forgestudio:id/tv_delete = 0x7f0804c3
++com.infinyte.forgestudio:id/tv_desc = 0x7f0804c8
++com.infinyte.forgestudio:id/tv_detail = 0x7f0804d3
++com.infinyte.forgestudio:id/tv_enable = 0x7f0804dd
++com.infinyte.forgestudio:id/tv_event_name = 0x7f0804e2
++com.infinyte.forgestudio:id/tv_favorite = 0x7f0804e7
++com.infinyte.forgestudio:id/tv_filename = 0x7f0804eb
++com.infinyte.forgestudio:id/tv_font_name = 0x7f0804ec
++com.infinyte.forgestudio:id/tv_font_preview = 0x7f0804ed
++com.infinyte.forgestudio:id/tv_guide = 0x7f0804fd
++com.infinyte.forgestudio:id/tv_imgcnt = 0x7f080504
++com.infinyte.forgestudio:id/tv_linked_filename = 0x7f080520
++com.infinyte.forgestudio:id/tv_name = 0x7f080537
++com.infinyte.forgestudio:id/tv_project_id = 0x7f080559
++com.infinyte.forgestudio:id/tv_samename = 0x7f08058a
++com.infinyte.forgestudio:id/tv_screen_name = 0x7f080590
++com.infinyte.forgestudio:id/tv_sendbtn = 0x7f080597
++com.infinyte.forgestudio:id/tv_sep = 0x7f080598
++com.infinyte.forgestudio:id/tv_storage_url = 0x7f0805b5
++com.infinyte.forgestudio:id/tv_target_id = 0x7f0805c0
++com.infinyte.forgestudio:id/tv_target_type = 0x7f0805c1
++com.infinyte.forgestudio:id/tv_title = 0x7f0805c3
++com.infinyte.forgestudio:id/tv_title_api_key = 0x7f0805c5
++com.infinyte.forgestudio:id/tv_title_app_id = 0x7f0805c7
++com.infinyte.forgestudio:id/tv_title_project_id = 0x7f0805e8
++com.infinyte.forgestudio:id/tv_title_storage_url = 0x7f0805f1
++com.infinyte.forgestudio:id/tv_totalnum = 0x7f080602
++com.infinyte.forgestudio:layout/color_picker_item = 0x7f0b002f
++com.infinyte.forgestudio:layout/dummy = 0x7f0b0053
++com.infinyte.forgestudio:layout/file_selector_popup_select_xml = 0x7f0b005b
++com.infinyte.forgestudio:layout/file_selector_popup_select_xml_activity_item = 0x7f0b005c
++com.infinyte.forgestudio:layout/fr_logic_list_category_icon_item = 0x7f0b0064
++com.infinyte.forgestudio:layout/fr_logic_list_item_addevent = 0x7f0b0066
++com.infinyte.forgestudio:layout/fr_logic_list_preview_with_event_item = 0x7f0b006c
++com.infinyte.forgestudio:layout/fr_manage_font_list = 0x7f0b006f
++com.infinyte.forgestudio:layout/fr_manage_view_list = 0x7f0b0072
++com.infinyte.forgestudio:layout/logic_editor_top_menu = 0x7f0b00a5
++com.infinyte.forgestudio:layout/logic_popup_add_event = 0x7f0b00a8
++com.infinyte.forgestudio:layout/manage_font_list_item = 0x7f0b00c4
++com.infinyte.forgestudio:layout/manage_image_add = 0x7f0b00c6
++com.infinyte.forgestudio:layout/manage_image_import = 0x7f0b00c7
++com.infinyte.forgestudio:layout/manage_import_list_item = 0x7f0b00ca
++com.infinyte.forgestudio:layout/manage_library_firebase_preview = 0x7f0b00d5
++com.infinyte.forgestudio:layout/manage_library_firebase_project_settings = 0x7f0b00d6
++com.infinyte.forgestudio:layout/manage_library_firebase_storage_url_settings = 0x7f0b00d8
++com.infinyte.forgestudio:layout/manage_sound_add = 0x7f0b00ed
++com.infinyte.forgestudio:layout/manage_sound_import = 0x7f0b00ee
++com.infinyte.forgestudio:layout/manage_view_custom_list_item = 0x7f0b00f2
++com.infinyte.forgestudio:layout/property_popup_selector_color = 0x7f0b0139
++com.infinyte.forgestudio:menu/manage_font_menu = 0x7f0c000d
++com.infinyte.forgestudio:string/collection_duplicated_name = 0x7f0e03c7
++com.infinyte.forgestudio:string/collection_failed_to_copy = 0x7f0e03c8
++com.infinyte.forgestudio:string/collection_no_exist_file = 0x7f0e03c9
++com.infinyte.forgestudio:string/common_error_activity_not_found = 0x7f0e03cb
++com.infinyte.forgestudio:string/common_message_complete_delete = 0x7f0e03e7
++com.infinyte.forgestudio:string/common_message_name_unavailable = 0x7f0e03f6
++com.infinyte.forgestudio:string/common_word_add = 0x7f0e040a
++com.infinyte.forgestudio:string/common_word_cancel = 0x7f0e040e
++com.infinyte.forgestudio:string/common_word_choose = 0x7f0e0410
++com.infinyte.forgestudio:string/common_word_collection = 0x7f0e0412
++com.infinyte.forgestudio:string/common_word_copy = 0x7f0e0416
++com.infinyte.forgestudio:string/common_word_custom_view = 0x7f0e0418
++com.infinyte.forgestudio:string/common_word_delete = 0x7f0e041a
++com.infinyte.forgestudio:string/common_word_detail = 0x7f0e041d
++com.infinyte.forgestudio:string/common_word_import = 0x7f0e042a
++com.infinyte.forgestudio:string/common_word_import_count = 0x7f0e042b
++com.infinyte.forgestudio:string/common_word_preview = 0x7f0e0437
++com.infinyte.forgestudio:string/common_word_save = 0x7f0e0447
++com.infinyte.forgestudio:string/common_word_view = 0x7f0e0456
++com.infinyte.forgestudio:string/design_library_firebase_message_not_input_text = 0x7f0e0508
++com.infinyte.forgestudio:string/design_library_firebase_title_api_key = 0x7f0e050f
++com.infinyte.forgestudio:string/design_library_firebase_title_app_id = 0x7f0e0510
++com.infinyte.forgestudio:string/design_library_firebase_title_project_id = 0x7f0e0516
++com.infinyte.forgestudio:string/design_library_firebase_title_storage_bucket_url = 0x7f0e0517
++com.infinyte.forgestudio:string/design_library_settings_title_enabled = 0x7f0e0521
++com.infinyte.forgestudio:string/design_manager_change_name_button = 0x7f0e0527
++com.infinyte.forgestudio:string/design_manager_font_description_example_sentence = 0x7f0e0528
++com.infinyte.forgestudio:string/design_manager_font_description_guide_add_font = 0x7f0e0529
++com.infinyte.forgestudio:string/design_manager_image_hint_enter_image_name = 0x7f0e0534
++com.infinyte.forgestudio:string/design_manager_image_title_add_image = 0x7f0e0538
++com.infinyte.forgestudio:string/design_manager_image_title_apply_same_naming = 0x7f0e0539
++com.infinyte.forgestudio:string/design_manager_image_title_edit_image = 0x7f0e053a
++com.infinyte.forgestudio:string/design_manager_image_title_edit_image_name = 0x7f0e053b
++com.infinyte.forgestudio:string/design_manager_message_add_complete = 0x7f0e053c
++com.infinyte.forgestudio:string/design_manager_message_collection_name_conflict = 0x7f0e053d
++com.infinyte.forgestudio:string/design_manager_message_collection_name_no_conflict = 0x7f0e053e
++com.infinyte.forgestudio:string/design_manager_message_edit_complete = 0x7f0e053f
++com.infinyte.forgestudio:string/design_manager_message_import_complete = 0x7f0e0540
++com.infinyte.forgestudio:string/design_manager_sound_hint_enter_sound_name = 0x7f0e0542
++com.infinyte.forgestudio:string/design_manager_sound_title_add_sound = 0x7f0e0543
++com.infinyte.forgestudio:string/design_manager_sound_title_apply_same_naming = 0x7f0e0544
++com.infinyte.forgestudio:string/design_manager_sound_title_edit_sound_name = 0x7f0e0546
++com.infinyte.forgestudio:string/design_manager_title_add_to_collection = 0x7f0e0549
++com.infinyte.forgestudio:string/design_manager_view_description_guide_create_custom_view = 0x7f0e054b
++com.infinyte.forgestudio:string/design_manager_view_message_no_view = 0x7f0e054e
++com.infinyte.forgestudio:string/event_message_new_event = 0x7f0e0573
++com.infinyte.forgestudio:string/event_message_new_events = 0x7f0e0574
++com.infinyte.forgestudio:string/event_message_no_avail_events = 0x7f0e0575
++com.infinyte.forgestudio:string/invalid_value_format = 0x7f0e05d7
++com.infinyte.forgestudio:string/invalid_value_max_lenth = 0x7f0e05d8
++com.infinyte.forgestudio:string/invalid_value_min_lenth = 0x7f0e05d9
++com.infinyte.forgestudio:string/invalid_value_rule_2 = 0x7f0e05db
++com.infinyte.forgestudio:string/invalid_value_rule_3 = 0x7f0e05dc
++com.infinyte.forgestudio:string/invalid_value_rule_4 = 0x7f0e05dd
++com.infinyte.forgestudio:string/invalid_value_rule_5 = 0x7f0e05de
++com.infinyte.forgestudio:string/logic_editor_message_reserved_keywords = 0x7f0e0617
++com.infinyte.forgestudio:string/logic_editor_message_variable_name_must_start_letter = 0x7f0e0619
++com.infinyte.forgestudio:string/myprojects_settings_message_contain_dot = 0x7f0e06d3
++com.infinyte.forgestudio:string/picker_color_already_exist = 0x7f0e0716
++com.infinyte.forgestudio:string/picker_color_custom_color_not_found = 0x7f0e0717
++com.infinyte.forgestudio:string/picker_color_hint_enter_hex_color_code = 0x7f0e0718
++com.infinyte.forgestudio:string/picker_color_message_delete_all_custom_color = 0x7f0e0719
++com.infinyte.forgestudio:string/picker_color_message_delete_custom_color = 0x7f0e071a
++com.infinyte.forgestudio:string/picker_color_title_delete_all_custom_color = 0x7f0e071b
++com.infinyte.forgestudio:string/picker_color_title_delete_custom_color = 0x7f0e071c
++com.infinyte.forgestudio:string/root_spec_common_when = 0x7f0e082a
 diff --git a/settings.gradle b/settings.gradle
 index 0ad3061..80534fb 100644
 --- a/settings.gradle
