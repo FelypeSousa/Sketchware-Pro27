@@ -60726,7 +60726,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..a890754 100644
+index 8d0ca8a..0af1b90 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -62521,14 +62521,14 @@ index 8d0ca8a..a890754 100644
 +    <string name="forge_wireless_no_selected_logcat">Select and connect a device first to open Logcat.</string>
 +    <string name="forge_wireless_installing_remote">Installing on test device %1$s…</string>
 +    <string name="forge_wireless_installed_remote">Installed and launched on test device.</string>
-+    <string name="forge_wireless_advanced_desc">If automatic discovery is unavailable, enter the test device's IP address. The connection port is shown on the main Wireless debugging screen.</string>
++    <string name="forge_wireless_advanced_desc">If automatic discovery is unavailable, enter the test device\'s IP address. The connection port is shown on the main Wireless debugging screen.</string>
 +    <string name="forge_wireless_port_note">Use “IP address &amp; port” on the main Wireless debugging screen. This is different from the pairing port and may change.</string>
 +    <string name="forge_wireless_connect_reconnect">Connect / reconnect</string>
 +    <string name="forge_wireless_pair_device">Pair device</string>
 +    <string name="forge_wireless_pair_port_hint">Pairing port</string>
 +    <string name="forge_logcat_reader">Logcat Reader</string>
 +    <string name="forge_logcat_remote">Remote · %1$s</string>
-+    <string name="forge_logcat_empty_title">Logcat hasn't captured anything yet</string>
++    <string name="forge_logcat_empty_title">Logcat hasn\'t captured anything yet</string>
 +    <string name="forge_logcat_empty_desc">Keep this screen open then run your app</string>
 +    <string name="forge_logcat_filter">Filter</string>
 +    <string name="forge_logcat_filter_hint">Text to filter</string>
