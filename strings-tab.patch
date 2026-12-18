@@ -40102,10 +40102,10 @@ index 0000000..ad5ba5b
 +}
 diff --git a/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java b/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java
 new file mode 100644
-index 0000000..2c8a9dc
+index 0000000..d473a8d
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java
-@@ -0,0 +1,427 @@
+@@ -0,0 +1,527 @@
 +package pro.sketchware.utility;
 +
 +import android.app.AlarmManager;
@@ -40125,6 +40125,10 @@ index 0000000..2c8a9dc
 +import org.json.JSONObject;
 +
 +import java.io.BufferedReader;
++import java.io.ByteArrayOutputStream;
++import java.io.File;
++import java.io.FileOutputStream;
++import java.io.InputStream;
 +import java.io.InputStreamReader;
 +import java.net.HttpURLConnection;
 +import java.net.URL;
@@ -40174,7 +40178,8 @@ index 0000000..2c8a9dc
 +    private static final long CHECK_INTERVAL_MS = 15L * 60L * 1000L;
 +    private static final int MAX_NOTIFICATIONS = 3;
 +
-+    private static final String CHANNEL_ID = "forge_news";
++    private static final String CHANNEL_ID = "forge_news_v2"; // v2: alta importância c/ som
++    private static final String CHANNEL_SILENT_ID = "forge_news_silent";
 +    private static final int NOTIFICATION_ID_BASE = 7700;
 +    private static final int ALARM_REQUEST_CODE = 7701;
 +
@@ -40318,13 +40323,24 @@ index 0000000..2c8a9dc
 +                    JSONObject button = item.optJSONObject("button");
 +                    if (button != null) {
 +                        buttonLabel = button.optString("label", "").trim();
++                        String labelEn = button.optString("label_en", "").trim();
++                        if (Locale.getDefault().getLanguage().startsWith("en")
++                                && !labelEn.isEmpty()) {
++                            buttonLabel = labelEn;
++                        }
 +                        buttonAction = button.optString("action", "").trim();
 +                        buttonUrl = button.optString("url", "").trim();
 +                    }
++                    String image = item.optString("image",
++                            item.optString("imageUrl", "")).trim();
++                    boolean en = Locale.getDefault().getLanguage().startsWith("en");
++                    String titleEn = item.optString("title_en", "").trim();
++                    String bodyEn = item.optString("body_en", "").trim();
 +                    newItems.add(new String[]{
-+                            item.optString("title", ""),
-+                            item.optString("body", ""),
-+                            buttonLabel, buttonAction, buttonUrl});
++                            en && !titleEn.isEmpty() ? titleEn : item.optString("title", ""),
++                            en && !bodyEn.isEmpty() ? bodyEn : item.optString("body", ""),
++                            buttonLabel, buttonAction, buttonUrl, image,
++                            String.valueOf(item.optBoolean("sound", true))});
 +                }
 +            }
 +
@@ -40356,7 +40372,7 @@ index 0000000..2c8a9dc
 +            int notificationId = NOTIFICATION_ID_BASE;
 +            if (newBuild && !latestTitle.isEmpty()) {
 +                notify(context, notificationId++, latestTitle, latestSummary,
-+                        "", "update", "");
++                        "", "update", "", "", true);
 +            }
 +            int shown = 0;
 +            for (String[] item : newItems) {
@@ -40365,7 +40381,8 @@ index 0000000..2c8a9dc
 +                }
 +                if (!item[0].isEmpty()) {
 +                    notify(context, notificationId++, item[0], item[1],
-+                            item[2], item[3], item[4]);
++                            item[2], item[3], item[4], item.length > 5 ? item[5] : "",
++                            item.length <= 6 || Boolean.parseBoolean(item[6]));
 +                    shown++;
 +                }
 +            }
@@ -40374,7 +40391,7 @@ index 0000000..2c8a9dc
 +                notify(context, notificationId,
 +                        context.getString(R.string.forge_notifications_more_title),
 +                        context.getString(R.string.forge_notifications_more_body, remaining),
-+                        "", "", "");
++                        "", "", "", "", true);
 +            }
 +        } catch (Exception ignored) {
 +            // Sem internet ou feed indisponível: tenta de novo na próxima janela.
@@ -40457,21 +40474,87 @@ index 0000000..2c8a9dc
 +        return PendingIntent.getActivity(context, id + 100, open, flags);
 +    }
 +
++    /** Baixa a imagem da notificação com cache em disco (teto 2 MB). */
++    private static android.graphics.Bitmap downloadImage(Context context, String url) {
++        if (url == null) return null;
++        String u = url.trim();
++        if (!u.toLowerCase(Locale.US).startsWith("https://")) return null;
++        HttpURLConnection connection = null;
++        try {
++            File dir = new File(context.getCacheDir(), "notif-images");
++            dir.mkdirs();
++            File file = new File(dir, Integer.toHexString(u.hashCode()) + ".img");
++            if (file.exists() && file.length() > 0) {
++                android.graphics.Bitmap cached =
++                        android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath());
++                if (cached != null) return cached;
++            }
++            connection = (HttpURLConnection) new URL(u).openConnection();
++            connection.setConnectTimeout(6000);
++            connection.setReadTimeout(8000);
++            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
++            ByteArrayOutputStream out = new ByteArrayOutputStream();
++            try (InputStream in = connection.getInputStream()) {
++                byte[] buf = new byte[8192];
++                int n; int total = 0;
++                while ((n = in.read(buf)) > 0) {
++                    total += n;
++                    if (total > 2 * 1024 * 1024) return null;
++                    out.write(buf, 0, n);
++                }
++            }
++            byte[] bytes = out.toByteArray();
++            android.graphics.Bitmap bmp = android.graphics.BitmapFactory
++                    .decodeByteArray(bytes, 0, bytes.length);
++            if (bmp == null) return null;
++            try (FileOutputStream fos = new FileOutputStream(file)) {
++                fos.write(bytes);
++            } catch (Exception ignored) {
++            }
++            return bmp;
++        } catch (Exception e) {
++            return null;
++        } finally {
++            if (connection != null) connection.disconnect();
++        }
++    }
++
 +    private static void notify(Context context, int id, String title, String body,
-+                               String buttonLabel, String buttonAction, String buttonUrl) {
++                               String buttonLabel, String buttonAction, String buttonUrl,
++                               String imageUrl, boolean sound) {
++        String t = title == null ? "" : title.trim();
++        if (t.isEmpty()) t = "Sketchware Forge";
++        String d = body == null ? "" : body.trim();
 +        NotificationManager manager =
 +                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 +        if (manager == null) {
 +            return;
 +        }
++        String channelId = sound ? CHANNEL_ID : CHANNEL_SILENT_ID;
 +        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 +            NotificationChannel channel = new NotificationChannel(
 +                    CHANNEL_ID,
 +                    context.getString(R.string.forge_notifications_channel),
-+                    NotificationManager.IMPORTANCE_DEFAULT);
++                    NotificationManager.IMPORTANCE_HIGH);
 +            channel.setDescription(
 +                    context.getString(R.string.forge_notifications_channel_desc));
++            channel.enableVibration(true);
++            channel.setVibrationPattern(new long[]{0, 250, 150, 250});
++            channel.setSound(android.media.RingtoneManager.getDefaultUri(
++                    android.media.RingtoneManager.TYPE_NOTIFICATION),
++                    new android.media.AudioAttributes.Builder()
++                            .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
++                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
++                            .build());
 +            manager.createNotificationChannel(channel);
++            NotificationChannel silent = new NotificationChannel(
++                    CHANNEL_SILENT_ID,
++                    context.getString(R.string.forge_notifications_channel),
++                    NotificationManager.IMPORTANCE_DEFAULT);
++            silent.setSound(null, null);
++            silent.enableVibration(false);
++            manager.createNotificationChannel(silent);
++            manager.deleteNotificationChannel("forge_news");
 +        }
 +        Intent intent = new Intent(context, MainActivity.class);
 +        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -40486,16 +40569,33 @@ index 0000000..2c8a9dc
 +                    context.getResources(), R.mipmap.ic_launcher);
 +        } catch (Exception ignored) {
 +        }
-+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
++        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
 +                .setSmallIcon(R.drawable.ic_stat_forge)
 +                .setColor(0xFFF97316)
-+                .setContentTitle(title)
-+                .setContentText(body)
-+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
++                .setContentTitle(t)
++                .setContentText(d)
++                .setTicker(t)
++                .setSubText("Sketchware Forge")
++                .setDefaults(sound ? NotificationCompat.DEFAULT_ALL : 0)
++                .setPriority(sound ? NotificationCompat.PRIORITY_HIGH
++                        : NotificationCompat.PRIORITY_DEFAULT)
++                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
 +                .setAutoCancel(true)
 +                .setContentIntent(pendingIntent);
 +        if (largeIcon != null) {
 +            builder.setLargeIcon(largeIcon);
++        }
++        android.graphics.Bitmap picture = downloadImage(context, imageUrl);
++        if (picture != null) {
++            builder.setStyle(new NotificationCompat.BigPictureStyle()
++                    .bigPicture(picture)
++                    .setBigContentTitle(t)
++                    .setSummaryText(d));
++        } else {
++            builder.setStyle(new NotificationCompat.BigTextStyle()
++                    .setBigContentTitle(t)
++                    .bigText(d)
++                    .setSummaryText("Sketchware Forge"));
 +        }
 +        String action = buttonAction == null ? "" : buttonAction.trim();
 +        String label = buttonLabel == null ? "" : buttonLabel.trim();
