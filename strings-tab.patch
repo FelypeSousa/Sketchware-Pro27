@@ -4621,10 +4621,18 @@ index de94866..dd55b19 100644
  
      public BuiltInLibraryManager getBuiltInLibraryManager() {
 diff --git a/app/src/main/java/a/a/a/ViewEditorFragment.java b/app/src/main/java/a/a/a/ViewEditorFragment.java
-index ab1bf8c..0732656 100644
+index ab1bf8c..5056838 100644
 --- a/app/src/main/java/a/a/a/ViewEditorFragment.java
 +++ b/app/src/main/java/a/a/a/ViewEditorFragment.java
-@@ -49,9 +49,31 @@ public class ViewEditorFragment extends qA {
+@@ -23,6 +23,7 @@ import com.besome.sketch.editor.PropertyActivity;
+ import com.besome.sketch.editor.view.DraggingListener;
+ import com.besome.sketch.editor.view.ViewEditor;
+ import com.besome.sketch.editor.view.ViewProperty;
++import com.besome.sketch.editor.view.palette.IconBase;
+ import com.besome.sketch.editor.view.palette.PaletteWidget;
+ 
+ import java.util.ArrayList;
+@@ -49,9 +50,31 @@ public class ViewEditorFragment extends qA {
      public ViewEditorFragment() {
      }
  
@@ -4656,7 +4664,15 @@ index ab1bf8c..0732656 100644
          viewEditor.setScreenType(getResources().getConfiguration().orientation);
          widgetsCreatorManager = new WidgetsCreatorManager(this);
          viewEditor.widgetsCreatorManager = widgetsCreatorManager;
-@@ -435,6 +457,543 @@ public class ViewEditorFragment extends qA {
+@@ -81,6 +104,7 @@ public class ViewEditorFragment extends qA {
+         });
+         viewProperty.setOnEventClickListener(eventBean -> toLogicEditorActivity(eventBean.targetId, eventBean.eventName, eventBean.eventName));
+         viewProperty.setOnPropertyTargetChangeListener(viewEditor::updateSelection);
++        viewProperty.setOnAddWidgetListener(this::showPaletteBottomSheet);
+         viewEditor.setOnWidgetSelectedListener(new cy() {
+             @Override
+             public void a() {
+@@ -435,6 +459,830 @@ public class ViewEditorFragment extends qA {
          viewProperty.addActivityViews(viewBeanArrayList, viewBean);
      }
  
@@ -4905,6 +4921,293 @@ index ab1bf8c..0732656 100644
 +
 +    private int hierarchyMuted() {
 +        return forgeNight() ? 0xFF9AA1AD : 0xFF6B7280;
++    }
++
++    /**
++     * Infinyte: orange + in the property panel opens the whole side
++     * palette (Layouts, Widgets, AndroidX, List, Google, Date & Time,
++     * Library, plus custom-widget sections) organized in a bottom
++     * sheet. Tapping an item adds it inside the selected container
++     * and selects the new widget, so + again adds inside it.
++     */
++    public void showPaletteBottomSheet() {
++        if (viewEditor == null || getContext() == null) return;
++        java.util.Map<String, java.util.List<IconBase>> sections =
++                new java.util.LinkedHashMap<>();
++        collectPaletteSection(sections, "Layouts",
++                viewEditor.paletteWidget.getLayoutPaletteChildren());
++        collectPaletteSection(sections, "Widgets",
++                viewEditor.paletteWidget.getWidgetPaletteChildren());
++        java.util.List<String> order = new java.util.ArrayList<>(java.util.Arrays.asList(
++                "Layouts", "Widgets", "AndroidX", "List", "Google",
++                "Date & Time", "Library"));
++        for (String name : sections.keySet()) {
++            if (!order.contains(name)) order.add(name);
++        }
++
++        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
++                new com.google.android.material.bottomsheet.BottomSheetDialog(requireContext());
++        android.widget.LinearLayout container =
++                new android.widget.LinearLayout(requireContext());
++        container.setOrientation(android.widget.LinearLayout.VERTICAL);
++        container.setBackground(panelBackground(hierarchySurface(), 24));
++        container.setPadding(dp(18), dp(10), dp(18), dp(16));
++
++        View handle = new View(requireContext());
++        handle.setBackground(panelBackground(0x66FF7A1A, 3));
++        android.widget.LinearLayout.LayoutParams handleParams =
++                new android.widget.LinearLayout.LayoutParams(dp(44), dp(5));
++        handleParams.gravity = android.view.Gravity.CENTER_HORIZONTAL;
++        handleParams.bottomMargin = dp(12);
++        handle.setLayoutParams(handleParams);
++        container.addView(handle);
++
++        android.widget.LinearLayout header =
++                new android.widget.LinearLayout(requireContext());
++        header.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        android.widget.ImageView headerIcon =
++                new android.widget.ImageView(requireContext());
++        headerIcon.setImageResource(R.drawable.ic_mtrl_add);
++        headerIcon.setColorFilter(hierarchyText());
++        headerIcon.setBackground(panelBackground(0x22FF7A1A, 14));
++        headerIcon.setPadding(dp(7), dp(7), dp(7), dp(7));
++        headerIcon.setLayoutParams(
++                new android.widget.LinearLayout.LayoutParams(dp(42), dp(42)));
++        header.addView(headerIcon);
++        android.widget.LinearLayout headerTexts =
++                new android.widget.LinearLayout(requireContext());
++        headerTexts.setOrientation(android.widget.LinearLayout.VERTICAL);
++        android.widget.LinearLayout.LayoutParams headerTextsParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        headerTextsParams.setMarginStart(dp(12));
++        headerTexts.setLayoutParams(headerTextsParams);
++        android.widget.TextView title = new android.widget.TextView(requireContext());
++        title.setText(R.string.forge_add_widget);
++        title.setTextColor(hierarchyText());
++        title.setTextSize(19f);
++        title.setTypeface(null, android.graphics.Typeface.BOLD);
++        headerTexts.addView(title);
++        String targetId = viewEditor.getAddTargetParentId();
++        android.widget.TextView subtitle =
++                new android.widget.TextView(requireContext());
++        subtitle.setText("root".equals(targetId)
++                ? getString(R.string.forge_add_widget_root)
++                : getString(R.string.forge_add_widget_target, targetId));
++        subtitle.setTextColor(0xFFFF7A1A);
++        subtitle.setTextSize(13f);
++        headerTexts.addView(subtitle);
++        header.addView(headerTexts);
++        container.addView(header);
++
++        android.widget.LinearLayout searchBar =
++                new android.widget.LinearLayout(requireContext());
++        searchBar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++        searchBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        searchBar.setBackground(panelBackground(hierarchySearchBg(), 14));
++        searchBar.setPadding(dp(12), dp(2), dp(12), dp(2));
++        android.widget.LinearLayout.LayoutParams searchParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
++                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
++        searchParams.topMargin = dp(14);
++        searchParams.bottomMargin = dp(6);
++        searchBar.setLayoutParams(searchParams);
++        android.widget.ImageView searchIcon =
++                new android.widget.ImageView(requireContext());
++        searchIcon.setImageResource(R.drawable.ic_mtrl_search);
++        searchIcon.setColorFilter(0xFFFF7A1A);
++        searchIcon.setLayoutParams(
++                new android.widget.LinearLayout.LayoutParams(dp(22), dp(22)));
++        searchBar.addView(searchIcon);
++        android.widget.EditText searchField =
++                new android.widget.EditText(requireContext());
++        searchField.setHint(R.string.forge_palette_search);
++        searchField.setHintTextColor(hierarchyMuted());
++        searchField.setTextColor(hierarchyText());
++        searchField.setTextSize(15f);
++        searchField.setSingleLine(true);
++        searchField.setBackgroundColor(android.graphics.Color.TRANSPARENT);
++        android.widget.LinearLayout.LayoutParams fieldParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        fieldParams.setMarginStart(dp(8));
++        searchField.setLayoutParams(fieldParams);
++        searchBar.addView(searchField);
++        container.addView(searchBar);
++
++        android.widget.ScrollView scroll =
++                new android.widget.ScrollView(requireContext());
++        scroll.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
++                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
++                (int) (getResources().getDisplayMetrics().heightPixels * 0.64f)));
++        android.widget.LinearLayout content =
++                new android.widget.LinearLayout(requireContext());
++        content.setOrientation(android.widget.LinearLayout.VERTICAL);
++        scroll.addView(content);
++        container.addView(scroll);
++
++        Runnable[] rebuild = new Runnable[1];
++        String[] query = {""};
++        rebuild[0] = () -> {
++            content.removeAllViews();
++            boolean any = false;
++            for (String sectionName : order) {
++                java.util.List<IconBase> items = sections.get(sectionName);
++                if (items == null || items.isEmpty()) continue;
++                java.util.List<IconBase> visible = new java.util.ArrayList<>();
++                for (IconBase icon : items) {
++                    String name = icon.getWidgetName();
++                    if (query[0].isEmpty()
++                            || (name != null
++                            && name.toLowerCase().contains(query[0]))) {
++                        visible.add(icon);
++                    }
++                }
++                if (visible.isEmpty()) continue;
++                any = true;
++                android.widget.LinearLayout sectionHeader =
++                        new android.widget.LinearLayout(requireContext());
++                sectionHeader.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++                sectionHeader.setGravity(android.view.Gravity.CENTER_VERTICAL);
++                sectionHeader.setPadding(dp(2), dp(16), dp(2), dp(8));
++                android.widget.TextView sectionTitle =
++                        new android.widget.TextView(requireContext());
++                sectionTitle.setText(sectionName);
++                sectionTitle.setTextColor(0xFFFF7A1A);
++                sectionTitle.setTextSize(13f);
++                sectionTitle.setTypeface(null, android.graphics.Typeface.BOLD);
++                sectionTitle.setAllCaps(true);
++                sectionTitle.setLetterSpacing(0.08f);
++                android.widget.LinearLayout.LayoutParams sectionTitleParams =
++                        new android.widget.LinearLayout.LayoutParams(
++                                0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++                sectionTitle.setLayoutParams(sectionTitleParams);
++                sectionHeader.addView(sectionTitle);
++                android.widget.TextView badge =
++                        new android.widget.TextView(requireContext());
++                badge.setText(String.valueOf(visible.size()));
++                badge.setTextColor(0xFFFF7A1A);
++                badge.setTextSize(12f);
++                badge.setTypeface(null, android.graphics.Typeface.BOLD);
++                badge.setBackground(panelBackground(0x22FF7A1A, 10));
++                badge.setPadding(dp(8), dp(2), dp(8), dp(2));
++                sectionHeader.addView(badge);
++                content.addView(sectionHeader);
++
++                for (int i = 0; i < visible.size(); i += 2) {
++                    android.widget.LinearLayout row =
++                            new android.widget.LinearLayout(requireContext());
++                    row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++                    row.addView(paletteSheetCell(visible.get(i), dialog));
++                    if (i + 1 < visible.size()) {
++                        row.addView(paletteSheetCell(visible.get(i + 1), dialog));
++                    } else {
++                        View spacer = new View(requireContext());
++                        spacer.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
++                                0, dp(1), 1f));
++                        row.addView(spacer);
++                    }
++                    content.addView(row);
++                }
++            }
++            if (!any) {
++                android.widget.TextView empty =
++                        new android.widget.TextView(requireContext());
++                empty.setText(R.string.forge_palette_empty);
++                empty.setTextColor(hierarchyMuted());
++                empty.setTextSize(15f);
++                empty.setGravity(android.view.Gravity.CENTER);
++                empty.setPadding(dp(6), dp(28), dp(6), dp(28));
++                content.addView(empty);
++            }
++        };
++        rebuild[0].run();
++        searchField.addTextChangedListener(new android.text.TextWatcher() {
++            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
++            @Override public void onTextChanged(CharSequence c, int a, int b, int d) {
++                query[0] = c.toString().trim().toLowerCase();
++                rebuild[0].run();
++            }
++            @Override public void afterTextChanged(android.text.Editable e) {}
++        });
++
++        dialog.setContentView(container);
++        if (dialog.getWindow() != null) {
++            dialog.getWindow().setBackgroundDrawable(
++                    new android.graphics.drawable.ColorDrawable(
++                            android.graphics.Color.TRANSPARENT));
++        }
++        dialog.show();
++    }
++
++    private void collectPaletteSection(
++            java.util.Map<String, java.util.List<IconBase>> sections,
++            String firstSection, java.util.List<View> children) {
++        String current = firstSection;
++        for (View child : children) {
++            if (child instanceof android.widget.TextView textView
++                    && !(child instanceof IconBase)) {
++                String name = textView.getText() != null
++                        ? textView.getText().toString().trim() : "";
++                if (!name.isEmpty()) current = name;
++            } else if (child instanceof IconBase icon) {
++                sections.computeIfAbsent(current,
++                        k -> new java.util.ArrayList<>()).add(icon);
++            }
++        }
++    }
++
++    private View paletteSheetCell(IconBase icon,
++                                  com.google.android.material.bottomsheet.BottomSheetDialog dialog) {
++        android.widget.LinearLayout cell =
++                new android.widget.LinearLayout(requireContext());
++        cell.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++        cell.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        cell.setBackground(panelBackground(hierarchySearchBg(), 16));
++        cell.setPadding(dp(12), dp(12), dp(10), dp(12));
++        android.widget.LinearLayout.LayoutParams cellParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        cellParams.setMargins(dp(4), dp(4), dp(4), dp(4));
++        cell.setLayoutParams(cellParams);
++        cell.setClickable(true);
++        cell.setFocusable(true);
++
++        android.widget.ImageView image =
++                new android.widget.ImageView(requireContext());
++        if (icon.getWidgetImageResId() != 0) {
++            image.setImageResource(icon.getWidgetImageResId());
++        }
++        image.setColorFilter(hierarchyText());
++        image.setLayoutParams(
++                new android.widget.LinearLayout.LayoutParams(dp(26), dp(26)));
++        cell.addView(image);
++
++        android.widget.TextView name = new android.widget.TextView(requireContext());
++        name.setText(icon.getWidgetName());
++        name.setTextColor(hierarchyText());
++        name.setTextSize(14f);
++        name.setSingleLine(true);
++        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
++        android.widget.LinearLayout.LayoutParams nameParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        nameParams.setMarginStart(dp(10));
++        name.setLayoutParams(nameParams);
++        cell.addView(name);
++
++        cell.setOnClickListener(v -> {
++            String targetId = viewEditor.getAddTargetParentId();
++            ViewBean added = viewEditor.addWidgetFromPalette(icon);
++            dialog.dismiss();
++            if (added != null) {
++                SketchwareUtil.toast(getString(R.string.forge_added_inside,
++                        added.id, targetId));
++            }
++        });
++        return cell;
 +    }
 +
 +    public void showLayoutHierarchy() {
@@ -5200,7 +5503,7 @@ index ab1bf8c..0732656 100644
      @Override
      public void onActivityCreated(Bundle savedInstanceState) {
          super.onActivityCreated(savedInstanceState);
-@@ -459,6 +1018,10 @@ public class ViewEditorFragment extends qA {
+@@ -459,6 +1307,10 @@ public class ViewEditorFragment extends qA {
              }
              invalidateOptionsMenu();
          }
@@ -5211,7 +5514,7 @@ index ab1bf8c..0732656 100644
      }
  
      @Override
-@@ -505,6 +1068,8 @@ public class ViewEditorFragment extends qA {
+@@ -505,6 +1357,8 @@ public class ViewEditorFragment extends qA {
              onRedo();
          } else if (itemId == R.id.menu_view_undo) {
              onUndo();
@@ -6166,10 +6469,29 @@ index 98b61cf..31ba95e 100644
              intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
              activity.startActivity(intent);
 diff --git a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
-index 6628f2d..5093895 100644
+index 6628f2d..7751cf3 100644
 --- a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
 +++ b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
-@@ -33,6 +33,7 @@ import mod.hey.studios.project.ProjectSettingsDialog;
+@@ -1,6 +1,8 @@
+ package com.besome.sketch.adapters;
+ 
+ import android.app.Activity;
++import android.content.Context;
++import android.content.SharedPreferences;
+ import android.content.Intent;
+ import android.net.Uri;
+ import android.view.LayoutInflater;
+@@ -23,7 +25,9 @@ import java.io.File;
+ import java.util.ArrayList;
+ import java.util.Arrays;
+ import java.util.HashMap;
++import java.util.HashSet;
+ import java.util.List;
++import java.util.Set;
+ 
+ import a.a.a.lC;
+ import a.a.a.mB;
+@@ -33,6 +37,7 @@ import mod.hey.studios.project.ProjectSettingsDialog;
  import mod.hey.studios.project.backup.BackupRestoreManager;
  import mod.hey.studios.util.Helper;
  import pro.sketchware.R;
@@ -6177,25 +6499,92 @@ index 6628f2d..5093895 100644
  import pro.sketchware.activities.main.fragments.projects.ProjectsFragment;
  import pro.sketchware.databinding.BottomSheetProjectOptionsBinding;
  import pro.sketchware.databinding.MyprojectsItemBinding;
-@@ -164,6 +165,9 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -49,6 +54,47 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+         this.allProjects = allProjects;
+     }
+ 
++
++    // ---- Infinyte: pin project (icon in the project bottom sheet) ----
++
++    private static SharedPreferences pinPrefs(Context context) {
++        return context.getSharedPreferences("forge_projects", Context.MODE_PRIVATE);
++    }
++
++    public static boolean isProjectPinned(Context context, String scId) {
++        return pinPrefs(context).getStringSet("pinned_sc_ids", new HashSet<>())
++                .contains(scId);
++    }
++
++    /** Toggles the pin; returns the new pinned state. */
++    public static boolean toggleProjectPinned(Context context, String scId) {
++        Set<String> pinned = new HashSet<>(
++                pinPrefs(context).getStringSet("pinned_sc_ids", new HashSet<>()));
++        boolean nowPinned;
++        if (pinned.contains(scId)) {
++            pinned.remove(scId);
++            nowPinned = false;
++        } else {
++            pinned.add(scId);
++            nowPinned = true;
++        }
++        pinPrefs(context).edit().putStringSet("pinned_sc_ids", pinned).apply();
++        return nowPinned;
++    }
++
++    /** Pinned projects first, keeping the chosen order inside each group. */
++    public static void sortPinnedFirst(Context context,
++                                       List<HashMap<String, Object>> projects) {
++        Set<String> pinned = pinPrefs(context)
++                .getStringSet("pinned_sc_ids", new HashSet<>());
++        if (pinned.isEmpty()) return;
++        projects.sort((first, second) -> {
++            boolean firstPinned = pinned.contains(yB.c(first, "sc_id"));
++            boolean secondPinned = pinned.contains(yB.c(second, "sc_id"));
++            return Boolean.compare(secondPinned, firstPinned);
++        });
++    }
++
+     public void setAllProjects(List<HashMap<String, Object>> projects) {
+         allProjects = projects;
+     }
+@@ -164,6 +210,11 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          holder.binding.appName.setText(yB.c(projectMap, "my_ws_name") + version);
          holder.binding.projectName.setText(yB.c(projectMap, "my_app_name"));
          holder.binding.packageName.setText(yB.c(projectMap, "my_sc_pkg_name"));
 +        holder.binding.badgeNative.setVisibility(View.VISIBLE);
 +        holder.binding.badgeAndroidStudio.setVisibility(
 +                AiSourceProject.isAiCreated(scId) ? View.VISIBLE : View.GONE);
++        holder.binding.badgePinned.setVisibility(
++                isProjectPinned(activity, scId) ? View.VISIBLE : View.GONE);
          holder.binding.tvPublished.setVisibility(View.VISIBLE);
          holder.binding.tvPublished.setText(scId);
          holder.itemView.setTag("custom");
-@@ -243,6 +247,7 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -243,6 +294,24 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          BottomSheetDialog projectOptionsBSD = new BottomSheetDialog(activity);
          BottomSheetProjectOptionsBinding binding = BottomSheetProjectOptionsBinding.inflate(LayoutInflater.from(activity));
          projectOptionsBSD.setContentView(binding.getRoot());
 +        showProjectStats(binding, yB.c(projectMap, "sc_id"));
++        boolean pinned = isProjectPinned(activity, yB.c(projectMap, "sc_id"));
++        binding.projectPinTitle.setText(pinned
++                ? R.string.forge_unpin_project : R.string.forge_pin_project);
++        binding.projectPinIcon.setColorFilter(pinned
++                ? 0xFFFF7A1A
++                : com.google.android.material.color.MaterialColors.getColor(
++                        binding.projectPinIcon, androidx.appcompat.R.attr.colorControlNormal));
++        binding.projectPin.setOnClickListener(v -> {
++            boolean nowPinned = toggleProjectPinned(
++                    activity, yB.c(projectMap, "sc_id"));
++            android.widget.Toast.makeText(activity, nowPinned
++                            ? R.string.forge_project_pinned
++                            : R.string.forge_project_unpinned,
++                    android.widget.Toast.LENGTH_SHORT).show();
++            projectOptionsBSD.dismiss();
++            projectsFragment.refreshProjectsList();
++        });
  
          binding.projectSettings.setOnClickListener(v -> {
              toProjectSettingOrRequestPermission(projectMap, position);
-@@ -264,6 +269,16 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -264,6 +333,16 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
              projectOptionsBSD.dismiss();
          });
  
@@ -6212,7 +6601,7 @@ index 6628f2d..5093895 100644
          binding.projectDelete.setOnClickListener(v -> {
              projectOptionsBSD.dismiss();
              MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(activity);
-@@ -280,6 +295,111 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -280,6 +359,111 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          projectOptionsBSD.show();
      }
  
@@ -10637,7 +11026,7 @@ index 0000000..52fe776
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
-index 50143ae..d7af5b9 100644
+index 50143ae..27a350a 100644
 --- a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 @@ -3,6 +3,7 @@ package com.besome.sketch.editor.view;
@@ -11116,7 +11505,7 @@ index 50143ae..d7af5b9 100644
              setDeleteViewIconAndTextUi(false);
          }
          deleteView.bringToFront();
-@@ -845,6 +1205,105 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -845,6 +1205,181 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
              T = false;
          }
          isLayoutChanged = true;
@@ -11203,6 +11592,82 @@ index 50143ae..d7af5b9 100644
 +        return selectedItem != null ? selectedItem.getBean() : null;
 +    }
 +
++    /** Infinyte: container types that can hold children in the editor. */
++    public static boolean isContainerType(int type) {
++        return type == ViewBean.VIEW_TYPE_LAYOUT_LINEAR
++                || type == ViewBean.VIEW_TYPE_LAYOUT_RELATIVE
++                || type == ViewBean.VIEW_TYPE_LAYOUT_HSCROLLVIEW
++                || type == ViewBean.VIEW_TYPE_LAYOUT_VSCROLLVIEW
++                || type == ViewBeans.VIEW_TYPE_LAYOUT_TABLAYOUT
++                || type == ViewBeans.VIEW_TYPE_LAYOUT_VIEWPAGER
++                || type == ViewBeans.VIEW_TYPE_LAYOUT_BOTTOMNAVIGATIONVIEW
++                || type == ViewBeans.VIEW_TYPE_LAYOUT_CARDVIEW
++                || type == ViewBeans.VIEW_TYPE_LAYOUT_COLLAPSINGTOOLBARLAYOUT
++                || type == ViewBeans.VIEW_TYPE_LAYOUT_TEXTINPUTLAYOUT
++                || type == ViewBeans.VIEW_TYPE_LAYOUT_SWIPEREFRESHLAYOUT
++                || type == ViewBeans.VIEW_TYPE_LAYOUT_RADIOGROUP;
++    }
++
++    /**
++     * Infinyte: where the orange + adds the next widget. A selected
++     * container receives it inside; a selected widget receives it as a
++     * sibling in its parent; nothing selected means the screen root.
++     * Returns the parent id ("root" for the root layout).
++     */
++    public String getAddTargetParentId() {
++        ViewBean selected = getSelectedBean();
++        if (selected == null || "_fab".equals(selected.id)) return "root";
++        if (isContainerType(selected.type)) return selected.id;
++        return selected.parent != null && !selected.parent.isEmpty()
++                ? selected.parent : "root";
++    }
++
++    /**
++     * Infinyte: add a palette widget by tapping it in the bottom sheet
++     * (no dragging). It lands inside the currently selected container
++     * (or beside a selected widget, in its parent), is saved, enters
++     * history and becomes the new selection, so tapping + again adds
++     * the next one inside it, successively.
++     */
++    public ViewBean addWidgetFromPalette(IconBase icon) {
++        if (icon == null || projectFileBean == null) return null;
++        ViewBean bean = icon.getBean();
++        if (bean == null) return null;
++        String parentId = getAddTargetParentId();
++        java.util.ArrayList<ViewBean> all = jC.a(a).d(b);
++        int parentType = ViewBean.VIEW_TYPE_LAYOUT_LINEAR;
++        int childCount = 0;
++        for (ViewBean existing : all) {
++            if (parentId.equals(existing.id)) parentType = existing.type;
++            if (parentId.equals(existing.parent)) childCount++;
++        }
++        if ("root".equals(parentId) && viewPane != null) {
++            ItemView root = viewPane.findItemViewByTag("root");
++            if (root != null && root.getBean() != null) {
++                parentType = root.getBean().type;
++            }
++        }
++        bean.id = generateWidgetId(bean);
++        bean.parent = parentId;
++        bean.parentType = parentType;
++        bean.index = childCount;
++        bean.preId = "";
++        bean.preParent = "";
++        bean.preIndex = -1;
++        bean.preParentType = -1;
++        jC.a(a).a(b, bean);
++        if (bean.type == 3
++                && projectFileBean.fileType == ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY) {
++            jC.a(a).a(projectFileBean.getJavaName(), 1, bean.type, bean.id, "onClick");
++        }
++        ItemView added = a(bean, true);
++        if (added != null) a(added, true);
++        isLayoutChanged = true;
++        requestLayout();
++        invalidate();
++        return bean;
++    }
++
 +    public boolean selectById(String id) {
 +        ItemView itemView = viewPane != null ? viewPane.findItemViewByTag(id) : null;
 +        if (itemView == null) return false;
@@ -11222,7 +11687,7 @@ index 50143ae..d7af5b9 100644
      }
  
      public void updateSelection(String tag) {
-@@ -858,6 +1317,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -858,6 +1393,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
          itemView.setSelection(true);
          selectedItem = itemView;
@@ -11230,7 +11695,7 @@ index 50143ae..d7af5b9 100644
      }
  
      private void a() {
-@@ -868,27 +1328,51 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -868,27 +1404,51 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          displayWidth = getResources().getDisplayMetrics().widthPixels;
          displayHeight = getResources().getDisplayMetrics().heightPixels;
          boolean isLandscapeMode = displayWidth > displayHeight;
@@ -11293,7 +11758,7 @@ index 50143ae..d7af5b9 100644
          if (bgStatus.getVisibility() == View.VISIBLE) {
              bgStatus.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, statusBarHeight));
              bgStatus.setScaleX(var3);
-@@ -927,6 +1411,47 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -927,6 +1487,47 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          var11 = var5;
          viewPane.setX(var10);
          viewPane.setY(var8 - (int) ((var11 - var3 * var11) / 2.0F));
@@ -11341,7 +11806,7 @@ index 50143ae..d7af5b9 100644
          isLayoutChanged = false;
      }
  
-@@ -1029,6 +1554,14 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -1029,6 +1630,14 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          for (ViewBean view : arrayList) {
              createAndAddView(view);
          }
@@ -11356,7 +11821,7 @@ index 50143ae..d7af5b9 100644
      }
  
      public void addFab(ViewBean viewBean) {
-@@ -1041,11 +1574,218 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -1041,11 +1650,218 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
          selectedItem = syVar;
          selectedItem.setSelection(true);
@@ -11575,7 +12040,7 @@ index 50143ae..d7af5b9 100644
      private boolean hitTestIconDelete(float x, float y) {
          int[] locationOnScreen = new int[2];
          deleteView.getLocationOnScreen(locationOnScreen);
-@@ -1067,10 +1807,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -1067,10 +1883,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
          }
          if (isCustomWidget) {
              deleteIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_mtrl_edit));
@@ -11604,7 +12069,7 @@ index a7c0531..bf3391d 100644
                          dialog.setPositiveButton(Helper.getResString(R.string.common_word_delete), (view, which) -> {
                              view.dismiss();
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ViewPane.java b/app/src/main/java/com/besome/sketch/editor/view/ViewPane.java
-index a3b9816..126804e 100644
+index a3b9816..480c526 100644
 --- a/app/src/main/java/com/besome/sketch/editor/view/ViewPane.java
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ViewPane.java
 @@ -64,7 +64,7 @@ import com.besome.sketch.editor.view.item.ItemVerticalScrollView;
@@ -11625,6 +12090,56 @@ index a3b9816..126804e 100644
      private Context context;
      private ViewGroup rootLayout;
      private int b = 99;
+@@ -997,7 +997,12 @@ public class ViewPane extends RelativeLayout {
+         ViewBean bean = ((ItemView) view).getBean();
+         if (rootLayout != null) {
+             ViewGroup viewGroup = rootLayout.findViewWithTag(bean.parent);
+-            viewGroup.addView(view, bean.index);
++            if (viewGroup == null) viewGroup = rootLayout;
++            int insertIndex = bean.index;
++            if (insertIndex < 0 || insertIndex > viewGroup.getChildCount()) {
++                insertIndex = viewGroup.getChildCount();
++            }
++            viewGroup.addView(view, insertIndex);
+             if (bean.parentType == ViewBean.VIEW_TYPE_LAYOUT_RELATIVE) {
+                 updateRelativeParentViews(view, new InjectAttributeHandler(bean));
+             }
+diff --git a/app/src/main/java/com/besome/sketch/editor/view/ViewProperty.java b/app/src/main/java/com/besome/sketch/editor/view/ViewProperty.java
+index 6d47fe0..bb7c1e3 100644
+--- a/app/src/main/java/com/besome/sketch/editor/view/ViewProperty.java
++++ b/app/src/main/java/com/besome/sketch/editor/view/ViewProperty.java
+@@ -65,6 +65,8 @@ public class ViewProperty extends LinearLayout implements Kw {
+     private int selectedGroupId;
+     private ImageView imgSave;
+     private ImageView imgDelete;
++    private ImageView imgAdd;
++    private Runnable onAddWidgetListener;
+     private ObjectAnimator showAllShower;
+     private ObjectAnimator showAllHider;
+     private boolean showAllVisible = true;
+@@ -87,6 +89,11 @@ public class ViewProperty extends LinearLayout implements Kw {
+         void deleteProperty(ViewBean viewBean);
+     }
+ 
++    /** Infinyte: orange + before save opens the palette bottom sheet. */
++    public void setOnAddWidgetListener(Runnable listener) {
++        onAddWidgetListener = listener;
++    }
++
+     public void setOnPropertyDeleted(onPropertyDeleted onPropertyDeleted) {
+         onPropertyDeletedListener = onPropertyDeleted;
+     }
+@@ -286,6 +293,10 @@ public class ViewProperty extends LinearLayout implements Kw {
+         });
+         imgDelete = findViewById(R.id.img_delete);
+         imgDelete.setOnClickListener(view -> showDeleteViewBeanWidget());
++        imgAdd = findViewById(R.id.img_add);
++        imgAdd.setOnClickListener(view -> {
++            if (onAddWidgetListener != null) onAddWidgetListener.run();
++        });
+         spnWidget = findViewById(R.id.spn_widget);
+         idsAdapter = new ViewIdsAdapter(context, projectActivityViews);
+         spnWidget.setAdapter(idsAdapter);
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/item/ItemBottomNavigationView.java b/app/src/main/java/com/besome/sketch/editor/view/item/ItemBottomNavigationView.java
 index fe631f4..a65318d 100644
 --- a/app/src/main/java/com/besome/sketch/editor/view/item/ItemBottomNavigationView.java
@@ -11669,6 +12184,35 @@ index 0cde39a..35913a2 100644
      }
  
      @Override
+diff --git a/app/src/main/java/com/besome/sketch/editor/view/palette/PaletteWidget.java b/app/src/main/java/com/besome/sketch/editor/view/palette/PaletteWidget.java
+index 4a25901..c81917e 100644
+--- a/app/src/main/java/com/besome/sketch/editor/view/palette/PaletteWidget.java
++++ b/app/src/main/java/com/besome/sketch/editor/view/palette/PaletteWidget.java
+@@ -146,6 +146,24 @@ public class PaletteWidget extends LinearLayout {
+         return iconBase;
+     }
+ 
++    /** Infinyte: palette items in order (titles are TextViews), for the
++     *  add-widget bottom sheet mirroring this side palette. */
++    public java.util.List<View> getLayoutPaletteChildren() {
++        java.util.List<View> children = new java.util.ArrayList<>();
++        for (int i = 0; i < layoutContainer.getChildCount(); i++) {
++            children.add(layoutContainer.getChildAt(i));
++        }
++        return children;
++    }
++
++    public java.util.List<View> getWidgetPaletteChildren() {
++        java.util.List<View> children = new java.util.ArrayList<>();
++        for (int i = 0; i < widgetsContainer.getChildCount(); i++) {
++            children.add(widgetsContainer.getChildAt(i));
++        }
++        return children;
++    }
++
+     public void removeWidgetLayouts() {
+         layoutContainer.removeAllViews();
+     }
 diff --git a/app/src/main/java/com/besome/sketch/export/ExportProjectActivity.java b/app/src/main/java/com/besome/sketch/export/ExportProjectActivity.java
 index a2deeef..a3777f6 100644
 --- a/app/src/main/java/com/besome/sketch/export/ExportProjectActivity.java
@@ -28019,10 +28563,10 @@ index 0000000..f2e1d87
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
 new file mode 100644
-index 0000000..5f60271
+index 0000000..d155a48
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
-@@ -0,0 +1,752 @@
+@@ -0,0 +1,775 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -28517,6 +29061,7 @@ index 0000000..5f60271
 +            // igual à aba Projetos; A-Z só por escolha explícita aqui.
 +            loaded.sort(new ProjectComparator(
 +                    preference.a("sortByAi", ProjectComparator.DEFAULT)));
++            ProjectsAdapter.sortPinnedFirst(requireContext(), loaded);
 +
 +            // Clone/cópia recém-criado aparece no topo da lista,
 +            // independente da ordenação escolhida.
@@ -28571,6 +29116,25 @@ index 0000000..5f60271
 +                BottomSheetProjectOptionsBinding.inflate(getLayoutInflater());
 +        dialog.setContentView(binding.getRoot());
 +        showProjectStats(binding, yB.c(project, "sc_id"));
++        boolean pinned = ProjectsAdapter.isProjectPinned(
++                requireContext(), yB.c(project, "sc_id"));
++        binding.projectPinTitle.setText(pinned
++                ? R.string.forge_unpin_project : R.string.forge_pin_project);
++        binding.projectPinIcon.setColorFilter(pinned
++                ? 0xFFFF7A1A
++                : com.google.android.material.color.MaterialColors.getColor(
++                        binding.projectPinIcon,
++                        androidx.appcompat.R.attr.colorControlNormal));
++        binding.projectPin.setOnClickListener(v -> {
++            boolean nowPinned = ProjectsAdapter.toggleProjectPinned(
++                    requireContext(), yB.c(project, "sc_id"));
++            Toast.makeText(requireContext(), nowPinned
++                            ? R.string.forge_project_pinned
++                            : R.string.forge_project_unpinned,
++                    Toast.LENGTH_SHORT).show();
++            dialog.dismiss();
++            refreshProjects();
++        });
 +
 +        binding.projectSettings.setOnClickListener(v -> {
 +            toProjectSettings(project, position);
@@ -28735,6 +29299,9 @@ index 0000000..5f60271
 +            holder.binding.badgeNative.setVisibility(View.VISIBLE);
 +            holder.binding.badgeAndroidStudio.setVisibility(
 +                    AiSourceProject.isAiCreated(scId) ? View.VISIBLE : View.GONE);
++            holder.binding.badgePinned.setVisibility(
++                    ProjectsAdapter.isProjectPinned(requireContext(), scId)
++                            ? View.VISIBLE : View.GONE);
 +            holder.binding.tvPublished.setVisibility(View.VISIBLE);
 +            holder.binding.tvPublished.setText(scId);
 +            holder.itemView.setTag("custom");
@@ -34980,7 +35547,7 @@ index 0000000..c36a731
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
-index 54c7f67..1405916 100644
+index 54c7f67..9699566 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 @@ -43,8 +43,9 @@ import a.a.a.DB;
@@ -35103,7 +35670,7 @@ index 54c7f67..1405916 100644
      public void refreshProjectsList() {
          // Check if the fragment is still attached to the activity
          if (!isAdded()) return;
-@@ -221,12 +282,29 @@ public class ProjectsFragment extends DA {
+@@ -221,12 +282,30 @@ public class ProjectsFragment extends DA {
          }
  
          executorService.execute(() -> {
@@ -35118,6 +35685,7 @@ index 54c7f67..1405916 100644
 +            // Padrão: mais recentes primeiro (sc_id maior no topo).
 +            loadedProjects.sort(new ProjectComparator(
 +                    preference.a("sortBy", ProjectComparator.DEFAULT)));
++            ProjectsAdapter.sortPinnedFirst(requireContext(), loadedProjects);
 +
 +            // Clone/cópia recém-criado aparece no topo da lista,
 +            // independente da ordenação escolhida.
@@ -35137,7 +35705,7 @@ index 54c7f67..1405916 100644
                  if (binding.swipeRefresh.isRefreshing()) binding.swipeRefresh.setRefreshing(false);
                  if (binding.loadingContainer.getVisibility() == View.VISIBLE) {
                      binding.loadingContainer.setVisibility(View.GONE);
-@@ -234,9 +312,21 @@ public class ProjectsFragment extends DA {
+@@ -234,9 +313,21 @@ public class ProjectsFragment extends DA {
                  }
                  projectsList.clear();
                  projectsList.addAll(loadedProjects);
@@ -35162,7 +35730,7 @@ index 54c7f67..1405916 100644
              });
          });
      }
-@@ -269,7 +359,7 @@ public class ProjectsFragment extends DA {
+@@ -269,7 +360,7 @@ public class ProjectsFragment extends DA {
  
      private void showProjectSortingDialog() {
          MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireActivity());
@@ -35171,7 +35739,7 @@ index 54c7f67..1405916 100644
  
          SortProjectDialogBinding dialogBinding = SortProjectDialogBinding.inflate(LayoutInflater.from(requireActivity()));
          RadioButton sortByName = dialogBinding.sortByName;
-@@ -290,7 +380,7 @@ public class ProjectsFragment extends DA {
+@@ -290,7 +381,7 @@ public class ProjectsFragment extends DA {
          }
  
          dialog.setView(dialogBinding.getRoot());
@@ -35180,7 +35748,7 @@ index 54c7f67..1405916 100644
              int sortValue = 0;
              if (sortByName.isChecked()) {
                  sortValue |= ProjectComparator.SORT_BY_NAME;
-@@ -308,7 +398,7 @@ public class ProjectsFragment extends DA {
+@@ -308,7 +399,7 @@ public class ProjectsFragment extends DA {
              v.dismiss();
              refreshProjectsList();
          });
@@ -42934,6 +43502,22 @@ index 0000000..772b75d
 +    <path android:fillColor="@android:color/white"
 +        android:pathData="M12,4.5C7,4.5 2.73,7.61 1,12c1.73,4.39 6,7.5 11,7.5s9.27,-3.11 11,-7.5c-1.73,-4.39 -6,-7.5 -11,-7.5zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5zM12,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3 3,-1.34 3,-3 -1.34,-3 -3,-3z"/>
 +</vector>
+diff --git a/app/src/main/res/drawable/ic_forge_pin.xml b/app/src/main/res/drawable/ic_forge_pin.xml
+new file mode 100644
+index 0000000..f5ac7c4
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_forge_pin.xml
+@@ -0,0 +1,10 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M16,9V4h1c0.55,0 1,-0.45 1,-1s-0.45,-1 -1,-1H7C6.45,2 6,2.45 6,3s0.45,1 1,1h1v5c0,1.66 -1.34,3 -3,3H4v2h7v7h2v-7h7v-2h-1c-1.66,0 -3,-1.34 -3,-3z" />
++</vector>
 diff --git a/app/src/main/res/drawable/ic_forge_puzzle.xml b/app/src/main/res/drawable/ic_forge_puzzle.xml
 new file mode 100644
 index 0000000..246418f
@@ -45957,10 +46541,10 @@ index 951af75..7b831d9 100644
  
                      <include layout="@layout/block_customview_spec" />
 diff --git a/app/src/main/res/layout/bottom_sheet_project_options.xml b/app/src/main/res/layout/bottom_sheet_project_options.xml
-index 42da017..0ca1a98 100644
+index 42da017..f602961 100644
 --- a/app/src/main/res/layout/bottom_sheet_project_options.xml
 +++ b/app/src/main/res/layout/bottom_sheet_project_options.xml
-@@ -15,9 +15,85 @@
+@@ -15,9 +15,115 @@
          android:layout_height="wrap_content"
          android:layout_marginStart="16dp"
          android:layout_marginBottom="10dp"
@@ -46044,10 +46628,40 @@ index 42da017..0ca1a98 100644
 +        </com.google.android.material.card.MaterialCardView>
 +    </LinearLayout>
 +
++    <LinearLayout
++        android:id="@+id/project_pin"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="?attr/selectableItemBackground"
++        android:clickable="true"
++        android:focusable="true"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingHorizontal="16dp"
++        android:paddingVertical="16dp">
++
++        <ImageView
++            android:id="@+id/project_pin_icon"
++            android:layout_width="24dp"
++            android:layout_height="24dp"
++            app:srcCompat="@drawable/ic_forge_pin" />
++
++        <TextView
++            android:id="@+id/project_pin_title"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="16dp"
++            android:gravity="center_vertical"
++            android:text="@string/forge_pin_project"
++            android:textAppearance="?attr/textAppearanceBodyLarge"
++            app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
++
++    </LinearLayout>
++
      <LinearLayout
          android:id="@+id/project_settings"
          android:layout_width="match_parent"
-@@ -40,7 +116,7 @@
+@@ -40,7 +146,7 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -46056,7 +46670,7 @@ index 42da017..0ca1a98 100644
              android:textAppearance="?attr/textAppearanceBodyLarge"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
  
-@@ -68,12 +144,11 @@
+@@ -68,12 +174,11 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -46070,7 +46684,7 @@ index 42da017..0ca1a98 100644
  
      <LinearLayout
          android:id="@+id/export_sign"
-@@ -97,7 +172,7 @@
+@@ -97,7 +202,7 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -46079,7 +46693,7 @@ index 42da017..0ca1a98 100644
              android:textAppearance="?attr/textAppearanceBodyLarge"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
  
-@@ -125,7 +200,65 @@
+@@ -125,7 +230,65 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -46146,7 +46760,7 @@ index 42da017..0ca1a98 100644
              android:textAppearance="?attr/textAppearanceBodyLarge"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
  
-@@ -154,7 +287,7 @@
+@@ -154,7 +317,7 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -51251,7 +51865,7 @@ index d7dc026..1150de0 100644
              </LinearLayout>
          </androidx.core.widget.NestedScrollView>
 diff --git a/app/src/main/res/layout/myprojects_item.xml b/app/src/main/res/layout/myprojects_item.xml
-index 6e2abef..09af82a 100644
+index 6e2abef..c041bf3 100644
 --- a/app/src/main/res/layout/myprojects_item.xml
 +++ b/app/src/main/res/layout/myprojects_item.xml
 @@ -4,7 +4,7 @@
@@ -51263,7 +51877,7 @@ index 6e2abef..09af82a 100644
      android:clickable="true"
      android:focusable="true"
      android:gravity="center_vertical"
-@@ -74,6 +74,40 @@
+@@ -74,6 +74,53 @@
              android:textAppearance="?attr/textAppearanceBodySmall"
              android:textColor="?attr/colorOnSurfaceVariant"
              tools:text="com.jbk.internal.demo" />
@@ -51300,6 +51914,19 @@ index 6e2abef..09af82a 100644
 +                android:textStyle="bold"
 +                android:visibility="gone"
 +                tools:visibility="visible" />
++            <TextView
++                android:id="@+id/badge_pinned"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="6dp"
++                android:background="@drawable/bg_forge_badge"
++                android:paddingHorizontal="8dp"
++                android:paddingVertical="2dp"
++                android:text="@string/forge_pinned"
++                android:textColor="#FF7A1A"
++                android:textSize="10sp"
++                android:textStyle="bold"
++                android:visibility="gone" />
 +        </LinearLayout>
      </LinearLayout>
  
@@ -52003,6 +52630,28 @@ index 0a51f69..b4678b2 100644
              android:spinnerMode="dropdown" />
  
          <Button
+diff --git a/app/src/main/res/layout/view_property.xml b/app/src/main/res/layout/view_property.xml
+index 5358e7c..fd6b1c1 100644
+--- a/app/src/main/res/layout/view_property.xml
++++ b/app/src/main/res/layout/view_property.xml
+@@ -33,6 +33,17 @@
+             android:background="?attr/selectableItemBackgroundBorderless"
+             android:src="@drawable/ic_mtrl_delete" />
+ 
++        <ImageButton
++            android:id="@+id/img_add"
++            android:layout_width="40dp"
++            android:layout_height="40dp"
++            android:layout_marginHorizontal="2dp"
++            android:background="?attr/selectableItemBackgroundBorderless"
++            android:contentDescription="@string/forge_add_widget"
++            android:padding="7dp"
++            android:src="@drawable/ic_mtrl_add"
++            />
++
+         <ImageButton
+             android:id="@+id/img_save"
+             android:layout_width="wrap_content"
 diff --git a/app/src/main/res/layout/view_store_project_item.xml b/app/src/main/res/layout/view_store_project_item.xml
 index 5dfcab5..63859f3 100644
 --- a/app/src/main/res/layout/view_store_project_item.xml
@@ -57939,10 +58588,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..639e808
+index 0000000..7bc7045
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4036 @@
+@@ -0,0 +1,4047 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Forge Studio</string>
@@ -61289,6 +61938,17 @@ index 0000000..639e808
 +    <string name="forge_remove_position_rules">Remover regras de posição</string>
 +    <string name="forge_layout_hierarchy">Hierarquia de Layout</string>
 +    <string name="forge_hierarchy_search">Buscar view por nome ou id</string>
++    <string name="forge_add_widget">Adicionar widget</string>
++    <string name="forge_add_widget_target">Dentro de %1$s</string>
++    <string name="forge_add_widget_root">Na raiz da tela</string>
++    <string name="forge_added_inside">%1$s adicionado dentro de %2$s</string>
++    <string name="forge_palette_search">Buscar widgets</string>
++    <string name="forge_palette_empty">Nenhum widget encontrado</string>
++    <string name="forge_pin_project">Fixar projeto</string>
++    <string name="forge_unpin_project">Desafixar projeto</string>
++    <string name="forge_pinned">Fixado</string>
++    <string name="forge_project_pinned">Projeto fixado no topo</string>
++    <string name="forge_project_unpinned">Projeto desafixado</string>
 +    <string name="forge_hierarchy_empty">Nenhuma view neste layout ainda</string>
 +    <string name="infinyte_preview_zoom_in">Aumentar prévia</string>
 +    <string name="infinyte_preview_zoom_out">Diminuir prévia</string>
@@ -62403,7 +63063,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..d4370dc 100644
+index 8d0ca8a..bfab70b 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -62452,7 +63112,7 @@ index 8d0ca8a..d4370dc 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1762 @@ Please try again later"</string>
+@@ -2288,4 +2290,1773 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -63525,6 +64185,17 @@ index 8d0ca8a..d4370dc 100644
 +    <string name="forge_remove_position_rules">Remove position rules</string>
 +    <string name="forge_layout_hierarchy">Layout Hierarchy</string>
 +    <string name="forge_hierarchy_search">Search view by name or id</string>
++    <string name="forge_add_widget">Add widget</string>
++    <string name="forge_add_widget_target">Inside %1$s</string>
++    <string name="forge_add_widget_root">At the root of the screen</string>
++    <string name="forge_added_inside">%1$s added inside %2$s</string>
++    <string name="forge_palette_search">Search widgets</string>
++    <string name="forge_palette_empty">No widget found</string>
++    <string name="forge_pin_project">Pin project</string>
++    <string name="forge_unpin_project">Unpin project</string>
++    <string name="forge_pinned">Pinned</string>
++    <string name="forge_project_pinned">Project pinned to the top</string>
++    <string name="forge_project_unpinned">Project unpinned</string>
 +    <string name="forge_hierarchy_empty">No views in this layout yet</string>
 +    <string name="infinyte_preview_zoom_in">Zoom in preview</string>
 +    <string name="infinyte_preview_zoom_out">Zoom out preview</string>
