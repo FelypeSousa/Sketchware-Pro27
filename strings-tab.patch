@@ -40102,10 +40102,10 @@ index 0000000..ad5ba5b
 +}
 diff --git a/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java b/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java
 new file mode 100644
-index 0000000..7c2af28
+index 0000000..2c8a9dc
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java
-@@ -0,0 +1,415 @@
+@@ -0,0 +1,427 @@
 +package pro.sketchware.utility;
 +
 +import android.app.AlarmManager;
@@ -40478,13 +40478,25 @@ index 0000000..7c2af28
 +        PendingIntent pendingIntent = PendingIntent.getActivity(
 +                context, id, intent,
 +                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
++        // Ícone pequeno: silhueta SF branca (status bar). Ícone grande:
++        // a foto oficial do app, pra notificação vir com a cara do Forge.
++        android.graphics.Bitmap largeIcon = null;
++        try {
++            largeIcon = android.graphics.BitmapFactory.decodeResource(
++                    context.getResources(), R.mipmap.ic_launcher);
++        } catch (Exception ignored) {
++        }
 +        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
-+                .setSmallIcon(R.drawable.ic_mtrl_notifications)
++                .setSmallIcon(R.drawable.ic_stat_forge)
++                .setColor(0xFFF97316)
 +                .setContentTitle(title)
 +                .setContentText(body)
 +                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
 +                .setAutoCancel(true)
 +                .setContentIntent(pendingIntent);
++        if (largeIcon != null) {
++            builder.setLargeIcon(largeIcon);
++        }
 +        String action = buttonAction == null ? "" : buttonAction.trim();
 +        String label = buttonLabel == null ? "" : buttonLabel.trim();
 +        if (label.isEmpty() && !action.isEmpty()) {
@@ -40492,7 +40504,7 @@ index 0000000..7c2af28
 +        }
 +        if (!label.isEmpty()) {
 +            builder.addAction(new NotificationCompat.Action(
-+                    R.drawable.ic_mtrl_notifications, label,
++                    R.drawable.ic_stat_forge, label,
 +                    buttonIntent(context, id, action, buttonUrl)));
 +        }
 +        try {
@@ -42273,6 +42285,130 @@ zZSn8DpVrE77fQd-`wH~`M~p#bsvvY`I?*N6_O00kdV{}~E|-p`#8YWd;we(CW6r(c
 zsqlt$;+H4evxZ4)HSm9n_CNqy$j?LLe<6mM3?I$ifVY5f01@s72VxXucCSwt{ZCRK
 zYN$QXj^9o=8q6YVTwvr#QJ@{oBupJmW~;$%6S(10=uz}%G@0{=*>%qCO8PhX|GoTw
 gw?H3!=Nxbyc;)V^-*t&(zA=T7fth}do@?U&1Ixy4EC2ui
+
+literal 0
+HcmV?d00001
+
+diff --git a/app/src/main/res/drawable-xxxhdpi/ic_stat_forge.png b/app/src/main/res/drawable-xxxhdpi/ic_stat_forge.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..de172b7c532f682a85b2068a65e8ae1a41106457
+GIT binary patch
+literal 5925
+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
+Hu0mjfpci}%
 
 literal 0
 HcmV?d00001
@@ -61117,7 +61253,7 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..424ba44
+index 0000000..495dd14
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
 @@ -0,0 +1,4101 @@
@@ -65210,7 +65346,7 @@ index 0000000..424ba44
 +    <string name="forge_phone_lying">Celular deitado na mesa</string>
 +    <string name="forge_phone_standing">Celular em pé</string>
 +    <string name="forge_notifications_title">Notificações de novidades</string>
-+    <string name="forge_notifications_desc">Receba aviso de versão nova e novidades do Forge</string>
++    <string name="forge_notifications_desc">Receba aviso de versão nova e novidades do Forge, mesmo com o app fechado</string>
 +    <string name="forge_notifications_channel">Novidades e atualizações</string>
 +    <string name="forge_notifications_channel_desc">Versões novas e novidades do Sketchware Forge</string>
 +    <string name="forge_notifications_more_title">Mais novidades do Forge</string>
@@ -65646,7 +65782,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..e8a8fdf 100644
+index 8d0ca8a..98aa56c 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -67511,7 +67647,7 @@ index 8d0ca8a..e8a8fdf 100644
 +    <string name="forge_phone_lying">Phone lying on table</string>
 +    <string name="forge_phone_standing">Phone standing</string>
 +    <string name="forge_notifications_title">News notifications</string>
-+    <string name="forge_notifications_desc">Get notified about new versions and Forge news</string>
++    <string name="forge_notifications_desc">Get notified about new versions and Forge news, even with the app closed</string>
 +    <string name="forge_notifications_channel">News and updates</string>
 +    <string name="forge_notifications_channel_desc">New Sketchware Forge versions and news</string>
 +    <string name="forge_notifications_more_title">More Forge news</string>
