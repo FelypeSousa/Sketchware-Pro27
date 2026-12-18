@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index c13ebca..cbd54cc 100644
+index c13ebca..59e4c63 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -16,7 +16,7 @@ android {
@@ -11,36 +11,7 @@ index c13ebca..cbd54cc 100644
          namespace = "pro.sketchware"
          //noinspection ExpiredTargetSdkVersion since we don't target getting Sketchware Pro on Google Play.
          targetSdk = 28
-@@ -27,11 +27,37 @@ android {
-         buildConfigField("String", "GIT_HASH", "\"${gitCommitHash}\"")
- 
-         buildConfigField("String", "SKETCHUB_API_KEY", "\"${System.getenv("SKETCHUB_API_KEY")}\"")
-+        buildConfigField("boolean", "PLAY_EDITION", "false")
-+    }
-+
-+    flavorDimensions += "edition"
-+    productFlavors {
-+        direct {
-+            dimension = "edition"
-+            isDefault = true
-+        }
-+        play {
-+            dimension = "edition"
-+            // Google Play edition: Forge Studio identity, API 36.
-+            targetSdk = 36
-+            def playVersionCode = System.getenv("PLAY_VERSION_CODE")
-+            if (playVersionCode != null && playVersionCode.isInteger()) {
-+                versionCode = playVersionCode.toInteger()
-+            }
-+            buildConfigField("boolean", "PLAY_EDITION", "true")
-+            // Own upload key only from CI secrets (env), never in repo.
-+            def playKeystore = System.getenv("PLAY_KEYSTORE_PATH")
-+            if (playKeystore != null && file(playKeystore).exists()) {
-+                signingConfig = signingConfigs.playUpload
-+            }
-+        }
-     }
- 
+@@ -32,6 +32,8 @@ android {
      buildTypes {
          release {
              minifyEnabled = false
@@ -49,7 +20,7 @@ index c13ebca..cbd54cc 100644
              proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
              signingConfig = signingConfigs.debug
          }
-@@ -54,10 +80,27 @@ android {
+@@ -54,6 +56,14 @@ android {
      }
  
      androidResources {
@@ -64,20 +35,7 @@ index c13ebca..cbd54cc 100644
          additionalParameters.addAll("--stable-ids", "${rootDir}/public-stable-ids.txt")
      }
  
-     signingConfigs {
-+        playUpload {
-+            def playKeystore = System.getenv("PLAY_KEYSTORE_PATH")
-+            if (playKeystore != null) {
-+                storeFile = file(playKeystore)
-+            }
-+            storePassword = System.getenv("PLAY_KEYSTORE_PASSWORD")
-+            keyAlias = System.getenv("PLAY_KEY_ALIAS")
-+            keyPassword = System.getenv("PLAY_KEY_PASSWORD")
-+        }
-         debug {
-             storeFile = file("../testkey.keystore")
-             storePassword = "testkey"
-@@ -123,6 +166,11 @@ dependencies {
+@@ -123,6 +133,11 @@ dependencies {
      implementation "com.github.Iyxan23:zipalign-java:1.2.2"
  
      implementation "com.google.code.gson:gson:2.13.1"
@@ -89,22 +47,6 @@ index c13ebca..cbd54cc 100644
      implementation "com.madgag:scpkix-jdk15on:1.47.0.2"
  
      implementation 'io.noties.markwon:core:4.6.2'
-@@ -160,3 +208,15 @@ dependencies {
-     implementation "com.google.firebase:firebase-messaging"
-     coreLibraryDesugaring "com.android.tools:desugar_jdk_libs_nio:2.1.5"
- }
-+
-+// Compat: workflow antigo espera outputs/apk/release/app-release.apk;
-+// com flavors o APK direct sai em apk/direct/release/. Copia apos montar.
-+tasks.register("copyDirectApkLegacyPath", Copy) {
-+    from(layout.buildDirectory.dir("outputs/apk/direct/release"))
-+    include("app-direct-release.apk")
-+    into(layout.buildDirectory.dir("outputs/apk/release"))
-+    rename("app-direct-release.apk", "app-release.apk")
-+}
-+tasks.matching { it.name == "assembleDirectRelease" }.configureEach {
-+    finalizedBy("copyDirectApkLegacyPath")
-+}
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
 index e8c8043..70f5e79 100644
 --- a/app/src/main/AndroidManifest.xml
@@ -24319,10 +24261,10 @@ index 0000000..39b4605
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
 new file mode 100644
-index 0000000..23b60d3
+index 0000000..6e6c9d7
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
-@@ -0,0 +1,361 @@
+@@ -0,0 +1,343 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -24623,24 +24565,6 @@ index 0000000..23b60d3
 +        try {
 +            authRequest("/auth/v1/logout", new JSONObject(), access);
 +        } catch (Exception ignored) {
-+        }
-+    }
-+
-+    /**
-+     * Deletes the account through the delete-account Edge Function
-+     * (service role stays server-side). Returns true only on success;
-+     * local session is cleared only then.
-+     */
-+    public static boolean deleteAccount(Context context) {
-+        String access = accessToken(context);
-+        if (access.isEmpty()) return false;
-+        try {
-+            authRequest("/functions/v1/delete-account",
-+                    new JSONObject(), access);
-+            signOutLocal(context);
-+            return true;
-+        } catch (Exception e) {
-+            return false;
 +        }
 +    }
 +
@@ -36158,14 +36082,13 @@ index 0000000..4b418f8
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
 new file mode 100644
-index 0000000..e8733a4
+index 0000000..c36a731
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/profile/ProfileFragment.java
-@@ -0,0 +1,352 @@
+@@ -0,0 +1,289 @@
 +package pro.sketchware.activities.main.fragments.profile;
 +
 +import android.content.Intent;
-+import android.net.Uri;
 +import android.graphics.Color;
 +import android.graphics.Typeface;
 +import android.os.Bundle;
@@ -36184,7 +36107,6 @@ index 0000000..e8733a4
 +import androidx.fragment.app.Fragment;
 +
 +import com.google.android.material.button.MaterialButton;
-+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 +import com.google.android.material.card.MaterialCardView;
 +
 +import java.util.Locale;
@@ -36254,7 +36176,6 @@ index 0000000..e8733a4
 +        content.removeAllViews();
 +        addAccountCard();
 +        addProviderCard();
-+        addPrivacyCard();
 +    }
 +
 +    // ---------- conta ----------
@@ -36375,66 +36296,6 @@ index 0000000..e8733a4
 +                requireContext(), AiProvidersActivity.class)));
 +        box.addView(change, buttonParams());
 +        content.addView(card, cardParams());
-+    }
-+
-+    // ---------- privacidade / exclusão de conta ----------
-+
-+    private void addPrivacyCard() {
-+        content.addView(sectionTitle(
-+                getString(R.string.forge_play_privacy_section)));
-+        MaterialCardView card = card(false);
-+        LinearLayout box = cardBox(card);
-+        MaterialButton privacy = button(
-+                R.string.forge_play_privacy_policy);
-+        privacy.setOnClickListener(v -> openUrl(
-+                "https://felypesousa.github.io/Sketchware-Pro27/privacy.html"));
-+        box.addView(privacy, buttonParams());
-+        if (ForgeIaStore.isLoggedIn(requireContext())) {
-+            MaterialButton delete = button(
-+                    R.string.forge_play_delete_account);
-+            delete.setBackgroundColor(Color.TRANSPARENT);
-+            delete.setTextColor(0xFFD32F2F);
-+            delete.setOnClickListener(v ->
-+                    new MaterialAlertDialogBuilder(requireContext())
-+                            .setTitle(R.string.forge_play_delete_title)
-+                            .setMessage(R.string.forge_play_delete_message)
-+                            .setNegativeButton(
-+                                    R.string.common_word_cancel, null)
-+                            .setPositiveButton(
-+                                    R.string.forge_play_delete_confirm,
-+                                    (dialog, which) -> deleteAccount())
-+                            .show());
-+            box.addView(delete, buttonParams());
-+        }
-+        content.addView(card, cardParams());
-+    }
-+
-+    private void deleteAccount() {
-+        android.content.Context appContext =
-+                requireContext().getApplicationContext();
-+        executor.execute(() -> {
-+            boolean done = ForgeIaStore.deleteAccount(appContext);
-+            if (getActivity() == null) return;
-+            getActivity().runOnUiThread(() -> {
-+                Toast.makeText(requireContext(), done
-+                                ? R.string.forge_play_delete_done
-+                                : R.string.forge_play_delete_failed,
-+                        Toast.LENGTH_LONG).show();
-+                if (done) {
-+                    refresh();
-+                } else {
-+                    openUrl("https://felypesousa.github.io/"
-+                            + "Sketchware-Pro27/delete-account.html");
-+                }
-+            });
-+        });
-+    }
-+
-+    private void openUrl(String url) {
-+        try {
-+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-+        } catch (Exception ignored) {
-+        }
 +    }
 +
 +    // ---------- helpers ----------
@@ -36871,10 +36732,10 @@ index 0000000..b3ad582
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/ForgeTutorialsSupabase.java b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/ForgeTutorialsSupabase.java
 new file mode 100644
-index 0000000..ff740fb
+index 0000000..788a97a
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/ForgeTutorialsSupabase.java
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,120 @@
 +package pro.sketchware.activities.main.fragments.tutorials;
 +
 +import org.json.JSONArray;
@@ -36991,24 +36852,16 @@ index 0000000..ff740fb
 +                .put("author", author).put("text", text));
 +    }
 +
-+    public static void reportComment(String videoId, String deviceId,
-+                                     String author, String text)
-+            throws Exception {
-+        request("POST", "forge_tutorial_reports", new JSONObject()
-+                .put("video_id", videoId).put("device_id", deviceId)
-+                .put("author", author).put("text", text));
-+    }
-+
 +    public static void deleteComment(String id) throws Exception {
 +        request("DELETE", "forge_tutorial_comments?id=eq." + enc(id), null);
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
 new file mode 100644
-index 0000000..88fb19b
+index 0000000..30ef860
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
-@@ -0,0 +1,954 @@
+@@ -0,0 +1,875 @@
 +package pro.sketchware.activities.main.fragments.tutorials;
 +
 +import android.content.Intent;
@@ -37455,7 +37308,6 @@ index 0000000..88fb19b
 +                        R.string.infinyte_tutorials_no_comments), 14, false));
 +            }
 +            for (ForgeTutorialsDb.Comment comment : comments) {
-+                if (isBlockedAuthor(comment.author)) continue;
 +                LinearLayout row = new LinearLayout(requireContext());
 +                row.setOrientation(LinearLayout.HORIZONTAL);
 +                row.setGravity(Gravity.CENTER_VERTICAL);
@@ -37499,8 +37351,7 @@ index 0000000..88fb19b
 +                });
 +                row.addView(delete);
 +                row.setOnLongClickListener(view -> {
-+                    showCommentOptions(v, comment, texts, dialog,
-+                            commentsButton);
++                    translateComment(comment, texts);
 +                    return true;
 +                });
 +                list.addView(row);
@@ -37516,7 +37367,6 @@ index 0000000..88fb19b
 +                        // Mostra os compartilhados do Supabase.
 +                        list.removeAllViews();
 +                        for (ForgeTutorialsSupabase.RemoteComment rc : remote) {
-+                            if (isBlockedAuthor(rc.author)) continue;
 +                            LinearLayout row = new LinearLayout(requireContext());
 +                            row.setOrientation(LinearLayout.VERTICAL);
 +                            row.setPadding(0, dp(8), 0, dp(8));
@@ -37532,8 +37382,7 @@ index 0000000..88fb19b
 +                                        requireContext());
 +                                holder.setOrientation(LinearLayout.VERTICAL);
 +                                row.addView(holder);
-+                                showCommentOptions(v, asLocal, holder,
-+                                        dialog, commentsButton);
++                                translateComment(asLocal, holder);
 +                                return true;
 +                            });
 +                            list.addView(row);
@@ -37605,81 +37454,6 @@ index 0000000..88fb19b
 +
 +        dialog.setContentView(root);
 +        dialog.show();
-+    }
-+
-+    // ---------- moderação de comentários ----------
-+
-+    private android.content.SharedPreferences moderationPrefs() {
-+        return requireContext().getSharedPreferences(
-+                "forge_tutorial_moderation",
-+                android.content.Context.MODE_PRIVATE);
-+    }
-+
-+    private boolean isBlockedAuthor(String author) {
-+        return author != null && moderationPrefs().getStringSet(
-+                "blocked_authors", java.util.Collections.emptySet())
-+                .contains(ForgeIaStore.publicName(author));
-+    }
-+
-+    private void blockAuthor(String author) {
-+        java.util.Set<String> blocked = new java.util.HashSet<>(
-+                moderationPrefs().getStringSet("blocked_authors",
-+                        java.util.Collections.emptySet()));
-+        blocked.add(ForgeIaStore.publicName(author));
-+        moderationPrefs().edit()
-+                .putStringSet("blocked_authors", blocked).apply();
-+    }
-+
-+    private void showCommentOptions(Video v,
-+                                    ForgeTutorialsDb.Comment comment,
-+                                    LinearLayout texts,
-+                                    BottomSheetDialog dialog,
-+                                    TextView commentsButton) {
-+        String[] options = {
-+                getString(R.string.forge_play_comment_translate),
-+                getString(R.string.forge_play_comment_report),
-+                getString(R.string.forge_play_comment_block)};
-+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(
-+                requireContext())
-+                .setTitle(R.string.forge_play_comment_options)
-+                .setItems(options, (d, which) -> {
-+                    if (which == 0) {
-+                        translateComment(comment, texts);
-+                    } else if (which == 1) {
-+                        reportComment(v, comment);
-+                    } else {
-+                        blockAuthor(comment.author);
-+                        Toast.makeText(requireContext(),
-+                                R.string.forge_play_comment_blocked,
-+                                Toast.LENGTH_SHORT).show();
-+                        dialog.dismiss();
-+                        showComments(v, commentsButton);
-+                    }
-+                })
-+                .show();
-+    }
-+
-+    private void reportComment(Video v,
-+                               ForgeTutorialsDb.Comment comment) {
-+        String reporter = deviceId();
-+        executor.execute(() -> {
-+            boolean sent;
-+            try {
-+                ForgeTutorialsSupabase.reportComment(
-+                        v.id, reporter, comment.author, comment.text);
-+                sent = true;
-+            } catch (Exception e) {
-+                sent = false;
-+            }
-+            boolean result = sent;
-+            if (getActivity() != null) {
-+                getActivity().runOnUiThread(() ->
-+                        Toast.makeText(requireContext(), result
-+                                        ? R.string.forge_play_comment_reported
-+                                        : R.string.forge_play_comment_report_failed,
-+                                Toast.LENGTH_SHORT).show());
-+            }
-+        });
 +    }
 +
 +    private static final String[] TRANSLATE_LANGUAGES = {
@@ -39956,10 +39730,10 @@ index 0000000..5e1a0b9
 +}
 diff --git a/app/src/main/java/pro/sketchware/utility/DonationHelper.java b/app/src/main/java/pro/sketchware/utility/DonationHelper.java
 new file mode 100644
-index 0000000..07a753b
+index 0000000..914b983
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/utility/DonationHelper.java
-@@ -0,0 +1,216 @@
+@@ -0,0 +1,212 @@
 +package pro.sketchware.utility;
 +
 +import android.animation.ObjectAnimator;
@@ -39990,7 +39764,6 @@ index 0000000..07a753b
 +import java.util.Locale;
 +
 +import mod.hey.studios.util.Helper;
-+import pro.sketchware.BuildConfig;
 +import pro.sketchware.R;
 +
 +/**
@@ -40013,8 +39786,6 @@ index 0000000..07a753b
 +
 +    /** Sempre após a Splash: toda abertura nova mostra o diálogo. */
 +    public static void maybeShowOnStartup(Activity activity) {
-+        // Play edition: no external Pix donation (Play payments policy).
-+        if (BuildConfig.PLAY_EDITION) return;
 +        activity.getWindow().getDecorView().postDelayed(() -> {
 +            if (!activity.isFinishing() && !activity.isDestroyed()) {
 +                showDonationDialog(activity, true);
@@ -40023,7 +39794,6 @@ index 0000000..07a753b
 +    }
 +
 +    public static void showDonationDialog(Activity activity, boolean fromStartup) {
-+        if (BuildConfig.PLAY_EDITION) return;
 +        View view = LayoutInflater.from(activity).inflate(R.layout.dialog_donate, null);
 +        view.findViewById(R.id.donate_never_show).setVisibility(View.GONE);
 +
@@ -60843,10 +60613,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..5deb86a
+index 0000000..6faf8c1
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4104 @@
+@@ -0,0 +1,4089 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -64935,21 +64705,6 @@ index 0000000..5deb86a
 +    <string name="forge_wireless_remote_failed">Falha na instalação remota: %1$s. Instalando neste aparelho.</string>
 +    <string name="forge_phone_lying">Celular deitado na mesa</string>
 +    <string name="forge_phone_standing">Celular em pé</string>
-+    <string name="forge_play_privacy_section">Privacidade</string>
-+    <string name="forge_play_privacy_policy">Política de privacidade</string>
-+    <string name="forge_play_delete_account">Excluir conta e dados</string>
-+    <string name="forge_play_delete_title">Excluir sua conta?</string>
-+    <string name="forge_play_delete_message">Isso exclui permanentemente sua conta e os comentários e curtidas associados. Projetos guardados neste aparelho não são excluídos.</string>
-+    <string name="forge_play_delete_confirm">Excluir permanentemente</string>
-+    <string name="forge_play_delete_done">Conta excluída</string>
-+    <string name="forge_play_delete_failed">Não foi possível excluir agora. Use a página de exclusão de conta.</string>
-+    <string name="forge_play_comment_options">Opções do comentário</string>
-+    <string name="forge_play_comment_translate">Traduzir</string>
-+    <string name="forge_play_comment_report">Denunciar comentário</string>
-+    <string name="forge_play_comment_block">Bloquear autor</string>
-+    <string name="forge_play_comment_reported">Denúncia enviada. Obrigado.</string>
-+    <string name="forge_play_comment_report_failed">Não foi possível enviar a denúncia. Verifique sua conexão.</string>
-+    <string name="forge_play_comment_blocked">Autor bloqueado. Os comentários dele foram ocultados.</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -65375,7 +65130,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..7ef405b 100644
+index 8d0ca8a..7f78664 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -65424,7 +65179,7 @@ index 8d0ca8a..7ef405b 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1830 @@ Please try again later"</string>
+@@ -2288,4 +2290,1815 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -67239,21 +66994,6 @@ index 8d0ca8a..7ef405b 100644
 +    <string name="forge_wireless_remote_failed">Remote install failed: %1$s. Installing on this device instead.</string>
 +    <string name="forge_phone_lying">Phone lying on table</string>
 +    <string name="forge_phone_standing">Phone standing</string>
-+    <string name="forge_play_privacy_section">Privacy</string>
-+    <string name="forge_play_privacy_policy">Privacy policy</string>
-+    <string name="forge_play_delete_account">Delete account and data</string>
-+    <string name="forge_play_delete_title">Delete your account?</string>
-+    <string name="forge_play_delete_message">This permanently deletes your account and associated comments and likes. Projects stored on this device are not deleted.</string>
-+    <string name="forge_play_delete_confirm">Delete permanently</string>
-+    <string name="forge_play_delete_done">Account deleted</string>
-+    <string name="forge_play_delete_failed">Could not delete now. Use the account deletion page.</string>
-+    <string name="forge_play_comment_options">Comment options</string>
-+    <string name="forge_play_comment_translate">Translate</string>
-+    <string name="forge_play_comment_report">Report comment</string>
-+    <string name="forge_play_comment_block">Block author</string>
-+    <string name="forge_play_comment_reported">Report sent. Thank you.</string>
-+    <string name="forge_play_comment_report_failed">Could not send the report. Check your connection.</string>
-+    <string name="forge_play_comment_blocked">Author blocked. Their comments are hidden.</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
@@ -67552,119 +67292,6 @@ index 2a7b418..08626ea 100644
 +        app:summary="@string/infinyte_settings_backup_filename_summary"
 +        app:title="@string/infinyte_i18n_backup_filename_format" />
  </PreferenceScreen>
-diff --git a/app/src/play/AndroidManifest.xml b/app/src/play/AndroidManifest.xml
-new file mode 100644
-index 0000000..edeca36
---- /dev/null
-+++ b/app/src/play/AndroidManifest.xml
-@@ -0,0 +1,13 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<!-- Play edition overlay: Forge Studio identity, no legacy storage,
-+     backup excludes account/provider/connector secrets. Restricted
-+     permissions stay declared in main and are justified in the
-+     Play declarations kit (core IDE function). -->
-+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-+    xmlns:tools="http://schemas.android.com/tools">
-+    <application
-+        android:requestLegacyExternalStorage="false"
-+        android:fullBackupContent="@xml/forge_backup_rules"
-+        android:dataExtractionRules="@xml/forge_data_extraction_rules"
-+        tools:replace="android:requestLegacyExternalStorage,android:fullBackupContent,android:dataExtractionRules" />
-+</manifest>
-diff --git a/app/src/play/res/drawable/ic_launcher_foreground_play.xml b/app/src/play/res/drawable/ic_launcher_foreground_play.xml
-new file mode 100644
-index 0000000..8505ee8
---- /dev/null
-+++ b/app/src/play/res/drawable/ic_launcher_foreground_play.xml
-@@ -0,0 +1,12 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<!-- Forge Studio mark: anvil + flame, own identity (no SF monogram). -->
-+<vector xmlns:android="http://schemas.android.com/apk/res/android"
-+    android:width="108dp" android:height="108dp"
-+    android:viewportWidth="108" android:viewportHeight="108">
-+    <path android:fillColor="#FF7A1A"
-+        android:pathData="M54,14 C62,26 70,32 70,44 a16,16 0 1,1 -32,0 C38,32 46,26 54,14 Z"/>
-+    <path android:fillColor="#FFC53D"
-+        android:pathData="M54,32 C58,38 62,41 62,47 a8,8 0 1,1 -16,0 C46,41 50,38 54,32 Z"/>
-+    <path android:fillColor="#2B2F36"
-+        android:pathData="M18,66 L90,66 L78,76 L64,76 L64,84 L74,84 L74,92 L34,92 L34,84 L44,84 L44,76 L30,76 Z"/>
-+</vector>
-diff --git a/app/src/play/res/mipmap-anydpi-v26/ic_launcher.xml b/app/src/play/res/mipmap-anydpi-v26/ic_launcher.xml
-new file mode 100644
-index 0000000..25f81ff
---- /dev/null
-+++ b/app/src/play/res/mipmap-anydpi-v26/ic_launcher.xml
-@@ -0,0 +1,6 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-+    <background android:drawable="@color/ic_launcher_background_play" />
-+    <foreground android:drawable="@drawable/ic_launcher_foreground_play" />
-+    <monochrome android:drawable="@drawable/ic_launcher_foreground_play" />
-+</adaptive-icon>
-diff --git a/app/src/play/res/values-pt/strings.xml b/app/src/play/res/values-pt/strings.xml
-new file mode 100644
-index 0000000..66954a9
---- /dev/null
-+++ b/app/src/play/res/values-pt/strings.xml
-@@ -0,0 +1,4 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<resources>
-+    <string name="app_name">Forge Studio</string>
-+</resources>
-diff --git a/app/src/play/res/values/colors.xml b/app/src/play/res/values/colors.xml
-new file mode 100644
-index 0000000..adde134
---- /dev/null
-+++ b/app/src/play/res/values/colors.xml
-@@ -0,0 +1,4 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<resources>
-+    <color name="ic_launcher_background_play">#FFF3E8</color>
-+</resources>
-diff --git a/app/src/play/res/values/strings.xml b/app/src/play/res/values/strings.xml
-new file mode 100644
-index 0000000..66954a9
---- /dev/null
-+++ b/app/src/play/res/values/strings.xml
-@@ -0,0 +1,4 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<resources>
-+    <string name="app_name">Forge Studio</string>
-+</resources>
-diff --git a/app/src/play/res/xml/forge_backup_rules.xml b/app/src/play/res/xml/forge_backup_rules.xml
-new file mode 100644
-index 0000000..eb4b017
---- /dev/null
-+++ b/app/src/play/res/xml/forge_backup_rules.xml
-@@ -0,0 +1,7 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<full-backup-content>
-+    <exclude domain="sharedpref" path="forge_account.xml" />
-+    <exclude domain="sharedpref" path="forge_ia_account.xml" />
-+    <exclude domain="sharedpref" path="ai_providers_config.xml" />
-+    <exclude domain="sharedpref" path="forge_api_connectors.xml" />
-+</full-backup-content>
-diff --git a/app/src/play/res/xml/forge_data_extraction_rules.xml b/app/src/play/res/xml/forge_data_extraction_rules.xml
-new file mode 100644
-index 0000000..c40841a
---- /dev/null
-+++ b/app/src/play/res/xml/forge_data_extraction_rules.xml
-@@ -0,0 +1,15 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<data-extraction-rules>
-+    <cloud-backup>
-+        <exclude domain="sharedpref" path="forge_account.xml" />
-+        <exclude domain="sharedpref" path="forge_ia_account.xml" />
-+        <exclude domain="sharedpref" path="ai_providers_config.xml" />
-+        <exclude domain="sharedpref" path="forge_api_connectors.xml" />
-+    </cloud-backup>
-+    <device-transfer>
-+        <exclude domain="sharedpref" path="forge_account.xml" />
-+        <exclude domain="sharedpref" path="forge_ia_account.xml" />
-+        <exclude domain="sharedpref" path="ai_providers_config.xml" />
-+        <exclude domain="sharedpref" path="forge_api_connectors.xml" />
-+    </device-transfer>
-+</data-extraction-rules>
 diff --git a/javac.20261216_013223.args b/javac.20261216_013223.args
 new file mode 100644
 index 0000000..32150e8
