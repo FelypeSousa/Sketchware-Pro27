@@ -24261,7 +24261,7 @@ index 0000000..39b4605
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
 new file mode 100644
-index 0000000..328731d
+index 0000000..6e6c9d7
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
 @@ -0,0 +1,343 @@
@@ -24451,13 +24451,13 @@ index 0000000..328731d
 +            if (code >= 200 && code < 300) {
 +                JSONObject user = new JSONObject(response);
 +                String userEmail = user.optString("email", "");
-+                SharedPreferences.Editor editor = prefs(context).edit();
-+                if (!userEmail.isEmpty()) editor.putString("email", userEmail);
++                SharedPreferences.Editor userEditor = prefs(context).edit();
++                if (!userEmail.isEmpty()) userEditor.putString("email", userEmail);
 +                String displayName = extractDisplayName(user);
 +                if (!displayName.isEmpty()) {
-+                    editor.putString("display_name", displayName);
++                    userEditor.putString("display_name", displayName);
 +                }
-+                editor.apply();
++                userEditor.apply();
 +            }
 +        } catch (Exception ignored) {
 +        }
@@ -36858,10 +36858,10 @@ index 0000000..788a97a
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
 new file mode 100644
-index 0000000..807a720
+index 0000000..4d7f082
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
-@@ -0,0 +1,695 @@
+@@ -0,0 +1,694 @@
 +package pro.sketchware.activities.main.fragments.tutorials;
 +
 +import android.content.Intent;
@@ -37345,10 +37345,9 @@ index 0000000..807a720
 +            String value = input.getText().toString().trim();
 +            if (value.isEmpty()) return;
 +            // Autor e o nome do usuario, nunca o email exposto.
-+            String author = ForgeIaStore.displayName(requireContext());
-+            if (author.isEmpty()) {
-+                author = getString(R.string.infinyte_tutorials_you);
-+            }
++            String display = ForgeIaStore.displayName(requireContext());
++            final String author = display.isEmpty()
++                    ? getString(R.string.infinyte_tutorials_you) : display;
 +            db.addComment(v.id, author, value);
 +            executor.execute(() -> {
 +                try {
