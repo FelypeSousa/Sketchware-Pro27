@@ -48,7 +48,7 @@ index c13ebca..59e4c63 100644
  
      implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043..70f5e79 100644
+index e8c8043..7bcb3a6 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -4,6 +4,7 @@
@@ -59,10 +59,11 @@ index e8c8043..70f5e79 100644
      <uses-permission android:name="android.permission.VIBRATE" />
      <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
      <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-@@ -14,6 +15,17 @@
+@@ -14,6 +15,18 @@
      <uses-permission android:name="android.permission.WAKE_LOCK" />
      <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
      <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
++    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 +    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 +    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 +    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -77,7 +78,7 @@ index e8c8043..70f5e79 100644
  
      <application
          android:name=".SketchApplication"
-@@ -26,6 +38,10 @@
+@@ -26,6 +39,10 @@
          android:theme="@style/Theme.SketchwarePro"
          android:usesCleartextTraffic="true"
          tools:targetApi="p">
@@ -88,7 +89,7 @@ index e8c8043..70f5e79 100644
          <activity
              android:name=".activities.iconcreator.IconCreatorActivity"
              android:exported="false"
-@@ -85,7 +101,7 @@
+@@ -85,7 +102,7 @@
              android:windowSoftInputMode="stateHidden"
              android:theme="@style/Theme.SketchwarePro.SmallToolbar" />
          <activity
@@ -97,7 +98,7 @@ index e8c8043..70f5e79 100644
              android:configChanges="orientation|screenSize"
              android:exported="true"
              android:theme="@style/Theme.SketchwarePro.Starting">
-@@ -94,6 +110,12 @@
+@@ -94,6 +111,12 @@
  
                  <category android:name="android.intent.category.LAUNCHER" />
              </intent-filter>
@@ -110,7 +111,7 @@ index e8c8043..70f5e79 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
  
-@@ -209,6 +231,45 @@
+@@ -209,6 +232,45 @@
          <activity
              android:name="com.besome.sketch.editor.manage.library.firebase.ManageFirebaseActivity"
              android:configChanges="orientation|screenSize" />
@@ -156,7 +157,7 @@ index e8c8043..70f5e79 100644
          <activity
              android:name="com.besome.sketch.editor.manage.library.admob.ManageAdmobActivity"
              android:configChanges="orientation|screenSize" />
-@@ -313,6 +374,18 @@
+@@ -313,6 +375,18 @@
              android:name=".activities.editor.view.ViewCodeEditorActivity"
              android:configChanges="orientation|screenSize" />
  
@@ -175,6 +176,22 @@ index e8c8043..70f5e79 100644
          <activity
              android:name=".activities.editor.view.CodeViewerActivity"
              android:configChanges="orientation|screenSize" />
+@@ -325,6 +399,15 @@
+             android:name="firebase_crashlytics_collection_enabled"
+             android:value="true" />
+ 
++        <receiver
++            android:name="pro.sketchware.utility.ForgeNotificationsReceiver"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.BOOT_COMPLETED" />
++                <action android:name="pro.sketchware.action.CHECK_FORGE_NOTIFICATIONS" />
++            </intent-filter>
++        </receiver>
++
+         <service
+             android:name="pro.sketchware.firebase.FirebaseMessagingServiceImpl"
+             android:exported="false">
 diff --git a/app/src/main/assets/debug/SketchLogger.java b/app/src/main/assets/debug/SketchLogger.java
 index 6ee4826..d906ed7 100644
 --- a/app/src/main/assets/debug/SketchLogger.java
@@ -40085,12 +40102,13 @@ index 0000000..ad5ba5b
 +}
 diff --git a/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java b/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java
 new file mode 100644
-index 0000000..9ec8775
+index 0000000..7c2af28
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java
-@@ -0,0 +1,263 @@
+@@ -0,0 +1,415 @@
 +package pro.sketchware.utility;
 +
++import android.app.AlarmManager;
 +import android.app.NotificationChannel;
 +import android.app.NotificationManager;
 +import android.app.PendingIntent;
@@ -40114,6 +40132,7 @@ index 0000000..9ec8775
 +import java.util.ArrayList;
 +import java.util.HashSet;
 +import java.util.List;
++import java.util.Locale;
 +import java.util.Set;
 +
 +import pro.sketchware.R;
@@ -40122,32 +40141,53 @@ index 0000000..9ec8775
 +/**
 + * Notificações de novidades e atualizações do Sketchware Forge.
 + *
-+ * <p>Busca o feed publicado no GitHub (o mesmo usado pelo app oficial
-+ * companheiro, {@code docs/forge-app/news.json}) e avisa só quando aparece
-+ * item novo ou build mais recente que o já visto. Na primeira checagem
-+ * apenas registra o estado atual, sem notificar, para não spammar.
-+ * A checagem é limitada a uma vez a cada 6 horas e pode ser desligada
-+ * nas Configurações.
++ * <p>Busca o feed próprio do Forge publicado no GitHub
++ * ({@code docs/sketchware-forge/notifications.json} — separado do feed do
++ * Forge Hub, para uma notificação nunca cair no aplicativo errado) e avisa
++ * só quando aparece item novo ou build
++ * mais recente que o já visto. Na primeira checagem apenas registra o
++ * estado atual, sem notificar, para não spammar.
++ *
++ * <p>A checagem roda ao abrir o app e a cada 15 minutos em segundo plano
++ * (cadeia de alarmes {@code setAndAllowWhileIdle}, mesmo esquema do Forge
++ * Hub; volta sozinha depois de reiniciar o aparelho). Pode ser desligada
++ * nas Configurações, o que cancela o alarme.
++ *
++ * <p>Cada item do feed pode trazer um botão de ação opcional:
++ * {@code "button": {"label": "...", "action": "update|tutorial|news|community|custom", "url": "https://..."}}.
++ * Sem URL, a ação usa o destino padrão (atualização/comunidade → Telegram,
++ * tutorial → canal no YouTube, novidade → abre o app). Sem label, usa o
++ * texto padrão da ação no idioma do app.
 + */
 +public final class ForgeNotifications {
 +
 +    private static final String PREFS = "forge_notifications";
 +    private static final String KEY_ENABLED = "enabled";
 +    private static final String KEY_LAST_CHECK = "last_check";
-+    private static final String KEY_SEEN_IDS = "seen_ids";
++    private static final String KEY_NEXT_CHECK = "next_check_at";
++    // v2: o feed mudou (Hub -> feed próprio do Forge); recomeça a base
++    // silenciosa para não notificar o histórico do feed novo.
++    private static final String KEY_SEEN_IDS = "seen_ids_v2";
 +    private static final String KEY_SEEN_BUILD = "seen_build";
-+    private static final String KEY_BASELINE_DONE = "baseline_done";
++    private static final String KEY_BASELINE_DONE = "baseline_done_v2";
 +
-+    private static final long CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
++    private static final long CHECK_INTERVAL_MS = 15L * 60L * 1000L;
 +    private static final int MAX_NOTIFICATIONS = 3;
 +
 +    private static final String CHANNEL_ID = "forge_news";
 +    private static final int NOTIFICATION_ID_BASE = 7700;
++    private static final int ALARM_REQUEST_CODE = 7701;
++
++    public static final String ACTION_CHECK =
++            "pro.sketchware.action.CHECK_FORGE_NOTIFICATIONS";
 +
 +    private static final String FEED_URL =
-+            "https://felypesousa.github.io/Sketchware-Pro27/forge-app/news.json";
++            "https://raw.githubusercontent.com/FelypeSousa/Sketchware-Pro27/main/docs/sketchware-forge/notifications.json";
 +    private static final String FEED_FALLBACK_URL =
-+            "https://raw.githubusercontent.com/FelypeSousa/Sketchware-Pro27/main/docs/forge-app/news.json";
++            "https://felypesousa.github.io/Sketchware-Pro27/sketchware-forge/notifications.json";
++
++    private static final String TELEGRAM_URL = "https://t.me/+EqYP2Rkm0fs2ZWMx";
++    private static final String YOUTUBE_URL = "https://www.youtube.com/@sw_studios1";
 +
 +    private ForgeNotifications() {
 +    }
@@ -40164,7 +40204,61 @@ index 0000000..9ec8775
 +    public static void setEnabled(Context context, boolean enabled) {
 +        prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply();
 +        if (enabled) {
++            schedule(context, true);
 +            checkAsync(context, true);
++        } else {
++            schedule(context, true); // cancela o alarme
++        }
++    }
++
++    private static PendingIntent checkIntent(Context context, boolean create) {
++        Intent intent = new Intent(context, ForgeNotificationsReceiver.class);
++        intent.setAction(ACTION_CHECK);
++        int flags = create ? PendingIntent.FLAG_UPDATE_CURRENT
++                : PendingIntent.FLAG_NO_CREATE;
++        flags |= PendingIntent.FLAG_IMMUTABLE;
++        return PendingIntent.getBroadcast(
++                context.getApplicationContext(), ALARM_REQUEST_CODE, intent, flags);
++    }
++
++    /**
++     * Agenda a próxima checagem em 15 minutos (ou cancela, se desligado).
++     * Cadeia de alarmes únicos com setAndAllowWhileIdle: acorda mesmo em
++     * Doze, sem permissão de alarme exato. Reabrir o app NÃO empurra o
++     * relógio: se já há alarme marcado no futuro, mantém o horário.
++     * force=true reagenda do zero (ligou os avisos / acabou de checar).
++     */
++    public static void schedule(Context context) {
++        schedule(context, false);
++    }
++
++    public static void schedule(Context context, boolean force) {
++        Context appContext = context.getApplicationContext();
++        AlarmManager alarmManager =
++                (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
++        if (alarmManager == null) {
++            return;
++        }
++        if (!isEnabled(appContext)) {
++            PendingIntent pending = checkIntent(appContext, false);
++            if (pending != null) {
++                alarmManager.cancel(pending);
++                pending.cancel();
++            }
++            return;
++        }
++        long now = System.currentTimeMillis();
++        if (!force && checkIntent(appContext, false) != null
++                && prefs(appContext).getLong(KEY_NEXT_CHECK, 0L) > now) {
++            return;
++        }
++        PendingIntent pending = checkIntent(appContext, true);
++        long at = now + CHECK_INTERVAL_MS;
++        prefs(appContext).edit().putLong(KEY_NEXT_CHECK, at).apply();
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
++            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending);
++        } else {
++            alarmManager.set(AlarmManager.RTC_WAKEUP, at, pending);
 +        }
 +    }
 +
@@ -40178,6 +40272,7 @@ index 0000000..9ec8775
 +        if (!isEnabled(appContext)) {
 +            return;
 +        }
++        schedule(appContext);
 +        long now = System.currentTimeMillis();
 +        if (!force && now - prefs(appContext).getLong(KEY_LAST_CHECK, 0L) < CHECK_INTERVAL_MS) {
 +            return;
@@ -40188,9 +40283,11 @@ index 0000000..9ec8775
 +
 +    private static void check(Context context) {
 +        try {
-+            String json = fetch(FEED_URL);
++            // Query única fura o cache do CDN do GitHub (~5 min).
++            String bust = "?t=" + System.currentTimeMillis();
++            String json = fetch(FEED_URL + bust);
 +            if (json == null) {
-+                json = fetch(FEED_FALLBACK_URL);
++                json = fetch(FEED_FALLBACK_URL + bust);
 +            }
 +            if (json == null) {
 +                return;
@@ -40215,9 +40312,19 @@ index 0000000..9ec8775
 +                        continue;
 +                    }
 +                    seenIds.add(id);
++                    String buttonLabel = "";
++                    String buttonAction = "";
++                    String buttonUrl = "";
++                    JSONObject button = item.optJSONObject("button");
++                    if (button != null) {
++                        buttonLabel = button.optString("label", "").trim();
++                        buttonAction = button.optString("action", "").trim();
++                        buttonUrl = button.optString("url", "").trim();
++                    }
 +                    newItems.add(new String[]{
 +                            item.optString("title", ""),
-+                            item.optString("body", "")});
++                            item.optString("body", ""),
++                            buttonLabel, buttonAction, buttonUrl});
 +                }
 +            }
 +
@@ -40248,7 +40355,8 @@ index 0000000..9ec8775
 +
 +            int notificationId = NOTIFICATION_ID_BASE;
 +            if (newBuild && !latestTitle.isEmpty()) {
-+                notify(context, notificationId++, latestTitle, latestSummary);
++                notify(context, notificationId++, latestTitle, latestSummary,
++                        "", "update", "");
 +            }
 +            int shown = 0;
 +            for (String[] item : newItems) {
@@ -40256,7 +40364,8 @@ index 0000000..9ec8775
 +                    break;
 +                }
 +                if (!item[0].isEmpty()) {
-+                    notify(context, notificationId++, item[0], item[1]);
++                    notify(context, notificationId++, item[0], item[1],
++                            item[2], item[3], item[4]);
 +                    shown++;
 +                }
 +            }
@@ -40264,7 +40373,8 @@ index 0000000..9ec8775
 +                int remaining = newItems.size() - shown;
 +                notify(context, notificationId,
 +                        context.getString(R.string.forge_notifications_more_title),
-+                        context.getString(R.string.forge_notifications_more_body, remaining));
++                        context.getString(R.string.forge_notifications_more_body, remaining),
++                        "", "", "");
 +            }
 +        } catch (Exception ignored) {
 +            // Sem internet ou feed indisponível: tenta de novo na próxima janela.
@@ -40278,6 +40388,7 @@ index 0000000..9ec8775
 +            connection.setConnectTimeout(10000);
 +            connection.setReadTimeout(10000);
 +            connection.setRequestProperty("Accept", "application/json");
++            connection.setRequestProperty("Cache-Control", "no-cache");
 +            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
 +                return null;
 +            }
@@ -40299,7 +40410,55 @@ index 0000000..9ec8775
 +        }
 +    }
 +
-+    private static void notify(Context context, int id, String title, String body) {
++    /** Texto padrão do botão por ação, no idioma do app. */
++    private static String defaultButtonLabel(Context context, String action) {
++        switch (action) {
++            case "update":
++                return context.getString(R.string.forge_notifications_btn_update);
++            case "tutorial":
++                return context.getString(R.string.forge_notifications_btn_tutorial);
++            case "community":
++                return context.getString(R.string.forge_notifications_btn_community);
++            case "news":
++                return context.getString(R.string.forge_notifications_btn_news);
++            default:
++                return "";
++        }
++    }
++
++    /** Destino padrão do botão por ação, quando o feed não traz URL. */
++    private static String defaultButtonUrl(String action) {
++        switch (action) {
++            case "update":
++            case "community":
++                return TELEGRAM_URL;
++            case "tutorial":
++                return YOUTUBE_URL;
++            default:
++                return "";
++        }
++    }
++
++    private static PendingIntent buttonIntent(
++            Context context, int id, String action, String url) {
++        String target = url == null ? "" : url.trim();
++        if (target.isEmpty()) {
++            target = defaultButtonUrl(action);
++        }
++        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
++        if (target.toLowerCase(Locale.US).startsWith("https://")
++                && !"news".equals(action)) {
++            Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(target));
++            view.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++            return PendingIntent.getActivity(context, id + 100, view, flags);
++        }
++        Intent open = new Intent(context, MainActivity.class);
++        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
++        return PendingIntent.getActivity(context, id + 100, open, flags);
++    }
++
++    private static void notify(Context context, int id, String title, String body,
++                               String buttonLabel, String buttonAction, String buttonUrl) {
 +        NotificationManager manager =
 +                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 +        if (manager == null) {
@@ -40326,6 +40485,16 @@ index 0000000..9ec8775
 +                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
 +                .setAutoCancel(true)
 +                .setContentIntent(pendingIntent);
++        String action = buttonAction == null ? "" : buttonAction.trim();
++        String label = buttonLabel == null ? "" : buttonLabel.trim();
++        if (label.isEmpty() && !action.isEmpty()) {
++            label = defaultButtonLabel(context, action);
++        }
++        if (!label.isEmpty()) {
++            builder.addAction(new NotificationCompat.Action(
++                    R.drawable.ic_mtrl_notifications, label,
++                    buttonIntent(context, id, action, buttonUrl)));
++        }
 +        try {
 +            NotificationManagerCompat.from(context).notify(id, builder.build());
 +        } catch (SecurityException ignored) {
@@ -40350,6 +40519,31 @@ index 0000000..9ec8775
 +
 +    public static boolean areSystemNotificationsEnabled(Context context) {
 +        return NotificationManagerCompat.from(context).areNotificationsEnabled();
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/utility/ForgeNotificationsReceiver.java b/app/src/main/java/pro/sketchware/utility/ForgeNotificationsReceiver.java
+new file mode 100644
+index 0000000..1818a68
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/utility/ForgeNotificationsReceiver.java
+@@ -0,0 +1,19 @@
++package pro.sketchware.utility;
++
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++
++/**
++ * Checagem periódica (15 min) do feed de notificações do Sketchware Forge
++ * e reagendamento após reiniciar o aparelho.
++ */
++public class ForgeNotificationsReceiver extends BroadcastReceiver {
++
++    @Override
++    public void onReceive(Context context, Intent intent) {
++        // Marca a próxima daqui a 15 min e checa agora (force: o alarme é a janela).
++        ForgeNotifications.schedule(context, true);
++        ForgeNotifications.checkAsync(context, true);
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/utility/ForgeShimmerLogoView.java b/app/src/main/java/pro/sketchware/utility/ForgeShimmerLogoView.java
@@ -60923,10 +61117,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..624b3a6
+index 0000000..424ba44
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4097 @@
+@@ -0,0 +1,4101 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -65023,6 +65217,10 @@ index 0000000..624b3a6
 +    <string name="forge_notifications_more_body">E mais %1$d novidades no Sketchware Forge</string>
 +    <string name="forge_notifications_on">ON</string>
 +    <string name="forge_notifications_off">OFF</string>
++    <string name="forge_notifications_btn_update">Pegar atualização</string>
++    <string name="forge_notifications_btn_tutorial">Ver tutorial</string>
++    <string name="forge_notifications_btn_community">Abrir comunidade</string>
++    <string name="forge_notifications_btn_news">Ver novidade</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -65448,7 +65646,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..235360c 100644
+index 8d0ca8a..e8a8fdf 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -65497,7 +65695,7 @@ index 8d0ca8a..235360c 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1823 @@ Please try again later"</string>
+@@ -2288,4 +2290,1827 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -67320,6 +67518,10 @@ index 8d0ca8a..235360c 100644
 +    <string name="forge_notifications_more_body">And %1$d more news items in Sketchware Forge</string>
 +    <string name="forge_notifications_on">ON</string>
 +    <string name="forge_notifications_off">OFF</string>
++    <string name="forge_notifications_btn_update">Get the update</string>
++    <string name="forge_notifications_btn_tutorial">Watch tutorial</string>
++    <string name="forge_notifications_btn_community">Open community</string>
++    <string name="forge_notifications_btn_news">See news</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
