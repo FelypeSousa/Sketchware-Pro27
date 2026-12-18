@@ -28258,7 +28258,7 @@ index 0000000..d2a0373
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa..6022b76 100644
+index 3a4d2aa..67e1fd4 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -8,12 +8,13 @@ import android.graphics.Color;
@@ -28297,7 +28297,7 @@ index 3a4d2aa..6022b76 100644
  
  import java.io.File;
  import java.io.IOException;
-@@ -43,22 +49,24 @@ import a.a.a.GB;
+@@ -43,22 +49,26 @@ import a.a.a.GB;
  import mod.hey.studios.project.backup.BackupFactory;
  import mod.hey.studios.project.backup.BackupRestoreManager;
  import mod.hey.studios.util.Helper;
@@ -28307,6 +28307,7 @@ index 3a4d2aa..6022b76 100644
  import pro.sketchware.activities.about.AboutActivity;
 +import pro.sketchware.activities.main.fragments.ai.AiFragment;
 +import pro.sketchware.activities.main.fragments.profile.ProfileFragment;
++import pro.sketchware.activities.main.fragments.tutorials.TutorialsFragment;
  import pro.sketchware.activities.main.fragments.projects.ProjectsFragment;
 -import pro.sketchware.activities.main.fragments.projects_store.ProjectsStoreFragment;
  import pro.sketchware.databinding.MainBinding;
@@ -28323,16 +28324,18 @@ index 3a4d2aa..6022b76 100644
 -    private static final String PROJECTS_STORE_FRAGMENT_TAG = "projects_store_fragment";
 +    private static final String AI_FRAGMENT_TAG = "ai_fragment";
 +    private static final String PROFILE_FRAGMENT_TAG = "profile_fragment";
++    private static final String TUTORIALS_FRAGMENT_TAG = "tutorials_fragment";
      private ActionBarDrawerToggle drawerToggle;
      private DB u;
      private Snackbar storageAccessDenied;
-@@ -71,8 +79,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -71,8 +81,15 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
      };
      private ProjectsFragment projectsFragment;
 -    private ProjectsStoreFragment projectsStoreFragment;
 +    private AiFragment aiFragment;
 +    private ProfileFragment profileFragment;
++    private TutorialsFragment tutorialsFragment;
      private Fragment activeFragment;
 +    private AdView admobBannerView;
 +    private boolean admobBannerLoaded;
@@ -28342,7 +28345,7 @@ index 3a4d2aa..6022b76 100644
      @IdRes
      private int currentNavItemId = R.id.item_projects;
  
-@@ -93,6 +107,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -93,6 +110,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (activeFragment instanceof ProjectsFragment) {
                  projectsFragment.refreshProjectsList();
              }
@@ -28352,7 +28355,7 @@ index 3a4d2aa..6022b76 100644
          }
      }
  
-@@ -115,6 +132,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -115,6 +135,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          if (activeFragment instanceof ProjectsFragment) {
              projectsFragment.refreshProjectsList();
          }
@@ -28362,7 +28365,7 @@ index 3a4d2aa..6022b76 100644
      }
  
      @Override
-@@ -155,7 +175,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -155,7 +178,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
      @Override
      public void onCreate(Bundle savedInstanceState) {
@@ -28370,7 +28373,7 @@ index 3a4d2aa..6022b76 100644
          super.onCreate(savedInstanceState);
          enableEdgeToEdgeNoContrast();
  
-@@ -163,8 +182,24 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -163,8 +185,24 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          setContentView(binding.getRoot());
          setSupportActionBar(binding.toolbar);
@@ -28395,7 +28398,7 @@ index 3a4d2aa..6022b76 100644
          UI.addSystemWindowInsetToPadding(binding.appbar, true, false, true, false);
  
          u = new DB(getApplicationContext(), "U1");
-@@ -185,16 +220,19 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -185,16 +223,19 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          binding.drawerLayout.addDrawerListener(new DrawerLayout.DrawerListener() {
              @Override
              public void onDrawerSlide(@NonNull View drawerView, float slideOffset) {
@@ -28415,7 +28418,7 @@ index 3a4d2aa..6022b76 100644
              }
  
              @Override
-@@ -229,10 +267,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -229,10 +270,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
                              if (BackupFactory.zipContainsFile(path, "local_libs")) {
                                  new MaterialAlertDialogBuilder(MainActivity.this)
@@ -28429,7 +28432,7 @@ index 3a4d2aa..6022b76 100644
                                          .setNeutralButton(R.string.common_word_cancel, null)
                                          .show();
                              } else {
-@@ -242,30 +280,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -242,30 +283,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                              // Clear intent so it doesn't duplicate
                              getIntent().setData(null);
                          } else {
@@ -28461,7 +28464,7 @@ index 3a4d2aa..6022b76 100644
          }
  
          binding.bottomNav.setOnItemSelectedListener(item -> {
-@@ -273,8 +292,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -273,8 +295,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (id == R.id.item_projects) {
                  navigateToProjectsFragment();
                  return true;
@@ -28470,22 +28473,27 @@ index 3a4d2aa..6022b76 100644
 +            } else if (id == R.id.item_ai) {
 +                navigateToAiFragment();
 +                return true;
++            } else if (id == R.id.item_tutorials) {
++                navigateToTutorialsFragment();
++                return true;
 +            } else if (id == R.id.item_profile) {
 +                navigateToProfileFragment();
                  return true;
              }
              return false;
-@@ -282,26 +304,188 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -282,26 +310,194 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          if (savedInstanceState != null) {
              projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
 -            projectsStoreFragment = (ProjectsStoreFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG);
 +            aiFragment = (AiFragment) getSupportFragmentManager().findFragmentByTag(AI_FRAGMENT_TAG);
 +            profileFragment = (ProfileFragment) getSupportFragmentManager().findFragmentByTag(PROFILE_FRAGMENT_TAG);
++            tutorialsFragment = (TutorialsFragment) getSupportFragmentManager().findFragmentByTag(TUTORIALS_FRAGMENT_TAG);
              currentNavItemId = savedInstanceState.getInt("selected_tab_id");
 -            Fragment current = getFragmentForNavId(currentNavItemId);
 +            Fragment current = (currentNavItemId == R.id.item_projects
 +                    || currentNavItemId == R.id.item_ai
++                    || currentNavItemId == R.id.item_tutorials
 +                    || currentNavItemId == R.id.item_profile)
 +                    ? getFragmentForNavId(currentNavItemId) : null;
              if (current instanceof ProjectsFragment) {
@@ -28494,6 +28502,8 @@ index 3a4d2aa..6022b76 100644
 -                navigateToSketchubFragment();
 +            } else if (current instanceof AiFragment) {
 +                navigateToAiFragment();
++            } else if (current instanceof TutorialsFragment) {
++                navigateToTutorialsFragment();
 +            } else if (current instanceof ProfileFragment) {
 +                navigateToProfileFragment();
 +            } else {
@@ -28665,12 +28675,14 @@ index 3a4d2aa..6022b76 100644
 -            return projectsStoreFragment;
 +        } else if (navItemId == R.id.item_ai) {
 +            return aiFragment;
++        } else if (navItemId == R.id.item_tutorials) {
++            return tutorialsFragment;
 +        } else if (navItemId == R.id.item_profile) {
 +            return profileFragment;
          }
          throw new IllegalArgumentException();
      }
-@@ -322,6 +506,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -322,6 +518,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          FragmentTransaction transaction = fm.beginTransaction();
  
          binding.createNewProject.show();
@@ -28679,7 +28691,7 @@ index 3a4d2aa..6022b76 100644
          if (activeFragment != null) transaction.hide(activeFragment);
          if (fm.findFragmentByTag(PROJECTS_FRAGMENT_TAG) == null) {
              shouldShow = false;
-@@ -332,48 +518,61 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -332,48 +530,81 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          activeFragment = projectsFragment;
          currentNavItemId = R.id.item_projects;
@@ -28743,6 +28755,26 @@ index 3a4d2aa..6022b76 100644
 -        });
 -        bottomSheetDialog.setCancelable(false);
 -        return bottomSheetDialog;
++    private void navigateToTutorialsFragment() {
++        if (tutorialsFragment == null) {
++            tutorialsFragment = new TutorialsFragment();
++        }
++        boolean shouldShow = true;
++        FragmentManager fm = getSupportFragmentManager();
++        FragmentTransaction transaction = fm.beginTransaction();
++        binding.createNewProject.hide();
++        binding.appbar.setVisibility(android.view.View.GONE);
++        if (activeFragment != null) transaction.hide(activeFragment);
++        if (fm.findFragmentByTag(TUTORIALS_FRAGMENT_TAG) == null) {
++            shouldShow = false;
++            transaction.add(binding.container.getId(), tutorialsFragment, TUTORIALS_FRAGMENT_TAG);
++        }
++        if (shouldShow) transaction.show(tutorialsFragment);
++        transaction.commit();
++        activeFragment = tutorialsFragment;
++        currentNavItemId = R.id.item_tutorials;
++    }
++
 +    private void navigateToProfileFragment() {
 +        if (profileFragment == null) {
 +            profileFragment = new ProfileFragment();
@@ -28768,7 +28800,7 @@ index 3a4d2aa..6022b76 100644
      }
  
      @Override
-@@ -394,9 +593,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -394,9 +625,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
      }
  
@@ -28791,7 +28823,7 @@ index 3a4d2aa..6022b76 100644
          /* Check if the device is running low on storage space */
          long freeMegabytes = GB.c();
          if (freeMegabytes < 100 && freeMegabytes > 0) {
-@@ -408,7 +620,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -408,7 +652,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -28802,7 +28834,7 @@ index 3a4d2aa..6022b76 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +633,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +665,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -36130,6 +36162,316 @@ index 700f60d..9093e70 100644
          binding.btnOpenIn.setOnClickListener(v -> openProject());
          binding.btnBack.setOnClickListener(v -> finish());
  
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
+new file mode 100644
+index 0000000..99c046f
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
+@@ -0,0 +1,304 @@
++package pro.sketchware.activities.main.fragments.tutorials;
++
++import android.content.Intent;
++import android.graphics.Bitmap;
++import android.graphics.BitmapFactory;
++import android.graphics.Typeface;
++import android.net.Uri;
++import android.os.Bundle;
++import android.util.TypedValue;
++import android.view.Gravity;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.fragment.app.Fragment;
++
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.card.MaterialCardView;
++
++import org.xmlpull.v1.XmlPullParser;
++import org.xmlpull.v1.XmlPullParserFactory;
++
++import java.io.InputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++
++import pro.sketchware.R;
++
++/**
++ * Aba Tutoriais: vídeos do canal Sketchware Forge no YouTube.
++ * Busca o feed público do canal (sem chave), com lista de reserva
++ * offline. Tocar abre o vídeo; Compartilhar usa o share do Android;
++ * Curtir e Comentários abrem o vídeo no YouTube (curtir/comentar
++ * exige a conta do usuário lá).
++ */
++public class TutorialsFragment extends Fragment {
++
++    private static final String CHANNEL_ID = "UCP8URGfiCITVVq0Dia_pjMQ";
++    private static final String FEED_URL =
++            "https://www.youtube.com/feeds/videos.xml?channel_id=" + CHANNEL_ID;
++
++    private final ExecutorService executor = Executors.newCachedThreadPool();
++    private LinearLayout content;
++    private boolean loaded;
++
++    private static class Video {
++        String id;
++        String title;
++        String published;
++    }
++
++    @Nullable
++    @Override
++    public View onCreateView(@NonNull LayoutInflater inflater,
++                             @Nullable ViewGroup container,
++                             @Nullable Bundle savedInstanceState) {
++        LinearLayout root = new LinearLayout(requireContext());
++        root.setOrientation(LinearLayout.VERTICAL);
++        root.setBackgroundColor(attrColor(android.R.attr.colorBackground));
++        root.setElevation(dp(8));
++        root.setClickable(true);
++        ScrollView scroll = new ScrollView(requireContext());
++        scroll.setFillViewport(true);
++        content = new LinearLayout(requireContext());
++        content.setOrientation(LinearLayout.VERTICAL);
++        content.setPadding(dp(16), dp(16), dp(16), dp(160));
++        scroll.setClipToPadding(false);
++        scroll.addView(content);
++        root.addView(scroll, new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
++        showVideos(fallbackVideos());
++        loadFeed();
++        return root;
++    }
++
++    @Override
++    public void onHiddenChanged(boolean hidden) {
++        super.onHiddenChanged(hidden);
++        if (!hidden && !loaded) loadFeed();
++    }
++
++    @Override
++    public void onDestroyView() {
++        super.onDestroyView();
++        content = null;
++    }
++
++    private List<Video> fallbackVideos() {
++        List<Video> list = new ArrayList<>();
++        list.add(video("-R2eHmT0_sM",
++                "Swipe to Change Screen + Code2Blocks! Java & XML Turned Into Blocks | Forge Studio"));
++        list.add(video("Pq1XHUJCRWM",
++                "3D Racing Game Made with AI on My Phone! Sketchware Forge"));
++        list.add(video("KBtD2yw9YLQ", "Sketchware Forge devlog"));
++        list.add(video("HzfKrJKG3JU", "Sketchware Forge — join the Telegram group"));
++        return list;
++    }
++
++    private Video video(String id, String title) {
++        Video v = new Video();
++        v.id = id;
++        v.title = title;
++        v.published = "";
++        return v;
++    }
++
++    private void loadFeed() {
++        executor.execute(() -> {
++            try {
++                HttpURLConnection conn = (HttpURLConnection)
++                        new URL(FEED_URL).openConnection();
++                conn.setConnectTimeout(10000);
++                conn.setReadTimeout(10000);
++                List<Video> videos = new ArrayList<>();
++                try (InputStream in = conn.getInputStream()) {
++                    XmlPullParser parser = XmlPullParserFactory.newInstance()
++                            .newPullParser();
++                    parser.setInput(in, "UTF-8");
++                    Video current = null;
++                    String tag = null;
++                    int event = parser.getEventType();
++                    while (event != XmlPullParser.END_DOCUMENT) {
++                        if (event == XmlPullParser.START_TAG) {
++                            tag = parser.getName();
++                            if ("entry".equals(tag)) current = new Video();
++                        } else if (event == XmlPullParser.TEXT && current != null
++                                && tag != null) {
++                            String text = parser.getText() != null
++                                    ? parser.getText().trim() : "";
++                            if ("videoId".equals(tag)) current.id = text;
++                            else if ("title".equals(tag) && current.title == null) {
++                                current.title = text;
++                            } else if ("published".equals(tag)) {
++                                current.published = text.length() >= 10
++                                        ? text.substring(0, 10) : text;
++                            }
++                        } else if (event == XmlPullParser.END_TAG) {
++                            if ("entry".equals(parser.getName())
++                                    && current != null && current.id != null
++                                    && current.title != null) {
++                                videos.add(current);
++                                current = null;
++                            }
++                            tag = null;
++                        }
++                        event = parser.next();
++                    }
++                }
++                if (!videos.isEmpty() && getActivity() != null) {
++                    loaded = true;
++                    getActivity().runOnUiThread(() -> showVideos(videos));
++                }
++            } catch (Exception ignored) {
++                // Sem internet: fica a lista de reserva.
++            }
++        });
++    }
++
++    private void showVideos(List<Video> videos) {
++        if (content == null) return;
++        content.removeAllViews();
++        TextView title = text(getString(R.string.infinyte_tutorials), 24, true);
++        content.addView(title);
++        TextView subtitle = text(
++                getString(R.string.infinyte_tutorials_subtitle), 14, false);
++        subtitle.setPadding(0, dp(4), 0, dp(14));
++        content.addView(subtitle);
++        for (Video v : videos) content.addView(videoCard(v));
++    }
++
++    private View videoCard(Video v) {
++        MaterialCardView card = new MaterialCardView(requireContext());
++        card.setRadius(dp(18));
++        card.setCardElevation(dp(2));
++        card.setStrokeWidth(dp(1));
++        card.setStrokeColor(attrColor(R.attr.colorOutlineVariant));
++        card.setCardBackgroundColor(attrColor(R.attr.colorSurface));
++        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        cardParams.bottomMargin = dp(14);
++        card.setLayoutParams(cardParams);
++
++        LinearLayout box = new LinearLayout(requireContext());
++        box.setOrientation(LinearLayout.VERTICAL);
++        card.addView(box);
++
++        ImageView thumb = new ImageView(requireContext());
++        thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
++        thumb.setBackgroundColor(0xFF23262D);
++        box.addView(thumb, new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, dp(190)));
++        loadThumb(thumb, v.id);
++
++        LinearLayout texts = new LinearLayout(requireContext());
++        texts.setOrientation(LinearLayout.VERTICAL);
++        texts.setPadding(dp(14), dp(12), dp(14), dp(6));
++        texts.addView(text(v.title, 16, true));
++        if (v.published != null && !v.published.isEmpty()) {
++            TextView date = text(v.published, 13, false);
++            date.setPadding(0, dp(4), 0, 0);
++            texts.addView(date);
++        }
++        box.addView(texts);
++
++        LinearLayout actions = new LinearLayout(requireContext());
++        actions.setOrientation(LinearLayout.HORIZONTAL);
++        actions.setGravity(Gravity.CENTER_VERTICAL);
++        actions.setPadding(dp(6), 0, dp(6), dp(8));
++        actions.addView(actionButton(R.string.infinyte_tutorials_like,
++                view -> openVideo(v)));
++        actions.addView(actionButton(R.string.infinyte_tutorials_comments,
++                view -> openVideo(v)));
++        actions.addView(actionButton(R.string.infinyte_tutorials_share,
++                view -> shareVideo(v)));
++        box.addView(actions);
++
++        card.setOnClickListener(view -> openVideo(v));
++        thumb.setOnClickListener(view -> openVideo(v));
++        return card;
++    }
++
++    private MaterialButton actionButton(int labelRes, View.OnClickListener listener) {
++        MaterialButton button = new MaterialButton(requireContext(),
++                null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
++        button.setText(labelRes);
++        button.setAllCaps(false);
++        button.setCornerRadius(dp(14));
++        button.setOnClickListener(listener);
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
++        params.setMargins(dp(4), 0, dp(4), 0);
++        button.setLayoutParams(params);
++        return button;
++    }
++
++    private void openVideo(Video v) {
++        try {
++            startActivity(new Intent(Intent.ACTION_VIEW,
++                    Uri.parse("https://www.youtube.com/watch?v=" + v.id)));
++        } catch (Exception ignored) {
++        }
++    }
++
++    private void shareVideo(Video v) {
++        Intent share = new Intent(Intent.ACTION_SEND);
++        share.setType("text/plain");
++        share.putExtra(Intent.EXTRA_SUBJECT, v.title);
++        share.putExtra(Intent.EXTRA_TEXT,
++                v.title + "\nhttps://youtu.be/" + v.id);
++        startActivity(Intent.createChooser(share,
++                getString(R.string.infinyte_tutorials_share)));
++    }
++
++    private void loadThumb(ImageView view, String videoId) {
++        executor.execute(() -> {
++            try {
++                HttpURLConnection conn = (HttpURLConnection) new URL(
++                        "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg")
++                        .openConnection();
++                conn.setConnectTimeout(10000);
++                conn.setReadTimeout(10000);
++                Bitmap bitmap;
++                try (InputStream in = conn.getInputStream()) {
++                    bitmap = BitmapFactory.decodeStream(in);
++                }
++                if (bitmap != null && getActivity() != null) {
++                    getActivity().runOnUiThread(() -> view.setImageBitmap(bitmap));
++                }
++            } catch (Exception ignored) {
++            }
++        });
++    }
++
++    private TextView text(String value, int sizeSp, boolean bold) {
++        TextView view = new TextView(requireContext());
++        view.setText(value);
++        view.setTextSize(sizeSp);
++        view.setTextColor(attrColor(bold
++                ? R.attr.colorOnSurface : R.attr.colorOnSurfaceVariant));
++        if (bold) view.setTypeface(view.getTypeface(), Typeface.BOLD);
++        return view;
++    }
++
++    private int attrColor(int attr) {
++        TypedValue value = new TypedValue();
++        requireContext().getTheme().resolveAttribute(attr, value, true);
++        return value.data;
++    }
++
++    private int dp(int value) {
++        return Math.round(value * getResources().getDisplayMetrics().density);
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/preview/LayoutPreviewActivity.java b/app/src/main/java/pro/sketchware/activities/preview/LayoutPreviewActivity.java
 index df976ce..44314b0 100644
 --- a/app/src/main/java/pro/sketchware/activities/preview/LayoutPreviewActivity.java
@@ -53528,10 +53870,10 @@ index d2a2bea..78a51bd 100644
      </item>
  
 diff --git a/app/src/main/res/menu/main_menu.xml b/app/src/main/res/menu/main_menu.xml
-index ca756c2..633f619 100644
+index ca756c2..49341d2 100644
 --- a/app/src/main/res/menu/main_menu.xml
 +++ b/app/src/main/res/menu/main_menu.xml
-@@ -3,11 +3,18 @@
+@@ -3,11 +3,24 @@
      <item
          android:id="@+id/item_projects"
          android:icon="@drawable/ic_mtrl_list"
@@ -53543,11 +53885,17 @@ index ca756c2..633f619 100644
 +        android:id="@+id/item_ai"
 +        android:icon="@drawable/ic_mtrl_ai"
 +        android:title="@string/infinyte_ai" />
++
  
      <item
 -        android:id="@+id/item_sketchub"
 -        android:icon="@drawable/sketchub_letter_logo"
 -        android:title="Store" />
++        android:id="@+id/item_tutorials"
++        android:icon="@drawable/ic_mtrl_circle_play"
++        android:title="@string/infinyte_tutorials" />
++
++    <item
 +        android:id="@+id/item_profile"
 +        android:icon="@drawable/ic_mtrl_profile"
 +        android:title="@string/infinyte_profile" />
@@ -58961,10 +59309,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..0a58a50
+index 0000000..c032396
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4057 @@
+@@ -0,0 +1,4062 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Forge Studio</string>
@@ -62932,6 +63280,11 @@ index 0000000..0a58a50
 +    <string name="infinyte_connector_unity_invalid_placement">Placement ID só pode usar letras, números, _ e -.</string>
 +    <string name="infinyte_connector_test_unity_ok">Unity Ads pronto: Game ID válido e SDK oficial disponível pra instalar no projeto.</string>
 +    <string name="infinyte_profile">Perfil</string>
++    <string name="infinyte_tutorials">Tutoriais</string>
++    <string name="infinyte_tutorials_subtitle">Vídeos do canal Sketchware Forge no YouTube</string>
++    <string name="infinyte_tutorials_like">Curtir</string>
++    <string name="infinyte_tutorials_comments">Comentários</string>
++    <string name="infinyte_tutorials_share">Compartilhar</string>
 +    <string name="infinyte_profile_guest">Você precisa fazer login com o Google</string>
 +    <string name="infinyte_profile_guest_hint">Toca em Continuar com Google e escolhe tua conta. O app funciona sem conta, e a IA usa tua chave própria do provedor.</string>
 +    <string name="infinyte_profile_logged_hint">Conta Forge conectada</string>
@@ -63446,7 +63799,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..77174ab 100644
+index 8d0ca8a..08f4207 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -63495,7 +63848,7 @@ index 8d0ca8a..77174ab 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1783 @@ Please try again later"</string>
+@@ -2288,4 +2290,1788 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -65189,6 +65542,11 @@ index 8d0ca8a..77174ab 100644
 +    <string name="infinyte_connector_unity_invalid_placement">Placement ID can only use letters, numbers, _ and -.</string>
 +    <string name="infinyte_connector_test_unity_ok">Unity Ads ready: Game ID valid and official SDK available to install in the project.</string>
 +    <string name="infinyte_profile">Profile</string>
++    <string name="infinyte_tutorials">Tutorials</string>
++    <string name="infinyte_tutorials_subtitle">Videos from the Sketchware Forge YouTube channel</string>
++    <string name="infinyte_tutorials_like">Like</string>
++    <string name="infinyte_tutorials_comments">Comments</string>
++    <string name="infinyte_tutorials_share">Share</string>
 +    <string name="infinyte_profile_guest">You need to sign in with Google</string>
 +    <string name="infinyte_profile_guest_hint">Tap Continue with Google and pick your account. The app works without an account, and AI uses your own provider key.</string>
 +    <string name="infinyte_profile_logged_hint">Forge account connected</string>
