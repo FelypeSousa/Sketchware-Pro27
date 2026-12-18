@@ -1,8 +1,16 @@
 {
   "version": 1,
   "app": "sketchware-forge",
-  "updatedAt": "2026-12-18T20:11:41-03:00",
+  "updatedAt": "2026-12-18T20:11:54-03:00",
   "news": [
+    {
+      "id": "agora-mxtlrrxo",
+      "tag": "Novo",
+      "title": "Agora",
+      "body": "Nssnsn",
+      "date": "2026-12-18",
+      "sound": true
+    },
     {
       "id": "novo-sistema-de-notificacao-mxtlrhte",
       "tag": "Novo",
