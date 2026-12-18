@@ -36265,12 +36265,138 @@ index 0000000..b3ad582
 +                new String[]{String.valueOf(id)});
 +    }
 +}
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/ForgeTutorialsSupabase.java b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/ForgeTutorialsSupabase.java
+new file mode 100644
+index 0000000..788a97a
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/ForgeTutorialsSupabase.java
+@@ -0,0 +1,120 @@
++package pro.sketchware.activities.main.fragments.tutorials;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.io.InputStream;
++import java.io.OutputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.net.URLEncoder;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.List;
++
++import pro.sketchware.activities.ai.AiProviderStore;
++
++/**
++ * Curtidas e comentários compartilhados no Supabase do Forge
++ * (tabelas forge_tutorial_likes / forge_tutorial_comments).
++ * Se as tabelas ainda não existirem ou estiver offline, quem chama
++ * cai para o banco local.
++ */
++public class ForgeTutorialsSupabase {
++
++    private static final String BASE =
++            "https://aboffimmtcnizdtyefmc.supabase.co/rest/v1/";
++    private static final String KEY =
++            "sb_publishable_7ZsrypGQlryKwqOwIK8B1Q_RGPNrS2l";
++
++    public static class RemoteComment {
++        public String id;
++        public String author;
++        public String text;
++    }
++
++    private static String request(String method, String path, JSONObject body)
++            throws Exception {
++        HttpURLConnection conn = (HttpURLConnection)
++                new URL(BASE + path).openConnection();
++        conn.setRequestMethod(method);
++        conn.setConnectTimeout(10000);
++        conn.setReadTimeout(15000);
++        conn.setRequestProperty("apikey", KEY);
++        conn.setRequestProperty("Authorization", "Bearer " + KEY);
++        conn.setRequestProperty("Content-Type", "application/json");
++        conn.setRequestProperty("Prefer", "return=representation");
++        if (body != null) {
++            conn.setDoOutput(true);
++            try (OutputStream out = conn.getOutputStream()) {
++                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
++            }
++        }
++        int code = conn.getResponseCode();
++        InputStream stream = code >= 200 && code < 300
++                ? conn.getInputStream() : conn.getErrorStream();
++        String response = stream != null ? AiProviderStore.readAll(stream) : "";
++        if (code < 200 || code >= 300) {
++            throw new IllegalStateException("HTTP " + code + " " + response);
++        }
++        return response;
++    }
++
++    private static String enc(String value) throws Exception {
++        return URLEncoder.encode(value, "UTF-8");
++    }
++
++    public static int likeCount(String videoId) throws Exception {
++        String response = request("GET",
++                "forge_tutorial_likes?select=id&video_id=eq." + enc(videoId),
++                null);
++        return new JSONArray(response).length();
++    }
++
++    public static boolean isLiked(String videoId, String deviceId)
++            throws Exception {
++        String response = request("GET",
++                "forge_tutorial_likes?select=id&video_id=eq." + enc(videoId)
++                        + "&device_id=eq." + enc(deviceId), null);
++        return new JSONArray(response).length() > 0;
++    }
++
++    public static void setLiked(String videoId, String deviceId, boolean liked)
++            throws Exception {
++        if (liked) {
++            request("POST", "forge_tutorial_likes", new JSONObject()
++                    .put("video_id", videoId).put("device_id", deviceId));
++        } else {
++            request("DELETE", "forge_tutorial_likes?video_id=eq."
++                    + enc(videoId) + "&device_id=eq." + enc(deviceId), null);
++        }
++    }
++
++    public static List<RemoteComment> comments(String videoId) throws Exception {
++        String response = request("GET",
++                "forge_tutorial_comments?select=id,author,text&video_id=eq."
++                        + enc(videoId) + "&order=created_at.asc", null);
++        JSONArray array = new JSONArray(response);
++        List<RemoteComment> list = new ArrayList<>();
++        for (int i = 0; i < array.length(); i++) {
++            JSONObject obj = array.getJSONObject(i);
++            RemoteComment comment = new RemoteComment();
++            comment.id = obj.optString("id");
++            comment.author = obj.optString("author");
++            comment.text = obj.optString("text");
++            list.add(comment);
++        }
++        return list;
++    }
++
++    public static void addComment(String videoId, String deviceId,
++                                  String author, String text) throws Exception {
++        request("POST", "forge_tutorial_comments", new JSONObject()
++                .put("video_id", videoId).put("device_id", deviceId)
++                .put("author", author).put("text", text));
++    }
++
++    public static void deleteComment(String id) throws Exception {
++        request("DELETE", "forge_tutorial_comments?id=eq." + enc(id), null);
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
 new file mode 100644
-index 0000000..d2d6ce5
+index 0000000..d491893
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
-@@ -0,0 +1,591 @@
+@@ -0,0 +1,692 @@
 +package pro.sketchware.activities.main.fragments.tutorials;
 +
 +import android.content.Intent;
@@ -36331,6 +36457,17 @@ index 0000000..d2d6ce5
 +    private LinearLayout content;
 +    private boolean loaded;
 +    private ForgeTutorialsDb db;
++    private String deviceId = "";
++
++    private String deviceId() {
++        if (deviceId.isEmpty()) {
++            String raw = android.provider.Settings.Secure.getString(
++                    requireContext().getContentResolver(),
++                    android.provider.Settings.Secure.ANDROID_ID);
++            deviceId = raw != null ? raw : "unknown";
++        }
++        return deviceId;
++    }
 +
 +    private static class Video {
 +        String id;
@@ -36506,8 +36643,32 @@ index 0000000..d2d6ce5
 +        like.setIconResource(R.drawable.ic_mtrl_heart);
 +        refreshLike(like, v);
 +        like.setOnClickListener(view -> {
-+            db.toggleLike(v.id);
++            boolean liked = db.toggleLike(v.id);
 +            refreshLike(like, v);
++            executor.execute(() -> {
++                try {
++                    ForgeTutorialsSupabase.setLiked(v.id, deviceId(), liked);
++                    int count = ForgeTutorialsSupabase.likeCount(v.id);
++                    if (getActivity() != null) {
++                        getActivity().runOnUiThread(() -> like.setText(
++                                getString(R.string.infinyte_tutorials_like)
++                                        + (count > 0 ? " \u2022 " + count : "")));
++                    }
++                } catch (Exception ignored) {
++                    // Offline/sem tabela: fica o banco local.
++                }
++            });
++        });
++        executor.execute(() -> {
++            try {
++                int count = ForgeTutorialsSupabase.likeCount(v.id);
++                if (getActivity() != null && count > 0) {
++                    getActivity().runOnUiThread(() -> like.setText(
++                            getString(R.string.infinyte_tutorials_like)
++                                    + " \u2022 " + count));
++                }
++            } catch (Exception ignored) {
++            }
 +        });
 +        actions.addView(like);
 +        MaterialButton comments = actionButton(
@@ -36650,6 +36811,43 @@ index 0000000..d2d6ce5
 +            }
 +        };
 +        refreshList.run();
++        executor.execute(() -> {
++            try {
++                java.util.List<ForgeTutorialsSupabase.RemoteComment> remote =
++                        ForgeTutorialsSupabase.comments(v.id);
++                if (getActivity() != null && !remote.isEmpty()) {
++                    getActivity().runOnUiThread(() -> {
++                        // Mostra os compartilhados do Supabase.
++                        list.removeAllViews();
++                        for (ForgeTutorialsSupabase.RemoteComment rc : remote) {
++                            LinearLayout row = new LinearLayout(requireContext());
++                            row.setOrientation(LinearLayout.VERTICAL);
++                            row.setPadding(0, dp(8), 0, dp(8));
++                            row.addView(text(rc.author, 14, true));
++                            TextView body = text(rc.text, 14, false);
++                            row.addView(body);
++                            ForgeTutorialsDb.Comment asLocal =
++                                    new ForgeTutorialsDb.Comment();
++                            asLocal.author = rc.author;
++                            asLocal.text = rc.text;
++                            row.setOnLongClickListener(view -> {
++                                LinearLayout holder = new LinearLayout(
++                                        requireContext());
++                                holder.setOrientation(LinearLayout.VERTICAL);
++                                row.addView(holder);
++                                translateComment(asLocal, holder);
++                                return true;
++                            });
++                            list.addView(row);
++                        }
++                        commentsButton.setText(getString(
++                                R.string.infinyte_tutorials_comments)
++                                + " \u2022 " + remote.size());
++                    });
++                }
++            } catch (Exception ignored) {
++            }
++        });
 +
 +        LinearLayout inputRow = new LinearLayout(requireContext());
 +        inputRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -36684,6 +36882,13 @@ index 0000000..d2d6ce5
 +            String author = email != null && !email.isEmpty()
 +                    ? email : getString(R.string.infinyte_tutorials_you);
 +            db.addComment(v.id, author, value);
++            executor.execute(() -> {
++                try {
++                    ForgeTutorialsSupabase.addComment(
++                            v.id, deviceId(), author, value);
++                } catch (Exception ignored) {
++                }
++            });
 +            input.setText("");
 +            refreshCommentsLabel(commentsButton, v);
 +            refreshList.run();
@@ -36804,12 +37009,34 @@ index 0000000..d2d6ce5
 +                .getJSONObject("message").getString("content").trim();
 +    }
 +
++    /** Reproduz só o vídeo, embutido, sem sair do Forge. */
 +    private void openVideo(Video v) {
-+        try {
-+            startActivity(new Intent(Intent.ACTION_VIEW,
-+                    Uri.parse("https://www.youtube.com/watch?v=" + v.id)));
-+        } catch (Exception ignored) {
-+        }
++        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
++        LinearLayout root = new LinearLayout(requireContext());
++        root.setOrientation(LinearLayout.VERTICAL);
++        root.setPadding(dp(16), dp(10), dp(16), dp(20));
++        android.graphics.drawable.GradientDrawable bg =
++                new android.graphics.drawable.GradientDrawable();
++        bg.setColor(attrColor(R.attr.colorSurface));
++        bg.setCornerRadii(new float[]{dp(28), dp(28), dp(28), dp(28), 0, 0, 0, 0});
++        root.setBackground(bg);
++        TextView title = text(v.title, 16, true);
++        title.setPadding(0, dp(6), 0, dp(12));
++        root.addView(title);
++        android.webkit.WebView web = new android.webkit.WebView(requireContext());
++        web.getSettings().setJavaScriptEnabled(true);
++        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
++        web.setWebChromeClient(new android.webkit.WebChromeClient());
++        int width = getResources().getDisplayMetrics().widthPixels - dp(32);
++        root.addView(web, new LinearLayout.LayoutParams(width, width * 9 / 16));
++        web.loadUrl("https://www.youtube-nocookie.com/embed/" + v.id
++                + "?autoplay=1&rel=0&playsinline=1");
++        dialog.setContentView(root);
++        dialog.setOnDismissListener(d -> {
++            web.loadUrl("about:blank");
++            web.destroy();
++        });
++        dialog.show();
 +    }
 +
 +    private void shareVideo(Video v) {
