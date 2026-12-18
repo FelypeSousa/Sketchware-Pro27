@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "app": "sketchware-forge",
+  "updatedAt": "2026-12-18T18:15:00-03:00",
+  "news": [
+    {
+      "id": "notificacoes-forge-2026-12-18",
+      "tag": "Novo",
+      "title": "Notificações do Sketchware Forge",
+      "body": "Agora o Forge avisa quando tiver novidade e versão nova. Você pode desligar nas configurações.",
+      "date": "2026-12-18"
+    }
+  ]
+}
