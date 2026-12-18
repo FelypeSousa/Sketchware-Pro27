@@ -6469,7 +6469,7 @@ index 98b61cf..31ba95e 100644
              intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
              activity.startActivity(intent);
 diff --git a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
-index 6628f2d..3300cae 100644
+index 6628f2d..da5c5e0 100644
 --- a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
 +++ b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
 @@ -1,6 +1,8 @@
@@ -6499,7 +6499,7 @@ index 6628f2d..3300cae 100644
  import pro.sketchware.activities.main.fragments.projects.ProjectsFragment;
  import pro.sketchware.databinding.BottomSheetProjectOptionsBinding;
  import pro.sketchware.databinding.MyprojectsItemBinding;
-@@ -49,6 +54,355 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -49,6 +54,744 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          this.allProjects = allProjects;
      }
  
@@ -6548,25 +6548,60 @@ index 6628f2d..3300cae 100644
 +    // ---- Infinyte: select projects, delete temporarily or permanently ----
 +
 +    public static boolean isProjectHidden(Context context, String scId) {
-+        return pinPrefs(context).getStringSet("hidden_sc_ids", new HashSet<>())
-+                .contains(scId);
++        if (!pinPrefs(context).getStringSet("hidden_sc_ids", new HashSet<>())
++                .contains(scId)) {
++            return false;
++        }
++        long until = pinPrefs(context).getLong("hidden_until_" + scId, 0L);
++        if (until > 0L && until <= System.currentTimeMillis()) {
++            // Temporary hide expired: the project comes back on its own.
++            Set<String> hidden = new HashSet<>(
++                    pinPrefs(context).getStringSet("hidden_sc_ids", new HashSet<>()));
++            hidden.remove(scId);
++            pinPrefs(context).edit()
++                    .putStringSet("hidden_sc_ids", hidden)
++                    .remove("hidden_until_" + scId)
++                    .apply();
++            return false;
++        }
++        return true;
 +    }
 +
 +    public static int hiddenProjectCount(Context context) {
-+        return pinPrefs(context).getStringSet("hidden_sc_ids", new HashSet<>()).size();
++        int count = 0;
++        for (String scId : new HashSet<>(
++                pinPrefs(context).getStringSet("hidden_sc_ids", new HashSet<>()))) {
++            if (isProjectHidden(context, scId)) count++;
++        }
++        return count;
 +    }
 +
 +    public static int restoreHiddenProjects(Context context) {
 +        int count = hiddenProjectCount(context);
-+        pinPrefs(context).edit().remove("hidden_sc_ids").apply();
++        SharedPreferences.Editor editor = pinPrefs(context).edit()
++                .remove("hidden_sc_ids");
++        for (String key : pinPrefs(context).getAll().keySet()) {
++            if (key.startsWith("hidden_until_")) editor.remove(key);
++        }
++        editor.apply();
 +        return count;
 +    }
 +
-+    private static void hideProjects(Context context, java.util.Collection<String> scIds) {
++    /** durationMs <= 0 hides until the user restores manually. */
++    private static void hideProjects(Context context,
++                                     java.util.Collection<String> scIds,
++                                     long durationMs) {
 +        Set<String> hidden = new HashSet<>(
 +                pinPrefs(context).getStringSet("hidden_sc_ids", new HashSet<>()));
 +        hidden.addAll(scIds);
-+        pinPrefs(context).edit().putStringSet("hidden_sc_ids", hidden).apply();
++        SharedPreferences.Editor editor = pinPrefs(context).edit()
++                .putStringSet("hidden_sc_ids", hidden);
++        long until = durationMs <= 0L ? 0L
++                : System.currentTimeMillis() + durationMs;
++        for (String scId : scIds) {
++            editor.putLong("hidden_until_" + scId, until);
++        }
++        editor.apply();
 +    }
 +
 +    private static void forgetProjectMarks(Context context, String scId) {
@@ -6579,6 +6614,7 @@ index 6628f2d..3300cae 100644
 +        pinPrefs(context).edit()
 +                .putStringSet("pinned_sc_ids", pinned)
 +                .putStringSet("hidden_sc_ids", hidden)
++                .remove("hidden_until_" + scId)
 +                .apply();
 +    }
 +
@@ -6625,17 +6661,56 @@ index 6628f2d..3300cae 100644
 +        handle.setLayoutParams(handleParams);
 +        container.addView(handle);
 +
++        android.widget.LinearLayout header = new android.widget.LinearLayout(activity);
++        header.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        android.widget.ImageView headerIcon = new android.widget.ImageView(activity);
++        headerIcon.setImageResource(R.drawable.ic_mtrl_checklist);
++        headerIcon.setColorFilter(0xFFFF7A1A);
++        android.graphics.drawable.GradientDrawable iconBg =
++                new android.graphics.drawable.GradientDrawable();
++        iconBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
++        iconBg.setColor(night ? 0xFF3A2A1A : 0xFFFFE8D6);
++        headerIcon.setBackground(iconBg);
++        headerIcon.setPadding(dp.apply(11), dp.apply(11), dp.apply(11), dp.apply(11));
++        headerIcon.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
++                dp.apply(46), dp.apply(46)));
++        header.addView(headerIcon);
++
++        android.widget.LinearLayout headerTexts =
++                new android.widget.LinearLayout(activity);
++        headerTexts.setOrientation(android.widget.LinearLayout.VERTICAL);
++        android.widget.LinearLayout.LayoutParams headerTextsParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        headerTextsParams.setMarginStart(dp.apply(12));
++        headerTexts.setLayoutParams(headerTextsParams);
 +        android.widget.TextView title = new android.widget.TextView(activity);
 +        title.setText(R.string.forge_select_projects);
 +        title.setTextColor(text);
-+        title.setTextSize(19f);
++        title.setTextSize(20f);
 +        title.setTypeface(null, android.graphics.Typeface.BOLD);
-+        container.addView(title);
++        headerTexts.addView(title);
++        android.widget.TextView subtitle = new android.widget.TextView(activity);
++        subtitle.setText(R.string.forge_select_subtitle);
++        subtitle.setTextColor(muted);
++        subtitle.setTextSize(12.5f);
++        headerTexts.addView(subtitle);
++        header.addView(headerTexts);
 +
 +        android.widget.TextView countText = new android.widget.TextView(activity);
 +        countText.setTextColor(0xFFFF7A1A);
-+        countText.setTextSize(13f);
-+        container.addView(countText);
++        countText.setTextSize(12.5f);
++        countText.setTypeface(null, android.graphics.Typeface.BOLD);
++        countText.setGravity(android.view.Gravity.CENTER);
++        android.graphics.drawable.GradientDrawable pillBg =
++                new android.graphics.drawable.GradientDrawable();
++        pillBg.setColor(night ? 0xFF3A2A1A : 0xFFFFE8D6);
++        pillBg.setCornerRadius(dp.apply(20));
++        countText.setBackground(pillBg);
++        countText.setPadding(dp.apply(12), dp.apply(6), dp.apply(12), dp.apply(6));
++        header.addView(countText);
++        container.addView(header);
 +
 +        Set<String> selected = new HashSet<>();
 +        java.util.List<android.widget.CheckBox> checkBoxes = new ArrayList<>();
@@ -6647,6 +6722,14 @@ index 6628f2d..3300cae 100644
 +        selectAll.setText(R.string.forge_select_all);
 +        selectAll.setTextColor(text);
 +        selectAll.setTextSize(15f);
++        selectAll.setTypeface(null, android.graphics.Typeface.BOLD);
++        android.graphics.drawable.GradientDrawable selectAllBg =
++                new android.graphics.drawable.GradientDrawable();
++        selectAllBg.setColor(rowBg);
++        selectAllBg.setCornerRadius(dp.apply(16));
++        selectAllBg.setStroke(dp.apply(1), 0x22FF7A1A);
++        selectAll.setBackground(selectAllBg);
++        selectAll.setPadding(dp.apply(12), dp.apply(10), dp.apply(12), dp.apply(10));
 +        selectAll.setButtonTintList(
 +                android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
 +        android.widget.LinearLayout.LayoutParams selectAllParams =
@@ -6691,10 +6774,34 @@ index 6628f2d..3300cae 100644
 +            checkBox.setOnCheckedChangeListener((button, checked) -> {
 +                if (checked) selected.add(scId);
 +                else selected.remove(scId);
++                rowDrawable.setColor(checked
++                        ? (night ? 0xFF3A2A1A : 0xFFFFF1E4) : rowBg);
++                rowDrawable.setStroke(dp.apply(checked ? 2 : 1),
++                        checked ? 0xFFFF7A1A : 0x22FF7A1A);
 +                updateCount.run();
 +            });
 +            checkBoxes.add(checkBox);
 +            row.addView(checkBox);
++
++            android.widget.TextView avatar = new android.widget.TextView(activity);
++            String projectName = yB.c(project, "my_ws_name");
++            avatar.setText(projectName.isEmpty() ? "?"
++                    : projectName.substring(0, 1).toUpperCase());
++            avatar.setTextColor(0xFFFF7A1A);
++            avatar.setTextSize(16f);
++            avatar.setTypeface(null, android.graphics.Typeface.BOLD);
++            avatar.setGravity(android.view.Gravity.CENTER);
++            android.graphics.drawable.GradientDrawable avatarBg =
++                    new android.graphics.drawable.GradientDrawable();
++            avatarBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
++            avatarBg.setColor(night ? 0xFF3A2A1A : 0xFFFFE8D6);
++            avatar.setBackground(avatarBg);
++            android.widget.LinearLayout.LayoutParams avatarParams =
++                    new android.widget.LinearLayout.LayoutParams(
++                            dp.apply(40), dp.apply(40));
++            avatarParams.setMarginStart(dp.apply(4));
++            avatar.setLayoutParams(avatarParams);
++            row.addView(avatar);
 +
 +            android.widget.LinearLayout texts = new android.widget.LinearLayout(activity);
 +            texts.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -6746,6 +6853,11 @@ index 6628f2d..3300cae 100644
 +            restore.setText(activity.getString(
 +                    R.string.forge_restore_hidden, hiddenCount));
 +            restore.setTextColor(0xFFFF7A1A);
++            restore.setIconResource(R.drawable.ic_mtrl_history);
++            restore.setIconTint(
++                    android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
++            restore.setCornerRadius(dp.apply(16));
++            restore.setMinHeight(dp.apply(48));
 +            restore.setStrokeColor(
 +                    android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
 +            android.widget.LinearLayout.LayoutParams restoreParams =
@@ -6779,6 +6891,10 @@ index 6628f2d..3300cae 100644
 +                        activity, null,
 +                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
 +        temporary.setText(R.string.forge_delete_temporary);
++        temporary.setIconResource(R.drawable.ic_mtrl_clock);
++        temporary.setIconTint(android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
++        temporary.setCornerRadius(dp.apply(16));
++        temporary.setMinHeight(dp.apply(52));
 +        temporary.setTextColor(0xFFFF7A1A);
 +        temporary.setStrokeColor(
 +                android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
@@ -6789,18 +6905,18 @@ index 6628f2d..3300cae 100644
 +        temporary.setLayoutParams(temporaryParams);
 +        temporary.setOnClickListener(v -> {
 +            if (selected.isEmpty()) return;
-+            hideProjects(activity, selected);
-+            android.widget.Toast.makeText(activity, activity.getString(
-+                            R.string.forge_projects_hidden, selected.size()),
-+                    android.widget.Toast.LENGTH_LONG).show();
-+            dialog.dismiss();
-+            refresh.run();
++            showHideTimeSheet(activity, new ArrayList<>(selected),
++                    dialog, refresh);
 +        });
 +        actions.addView(temporary);
 +
 +        com.google.android.material.button.MaterialButton permanent =
 +                new com.google.android.material.button.MaterialButton(activity);
 +        permanent.setText(R.string.forge_delete_permanent);
++        permanent.setIconResource(R.drawable.icon_delete);
++        permanent.setIconTint(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
++        permanent.setCornerRadius(dp.apply(16));
++        permanent.setMinHeight(dp.apply(52));
 +        permanent.setBackgroundTintList(
 +                android.content.res.ColorStateList.valueOf(0xFFD32F2F));
 +        permanent.setTextColor(0xFFFFFFFF);
@@ -6852,10 +6968,283 @@ index 6628f2d..3300cae 100644
 +        dialog.show();
 +    }
 +
++
++    /** Time options for temporarily hiding the selected projects. */
++    private static void showHideTimeSheet(Activity activity,
++                                          java.util.List<String> scIds,
++                                          BottomSheetDialog parent,
++                                          Runnable refresh) {
++        float density = activity.getResources().getDisplayMetrics().density;
++        java.util.function.IntFunction<Integer> dp =
++                value -> Math.round(value * density);
++        boolean night = (activity.getResources().getConfiguration().uiMode
++                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
++                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
++        int surface = night ? 0xFF1A1D23 : 0xFFFFFFFF;
++        int rowBg = night ? 0xFF23262D : 0xFFF2F3F5;
++        int text = night ? 0xFFE6E8EE : 0xFF1B1E24;
++        int muted = night ? 0xFF9AA1AD : 0xFF6B7280;
++        long hour = 60L * 60L * 1000L;
++        long day = 24L * hour;
++
++        BottomSheetDialog sheet = new BottomSheetDialog(activity);
++        android.widget.LinearLayout container =
++                new android.widget.LinearLayout(activity);
++        container.setOrientation(android.widget.LinearLayout.VERTICAL);
++        android.graphics.drawable.GradientDrawable bg =
++                new android.graphics.drawable.GradientDrawable();
++        bg.setColor(surface);
++        bg.setCornerRadius(dp.apply(24));
++        bg.setStroke(dp.apply(1), 0x33FF7A1A);
++        container.setBackground(bg);
++        container.setPadding(dp.apply(18), dp.apply(10), dp.apply(18), dp.apply(16));
++
++        View handle = new View(activity);
++        android.graphics.drawable.GradientDrawable handleBg =
++                new android.graphics.drawable.GradientDrawable();
++        handleBg.setColor(0x66FF7A1A);
++        handleBg.setCornerRadius(dp.apply(3));
++        handle.setBackground(handleBg);
++        android.widget.LinearLayout.LayoutParams handleParams =
++                new android.widget.LinearLayout.LayoutParams(dp.apply(44), dp.apply(5));
++        handleParams.gravity = android.view.Gravity.CENTER_HORIZONTAL;
++        handleParams.bottomMargin = dp.apply(12);
++        handle.setLayoutParams(handleParams);
++        container.addView(handle);
++
++        android.widget.LinearLayout header = new android.widget.LinearLayout(activity);
++        header.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        android.widget.ImageView headerIcon = new android.widget.ImageView(activity);
++        headerIcon.setImageResource(R.drawable.ic_mtrl_clock);
++        headerIcon.setColorFilter(0xFFFF7A1A);
++        android.graphics.drawable.GradientDrawable iconBg =
++                new android.graphics.drawable.GradientDrawable();
++        iconBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
++        iconBg.setColor(night ? 0xFF3A2A1A : 0xFFFFE8D6);
++        headerIcon.setBackground(iconBg);
++        headerIcon.setPadding(dp.apply(11), dp.apply(11), dp.apply(11), dp.apply(11));
++        headerIcon.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
++                dp.apply(46), dp.apply(46)));
++        header.addView(headerIcon);
++        android.widget.LinearLayout headerTexts =
++                new android.widget.LinearLayout(activity);
++        headerTexts.setOrientation(android.widget.LinearLayout.VERTICAL);
++        android.widget.LinearLayout.LayoutParams headerTextsParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        headerTextsParams.setMarginStart(dp.apply(12));
++        headerTexts.setLayoutParams(headerTextsParams);
++        android.widget.TextView title = new android.widget.TextView(activity);
++        title.setText(R.string.forge_hide_for);
++        title.setTextColor(text);
++        title.setTextSize(20f);
++        title.setTypeface(null, android.graphics.Typeface.BOLD);
++        headerTexts.addView(title);
++        android.widget.TextView subtitle = new android.widget.TextView(activity);
++        subtitle.setText(activity.getString(
++                R.string.forge_hide_subtitle, scIds.size()));
++        subtitle.setTextColor(muted);
++        subtitle.setTextSize(12.5f);
++        headerTexts.addView(subtitle);
++        header.addView(headerTexts);
++        container.addView(header);
++
++        java.util.function.BiConsumer<Long, String> applyHide = (duration, label) -> {
++            hideProjects(activity, scIds, duration);
++            android.widget.Toast.makeText(activity, activity.getString(
++                            R.string.forge_projects_hidden_for,
++                            scIds.size(), label),
++                    android.widget.Toast.LENGTH_LONG).show();
++            sheet.dismiss();
++            parent.dismiss();
++            refresh.run();
++        };
++
++        int[] labels = {
++                R.string.forge_hide_1h, R.string.forge_hide_6h,
++                R.string.forge_hide_12h, R.string.forge_hide_1d,
++                R.string.forge_hide_3d, R.string.forge_hide_7d,
++                R.string.forge_hide_30d, R.string.forge_hide_until_restore};
++        long[] durations = {
++                hour, 6 * hour, 12 * hour, day,
++                3 * day, 7 * day, 30 * day, 0L};
++        for (int i = 0; i < labels.length; i += 2) {
++            android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
++            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++            android.widget.LinearLayout.LayoutParams rowParams =
++                    new android.widget.LinearLayout.LayoutParams(
++                            ViewGroup.LayoutParams.MATCH_PARENT,
++                            ViewGroup.LayoutParams.WRAP_CONTENT);
++            rowParams.topMargin = dp.apply(8);
++            row.setLayoutParams(rowParams);
++            for (int j = i; j < Math.min(i + 2, labels.length); j++) {
++                final int index = j;
++                com.google.android.material.button.MaterialButton option =
++                        new com.google.android.material.button.MaterialButton(
++                                activity, null,
++                                com.google.android.material.R.attr
++                                        .materialButtonOutlinedStyle);
++                option.setText(labels[index]);
++                option.setTextColor(text);
++                option.setTextSize(14.5f);
++                option.setAllCaps(false);
++                option.setStrokeColor(android.content.res.ColorStateList
++                        .valueOf(0x33FF7A1A));
++                option.setBackgroundTintList(android.content.res.ColorStateList
++                        .valueOf(rowBg));
++                option.setCornerRadius(dp.apply(16));
++                option.setMinHeight(dp.apply(52));
++                android.widget.LinearLayout.LayoutParams optionParams =
++                        new android.widget.LinearLayout.LayoutParams(
++                                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++                if (j == i) optionParams.setMarginEnd(dp.apply(5));
++                else optionParams.setMarginStart(dp.apply(5));
++                option.setLayoutParams(optionParams);
++                option.setOnClickListener(v -> applyHide.accept(
++                        durations[index], activity.getString(labels[index])));
++                row.addView(option);
++            }
++            container.addView(row);
++        }
++
++        android.widget.TextView customTitle = new android.widget.TextView(activity);
++        customTitle.setText(R.string.forge_hide_custom);
++        customTitle.setTextColor(text);
++        customTitle.setTextSize(15f);
++        customTitle.setTypeface(null, android.graphics.Typeface.BOLD);
++        android.widget.LinearLayout.LayoutParams customTitleParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        ViewGroup.LayoutParams.MATCH_PARENT,
++                        ViewGroup.LayoutParams.WRAP_CONTENT);
++        customTitleParams.topMargin = dp.apply(16);
++        customTitle.setLayoutParams(customTitleParams);
++        container.addView(customTitle);
++
++        android.widget.LinearLayout customRow =
++                new android.widget.LinearLayout(activity);
++        customRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++        customRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        android.widget.LinearLayout.LayoutParams customRowParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        ViewGroup.LayoutParams.MATCH_PARENT,
++                        ViewGroup.LayoutParams.WRAP_CONTENT);
++        customRowParams.topMargin = dp.apply(8);
++        customRow.setLayoutParams(customRowParams);
++
++        android.widget.EditText customValue = new android.widget.EditText(activity);
++        customValue.setHint(R.string.forge_hide_custom_hint);
++        customValue.setHintTextColor(muted);
++        customValue.setTextColor(text);
++        customValue.setTextSize(16f);
++        customValue.setGravity(android.view.Gravity.CENTER);
++        customValue.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
++        android.graphics.drawable.GradientDrawable inputBg =
++                new android.graphics.drawable.GradientDrawable();
++        inputBg.setColor(rowBg);
++        inputBg.setCornerRadius(dp.apply(16));
++        inputBg.setStroke(dp.apply(1), 0x33FF7A1A);
++        customValue.setBackground(inputBg);
++        customValue.setPadding(dp.apply(8), dp.apply(12), dp.apply(8), dp.apply(12));
++        customValue.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
++                dp.apply(84), ViewGroup.LayoutParams.WRAP_CONTENT));
++        customRow.addView(customValue);
++
++        boolean[] customInDays = {true};
++        com.google.android.material.button.MaterialButton hoursButton =
++                new com.google.android.material.button.MaterialButton(
++                        activity, null,
++                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
++        com.google.android.material.button.MaterialButton daysButton =
++                new com.google.android.material.button.MaterialButton(
++                        activity, null,
++                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
++        Runnable styleUnits = () -> {
++            hoursButton.setBackgroundTintList(android.content.res.ColorStateList
++                    .valueOf(customInDays[0] ? rowBg : 0xFFFF7A1A));
++            hoursButton.setTextColor(customInDays[0] ? text : 0xFFFFFFFF);
++            daysButton.setBackgroundTintList(android.content.res.ColorStateList
++                    .valueOf(customInDays[0] ? 0xFFFF7A1A : rowBg));
++            daysButton.setTextColor(customInDays[0] ? 0xFFFFFFFF : text);
++        };
++        for (com.google.android.material.button.MaterialButton unit
++                : new com.google.android.material.button.MaterialButton[]{
++                        hoursButton, daysButton}) {
++            unit.setAllCaps(false);
++            unit.setCornerRadius(dp.apply(16));
++            unit.setMinHeight(dp.apply(48));
++            unit.setStrokeColor(android.content.res.ColorStateList
++                    .valueOf(0x33FF7A1A));
++            android.widget.LinearLayout.LayoutParams unitParams =
++                    new android.widget.LinearLayout.LayoutParams(
++                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++            unitParams.setMarginStart(dp.apply(6));
++            unit.setLayoutParams(unitParams);
++            customRow.addView(unit);
++        }
++        hoursButton.setText(R.string.forge_hours);
++        daysButton.setText(R.string.forge_days);
++        hoursButton.setOnClickListener(v -> {
++            customInDays[0] = false;
++            styleUnits.run();
++        });
++        daysButton.setOnClickListener(v -> {
++            customInDays[0] = true;
++            styleUnits.run();
++        });
++        styleUnits.run();
++        container.addView(customRow);
++
++        com.google.android.material.button.MaterialButton confirm =
++                new com.google.android.material.button.MaterialButton(activity);
++        confirm.setText(R.string.forge_hide_confirm);
++        confirm.setIconResource(R.drawable.ic_mtrl_clock);
++        confirm.setIconTint(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
++        confirm.setBackgroundTintList(
++                android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
++        confirm.setTextColor(0xFFFFFFFF);
++        confirm.setAllCaps(false);
++        confirm.setCornerRadius(dp.apply(16));
++        confirm.setMinHeight(dp.apply(52));
++        android.widget.LinearLayout.LayoutParams confirmParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        ViewGroup.LayoutParams.MATCH_PARENT,
++                        ViewGroup.LayoutParams.WRAP_CONTENT);
++        confirmParams.topMargin = dp.apply(12);
++        confirm.setLayoutParams(confirmParams);
++        confirm.setOnClickListener(v -> {
++            String raw = customValue.getText().toString().trim();
++            long value;
++            try {
++                value = Long.parseLong(raw);
++            } catch (NumberFormatException e) {
++                value = 0L;
++            }
++            if (value <= 0L) {
++                customValue.setError(activity.getString(
++                        R.string.forge_hide_custom_hint));
++                return;
++            }
++            long duration = value * (customInDays[0] ? day : hour);
++            String label = value + " " + activity.getString(
++                    customInDays[0] ? R.string.forge_days : R.string.forge_hours);
++            applyHide.accept(duration, label);
++        });
++        container.addView(confirm);
++
++        sheet.setContentView(container);
++        if (sheet.getWindow() != null) {
++            sheet.getWindow().setBackgroundDrawable(
++                    new android.graphics.drawable.ColorDrawable(
++                            android.graphics.Color.TRANSPARENT));
++        }
++        sheet.show();
++    }
++
      public void setAllProjects(List<HashMap<String, Object>> projects) {
          allProjects = projects;
      }
-@@ -164,6 +518,11 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -164,6 +907,11 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          holder.binding.appName.setText(yB.c(projectMap, "my_ws_name") + version);
          holder.binding.projectName.setText(yB.c(projectMap, "my_app_name"));
          holder.binding.packageName.setText(yB.c(projectMap, "my_sc_pkg_name"));
@@ -6867,7 +7256,7 @@ index 6628f2d..3300cae 100644
          holder.binding.tvPublished.setVisibility(View.VISIBLE);
          holder.binding.tvPublished.setText(scId);
          holder.itemView.setTag("custom");
-@@ -243,6 +602,30 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -243,6 +991,30 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          BottomSheetDialog projectOptionsBSD = new BottomSheetDialog(activity);
          BottomSheetProjectOptionsBinding binding = BottomSheetProjectOptionsBinding.inflate(LayoutInflater.from(activity));
          projectOptionsBSD.setContentView(binding.getRoot());
@@ -6898,7 +7287,7 @@ index 6628f2d..3300cae 100644
  
          binding.projectSettings.setOnClickListener(v -> {
              toProjectSettingOrRequestPermission(projectMap, position);
-@@ -264,6 +647,16 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -264,6 +1036,16 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
              projectOptionsBSD.dismiss();
          });
  
@@ -6915,7 +7304,7 @@ index 6628f2d..3300cae 100644
          binding.projectDelete.setOnClickListener(v -> {
              projectOptionsBSD.dismiss();
              MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(activity);
-@@ -280,6 +673,111 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -280,6 +1062,111 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          projectOptionsBSD.show();
      }
  
@@ -59965,10 +60354,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..07d8883
+index 0000000..72e3e93
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4072 @@
+@@ -0,0 +1,4089 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Forge Studio</string>
@@ -63335,6 +63724,23 @@ index 0000000..07d8883
 +    <string name="forge_projects_hidden">%1$d projeto(s) ocultado(s). Restaure em Selecionar projetos.</string>
 +    <string name="forge_restore_hidden">Restaurar ocultos (%1$d)</string>
 +    <string name="forge_projects_restored">%1$d projeto(s) restaurado(s)</string>
++    <string name="forge_select_subtitle">Marque os projetos e escolha o que fazer</string>
++    <string name="forge_hide_for">Ocultar por quanto tempo?</string>
++    <string name="forge_hide_subtitle">%1$d projeto(s) voltam automaticamente</string>
++    <string name="forge_hide_1h">1 hora</string>
++    <string name="forge_hide_6h">6 horas</string>
++    <string name="forge_hide_12h">12 horas</string>
++    <string name="forge_hide_1d">1 dia</string>
++    <string name="forge_hide_3d">3 dias</string>
++    <string name="forge_hide_7d">7 dias</string>
++    <string name="forge_hide_30d">30 dias</string>
++    <string name="forge_hide_until_restore">Até eu restaurar</string>
++    <string name="forge_hide_custom">Tempo personalizado</string>
++    <string name="forge_hide_custom_hint">Quantidade</string>
++    <string name="forge_hours">horas</string>
++    <string name="forge_days">dias</string>
++    <string name="forge_hide_confirm">Ocultar projetos</string>
++    <string name="forge_projects_hidden_for">%1$d projeto(s) ocultado(s) por %2$s</string>
 +    <string name="forge_projects_deleted">%1$d projeto(s) excluído(s)</string>
 +    <string name="forge_hierarchy_empty">Nenhuma view neste layout ainda</string>
 +    <string name="infinyte_preview_zoom_in">Aumentar prévia</string>
@@ -64465,7 +64871,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..b852ed7 100644
+index 8d0ca8a..7f1d6cf 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -64514,7 +64920,7 @@ index 8d0ca8a..b852ed7 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1798 @@ Please try again later"</string>
+@@ -2288,4 +2290,1815 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -65607,6 +66013,23 @@ index 8d0ca8a..b852ed7 100644
 +    <string name="forge_projects_hidden">%1$d project(s) hidden. Restore them from Select projects.</string>
 +    <string name="forge_restore_hidden">Restore hidden (%1$d)</string>
 +    <string name="forge_projects_restored">%1$d project(s) restored</string>
++    <string name="forge_select_subtitle">Check projects, then choose what to do</string>
++    <string name="forge_hide_for">Hide for how long?</string>
++    <string name="forge_hide_subtitle">%1$d project(s) come back automatically</string>
++    <string name="forge_hide_1h">1 hour</string>
++    <string name="forge_hide_6h">6 hours</string>
++    <string name="forge_hide_12h">12 hours</string>
++    <string name="forge_hide_1d">1 day</string>
++    <string name="forge_hide_3d">3 days</string>
++    <string name="forge_hide_7d">7 days</string>
++    <string name="forge_hide_30d">30 days</string>
++    <string name="forge_hide_until_restore">Until I restore</string>
++    <string name="forge_hide_custom">Custom time</string>
++    <string name="forge_hide_custom_hint">Amount</string>
++    <string name="forge_hours">hours</string>
++    <string name="forge_days">days</string>
++    <string name="forge_hide_confirm">Hide projects</string>
++    <string name="forge_projects_hidden_for">%1$d project(s) hidden for %2$s</string>
 +    <string name="forge_projects_deleted">%1$d project(s) deleted</string>
 +    <string name="forge_hierarchy_empty">No views in this layout yet</string>
 +    <string name="infinyte_preview_zoom_in">Zoom in preview</string>
