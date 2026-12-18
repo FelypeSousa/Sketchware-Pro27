@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T19:37:57-03:00",
+  "updatedAt": "2026-12-18T20:10:24-03:00",
   "latest": {
     "build": 176,
     "version": "7.0.0",
@@ -8,6 +8,16 @@
     "summary": "Correção do crash ao converter Java para blocos (Code2Blocks) em aparelhos antigos. Pegue a versão nova no grupo oficial no Telegram."
   },
   "news": [
+    {
+      "id": "oi-mxtlpuj4",
+      "tag": "Novo",
+      "title": "Oi",
+      "body": "Oi",
+      "title_en": "Oi",
+      "body_en": "Oi",
+      "date": "2026-12-18",
+      "sound": true
+    },
     {
       "id": "blue-mxtkk4m8",
       "tag": "Novo",
