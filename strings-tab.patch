@@ -36858,10 +36858,10 @@ index 0000000..788a97a
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
 new file mode 100644
-index 0000000..95299fe
+index 0000000..30ef860
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
-@@ -0,0 +1,812 @@
+@@ -0,0 +1,875 @@
 +package pro.sketchware.activities.main.fragments.tutorials;
 +
 +import android.content.Intent;
@@ -37576,22 +37576,12 @@ index 0000000..95299fe
 +        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
 +        web.getSettings().setLoadWithOverviewMode(true);
 +        web.getSettings().setUseWideViewPort(true);
-+        web.setWebViewClient(new android.webkit.WebViewClient());
 +        web.setWebChromeClient(new android.webkit.WebChromeClient());
++        android.webkit.CookieManager.getInstance()
++                .setAcceptThirdPartyCookies(web, true);
 +        int width = getResources().getDisplayMetrics().widthPixels - dp(32);
 +        root.addView(web, new LinearLayout.LayoutParams(width, width * 9 / 16));
-+        // Iframe com origem do YouTube: sem isso o embed bloqueia
-+        // a reproducao dentro de WebView (erro de player).
-+        String html = "<html><head><meta name=\"viewport\" "
-+                + "content=\"width=device-width,initial-scale=1\">"
-+                + "<style>html,body{margin:0;padding:0;background:#000}"
-+                + "iframe{width:100%;height:100%;border:0}</style></head>"
-+                + "<body><iframe src=\"https://www.youtube.com/embed/"
-+                + v.id + "?autoplay=1&playsinline=1&rel=0&enablejsapi=1\" "
-+                + "allow=\"autoplay; encrypted-media; picture-in-picture\" "
-+                + "allowfullscreen></iframe></body></html>";
-+        web.loadDataWithBaseURL("https://www.youtube.com", html,
-+                "text/html", "UTF-8", null);
++        loadPlayer(web, v, 0);
 +        MaterialButton youtube = actionButton(
 +                R.string.infinyte_tutorials_open_youtube, view -> {
 +                    Intent intent = new Intent(Intent.ACTION_VIEW,
@@ -37622,6 +37612,79 @@ index 0000000..95299fe
 +            behavior.setSkipCollapsed(true);
 +            behavior.setDraggable(false);
 +        }
++    }
++
++    /**
++     * Player embutido com tentativas em cascata.
++     * A origem NAO pode ser youtube.com: o YouTube rejeita embed
++     * cuja pagina hospedeira finge ser ele mesmo (erro 404/152 no
++     * player). A pagina hospedeira usa a origem do site oficial
++     * do Forge, com origin= igual e Referer preservado, como a
++     * documentacao do player embutido exige em WebView.
++     * Tentativa 0: iframe youtube.com; 1: iframe
++     * youtube-nocookie.com; 2: embed direto com cabecalho Referer.
++     * Se todas falharem, o botao Abrir no YouTube continua visivel.
++     */
++    private void loadPlayer(android.webkit.WebView web, Video v, int attempt) {
++        final String videoId = v.id != null
++                ? v.id.replaceAll("[^A-Za-z0-9_-]", "") : "";
++        if (videoId.isEmpty()) return;
++        final boolean[] retried = {false};
++        web.setWebViewClient(new android.webkit.WebViewClient() {
++            @Override
++            public void onReceivedHttpError(android.webkit.WebView view,
++                    android.webkit.WebResourceRequest request,
++                    android.webkit.WebResourceResponse errorResponse) {
++                super.onReceivedHttpError(view, request, errorResponse);
++                String url = request.getUrl() != null
++                        ? request.getUrl().toString() : "";
++                if (!retried[0] && attempt < 2
++                        && errorResponse.getStatusCode() >= 400
++                        && url.contains("/embed/")) {
++                    retried[0] = true;
++                    view.post(() -> loadPlayer(view, v, attempt + 1));
++                }
++            }
++
++            @Override
++            public void onReceivedError(android.webkit.WebView view,
++                    android.webkit.WebResourceRequest request,
++                    android.webkit.WebResourceError error) {
++                super.onReceivedError(view, request, error);
++                if (!retried[0] && attempt < 2
++                        && request.isForMainFrame()) {
++                    retried[0] = true;
++                    view.post(() -> loadPlayer(view, v, attempt + 1));
++                }
++            }
++        });
++        String origin = "https://felypesousa.github.io";
++        String params = "?autoplay=1&playsinline=1&rel=0&enablejsapi=1"
++                + "&origin=" + origin;
++        if (attempt >= 2) {
++            java.util.Map<String, String> headers =
++                    new java.util.HashMap<>();
++            headers.put("Referer", origin + "/");
++            web.loadUrl("https://www.youtube.com/embed/" + videoId
++                    + params, headers);
++            return;
++        }
++        String host = attempt == 1
++                ? "https://www.youtube-nocookie.com"
++                : "https://www.youtube.com";
++        String html = "<html><head><meta name=\"viewport\" "
++                + "content=\"width=device-width,initial-scale=1\">"
++                + "<meta name=\"referrer\" "
++                + "content=\"strict-origin-when-cross-origin\">"
++                + "<style>html,body{margin:0;padding:0;background:#000}"
++                + "iframe{width:100%;height:100%;border:0}</style></head>"
++                + "<body><iframe src=\"" + host + "/embed/" + videoId
++                + params + "\" referrerpolicy="
++                + "\"strict-origin-when-cross-origin\" "
++                + "allow=\"autoplay; encrypted-media; picture-in-picture\" "
++                + "allowfullscreen></iframe></body></html>";
++        web.loadDataWithBaseURL(origin + "/", html,
++                "text/html", "UTF-8", null);
 +    }
 +
 +    private void shareVideo(Video v) {
