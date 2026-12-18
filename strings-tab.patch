@@ -11340,7 +11340,7 @@ index 0000000..52fe776
 +    }
 +}
 diff --git a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
-index 50143ae..27a350a 100644
+index 50143ae..df248ac 100644
 --- a/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ViewEditor.java
 @@ -3,6 +3,7 @@ package com.besome.sketch.editor.view;
@@ -11839,9 +11839,9 @@ index 50143ae..27a350a 100644
 +            blueprintOverlay.setModes(blueprint, relations,
 +                    selectedItem != null ? selectedItem.getBean().id : null);
 +            blueprintOverlay.bringToFront();
-+            refreshSelectionOverlay();
 +            if (previewZoomBar != null) previewZoomBar.bringToFront();
 +        }
++        refreshSelectionOverlay();
 +    }
 +
 +    /** Infinyte: phone lying on a table (light perspective) or standing. */
@@ -12149,7 +12149,7 @@ index 50143ae..27a350a 100644
 +    /** Infinyte: keep the selection overlay glued to the selected widget. */
 +    private void refreshSelectionOverlay() {
 +        if (selectionOverlay == null) return;
-+        ItemView item = selectedItem;
++        ItemView item = blueprintMode ? selectedItem : null;
 +        if (item != null && (item.getFixed() || item.getBean() == null
 +                || "_fab".equals(item.getBean().id)
 +                || "root".equals(item.getBean().id))) {
@@ -12164,7 +12164,7 @@ index 50143ae..27a350a 100644
 +    }
 +
 +    private boolean isSelectionEditable() {
-+        return selectedItem != null && !selectedItem.getFixed()
++        return blueprintMode && selectedItem != null && !selectedItem.getFixed()
 +                && selectedItem.getBean() != null
 +                && selectedItem.getBean().layout != null
 +                && !"_fab".equals(selectedItem.getBean().id)
