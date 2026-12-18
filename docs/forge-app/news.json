@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T18:24:21-03:00",
+  "updatedAt": "2026-12-18T18:30:23-03:00",
   "latest": {
     "build": 176,
     "version": "7.0.0",
@@ -8,6 +8,13 @@
     "summary": "Correção do crash ao converter Java para blocos (Code2Blocks) em aparelhos antigos. Pegue a versão nova no grupo oficial no Telegram."
   },
   "news": [
+    {
+      "id": "teste-de-notificacao-do-forge-hub-mxti20tx",
+      "tag": "Teste",
+      "title": "Teste de notificação do Forge Hub",
+      "body": "Se você está vendo isso, as notificações do Forge Hub estão funcionando.",
+      "date": "2026-12-18"
+    },
     {
       "id": "bem-vindo-mxthxgzd",
       "tag": "Correção",
@@ -73,13 +80,45 @@
     }
   ],
   "changelog": [
-    { "build": 176, "title": "Build 176", "body": "Correção do crash ao converter Java para blocos (Code2Blocks) em aparelhos antigos." },
-    { "build": 175, "title": "Build 175", "body": "Versão estável com aba Tutoriais e reprodução de vídeo corrigida." },
-    { "build": 169, "title": "Build 169", "body": "Tutoriais redesenhados: cabeçalho decorado, busca e botões só com ícone e número." },
-    { "build": 167, "title": "Build 167", "body": "Nome Sketchware Forge de volta e comentários mostrando o nome, nunca o e-mail." },
-    { "build": 165, "title": "Build 165", "body": "Exclusão temporária com tempo escolhido: 1 hora até 30 dias ou até restaurar." },
-    { "build": 164, "title": "Build 164", "body": "Aba Tutoriais com vídeos, curtidas, comentários e tradução por IA." },
-    { "build": 160, "title": "Build 160", "body": "Fixar projetos, selecionar vários e botão + para adicionar widgets." },
-    { "build": 158, "title": "Build 158", "body": "Alças de seleção estilo Blueprint e hierarquia de layout no tema do app." }
+    {
+      "build": 176,
+      "title": "Build 176",
+      "body": "Correção do crash ao converter Java para blocos (Code2Blocks) em aparelhos antigos."
+    },
+    {
+      "build": 175,
+      "title": "Build 175",
+      "body": "Versão estável com aba Tutoriais e reprodução de vídeo corrigida."
+    },
+    {
+      "build": 169,
+      "title": "Build 169",
+      "body": "Tutoriais redesenhados: cabeçalho decorado, busca e botões só com ícone e número."
+    },
+    {
+      "build": 167,
+      "title": "Build 167",
+      "body": "Nome Sketchware Forge de volta e comentários mostrando o nome, nunca o e-mail."
+    },
+    {
+      "build": 165,
+      "title": "Build 165",
+      "body": "Exclusão temporária com tempo escolhido: 1 hora até 30 dias ou até restaurar."
+    },
+    {
+      "build": 164,
+      "title": "Build 164",
+      "body": "Aba Tutoriais com vídeos, curtidas, comentários e tradução por IA."
+    },
+    {
+      "build": 160,
+      "title": "Build 160",
+      "body": "Fixar projetos, selecionar vários e botão + para adicionar widgets."
+    },
+    {
+      "build": 158,
+      "title": "Build 158",
+      "body": "Alças de seleção estilo Blueprint e hierarquia de layout no tema do app."
+    }
   ]
 }
