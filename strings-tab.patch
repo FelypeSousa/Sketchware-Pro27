@@ -36858,10 +36858,10 @@ index 0000000..788a97a
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
 new file mode 100644
-index 0000000..4d7f082
+index 0000000..59454e8
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
-@@ -0,0 +1,694 @@
+@@ -0,0 +1,773 @@
 +package pro.sketchware.activities.main.fragments.tutorials;
 +
 +import android.content.Intent;
@@ -36923,6 +36923,8 @@ index 0000000..4d7f082
 +    private boolean loaded;
 +    private ForgeTutorialsDb db;
 +    private String deviceId = "";
++    private List<Video> allVideos = new ArrayList<>();
++    private String searchQuery = "";
 +
 +    private String deviceId() {
 +        if (deviceId.isEmpty()) {
@@ -36954,7 +36956,7 @@ index 0000000..4d7f082
 +        scroll.setFillViewport(true);
 +        content = new LinearLayout(requireContext());
 +        content.setOrientation(LinearLayout.VERTICAL);
-+        content.setPadding(dp(16), dp(16), dp(16), dp(160));
++        content.setPadding(dp(16), dp(12), dp(16), dp(210));
 +        scroll.setClipToPadding(false);
 +        scroll.addView(content);
 +        root.addView(scroll, new LinearLayout.LayoutParams(
@@ -37055,14 +37057,66 @@ index 0000000..4d7f082
 +
 +    private void showVideos(List<Video> videos) {
 +        if (content == null) return;
++        allVideos = videos;
 +        content.removeAllViews();
-+        TextView title = text(getString(R.string.infinyte_tutorials), 24, true);
-+        content.addView(title);
++        // Topo decorado do canal, aproveitando o espaco superior.
++        MaterialCardView header = new MaterialCardView(requireContext());
++        header.setRadius(dp(22));
++        header.setCardElevation(dp(2));
++        header.setStrokeWidth(0);
++        android.graphics.drawable.GradientDrawable headerBg =
++                new android.graphics.drawable.GradientDrawable(
++                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
++                        new int[]{0xFF2A1A12, 0xFFFF7A1A});
++        headerBg.setCornerRadius(dp(22));
++        header.setBackground(headerBg);
++        LinearLayout headerBox = new LinearLayout(requireContext());
++        headerBox.setOrientation(LinearLayout.VERTICAL);
++        headerBox.setPadding(dp(18), dp(16), dp(18), dp(16));
++        TextView title = text(getString(R.string.infinyte_tutorials), 26, true);
++        title.setTextColor(0xFFFFFFFF);
++        headerBox.addView(title);
 +        TextView subtitle = text(
 +                getString(R.string.infinyte_tutorials_subtitle), 14, false);
-+        subtitle.setPadding(0, dp(4), 0, dp(14));
-+        content.addView(subtitle);
-+        for (Video v : videos) content.addView(videoCard(v));
++        subtitle.setTextColor(0xFFFFE3D1);
++        subtitle.setPadding(0, dp(4), 0, dp(12));
++        headerBox.addView(subtitle);
++        EditText search = new EditText(requireContext());
++        search.setHint(R.string.infinyte_i18n_search);
++        search.setSingleLine(true);
++        search.setText(searchQuery);
++        search.setSelection(searchQuery.length());
++        android.graphics.drawable.GradientDrawable searchBg =
++                new android.graphics.drawable.GradientDrawable();
++        searchBg.setColor(0xFFFFFFFF);
++        searchBg.setCornerRadius(dp(16));
++        search.setBackground(searchBg);
++        search.setPadding(dp(16), dp(10), dp(16), dp(10));
++        search.addTextChangedListener(new android.text.TextWatcher() {
++            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
++            @Override public void onTextChanged(CharSequence c, int a, int b, int d) {}
++            @Override public void afterTextChanged(android.text.Editable e) {
++                String q = e.toString().trim().toLowerCase(java.util.Locale.ROOT);
++                if (!q.equals(searchQuery)) {
++                    searchQuery = q;
++                    showVideos(allVideos);
++                }
++            }
++        });
++        headerBox.addView(search);
++        header.addView(headerBox);
++        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        headerParams.bottomMargin = dp(16);
++        header.setLayoutParams(headerParams);
++        content.addView(header);
++        for (Video v : videos) {
++            if (searchQuery.isEmpty() || v.title.toLowerCase(
++                    java.util.Locale.ROOT).contains(searchQuery)) {
++                content.addView(videoCard(v));
++            }
++        }
 +    }
 +
 +    private View videoCard(Video v) {
@@ -37086,7 +37140,7 @@ index 0000000..4d7f082
 +        thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
 +        thumb.setBackgroundColor(0xFF23262D);
 +        box.addView(thumb, new LinearLayout.LayoutParams(
-+                LinearLayout.LayoutParams.MATCH_PARENT, dp(190)));
++                LinearLayout.LayoutParams.MATCH_PARENT, dp(140)));
 +        loadThumb(thumb, v.id);
 +
 +        LinearLayout texts = new LinearLayout(requireContext());
@@ -37103,54 +37157,83 @@ index 0000000..4d7f082
 +        LinearLayout actions = new LinearLayout(requireContext());
 +        actions.setOrientation(LinearLayout.HORIZONTAL);
 +        actions.setGravity(Gravity.CENTER_VERTICAL);
-+        actions.setPadding(dp(6), 0, dp(6), dp(8));
-+        MaterialButton like = actionButton(R.string.infinyte_tutorials_like, null);
-+        like.setIconResource(R.drawable.ic_mtrl_heart);
-+        refreshLike(like, v);
++        actions.setPadding(dp(10), dp(2), dp(10), dp(12));
++        // Icone em cima, numero embaixo, sem texto nos botoes.
++        TextView likeCount = new TextView(requireContext());
++        ImageView likeIcon = new ImageView(requireContext());
++        View like = actionColumn(R.drawable.ic_mtrl_heart, likeIcon, likeCount);
++        refreshLike(likeIcon, likeCount, v);
 +        like.setOnClickListener(view -> {
 +            boolean liked = db.toggleLike(v.id);
-+            refreshLike(like, v);
++            refreshLike(likeIcon, likeCount, v);
 +            executor.execute(() -> {
 +                try {
 +                    ForgeTutorialsSupabase.setLiked(v.id, deviceId(), liked);
 +                    int count = ForgeTutorialsSupabase.likeCount(v.id);
 +                    if (getActivity() != null) {
-+                        getActivity().runOnUiThread(() -> like.setText(
-+                                getString(R.string.infinyte_tutorials_like)
-+                                        + (count > 0 ? " \u2022 " + count : "")));
++                        getActivity().runOnUiThread(() ->
++                                likeCount.setText(String.valueOf(count)));
 +                    }
-+                } catch (Exception ignored) {
-+                    // Offline/sem tabela: fica o banco local.
-+                }
++                } catch (Exception ignored) {}
 +            });
 +        });
 +        executor.execute(() -> {
 +            try {
 +                int count = ForgeTutorialsSupabase.likeCount(v.id);
 +                if (getActivity() != null && count > 0) {
-+                    getActivity().runOnUiThread(() -> like.setText(
-+                            getString(R.string.infinyte_tutorials_like)
-+                                    + " \u2022 " + count));
++                    getActivity().runOnUiThread(() ->
++                            likeCount.setText(String.valueOf(count)));
 +                }
-+            } catch (Exception ignored) {
-+            }
++            } catch (Exception ignored) {}
 +        });
 +        actions.addView(like);
-+        MaterialButton comments = actionButton(
-+                R.string.infinyte_tutorials_comments, null);
-+        comments.setIconResource(R.drawable.ic_mtrl_comment);
-+        refreshCommentsLabel(comments, v);
-+        comments.setOnClickListener(view -> showComments(v, comments));
++        TextView commentsCount = new TextView(requireContext());
++        View comments = actionColumn(R.drawable.ic_mtrl_comment,
++                new ImageView(requireContext()), commentsCount);
++        refreshCommentsLabel(commentsCount, v);
++        comments.setOnClickListener(view -> showComments(v, commentsCount));
 +        actions.addView(comments);
-+        MaterialButton share = actionButton(R.string.infinyte_tutorials_share,
-+                view -> shareVideo(v));
-+        share.setIconResource(R.drawable.ic_mtrl_share);
++        TextView shareCount = new TextView(requireContext());
++        View share = actionColumn(R.drawable.ic_mtrl_share,
++                new ImageView(requireContext()), shareCount);
++        shareCount.setText("");
++        share.setOnClickListener(view -> shareVideo(v));
 +        actions.addView(share);
 +        box.addView(actions);
 +
 +        card.setOnClickListener(view -> openVideo(v));
 +        thumb.setOnClickListener(view -> openVideo(v));
 +        return card;
++    }
++
++    private View actionColumn(int iconRes, ImageView icon, TextView count) {
++        LinearLayout column = new LinearLayout(requireContext());
++        column.setOrientation(LinearLayout.VERTICAL);
++        column.setGravity(Gravity.CENTER);
++        column.setPadding(dp(8), dp(8), dp(8), dp(6));
++        column.setClickable(true);
++        column.setFocusable(true);
++        android.graphics.drawable.GradientDrawable bg =
++                new android.graphics.drawable.GradientDrawable();
++        bg.setColor(attrColor(R.attr.colorSurface));
++        bg.setCornerRadius(dp(16));
++        bg.setStroke(dp(1), attrColor(R.attr.colorOutlineVariant));
++        column.setBackground(bg);
++        icon.setImageResource(iconRes);
++        icon.setColorFilter(attrColor(R.attr.colorOnSurfaceVariant));
++        column.addView(icon, new LinearLayout.LayoutParams(dp(26), dp(26)));
++        count.setTextSize(13);
++        count.setGravity(Gravity.CENTER);
++        count.setTextColor(attrColor(R.attr.colorOnSurface));
++        count.setPadding(0, dp(3), 0, 0);
++        column.addView(count, new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT));
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
++        params.setMargins(dp(4), 0, dp(4), 0);
++        column.setLayoutParams(params);
++        return column;
 +    }
 +
 +    private MaterialButton actionButton(int labelRes, View.OnClickListener listener) {
@@ -37167,24 +37250,22 @@ index 0000000..4d7f082
 +        return button;
 +    }
 +
-+    private void refreshLike(MaterialButton button, Video v) {
++    private void refreshLike(ImageView icon, TextView count, Video v) {
 +        boolean liked = db != null && db.isLiked(v.id);
-+        button.setText(getString(R.string.infinyte_tutorials_like)
-+                + (liked ? " \u2022 1" : ""));
-+        button.setIconTint(android.content.res.ColorStateList.valueOf(
-+                liked ? 0xFFFF7A1A : attrColor(R.attr.colorOnSurfaceVariant)));
-+        button.setTextColor(liked ? 0xFFFF7A1A
++        count.setText(liked ? "1" : "0");
++        icon.setColorFilter(liked ? 0xFFFF7A1A
++                : attrColor(R.attr.colorOnSurfaceVariant));
++        count.setTextColor(liked ? 0xFFFF7A1A
 +                : attrColor(R.attr.colorOnSurface));
 +    }
 +
-+    private void refreshCommentsLabel(MaterialButton button, Video v) {
-+        int count = db != null ? db.commentCount(v.id) : 0;
-+        button.setText(getString(R.string.infinyte_tutorials_comments)
-+                + (count > 0 ? " \u2022 " + count : ""));
++    private void refreshCommentsLabel(TextView count, Video v) {
++        int value = db != null ? db.commentCount(v.id) : 0;
++        count.setText(String.valueOf(value));
 +    }
 +
 +    /** Comentários em bottom sheet arredondado, com banco local. */
-+    private void showComments(Video v, MaterialButton commentsButton) {
++    private void showComments(Video v, TextView commentsButton) {
 +        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
 +        LinearLayout root = new LinearLayout(requireContext());
 +        root.setOrientation(LinearLayout.VERTICAL);
@@ -37306,9 +37387,7 @@ index 0000000..4d7f082
 +                            });
 +                            list.addView(row);
 +                        }
-+                        commentsButton.setText(getString(
-+                                R.string.infinyte_tutorials_comments)
-+                                + " \u2022 " + remote.size());
++                        commentsButton.setText(String.valueOf(remote.size()));
 +                    });
 +                }
 +            } catch (Exception ignored) {
