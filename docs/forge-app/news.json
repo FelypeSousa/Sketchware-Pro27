@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-18T18:15:00-03:00",
+  "latest": {
+    "build": 176,
+    "version": "7.0.0",
+    "title": "Build 176 disponível na comunidade",
+    "summary": "Correção do crash ao converter Java para blocos (Code2Blocks) em aparelhos antigos. Pegue a versão nova no grupo oficial no Telegram."
+  },
+  "news": [
+    {
+      "id": "build-176-code2blocks-crash",
+      "tag": "Correção",
+      "title": "Crash do Code2Blocks corrigido",
+      "body": "Converter Java com else, catch ou finally não fecha mais o app, nem em aparelhos antigos (build 176).",
+      "date": "2026-12-18"
+    },
+    {
+      "id": "aba-tutoriais",
+      "tag": "Novo",
+      "title": "Aba Tutoriais no Forge",
+      "body": "Vídeos do canal dentro do app, com curtidas, comentários, compartilhar e tradução de comentários com a sua IA.",
+      "date": "2026-12-17"
+    },
+    {
+      "id": "fixar-selecionar-projetos",
+      "tag": "Novo",
+      "title": "Fixar e selecionar projetos",
+      "body": "Fixe projetos no topo e selecione vários para excluir temporariamente, pelo tempo que você escolher, ou permanentemente.",
+      "date": "2026-12-17"
+    },
+    {
+      "id": "code2blocks-inteligente",
+      "tag": "Novo",
+      "title": "Code2Blocks inteligente",
+      "body": "Cada trecho do código vai para o bloco certo, ligado à raiz, e fica salvo ao sair e voltar.",
+      "date": "2026-12-17"
+    },
+    {
+      "id": "botao-mais-widgets",
+      "tag": "Novo",
+      "title": "Botão + de widgets",
+      "body": "Adicione widgets dentro do container selecionado, um após o outro, com busca e categorias organizadas.",
+      "date": "2026-12-17"
+    },
+    {
+      "id": "supabase-firebase",
+      "tag": "Novo",
+      "title": "Supabase junto do Firebase",
+      "body": "Componentes e blocos do Supabase ao lado do Firebase, com ícone próprio e biblioteca organizada.",
+      "date": "2026-12-16"
+    },
+    {
+      "id": "ia-sua-chave",
+      "tag": "Novo",
+      "title": "IA com a sua chave",
+      "body": "Conecte OpenAI, Gemini, Claude, DeepSeek e outros provedores com a sua própria chave e gere projetos por conversa.",
+      "date": "2026-12-16"
+    },
+    {
+      "id": "preview-realista",
+      "tag": "Novo",
+      "title": "Preview realista",
+      "body": "Celular realista no editor, com pinça, arrastar, deitado ou em pé, e troca de tela por swipe.",
+      "date": "2026-12-16"
+    }
+  ],
+  "changelog": [
+    { "build": 176, "title": "Build 176", "body": "Correção do crash ao converter Java para blocos (Code2Blocks) em aparelhos antigos." },
+    { "build": 175, "title": "Build 175", "body": "Versão estável com aba Tutoriais e reprodução de vídeo corrigida." },
+    { "build": 169, "title": "Build 169", "body": "Tutoriais redesenhados: cabeçalho decorado, busca e botões só com ícone e número." },
+    { "build": 167, "title": "Build 167", "body": "Nome Sketchware Forge de volta e comentários mostrando o nome, nunca o e-mail." },
+    { "build": 165, "title": "Build 165", "body": "Exclusão temporária com tempo escolhido: 1 hora até 30 dias ou até restaurar." },
+    { "build": 164, "title": "Build 164", "body": "Aba Tutoriais com vídeos, curtidas, comentários e tradução por IA." },
+    { "build": 160, "title": "Build 160", "body": "Fixar projetos, selecionar vários e botão + para adicionar widgets." },
+    { "build": 158, "title": "Build 158", "body": "Alças de seleção estilo Blueprint e hierarquia de layout no tema do app." }
+  ]
+}
