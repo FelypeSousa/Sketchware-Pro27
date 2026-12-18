@@ -16304,7 +16304,7 @@ index 788b102..264e5b1 100644
      }
  }
 diff --git a/app/src/main/java/mod/hilal/saif/activities/tools/BlocksManagerDetailsActivity.java b/app/src/main/java/mod/hilal/saif/activities/tools/BlocksManagerDetailsActivity.java
-index 26159ec..a584e76 100644
+index 26159ec..b989288 100644
 --- a/app/src/main/java/mod/hilal/saif/activities/tools/BlocksManagerDetailsActivity.java
 +++ b/app/src/main/java/mod/hilal/saif/activities/tools/BlocksManagerDetailsActivity.java
 @@ -94,7 +94,7 @@ public class BlocksManagerDetailsActivity extends BaseAppCompatActivity {
@@ -16493,6 +16493,15 @@ index 26159ec..a584e76 100644
                              .show();
                      break;
  
+@@ -382,7 +381,7 @@ public class BlocksManagerDetailsActivity extends BaseAppCompatActivity {
+         Object blockName = block.get("name");
+ 
+         if (blockName instanceof String) {
+-            if (((String) blockName).matches("(?s).*_copy[0-9][0-9]")) {
++            if (((String) blockName).matches("[\\s\\S]*_copy[0-9][0-9]")) {
+                 block.put("name", ((String) blockName).replaceAll("_copy[0-9][0-9]", "_copy" + SketchwareUtil.getRandom(11, 99)));
+             } else {
+                 block.put("name", blockName + "_copy" + SketchwareUtil.getRandom(11, 99));
 @@ -414,7 +413,7 @@ public class BlocksManagerDetailsActivity extends BaseAppCompatActivity {
              if (name instanceof String) {
                  paletteNames.add((String) name);
@@ -18713,10 +18722,10 @@ index 6f89bce..369fa39 100644
          }
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiDependencies.java b/app/src/main/java/pro/sketchware/activities/ai/AiDependencies.java
 new file mode 100644
-index 0000000..415b79a
+index 0000000..19a8c87
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiDependencies.java
-@@ -0,0 +1,690 @@
+@@ -0,0 +1,691 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -18898,7 +18907,8 @@ index 0000000..415b79a
 +    private static final Pattern COORDINATE = Pattern.compile(
 +            "([A-Za-z0-9_.-]+):([A-Za-z0-9_.-]+):([A-Za-z0-9_.+\\-]+)");
 +    private static final Pattern IMPORT = Pattern.compile(
-+            "(?m)^\\s*import\\s+(?:static\\s+)?([A-Za-z0-9_.]+)\\s*;?");
++            "^\\s*import\\s+(?:static\\s+)?([A-Za-z0-9_.]+)\\s*;?",
++            Pattern.MULTILINE);
 +    private static final Pattern LAYOUT_CLASS = Pattern.compile(
 +            "<([a-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)+)[\\s>]");
 +
@@ -26697,7 +26707,7 @@ index 0000000..c1b6ecf
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 new file mode 100644
-index 0000000..1a1a19a
+index 0000000..a691c74
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/editor/view/Xml2BlockActivity.java
 @@ -0,0 +1,1703 @@
@@ -27578,10 +27588,10 @@ index 0000000..1a1a19a
 +                        "(\\w+)\\s*\\([^()]*\\)\\s*(?:throws[^{]*)?$")
 +                        .matcher(header.trim());
 +                boolean nested = header.matches(
-+                        "(?s).*\\b(class|interface|enum)\\s+\\w+.*");
++                        "[\\s\\S]*\\b(class|interface|enum)\\s+\\w+[\\s\\S]*");
 +                if (!nested && nameMatcher.find()
 +                        && !header.contains("=")
-+                        && !header.trim().matches("(?s).*\\bnew\\s+\\w+\\s*\\([^()]*\\)$")) {
++                        && !header.trim().matches("[\\s\\S]*\\bnew\\s+\\w+\\s*\\([^()]*\\)$")) {
 +                    name = nameMatcher.group(1);
 +                }
 +                members.add(new int[]{start, j, end + 1, nested ? 2 : 1});
@@ -27751,9 +27761,9 @@ index 0000000..1a1a19a
 +    }
 +
 +    private boolean isControlHeader(String masked) {
-+        return masked.matches("(?s)^(if|else if|for|while|switch|catch)\\s*\\(.*\\)\\s*\\{$")
++        return masked.matches("^(if|else if|for|while|switch|catch)\\s*\\([\\s\\S]*\\)\\s*\\{$")
 +                || masked.matches("^(else|try|finally|do)\\s*\\{$")
-+                || masked.matches("(?s)^}\\s*(else if|else|catch|finally)\\b.*\\{$");
++                || masked.matches("^\\}\\s*(else if|else|catch|finally)\\b[\\s\\S]*\\{$");
 +    }
 +
 +    private int parseJavaStatement(String line, String masked, int depth, int baseDepth) {
@@ -27780,7 +27790,7 @@ index 0000000..1a1a19a
 +            javaBlocks.add(new JavaBlock("annotation", depth, line));
 +            return depth;
 +        }
-+        if (masked.matches("(?s)^(if|for|while|switch|catch|else if)\\s*\\(.*\\)\\s*\\{$")) {
++        if (masked.matches("^(if|for|while|switch|catch|else if)\\s*\\([\\s\\S]*\\)\\s*\\{$")) {
 +            String keyword = masked.substring(0, masked.indexOf('(')).trim();
 +            String condition = line.substring(line.indexOf('(') + 1,
 +                    line.lastIndexOf(')')).trim();
@@ -27937,8 +27947,8 @@ index 0000000..1a1a19a
 +                // Generated onCreate shell already calls these.
 +                if (stmt.kind.equals("source")
 +                        && stmt.parts.get(0).matches(
-+                                "(?s)^super\\.onCreate\\(.*\\);$"
-+                                        + "|^setContentView\\(R\\.layout\\..*\\);$")) {
++                                "^super\\.onCreate\\([\\s\\S]*\\);$"
++                                        + "|^setContentView\\(R\\.layout\\.[\\s\\S]*\\);$")) {
 +                    continue;
 +                }
 +                if (!stmt.kind.equals("close")) body.add(stmt);
