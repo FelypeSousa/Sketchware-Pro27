@@ -15787,10 +15787,10 @@ index 8388c24..9fd20a0 100644
                              listMap.remove(position);
                              applyChange();
 diff --git a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
-index 3bb3e09..92b22fa 100644
+index 3bb3e09..acd8e9e 100644
 --- a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
 +++ b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
-@@ -42,10 +42,13 @@ import mod.hey.studios.code.SrcCodeEditor;
+@@ -42,10 +42,14 @@ import mod.hey.studios.code.SrcCodeEditor;
  import mod.hey.studios.util.Helper;
  import mod.khaled.logcat.LogReaderActivity;
  import pro.sketchware.R;
@@ -15800,11 +15800,12 @@ index 3bb3e09..92b22fa 100644
  import pro.sketchware.databinding.ActivityAppSettingsBinding;
  import pro.sketchware.databinding.DialogSelectApkToSignBinding;
 +import pro.sketchware.utility.DonationHelper;
++import pro.sketchware.utility.ForgeNotifications;
 +import pro.sketchware.utility.ForgeAdBannerView;
  import pro.sketchware.utility.FileUtil;
  import pro.sketchware.utility.SketchwareUtil;
  
-@@ -93,27 +96,32 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -93,27 +97,59 @@ public class AppSettings extends BaseAppCompatActivity {
          var preferences = new ArrayList<LibraryCategoryView>();
  
          LibraryCategoryView managersCategory = new LibraryCategoryView(this);
@@ -15839,16 +15840,43 @@ index 3bb3e09..92b22fa 100644
 -        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_folder, "Open working directory", "Open Sketchware Pro's directory and edit files in it", v -> openWorkingDirectory()), true);
 -        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_apk_document, "Sign an APK file with testkey", "Sign an already existing APK file with testkey and signature schemes up to V4", v -> signApkFileDialog()), true);
 -        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_settings, Helper.getResString(R.string.main_drawer_title_system_settings), "Auto-save and vibrations", new ActivityLauncher(new Intent(getApplicationContext(), SystemSettingActivity.class))), false);
++        LibraryItemView notificationsPreference = createPreference(R.drawable.ic_mtrl_notifications, SketchwareUtil.getString(R.string.forge_notifications_title), SketchwareUtil.getString(R.string.forge_notifications_desc), v -> toggleNotifications((LibraryItemView) v));
++        notificationsPreference.enabled.setVisibility(View.VISIBLE);
++        updateNotificationsLabel(notificationsPreference);
++        generalCategory.addLibraryItem(notificationsPreference, true);
 +        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_folder, SketchwareUtil.getString(R.string.infinyte_i18n_open_working_directory), SketchwareUtil.getString(R.string.infinyte_i18n_open_sketchware_pro_s_directory_and_edit_files_i), v -> openWorkingDirectory()), true);
 +        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_apk_document, SketchwareUtil.getString(R.string.infinyte_i18n_sign_an_apk_file_with_testkey), SketchwareUtil.getString(R.string.infinyte_i18n_sign_an_already_existing_apk_file_with_testkey_a), v -> signApkFileDialog()), true);
 +        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_settings, Helper.getResString(R.string.main_drawer_title_system_settings), SketchwareUtil.getString(R.string.infinyte_i18n_auto_save_and_vibrations), new ActivityLauncher(new Intent(getApplicationContext(), SystemSettingActivity.class))), false);
  
          preferences.forEach(content::addView);
 +        content.addView(new ForgeAdBannerView(this));
++    }
++
++    private void updateNotificationsLabel(LibraryItemView preference) {
++        boolean enabled = ForgeNotifications.isEnabled(this);
++        preference.enabled.setText(SketchwareUtil.getString(
++                enabled ? R.string.forge_notifications_on : R.string.forge_notifications_off));
++        preference.enabled.setSelected(enabled);
++    }
++
++    private void toggleNotifications(LibraryItemView preference) {
++        boolean enable = !ForgeNotifications.isEnabled(this);
++        ForgeNotifications.setEnabled(this, enable);
++        updateNotificationsLabel(preference);
++        if (enable) {
++            if (android.os.Build.VERSION.SDK_INT >= 33
++                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
++                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
++                requestPermissions(
++                        new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7701);
++            } else if (!ForgeNotifications.areSystemNotificationsEnabled(this)) {
++                ForgeNotifications.openSystemSettings(this);
++            }
++        }
      }
  
      private View.OnClickListener openSettingsActivity(String fragmentTag) {
-@@ -138,7 +146,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -138,7 +174,7 @@ public class AppSettings extends BaseAppCompatActivity {
          FilePickerOptions options = new FilePickerOptions();
          options.setSelectionMode(SelectionMode.BOTH);
          options.setMultipleSelection(true);
@@ -15857,7 +15885,7 @@ index 3bb3e09..92b22fa 100644
          options.setInitialDirectory(getFilesDir().getParentFile().getAbsolutePath());
  
          FilePickerCallback callback = new FilePickerCallback() {
-@@ -147,11 +155,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -147,11 +183,11 @@ public class AppSettings extends BaseAppCompatActivity {
                  boolean isDirectory = files.get(0).isDirectory();
                  if (files.size() > 1 || isDirectory) {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -15873,7 +15901,7 @@ index 3bb3e09..92b22fa 100644
                                          .setPositiveButton(R.string.common_word_delete, (deleteConfirmationDialog, pressedButton) -> {
                                              for (File file : files) {
                                                  FileUtil.deleteFile(file.getAbsolutePath());
-@@ -165,8 +173,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -165,8 +201,8 @@ public class AppSettings extends BaseAppCompatActivity {
                              .show();
                  } else {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -15884,7 +15912,7 @@ index 3bb3e09..92b22fa 100644
                                  switch (which) {
                                      case 0 -> {
                                          Intent intent = new Intent(getApplicationContext(), SrcCodeEditor.class);
-@@ -176,8 +184,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -176,8 +212,8 @@ public class AppSettings extends BaseAppCompatActivity {
                                          startActivity(intent);
                                      }
                                      case 1 -> new MaterialAlertDialogBuilder(AppSettings.this)
@@ -15895,7 +15923,7 @@ index 3bb3e09..92b22fa 100644
                                              .setPositiveButton(R.string.common_word_delete, (deleteDialog, pressedButton) ->
                                                      FileUtil.deleteFile(files.get(0).getAbsolutePath()))
                                              .setNegativeButton(R.string.common_word_cancel, null)
-@@ -196,7 +204,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -196,7 +232,7 @@ public class AppSettings extends BaseAppCompatActivity {
      private void signApkFileDialog() {
          boolean[] isAPKSelected = {false};
          MaterialAlertDialogBuilder apkPathDialog = new MaterialAlertDialogBuilder(this);
@@ -15904,7 +15932,7 @@ index 3bb3e09..92b22fa 100644
  
          DialogSelectApkToSignBinding binding = DialogSelectApkToSignBinding.inflate(getLayoutInflater());
          View testkey_root = binding.getRoot();
-@@ -216,9 +224,9 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -216,9 +252,9 @@ public class AppSettings extends BaseAppCompatActivity {
              dialog.show(getSupportFragmentManager(), "file_picker");
          });
  
@@ -15916,7 +15944,7 @@ index 3bb3e09..92b22fa 100644
                  shakeView(binding.selectFile);
                  return;
              }
-@@ -230,11 +238,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -230,11 +266,11 @@ public class AppSettings extends BaseAppCompatActivity {
              if (new File(output_apk_path).exists()) {
                  MaterialAlertDialogBuilder confirmOverwrite = new MaterialAlertDialogBuilder(this);
                  confirmOverwrite.setIcon(R.drawable.color_save_as_new_96);
@@ -15931,7 +15959,7 @@ index 3bb3e09..92b22fa 100644
                      v.dismiss();
                      signApkFileWithDialog(input_apk_path, output_apk_path, true,
                              null, null, null, null);
-@@ -263,7 +271,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -263,7 +299,7 @@ public class AppSettings extends BaseAppCompatActivity {
          scroll_view.addView(tv_log);
          layout_quiz.addView(scroll_view);
  
@@ -15940,7 +15968,7 @@ index 3bb3e09..92b22fa 100644
  
          AlertDialog building_dialog = new MaterialAlertDialogBuilder(this)
                  .setView(building_root)
-@@ -288,11 +296,10 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -288,11 +324,10 @@ public class AppSettings extends BaseAppCompatActivity {
                  runOnUiThread(() -> {
                      if (ApkSigner.LogCallback.errorCount.get() == 0) {
                          building_dialog.dismiss();
@@ -29330,10 +29358,10 @@ index 3a4d2aa..67e1fd4 100644
                              throw new IOException("Failed to create file " + optOutFile);
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/SplashActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/SplashActivity.java
 new file mode 100644
-index 0000000..f2e1d87
+index 0000000..c9e1fe8
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/SplashActivity.java
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,51 @@
 +package pro.sketchware.activities.main.activities;
 +
 +import android.content.Intent;
@@ -29347,6 +29375,7 @@ index 0000000..f2e1d87
 +
 +import pro.sketchware.R;
 +import pro.sketchware.activities.ai.ForgeIaStore;
++import pro.sketchware.utility.ForgeNotifications;
 +
 +/**
 + * Tela de abertura do Sketchware Forge: fundo branco, ícone da forja,
@@ -29373,6 +29402,8 @@ index 0000000..f2e1d87
 +            // Renova a sessão guardada em segundo plano.
 +            new Thread(() -> ForgeIaStore.refreshSession(this)).start();
 +        }
++        // Novidades/atualização nova do feed oficial (no máximo a cada 6h).
++        ForgeNotifications.checkAsync(this);
 +        handler.postDelayed(openProjects, SPLASH_DURATION_MS);
 +    }
 +
@@ -40050,6 +40081,275 @@ index 0000000..ad5ba5b
 +        handler.removeCallbacksAndMessages(null);
 +        if (adView != null) adView.destroy();
 +        super.onDetachedFromWindow();
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java b/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java
+new file mode 100644
+index 0000000..9ec8775
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/utility/ForgeNotifications.java
+@@ -0,0 +1,263 @@
++package pro.sketchware.utility;
++
++import android.app.NotificationChannel;
++import android.app.NotificationManager;
++import android.app.PendingIntent;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.net.Uri;
++import android.os.Build;
++
++import androidx.core.app.NotificationCompat;
++import androidx.core.app.NotificationManagerCompat;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.io.BufferedReader;
++import java.io.InputStreamReader;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Set;
++
++import pro.sketchware.R;
++import pro.sketchware.activities.main.activities.MainActivity;
++
++/**
++ * Notificações de novidades e atualizações do Sketchware Forge.
++ *
++ * <p>Busca o feed publicado no GitHub (o mesmo usado pelo app oficial
++ * companheiro, {@code docs/forge-app/news.json}) e avisa só quando aparece
++ * item novo ou build mais recente que o já visto. Na primeira checagem
++ * apenas registra o estado atual, sem notificar, para não spammar.
++ * A checagem é limitada a uma vez a cada 6 horas e pode ser desligada
++ * nas Configurações.
++ */
++public final class ForgeNotifications {
++
++    private static final String PREFS = "forge_notifications";
++    private static final String KEY_ENABLED = "enabled";
++    private static final String KEY_LAST_CHECK = "last_check";
++    private static final String KEY_SEEN_IDS = "seen_ids";
++    private static final String KEY_SEEN_BUILD = "seen_build";
++    private static final String KEY_BASELINE_DONE = "baseline_done";
++
++    private static final long CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L;
++    private static final int MAX_NOTIFICATIONS = 3;
++
++    private static final String CHANNEL_ID = "forge_news";
++    private static final int NOTIFICATION_ID_BASE = 7700;
++
++    private static final String FEED_URL =
++            "https://felypesousa.github.io/Sketchware-Pro27/forge-app/news.json";
++    private static final String FEED_FALLBACK_URL =
++            "https://raw.githubusercontent.com/FelypeSousa/Sketchware-Pro27/main/docs/forge-app/news.json";
++
++    private ForgeNotifications() {
++    }
++
++    private static SharedPreferences prefs(Context context) {
++        return context.getApplicationContext()
++                .getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++    }
++
++    public static boolean isEnabled(Context context) {
++        return prefs(context).getBoolean(KEY_ENABLED, true);
++    }
++
++    public static void setEnabled(Context context, boolean enabled) {
++        prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply();
++        if (enabled) {
++            checkAsync(context, true);
++        }
++    }
++
++    /** Checagem em segundo plano, respeitando o intervalo mínimo. */
++    public static void checkAsync(Context context) {
++        checkAsync(context, false);
++    }
++
++    public static void checkAsync(Context context, boolean force) {
++        Context appContext = context.getApplicationContext();
++        if (!isEnabled(appContext)) {
++            return;
++        }
++        long now = System.currentTimeMillis();
++        if (!force && now - prefs(appContext).getLong(KEY_LAST_CHECK, 0L) < CHECK_INTERVAL_MS) {
++            return;
++        }
++        prefs(appContext).edit().putLong(KEY_LAST_CHECK, now).apply();
++        new Thread(() -> check(appContext)).start();
++    }
++
++    private static void check(Context context) {
++        try {
++            String json = fetch(FEED_URL);
++            if (json == null) {
++                json = fetch(FEED_FALLBACK_URL);
++            }
++            if (json == null) {
++                return;
++            }
++            JSONObject feed = new JSONObject(json);
++            SharedPreferences prefs = prefs(context);
++            boolean baselineDone = prefs.getBoolean(KEY_BASELINE_DONE, false);
++            Set<String> seenIds = new HashSet<>(
++                    prefs.getStringSet(KEY_SEEN_IDS, new HashSet<>()));
++            int seenBuild = prefs.getInt(KEY_SEEN_BUILD, 0);
++
++            List<String[]> newItems = new ArrayList<>();
++            JSONArray news = feed.optJSONArray("news");
++            if (news != null) {
++                for (int i = 0; i < news.length(); i++) {
++                    JSONObject item = news.optJSONObject(i);
++                    if (item == null) {
++                        continue;
++                    }
++                    String id = item.optString("id", "");
++                    if (id.isEmpty() || seenIds.contains(id)) {
++                        continue;
++                    }
++                    seenIds.add(id);
++                    newItems.add(new String[]{
++                            item.optString("title", ""),
++                            item.optString("body", "")});
++                }
++            }
++
++            int latestBuild = 0;
++            String latestTitle = "";
++            String latestSummary = "";
++            JSONObject latest = feed.optJSONObject("latest");
++            if (latest != null) {
++                latestBuild = latest.optInt("build", 0);
++                latestTitle = latest.optString("title", "");
++                latestSummary = latest.optString("summary", "");
++            }
++            boolean newBuild = latestBuild > seenBuild && latestBuild > 0;
++            if (newBuild) {
++                seenBuild = latestBuild;
++            }
++
++            prefs.edit()
++                    .putStringSet(KEY_SEEN_IDS, seenIds)
++                    .putInt(KEY_SEEN_BUILD, seenBuild)
++                    .putBoolean(KEY_BASELINE_DONE, true)
++                    .apply();
++
++            if (!baselineDone) {
++                // Primeira checagem: só registra, sem notificar o passado.
++                return;
++            }
++
++            int notificationId = NOTIFICATION_ID_BASE;
++            if (newBuild && !latestTitle.isEmpty()) {
++                notify(context, notificationId++, latestTitle, latestSummary);
++            }
++            int shown = 0;
++            for (String[] item : newItems) {
++                if (shown >= MAX_NOTIFICATIONS) {
++                    break;
++                }
++                if (!item[0].isEmpty()) {
++                    notify(context, notificationId++, item[0], item[1]);
++                    shown++;
++                }
++            }
++            if (newItems.size() > shown && shown > 0) {
++                int remaining = newItems.size() - shown;
++                notify(context, notificationId,
++                        context.getString(R.string.forge_notifications_more_title),
++                        context.getString(R.string.forge_notifications_more_body, remaining));
++            }
++        } catch (Exception ignored) {
++            // Sem internet ou feed indisponível: tenta de novo na próxima janela.
++        }
++    }
++
++    private static String fetch(String urlString) {
++        HttpURLConnection connection = null;
++        try {
++            connection = (HttpURLConnection) new URL(urlString).openConnection();
++            connection.setConnectTimeout(10000);
++            connection.setReadTimeout(10000);
++            connection.setRequestProperty("Accept", "application/json");
++            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
++                return null;
++            }
++            StringBuilder builder = new StringBuilder();
++            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
++                    connection.getInputStream(), StandardCharsets.UTF_8))) {
++                String line;
++                while ((line = reader.readLine()) != null) {
++                    builder.append(line);
++                }
++            }
++            return builder.toString();
++        } catch (Exception e) {
++            return null;
++        } finally {
++            if (connection != null) {
++                connection.disconnect();
++            }
++        }
++    }
++
++    private static void notify(Context context, int id, String title, String body) {
++        NotificationManager manager =
++                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
++        if (manager == null) {
++            return;
++        }
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++            NotificationChannel channel = new NotificationChannel(
++                    CHANNEL_ID,
++                    context.getString(R.string.forge_notifications_channel),
++                    NotificationManager.IMPORTANCE_DEFAULT);
++            channel.setDescription(
++                    context.getString(R.string.forge_notifications_channel_desc));
++            manager.createNotificationChannel(channel);
++        }
++        Intent intent = new Intent(context, MainActivity.class);
++        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
++        PendingIntent pendingIntent = PendingIntent.getActivity(
++                context, id, intent,
++                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
++        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
++                .setSmallIcon(R.drawable.ic_mtrl_notifications)
++                .setContentTitle(title)
++                .setContentText(body)
++                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
++                .setAutoCancel(true)
++                .setContentIntent(pendingIntent);
++        try {
++            NotificationManagerCompat.from(context).notify(id, builder.build());
++        } catch (SecurityException ignored) {
++            // Permissão de notificação negada pelo usuário.
++        }
++    }
++
++    /** Abre os ajustes de notificação do app no sistema. */
++    public static void openSystemSettings(Context context) {
++        Intent intent;
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++            intent = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
++                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,
++                            context.getPackageName());
++        } else {
++            intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
++                    .setData(Uri.parse("package:" + context.getPackageName()));
++        }
++        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++        context.startActivity(intent);
++    }
++
++    public static boolean areSystemNotificationsEnabled(Context context) {
++        return NotificationManagerCompat.from(context).areNotificationsEnabled();
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/utility/ForgeShimmerLogoView.java b/app/src/main/java/pro/sketchware/utility/ForgeShimmerLogoView.java
@@ -60623,10 +60923,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..6faf8c1
+index 0000000..624b3a6
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4089 @@
+@@ -0,0 +1,4097 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -64715,6 +65015,14 @@ index 0000000..6faf8c1
 +    <string name="forge_wireless_remote_failed">Falha na instalação remota: %1$s. Instalando neste aparelho.</string>
 +    <string name="forge_phone_lying">Celular deitado na mesa</string>
 +    <string name="forge_phone_standing">Celular em pé</string>
++    <string name="forge_notifications_title">Notificações de novidades</string>
++    <string name="forge_notifications_desc">Receba aviso de versão nova e novidades do Forge</string>
++    <string name="forge_notifications_channel">Novidades e atualizações</string>
++    <string name="forge_notifications_channel_desc">Versões novas e novidades do Sketchware Forge</string>
++    <string name="forge_notifications_more_title">Mais novidades do Forge</string>
++    <string name="forge_notifications_more_body">E mais %1$d novidades no Sketchware Forge</string>
++    <string name="forge_notifications_on">ON</string>
++    <string name="forge_notifications_off">OFF</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d..903d89e 100644
@@ -65140,7 +65448,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..7f78664 100644
+index 8d0ca8a..235360c 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -65189,7 +65497,7 @@ index 8d0ca8a..7f78664 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1815 @@ Please try again later"</string>
+@@ -2288,4 +2290,1823 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -67004,6 +67312,14 @@ index 8d0ca8a..7f78664 100644
 +    <string name="forge_wireless_remote_failed">Remote install failed: %1$s. Installing on this device instead.</string>
 +    <string name="forge_phone_lying">Phone lying on table</string>
 +    <string name="forge_phone_standing">Phone standing</string>
++    <string name="forge_notifications_title">News notifications</string>
++    <string name="forge_notifications_desc">Get notified about new versions and Forge news</string>
++    <string name="forge_notifications_channel">News and updates</string>
++    <string name="forge_notifications_channel_desc">New Sketchware Forge versions and news</string>
++    <string name="forge_notifications_more_title">More Forge news</string>
++    <string name="forge_notifications_more_body">And %1$d more news items in Sketchware Forge</string>
++    <string name="forge_notifications_on">ON</string>
++    <string name="forge_notifications_off">OFF</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf4..d7c2489 100644
