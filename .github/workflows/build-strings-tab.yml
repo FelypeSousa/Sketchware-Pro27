@@ -264,9 +264,9 @@ jobs:
                       "What has changed:",
                       f"<blockquote>{html.escape(commit_message(1000))}</blockquote>",
                       "",
-                      "I'm currently building it and will send you the APKs here within ~6 mins if the build is successful.",
+                      "🟢 A atualização estará disponível em até 6 minutos.",
                       "",
-                      f'#<a href="{commit_url}">{short_sha()}</a>',
+                      f'🟢#<a href="{commit_url}">{short_sha()}</a>',
                   ]
               )
               send_message(BUILDS_THREAD_ID, text)
@@ -281,7 +281,7 @@ jobs:
                   [
                       f"Commit by: {html.escape(author())}",
                       f"Commit message: {html.escape(commit_message(420))}",
-                      f'Commit hash: #<a href="{commit_url}">{short_sha()}</a>',
+                      f'Commit hash: 🟢#<a href="{commit_url}">{short_sha()}</a>',
                       f"Version: {android_minimum()}",
                   ]
               )
