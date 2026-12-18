@@ -1,8 +1,16 @@
 {
   "version": 1,
   "app": "sketchware-forge",
-  "updatedAt": "2026-12-18T18:15:00-03:00",
+  "updatedAt": "2026-12-18T20:11:41-03:00",
   "news": [
+    {
+      "id": "novo-sistema-de-notificacao-mxtlrhte",
+      "tag": "Novo",
+      "title": "Novo sistema de notificação",
+      "body": "Aproveite",
+      "date": "2026-12-18",
+      "sound": true
+    },
     {
       "id": "notificacoes-forge-2026-12-18",
       "tag": "Novo",
