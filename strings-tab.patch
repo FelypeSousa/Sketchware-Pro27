@@ -6469,7 +6469,7 @@ index 98b61cf..31ba95e 100644
              intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
              activity.startActivity(intent);
 diff --git a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
-index 6628f2d..7751cf3 100644
+index 6628f2d..3300cae 100644
 --- a/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
 +++ b/app/src/main/java/com/besome/sketch/adapters/ProjectsAdapter.java
 @@ -1,6 +1,8 @@
@@ -6499,7 +6499,7 @@ index 6628f2d..7751cf3 100644
  import pro.sketchware.activities.main.fragments.projects.ProjectsFragment;
  import pro.sketchware.databinding.BottomSheetProjectOptionsBinding;
  import pro.sketchware.databinding.MyprojectsItemBinding;
-@@ -49,6 +54,47 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -49,6 +54,355 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          this.allProjects = allProjects;
      }
  
@@ -6544,10 +6544,318 @@ index 6628f2d..7751cf3 100644
 +        });
 +    }
 +
++
++    // ---- Infinyte: select projects, delete temporarily or permanently ----
++
++    public static boolean isProjectHidden(Context context, String scId) {
++        return pinPrefs(context).getStringSet("hidden_sc_ids", new HashSet<>())
++                .contains(scId);
++    }
++
++    public static int hiddenProjectCount(Context context) {
++        return pinPrefs(context).getStringSet("hidden_sc_ids", new HashSet<>()).size();
++    }
++
++    public static int restoreHiddenProjects(Context context) {
++        int count = hiddenProjectCount(context);
++        pinPrefs(context).edit().remove("hidden_sc_ids").apply();
++        return count;
++    }
++
++    private static void hideProjects(Context context, java.util.Collection<String> scIds) {
++        Set<String> hidden = new HashSet<>(
++                pinPrefs(context).getStringSet("hidden_sc_ids", new HashSet<>()));
++        hidden.addAll(scIds);
++        pinPrefs(context).edit().putStringSet("hidden_sc_ids", hidden).apply();
++    }
++
++    private static void forgetProjectMarks(Context context, String scId) {
++        Set<String> pinned = new HashSet<>(
++                pinPrefs(context).getStringSet("pinned_sc_ids", new HashSet<>()));
++        Set<String> hidden = new HashSet<>(
++                pinPrefs(context).getStringSet("hidden_sc_ids", new HashSet<>()));
++        pinned.remove(scId);
++        hidden.remove(scId);
++        pinPrefs(context).edit()
++                .putStringSet("pinned_sc_ids", pinned)
++                .putStringSet("hidden_sc_ids", hidden)
++                .apply();
++    }
++
++    /**
++     * Selection bottom sheet shared by the Projects and IA tabs:
++     * check projects, then delete them temporarily (hidden, restorable
++     * here or from the sort dialog) or permanently (with confirmation).
++     */
++    public static void showSelectProjectsDialog(
++            Activity activity, List<HashMap<String, Object>> projects,
++            Runnable refresh) {
++        float density = activity.getResources().getDisplayMetrics().density;
++        java.util.function.IntFunction<Integer> dp =
++                value -> Math.round(value * density);
++        boolean night = (activity.getResources().getConfiguration().uiMode
++                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
++                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
++        int surface = night ? 0xFF1A1D23 : 0xFFFFFFFF;
++        int rowBg = night ? 0xFF23262D : 0xFFF2F3F5;
++        int text = night ? 0xFFE6E8EE : 0xFF1B1E24;
++        int muted = night ? 0xFF9AA1AD : 0xFF6B7280;
++
++        BottomSheetDialog dialog = new BottomSheetDialog(activity);
++        android.widget.LinearLayout container = new android.widget.LinearLayout(activity);
++        container.setOrientation(android.widget.LinearLayout.VERTICAL);
++        android.graphics.drawable.GradientDrawable bg =
++                new android.graphics.drawable.GradientDrawable();
++        bg.setColor(surface);
++        bg.setCornerRadius(dp.apply(24));
++        bg.setStroke(dp.apply(1), 0x33FF7A1A);
++        container.setBackground(bg);
++        container.setPadding(dp.apply(18), dp.apply(10), dp.apply(18), dp.apply(16));
++
++        View handle = new View(activity);
++        android.graphics.drawable.GradientDrawable handleBg =
++                new android.graphics.drawable.GradientDrawable();
++        handleBg.setColor(0x66FF7A1A);
++        handleBg.setCornerRadius(dp.apply(3));
++        handle.setBackground(handleBg);
++        android.widget.LinearLayout.LayoutParams handleParams =
++                new android.widget.LinearLayout.LayoutParams(dp.apply(44), dp.apply(5));
++        handleParams.gravity = android.view.Gravity.CENTER_HORIZONTAL;
++        handleParams.bottomMargin = dp.apply(12);
++        handle.setLayoutParams(handleParams);
++        container.addView(handle);
++
++        android.widget.TextView title = new android.widget.TextView(activity);
++        title.setText(R.string.forge_select_projects);
++        title.setTextColor(text);
++        title.setTextSize(19f);
++        title.setTypeface(null, android.graphics.Typeface.BOLD);
++        container.addView(title);
++
++        android.widget.TextView countText = new android.widget.TextView(activity);
++        countText.setTextColor(0xFFFF7A1A);
++        countText.setTextSize(13f);
++        container.addView(countText);
++
++        Set<String> selected = new HashSet<>();
++        java.util.List<android.widget.CheckBox> checkBoxes = new ArrayList<>();
++        Runnable updateCount = () -> countText.setText(
++                activity.getString(R.string.forge_selected_count, selected.size()));
++        updateCount.run();
++
++        android.widget.CheckBox selectAll = new android.widget.CheckBox(activity);
++        selectAll.setText(R.string.forge_select_all);
++        selectAll.setTextColor(text);
++        selectAll.setTextSize(15f);
++        selectAll.setButtonTintList(
++                android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
++        android.widget.LinearLayout.LayoutParams selectAllParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        ViewGroup.LayoutParams.MATCH_PARENT,
++                        ViewGroup.LayoutParams.WRAP_CONTENT);
++        selectAllParams.topMargin = dp.apply(10);
++        selectAll.setLayoutParams(selectAllParams);
++        container.addView(selectAll);
++
++        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
++        scroll.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT,
++                (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.48f)));
++        android.widget.LinearLayout list = new android.widget.LinearLayout(activity);
++        list.setOrientation(android.widget.LinearLayout.VERTICAL);
++        scroll.addView(list);
++        container.addView(scroll);
++
++        for (HashMap<String, Object> project : projects) {
++            String scId = yB.c(project, "sc_id");
++            android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
++            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
++            android.graphics.drawable.GradientDrawable rowDrawable =
++                    new android.graphics.drawable.GradientDrawable();
++            rowDrawable.setColor(rowBg);
++            rowDrawable.setCornerRadius(dp.apply(16));
++            rowDrawable.setStroke(dp.apply(1), 0x22FF7A1A);
++            row.setBackground(rowDrawable);
++            row.setPadding(dp.apply(10), dp.apply(10), dp.apply(12), dp.apply(10));
++            android.widget.LinearLayout.LayoutParams rowParams =
++                    new android.widget.LinearLayout.LayoutParams(
++                            ViewGroup.LayoutParams.MATCH_PARENT,
++                            ViewGroup.LayoutParams.WRAP_CONTENT);
++            rowParams.topMargin = dp.apply(6);
++            row.setLayoutParams(rowParams);
++
++            android.widget.CheckBox checkBox = new android.widget.CheckBox(activity);
++            checkBox.setButtonTintList(
++                    android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
++            checkBox.setOnCheckedChangeListener((button, checked) -> {
++                if (checked) selected.add(scId);
++                else selected.remove(scId);
++                updateCount.run();
++            });
++            checkBoxes.add(checkBox);
++            row.addView(checkBox);
++
++            android.widget.LinearLayout texts = new android.widget.LinearLayout(activity);
++            texts.setOrientation(android.widget.LinearLayout.VERTICAL);
++            android.widget.LinearLayout.LayoutParams textsParams =
++                    new android.widget.LinearLayout.LayoutParams(
++                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++            textsParams.setMarginStart(dp.apply(6));
++            texts.setLayoutParams(textsParams);
++            android.widget.TextView name = new android.widget.TextView(activity);
++            name.setText(yB.c(project, "my_ws_name"));
++            name.setTextColor(text);
++            name.setTextSize(15f);
++            name.setTypeface(null, android.graphics.Typeface.BOLD);
++            name.setSingleLine(true);
++            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
++            texts.addView(name);
++            android.widget.TextView detail = new android.widget.TextView(activity);
++            detail.setText(yB.c(project, "my_sc_pkg_name") + " · " + scId);
++            detail.setTextColor(muted);
++            detail.setTextSize(12f);
++            detail.setSingleLine(true);
++            detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
++            texts.addView(detail);
++            row.addView(texts);
++
++            if (isProjectPinned(activity, scId)) {
++                android.widget.ImageView pin = new android.widget.ImageView(activity);
++                pin.setImageResource(R.drawable.ic_forge_pin);
++                pin.setColorFilter(0xFFFF7A1A);
++                pin.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
++                        dp.apply(20), dp.apply(20)));
++                row.addView(pin);
++            }
++            row.setOnClickListener(v -> checkBox.setChecked(!checkBox.isChecked()));
++            list.addView(row);
++        }
++        selectAll.setOnCheckedChangeListener((button, checked) -> {
++            for (android.widget.CheckBox checkBox : checkBoxes) {
++                checkBox.setChecked(checked);
++            }
++        });
++
++        int hiddenCount = hiddenProjectCount(activity);
++        if (hiddenCount > 0) {
++            com.google.android.material.button.MaterialButton restore =
++                    new com.google.android.material.button.MaterialButton(
++                            activity, null,
++                            com.google.android.material.R.attr.materialButtonOutlinedStyle);
++            restore.setText(activity.getString(
++                    R.string.forge_restore_hidden, hiddenCount));
++            restore.setTextColor(0xFFFF7A1A);
++            restore.setStrokeColor(
++                    android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
++            android.widget.LinearLayout.LayoutParams restoreParams =
++                    new android.widget.LinearLayout.LayoutParams(
++                            ViewGroup.LayoutParams.MATCH_PARENT,
++                            ViewGroup.LayoutParams.WRAP_CONTENT);
++            restoreParams.topMargin = dp.apply(12);
++            restore.setLayoutParams(restoreParams);
++            restore.setOnClickListener(v -> {
++                int restored = restoreHiddenProjects(activity);
++                android.widget.Toast.makeText(activity, activity.getString(
++                                R.string.forge_projects_restored, restored),
++                        android.widget.Toast.LENGTH_SHORT).show();
++                dialog.dismiss();
++                refresh.run();
++            });
++            container.addView(restore);
++        }
++
++        android.widget.LinearLayout actions = new android.widget.LinearLayout(activity);
++        actions.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++        android.widget.LinearLayout.LayoutParams actionsParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        ViewGroup.LayoutParams.MATCH_PARENT,
++                        ViewGroup.LayoutParams.WRAP_CONTENT);
++        actionsParams.topMargin = dp.apply(12);
++        actions.setLayoutParams(actionsParams);
++
++        com.google.android.material.button.MaterialButton temporary =
++                new com.google.android.material.button.MaterialButton(
++                        activity, null,
++                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
++        temporary.setText(R.string.forge_delete_temporary);
++        temporary.setTextColor(0xFFFF7A1A);
++        temporary.setStrokeColor(
++                android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
++        android.widget.LinearLayout.LayoutParams temporaryParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        temporaryParams.setMarginEnd(dp.apply(6));
++        temporary.setLayoutParams(temporaryParams);
++        temporary.setOnClickListener(v -> {
++            if (selected.isEmpty()) return;
++            hideProjects(activity, selected);
++            android.widget.Toast.makeText(activity, activity.getString(
++                            R.string.forge_projects_hidden, selected.size()),
++                    android.widget.Toast.LENGTH_LONG).show();
++            dialog.dismiss();
++            refresh.run();
++        });
++        actions.addView(temporary);
++
++        com.google.android.material.button.MaterialButton permanent =
++                new com.google.android.material.button.MaterialButton(activity);
++        permanent.setText(R.string.forge_delete_permanent);
++        permanent.setBackgroundTintList(
++                android.content.res.ColorStateList.valueOf(0xFFD32F2F));
++        permanent.setTextColor(0xFFFFFFFF);
++        android.widget.LinearLayout.LayoutParams permanentParams =
++                new android.widget.LinearLayout.LayoutParams(
++                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        permanentParams.setMarginStart(dp.apply(6));
++        permanent.setLayoutParams(permanentParams);
++        permanent.setOnClickListener(v -> {
++            if (selected.isEmpty()) return;
++            java.util.List<String> toDelete = new ArrayList<>(selected);
++            new MaterialAlertDialogBuilder(activity)
++                    .setIcon(R.drawable.icon_delete)
++                    .setTitle(R.string.forge_delete_permanent)
++                    .setMessage(activity.getString(
++                            R.string.forge_delete_permanent_confirm, toDelete.size()))
++                    .setPositiveButton(R.string.forge_delete_permanent, (d, w) -> {
++                        dialog.dismiss();
++                        LoadingDialog progress = new LoadingDialog(activity);
++                        progress.show();
++                        new Thread(() -> {
++                            for (String scId : toDelete) {
++                                lC.a(activity, scId);
++                                forgetProjectMarks(activity, scId);
++                            }
++                            activity.runOnUiThread(() -> {
++                                progress.dismiss();
++                                android.widget.Toast.makeText(activity,
++                                        activity.getString(
++                                                R.string.forge_projects_deleted,
++                                                toDelete.size()),
++                                        android.widget.Toast.LENGTH_SHORT).show();
++                                refresh.run();
++                            });
++                        }).start();
++                    })
++                    .setNegativeButton(R.string.common_word_cancel, null)
++                    .show();
++        });
++        actions.addView(permanent);
++        container.addView(actions);
++
++        dialog.setContentView(container);
++        if (dialog.getWindow() != null) {
++            dialog.getWindow().setBackgroundDrawable(
++                    new android.graphics.drawable.ColorDrawable(
++                            android.graphics.Color.TRANSPARENT));
++        }
++        dialog.show();
++    }
++
      public void setAllProjects(List<HashMap<String, Object>> projects) {
          allProjects = projects;
      }
-@@ -164,6 +210,11 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -164,6 +518,11 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          holder.binding.appName.setText(yB.c(projectMap, "my_ws_name") + version);
          holder.binding.projectName.setText(yB.c(projectMap, "my_app_name"));
          holder.binding.packageName.setText(yB.c(projectMap, "my_sc_pkg_name"));
@@ -6559,7 +6867,7 @@ index 6628f2d..7751cf3 100644
          holder.binding.tvPublished.setVisibility(View.VISIBLE);
          holder.binding.tvPublished.setText(scId);
          holder.itemView.setTag("custom");
-@@ -243,6 +294,24 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -243,6 +602,30 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          BottomSheetDialog projectOptionsBSD = new BottomSheetDialog(activity);
          BottomSheetProjectOptionsBinding binding = BottomSheetProjectOptionsBinding.inflate(LayoutInflater.from(activity));
          projectOptionsBSD.setContentView(binding.getRoot());
@@ -6581,10 +6889,16 @@ index 6628f2d..7751cf3 100644
 +            projectOptionsBSD.dismiss();
 +            projectsFragment.refreshProjectsList();
 +        });
++
++        binding.projectSelect.setOnClickListener(v -> {
++            projectOptionsBSD.dismiss();
++            showSelectProjectsDialog(activity, allProjects,
++                    projectsFragment::refreshProjectsList);
++        });
  
          binding.projectSettings.setOnClickListener(v -> {
              toProjectSettingOrRequestPermission(projectMap, position);
-@@ -264,6 +333,16 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -264,6 +647,16 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
              projectOptionsBSD.dismiss();
          });
  
@@ -6601,7 +6915,7 @@ index 6628f2d..7751cf3 100644
          binding.projectDelete.setOnClickListener(v -> {
              projectOptionsBSD.dismiss();
              MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(activity);
-@@ -280,6 +359,111 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
+@@ -280,6 +673,111 @@ public class ProjectsAdapter extends RecyclerView.Adapter<ProjectsAdapter.Projec
          projectOptionsBSD.show();
      }
  
@@ -28563,10 +28877,10 @@ index 0000000..f2e1d87
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
 new file mode 100644
-index 0000000..d155a48
+index 0000000..b51a327
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiFragment.java
-@@ -0,0 +1,775 @@
+@@ -0,0 +1,793 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.content.Intent;
@@ -28915,6 +29229,17 @@ index 0000000..d155a48
 +            refreshProjects();
 +        });
 +        dialog.setNegativeButton(R.string.common_word_cancel, null);
++        int hiddenCount = ProjectsAdapter.hiddenProjectCount(requireContext());
++        if (hiddenCount > 0) {
++            dialog.setNeutralButton(getString(R.string.forge_restore_hidden, hiddenCount),
++                    (v, which) -> {
++                        int restored = ProjectsAdapter.restoreHiddenProjects(requireContext());
++                        Toast.makeText(requireContext(), getString(
++                                        R.string.forge_projects_restored, restored),
++                                Toast.LENGTH_SHORT).show();
++                        refreshProjects();
++                    });
++        }
 +        dialog.show();
 +    }
 +
@@ -29062,6 +29387,8 @@ index 0000000..d155a48
 +            loaded.sort(new ProjectComparator(
 +                    preference.a("sortByAi", ProjectComparator.DEFAULT)));
 +            ProjectsAdapter.sortPinnedFirst(requireContext(), loaded);
++            loaded.removeIf(project -> ProjectsAdapter.isProjectHidden(
++                    requireContext(), String.valueOf(project.get("sc_id"))));
 +
 +            // Clone/cópia recém-criado aparece no topo da lista,
 +            // independente da ordenação escolhida.
@@ -29136,6 +29463,11 @@ index 0000000..d155a48
 +            refreshProjects();
 +        });
 +
++        binding.projectSelect.setOnClickListener(v -> {
++            dialog.dismiss();
++            ProjectsAdapter.showSelectProjectsDialog(
++                    requireActivity(), projectsList, this::refreshProjects);
++        });
 +        binding.projectSettings.setOnClickListener(v -> {
 +            toProjectSettings(project, position);
 +            dialog.dismiss();
@@ -35547,7 +35879,7 @@ index 0000000..c36a731
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
-index 54c7f67..9699566 100644
+index 54c7f67..92c6fde 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 @@ -43,8 +43,9 @@ import a.a.a.DB;
@@ -35670,7 +36002,7 @@ index 54c7f67..9699566 100644
      public void refreshProjectsList() {
          // Check if the fragment is still attached to the activity
          if (!isAdded()) return;
-@@ -221,12 +282,30 @@ public class ProjectsFragment extends DA {
+@@ -221,12 +282,32 @@ public class ProjectsFragment extends DA {
          }
  
          executorService.execute(() -> {
@@ -35686,6 +36018,8 @@ index 54c7f67..9699566 100644
 +            loadedProjects.sort(new ProjectComparator(
 +                    preference.a("sortBy", ProjectComparator.DEFAULT)));
 +            ProjectsAdapter.sortPinnedFirst(requireContext(), loadedProjects);
++            loadedProjects.removeIf(project -> ProjectsAdapter.isProjectHidden(
++                    requireContext(), String.valueOf(project.get("sc_id"))));
 +
 +            // Clone/cópia recém-criado aparece no topo da lista,
 +            // independente da ordenação escolhida.
@@ -35705,7 +36039,7 @@ index 54c7f67..9699566 100644
                  if (binding.swipeRefresh.isRefreshing()) binding.swipeRefresh.setRefreshing(false);
                  if (binding.loadingContainer.getVisibility() == View.VISIBLE) {
                      binding.loadingContainer.setVisibility(View.GONE);
-@@ -234,9 +313,21 @@ public class ProjectsFragment extends DA {
+@@ -234,9 +315,21 @@ public class ProjectsFragment extends DA {
                  }
                  projectsList.clear();
                  projectsList.addAll(loadedProjects);
@@ -35730,7 +36064,7 @@ index 54c7f67..9699566 100644
              });
          });
      }
-@@ -269,7 +360,7 @@ public class ProjectsFragment extends DA {
+@@ -269,7 +362,7 @@ public class ProjectsFragment extends DA {
  
      private void showProjectSortingDialog() {
          MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireActivity());
@@ -35739,7 +36073,7 @@ index 54c7f67..9699566 100644
  
          SortProjectDialogBinding dialogBinding = SortProjectDialogBinding.inflate(LayoutInflater.from(requireActivity()));
          RadioButton sortByName = dialogBinding.sortByName;
-@@ -290,7 +381,7 @@ public class ProjectsFragment extends DA {
+@@ -290,7 +383,7 @@ public class ProjectsFragment extends DA {
          }
  
          dialog.setView(dialogBinding.getRoot());
@@ -35748,12 +36082,23 @@ index 54c7f67..9699566 100644
              int sortValue = 0;
              if (sortByName.isChecked()) {
                  sortValue |= ProjectComparator.SORT_BY_NAME;
-@@ -308,7 +399,7 @@ public class ProjectsFragment extends DA {
+@@ -308,7 +401,18 @@ public class ProjectsFragment extends DA {
              v.dismiss();
              refreshProjectsList();
          });
 -        dialog.setNegativeButton("Cancel", null);
 +        dialog.setNegativeButton(R.string.common_word_cancel, null);
++        int hiddenCount = ProjectsAdapter.hiddenProjectCount(requireContext());
++        if (hiddenCount > 0) {
++            dialog.setNeutralButton(getString(R.string.forge_restore_hidden, hiddenCount),
++                    (v, which) -> {
++                        int restored = ProjectsAdapter.restoreHiddenProjects(requireContext());
++                        android.widget.Toast.makeText(requireContext(), getString(
++                                        R.string.forge_projects_restored, restored),
++                                android.widget.Toast.LENGTH_SHORT).show();
++                        refreshProjectsList();
++                    });
++        }
          dialog.show();
      }
  
@@ -46541,10 +46886,10 @@ index 951af75..7b831d9 100644
  
                      <include layout="@layout/block_customview_spec" />
 diff --git a/app/src/main/res/layout/bottom_sheet_project_options.xml b/app/src/main/res/layout/bottom_sheet_project_options.xml
-index 42da017..f602961 100644
+index 42da017..2b59c35 100644
 --- a/app/src/main/res/layout/bottom_sheet_project_options.xml
 +++ b/app/src/main/res/layout/bottom_sheet_project_options.xml
-@@ -15,9 +15,115 @@
+@@ -15,9 +15,143 @@
          android:layout_height="wrap_content"
          android:layout_marginStart="16dp"
          android:layout_marginBottom="10dp"
@@ -46658,10 +47003,38 @@ index 42da017..f602961 100644
 +
 +    </LinearLayout>
 +
++    <LinearLayout
++        android:id="@+id/project_select"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="?attr/selectableItemBackground"
++        android:clickable="true"
++        android:focusable="true"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingHorizontal="16dp"
++        android:paddingVertical="16dp">
++
++        <ImageView
++            android:layout_width="24dp"
++            android:layout_height="24dp"
++            app:srcCompat="@drawable/ic_mtrl_checklist" />
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="16dp"
++            android:gravity="center_vertical"
++            android:text="@string/forge_select_projects"
++            android:textAppearance="?attr/textAppearanceBodyLarge"
++            app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
++
++    </LinearLayout>
++
      <LinearLayout
          android:id="@+id/project_settings"
          android:layout_width="match_parent"
-@@ -40,7 +146,7 @@
+@@ -40,7 +174,7 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -46670,7 +47043,7 @@ index 42da017..f602961 100644
              android:textAppearance="?attr/textAppearanceBodyLarge"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
  
-@@ -68,12 +174,11 @@
+@@ -68,12 +202,11 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -46684,7 +47057,7 @@ index 42da017..f602961 100644
  
      <LinearLayout
          android:id="@+id/export_sign"
-@@ -97,7 +202,7 @@
+@@ -97,7 +230,7 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -46693,7 +47066,7 @@ index 42da017..f602961 100644
              android:textAppearance="?attr/textAppearanceBodyLarge"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
  
-@@ -125,7 +230,65 @@
+@@ -125,7 +258,65 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -46760,7 +47133,7 @@ index 42da017..f602961 100644
              android:textAppearance="?attr/textAppearanceBodyLarge"
              app:drawableEndCompat="@drawable/ic_mtrl_arrow_right" />
  
-@@ -154,7 +317,7 @@
+@@ -154,7 +345,7 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="16dp"
              android:gravity="center_vertical"
@@ -58588,10 +58961,10 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..7bc7045
+index 0000000..0a58a50
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4047 @@
+@@ -0,0 +1,4057 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Forge Studio</string>
@@ -61949,6 +62322,16 @@ index 0000000..7bc7045
 +    <string name="forge_pinned">Fixado</string>
 +    <string name="forge_project_pinned">Projeto fixado no topo</string>
 +    <string name="forge_project_unpinned">Projeto desafixado</string>
++    <string name="forge_select_projects">Selecionar projetos</string>
++    <string name="forge_select_all">Selecionar todos</string>
++    <string name="forge_selected_count">%1$d selecionado(s)</string>
++    <string name="forge_delete_temporary">Excluir temporariamente</string>
++    <string name="forge_delete_permanent">Excluir permanentemente</string>
++    <string name="forge_delete_permanent_confirm">Excluir permanentemente %1$d projeto(s)? Não dá pra desfazer.</string>
++    <string name="forge_projects_hidden">%1$d projeto(s) ocultado(s). Restaure em Selecionar projetos.</string>
++    <string name="forge_restore_hidden">Restaurar ocultos (%1$d)</string>
++    <string name="forge_projects_restored">%1$d projeto(s) restaurado(s)</string>
++    <string name="forge_projects_deleted">%1$d projeto(s) excluído(s)</string>
 +    <string name="forge_hierarchy_empty">Nenhuma view neste layout ainda</string>
 +    <string name="infinyte_preview_zoom_in">Aumentar prévia</string>
 +    <string name="infinyte_preview_zoom_out">Diminuir prévia</string>
@@ -63063,7 +63446,7 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..bfab70b 100644
+index 8d0ca8a..77174ab 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -63112,7 +63495,7 @@ index 8d0ca8a..bfab70b 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1773 @@ Please try again later"</string>
+@@ -2288,4 +2290,1783 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -64196,6 +64579,16 @@ index 8d0ca8a..bfab70b 100644
 +    <string name="forge_pinned">Pinned</string>
 +    <string name="forge_project_pinned">Project pinned to the top</string>
 +    <string name="forge_project_unpinned">Project unpinned</string>
++    <string name="forge_select_projects">Select projects</string>
++    <string name="forge_select_all">Select all</string>
++    <string name="forge_selected_count">%1$d selected</string>
++    <string name="forge_delete_temporary">Delete temporarily</string>
++    <string name="forge_delete_permanent">Delete permanently</string>
++    <string name="forge_delete_permanent_confirm">Permanently delete %1$d project(s)? This cannot be undone.</string>
++    <string name="forge_projects_hidden">%1$d project(s) hidden. Restore them from Select projects.</string>
++    <string name="forge_restore_hidden">Restore hidden (%1$d)</string>
++    <string name="forge_projects_restored">%1$d project(s) restored</string>
++    <string name="forge_projects_deleted">%1$d project(s) deleted</string>
 +    <string name="forge_hierarchy_empty">No views in this layout yet</string>
 +    <string name="infinyte_preview_zoom_in">Zoom in preview</string>
 +    <string name="infinyte_preview_zoom_out">Zoom out preview</string>
