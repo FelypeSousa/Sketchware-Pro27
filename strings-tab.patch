@@ -36858,10 +36858,10 @@ index 0000000..788a97a
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
 new file mode 100644
-index 0000000..59454e8
+index 0000000..95299fe
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
-@@ -0,0 +1,773 @@
+@@ -0,0 +1,812 @@
 +package pro.sketchware.activities.main.fragments.tutorials;
 +
 +import android.content.Intent;
@@ -37570,19 +37570,58 @@ index 0000000..59454e8
 +        title.setPadding(0, dp(6), 0, dp(12));
 +        root.addView(title);
 +        android.webkit.WebView web = new android.webkit.WebView(requireContext());
++        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
 +        web.getSettings().setJavaScriptEnabled(true);
++        web.getSettings().setDomStorageEnabled(true);
 +        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
++        web.getSettings().setLoadWithOverviewMode(true);
++        web.getSettings().setUseWideViewPort(true);
++        web.setWebViewClient(new android.webkit.WebViewClient());
 +        web.setWebChromeClient(new android.webkit.WebChromeClient());
 +        int width = getResources().getDisplayMetrics().widthPixels - dp(32);
 +        root.addView(web, new LinearLayout.LayoutParams(width, width * 9 / 16));
-+        web.loadUrl("https://www.youtube-nocookie.com/embed/" + v.id
-+                + "?autoplay=1&rel=0&playsinline=1");
++        // Iframe com origem do YouTube: sem isso o embed bloqueia
++        // a reproducao dentro de WebView (erro de player).
++        String html = "<html><head><meta name=\"viewport\" "
++                + "content=\"width=device-width,initial-scale=1\">"
++                + "<style>html,body{margin:0;padding:0;background:#000}"
++                + "iframe{width:100%;height:100%;border:0}</style></head>"
++                + "<body><iframe src=\"https://www.youtube.com/embed/"
++                + v.id + "?autoplay=1&playsinline=1&rel=0&enablejsapi=1\" "
++                + "allow=\"autoplay; encrypted-media; picture-in-picture\" "
++                + "allowfullscreen></iframe></body></html>";
++        web.loadDataWithBaseURL("https://www.youtube.com", html,
++                "text/html", "UTF-8", null);
++        MaterialButton youtube = actionButton(
++                R.string.infinyte_tutorials_open_youtube, view -> {
++                    Intent intent = new Intent(Intent.ACTION_VIEW,
++                            Uri.parse("https://youtu.be/" + v.id));
++                    startActivity(intent);
++                });
++        LinearLayout.LayoutParams ytParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        ytParams.topMargin = dp(12);
++        youtube.setLayoutParams(ytParams);
++        root.addView(youtube);
 +        dialog.setContentView(root);
 +        dialog.setOnDismissListener(d -> {
 +            web.loadUrl("about:blank");
 +            web.destroy();
 +        });
 +        dialog.show();
++        // Sheet expandido e sem arrastar: o toque fica no player.
++        View sheet = dialog.findViewById(
++                com.google.android.material.R.id.design_bottom_sheet);
++        if (sheet != null) {
++            com.google.android.material.bottomsheet.BottomSheetBehavior<View>
++                    behavior = com.google.android.material.bottomsheet
++                    .BottomSheetBehavior.from(sheet);
++            behavior.setState(com.google.android.material.bottomsheet
++                    .BottomSheetBehavior.STATE_EXPANDED);
++            behavior.setSkipCollapsed(true);
++            behavior.setDraggable(false);
++        }
 +    }
 +
 +    private void shareVideo(Video v) {
