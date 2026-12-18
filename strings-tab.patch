@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index c13ebca..cbeaa4c 100644
+index c13ebca..cbd54cc 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -16,7 +16,7 @@ android {
@@ -89,6 +89,22 @@ index c13ebca..cbeaa4c 100644
      implementation "com.madgag:scpkix-jdk15on:1.47.0.2"
  
      implementation 'io.noties.markwon:core:4.6.2'
+@@ -160,3 +208,15 @@ dependencies {
+     implementation "com.google.firebase:firebase-messaging"
+     coreLibraryDesugaring "com.android.tools:desugar_jdk_libs_nio:2.1.5"
+ }
++
++// Compat: workflow antigo espera outputs/apk/release/app-release.apk;
++// com flavors o APK direct sai em apk/direct/release/. Copia apos montar.
++tasks.register("copyDirectApkLegacyPath", Copy) {
++    from(layout.buildDirectory.dir("outputs/apk/direct/release"))
++    include("app-direct-release.apk")
++    into(layout.buildDirectory.dir("outputs/apk/release"))
++    rename("app-direct-release.apk", "app-release.apk")
++}
++tasks.matching { it.name == "assembleDirectRelease" }.configureEach {
++    finalizedBy("copyDirectApkLegacyPath")
++}
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
 index e8c8043..70f5e79 100644
 --- a/app/src/main/AndroidManifest.xml
