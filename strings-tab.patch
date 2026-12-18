@@ -24261,10 +24261,10 @@ index 0000000..39b4605
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
 new file mode 100644
-index 0000000..b663b95
+index 0000000..328731d
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
-@@ -0,0 +1,267 @@
+@@ -0,0 +1,343 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.content.Context;
@@ -24326,6 +24326,70 @@ index 0000000..b663b95
 +        return prefs(context).getString("email", "");
 +    }
 +
++    /**
++     * Nome publico do usuario (nunca o email): nome da conta Google
++     * (user_metadata full_name/name) ou, no cadastro por email+senha,
++     * o nome derivado da parte antes do @ (felipe.sousa -> Felipe Sousa).
++     */
++    public static String displayName(Context context) {
++        String stored = prefs(context).getString("display_name", "");
++        if (stored != null && !stored.trim().isEmpty()
++                && !stored.contains("@")) {
++            return stored.trim();
++        }
++        return nameFromEmail(email(context));
++    }
++
++    /** Autor antigo gravado como email vira so o nome, sem expor o email. */
++    public static String publicName(String authorOrEmail) {
++        if (authorOrEmail == null) return "";
++        String value = authorOrEmail.trim();
++        return value.contains("@") ? nameFromEmail(value) : value;
++    }
++
++    public static String nameFromEmail(String email) {
++        if (email == null) return "";
++        String local = email.trim();
++        int at = local.indexOf('@');
++        if (at >= 0) local = local.substring(0, at);
++        StringBuilder name = new StringBuilder();
++        for (String part : local.split("[._\\-+]+")) {
++            String token = part.replaceAll("[0-9]+$", "");
++            if (token.length() < 2) token = part;
++            if (token.isEmpty()) continue;
++            if (name.length() > 0) name.append(' ');
++            name.append(Character.toUpperCase(token.charAt(0)));
++            if (token.length() > 1) name.append(token.substring(1));
++        }
++        return name.toString();
++    }
++
++    private static String extractDisplayName(org.json.JSONObject user) {
++        if (user == null) return "";
++        org.json.JSONObject meta = user.optJSONObject("user_metadata");
++        String[] keys = {"full_name", "name", "display_name"};
++        if (meta != null) {
++            for (String key : keys) {
++                String value = meta.optString(key, "").trim();
++                if (!value.isEmpty() && !value.contains("@")) return value;
++            }
++        }
++        org.json.JSONArray identities = user.optJSONArray("identities");
++        if (identities != null) {
++            for (int i = 0; i < identities.length(); i++) {
++                org.json.JSONObject identity = identities.optJSONObject(i);
++                org.json.JSONObject data = identity == null ? null
++                        : identity.optJSONObject("identity_data");
++                if (data == null) continue;
++                for (String key : keys) {
++                    String value = data.optString(key, "").trim();
++                    if (!value.isEmpty() && !value.contains("@")) return value;
++                }
++            }
++        }
++        return "";
++    }
++
 +    public static String accessToken(Context context) {
 +        return prefs(context).getString("access_token", "");
 +    }
@@ -24347,6 +24411,10 @@ index 0000000..b663b95
 +        if (!refresh.isEmpty()) editor.putString("refresh_token", refresh);
 +        if (userEmail != null && !userEmail.isEmpty()) {
 +            editor.putString("email", userEmail);
++        }
++        String displayName = extractDisplayName(user);
++        if (!displayName.isEmpty()) {
++            editor.putString("display_name", displayName);
 +        }
 +        editor.apply();
 +    }
@@ -24381,10 +24449,15 @@ index 0000000..b663b95
 +            String response = AiProviderStore.readAll(code >= 200 && code < 300
 +                    ? connection.getInputStream() : connection.getErrorStream());
 +            if (code >= 200 && code < 300) {
-+                String userEmail = new JSONObject(response).optString("email", "");
-+                if (!userEmail.isEmpty()) {
-+                    prefs(context).edit().putString("email", userEmail).apply();
++                JSONObject user = new JSONObject(response);
++                String userEmail = user.optString("email", "");
++                SharedPreferences.Editor editor = prefs(context).edit();
++                if (!userEmail.isEmpty()) editor.putString("email", userEmail);
++                String displayName = extractDisplayName(user);
++                if (!displayName.isEmpty()) {
++                    editor.putString("display_name", displayName);
 +                }
++                editor.apply();
 +            }
 +        } catch (Exception ignored) {
 +        }
@@ -24396,6 +24469,7 @@ index 0000000..b663b95
 +                .remove("access_token")
 +                .remove("refresh_token")
 +                .remove("email")
++                .remove("display_name")
 +                .apply();
 +    }
 +
@@ -24416,7 +24490,9 @@ index 0000000..b663b95
 +        try {
 +            JSONObject body = new JSONObject()
 +                    .put("email", email)
-+                    .put("password", password);
++                    .put("password", password)
++                    .put("data", new JSONObject()
++                            .put("full_name", nameFromEmail(email)));
 +            JSONObject json = authRequest("/auth/v1/signup", body, null);
 +            saveSession(context, json, email);
 +            boolean confirmed = json.optJSONObject("session") != null
@@ -36782,10 +36858,10 @@ index 0000000..788a97a
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
 new file mode 100644
-index 0000000..d491893
+index 0000000..807a720
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/TutorialsFragment.java
-@@ -0,0 +1,692 @@
+@@ -0,0 +1,695 @@
 +package pro.sketchware.activities.main.fragments.tutorials;
 +
 +import android.content.Intent;
@@ -37155,9 +37231,10 @@ index 0000000..d491893
 +                row.setOrientation(LinearLayout.HORIZONTAL);
 +                row.setGravity(Gravity.CENTER_VERTICAL);
 +                row.setPadding(0, dp(8), 0, dp(8));
-+                TextView avatar = text(comment.author != null
-+                        && !comment.author.isEmpty()
-+                        ? comment.author.substring(0, 1).toUpperCase(
++                String shownAuthor =
++                        ForgeIaStore.publicName(comment.author);
++                TextView avatar = text(!shownAuthor.isEmpty()
++                        ? shownAuthor.substring(0, 1).toUpperCase(
 +                                java.util.Locale.ROOT) : "?", 16, true);
 +                avatar.setGravity(Gravity.CENTER);
 +                avatar.setTextColor(0xFFFFFFFF);
@@ -37170,7 +37247,7 @@ index 0000000..d491893
 +                LinearLayout texts = new LinearLayout(requireContext());
 +                texts.setOrientation(LinearLayout.VERTICAL);
 +                texts.setPadding(dp(12), 0, dp(8), 0);
-+                texts.addView(text(comment.author, 14, true));
++                texts.addView(text(shownAuthor, 14, true));
 +                texts.addView(text(comment.text, 14, false));
 +                row.addView(texts, new LinearLayout.LayoutParams(
 +                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -37212,7 +37289,7 @@ index 0000000..d491893
 +                            LinearLayout row = new LinearLayout(requireContext());
 +                            row.setOrientation(LinearLayout.VERTICAL);
 +                            row.setPadding(0, dp(8), 0, dp(8));
-+                            row.addView(text(rc.author, 14, true));
++                            row.addView(text(ForgeIaStore.publicName(rc.author), 14, true));
 +                            TextView body = text(rc.text, 14, false);
 +                            row.addView(body);
 +                            ForgeTutorialsDb.Comment asLocal =
@@ -37267,9 +37344,11 @@ index 0000000..d491893
 +        send.setOnClickListener(view -> {
 +            String value = input.getText().toString().trim();
 +            if (value.isEmpty()) return;
-+            String email = ForgeIaStore.email(requireContext());
-+            String author = email != null && !email.isEmpty()
-+                    ? email : getString(R.string.infinyte_tutorials_you);
++            // Autor e o nome do usuario, nunca o email exposto.
++            String author = ForgeIaStore.displayName(requireContext());
++            if (author.isEmpty()) {
++                author = getString(R.string.infinyte_tutorials_you);
++            }
 +            db.addComment(v.id, author, value);
 +            executor.execute(() -> {
 +                try {
@@ -60354,13 +60433,13 @@ index 468f292..c5e5b10 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 0000000..72e3e93
+index 0000000..6faf8c1
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
 @@ -0,0 +1,4089 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
-+    <string name="app_name">Forge Studio</string>
++    <string name="app_name">Sketchware Forge</string>
 +    <string name="appbar_scrolling_view_behavior">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
 +    <string name="besome_blog_url">http://medium.com/sketchware</string>
 +    <string name="block_add_list_int_body_1">em</string>
@@ -62482,7 +62561,7 @@ index 0000000..72e3e93
 +    <string name="title_compatible_chrome_browser">Navegador Chrome Necessário</string>
 +    <string name="title_discord_community">Discord</string>
 +    <string name="title_telegram_community">Telegram</string>
-+    <string name="title_sketchware">Forge Studio</string>
++    <string name="title_sketchware">Sketchware Forge</string>
 +    <string name="view_panel_title_layouts">Layouts</string>
 +    <string name="view_panel_title_properties">Propriedades</string>
 +    <string name="view_panel_title_widgets">Widgets</string>
@@ -62574,7 +62653,7 @@ index 0000000..72e3e93
 +    <string name="assets_manager_nofiles_title">Nenhum arquivo aqui</string>
 +    <string name="assets_manager_nofiles_body">Você ainda não tem nenhum arquivo aqui, tente criar um.</string>
 +    <string name="assets_manager_rename">Renomear</string>
-+    <string name="about_title">Sobre o Forge Studio</string>
++    <string name="about_title">Sobre o Sketchware Forge</string>
 +    <string name="about_team_title">A equipe</string>
 +    <string name="about_specialthanks_title">Agradecimentos Especiais</string>
 +    <string name="about_changelog_title">Registro de alterações</string>
@@ -62707,7 +62786,7 @@ index 0000000..72e3e93
 +    <string name="infinyte_ai_question_back">Voltar</string>
 +    <string name="infinyte_ai_voice_listening">Ouvindo... toque no microfone para parar</string>
 +    <string name="infinyte_ai_voice_permission_title">Permissão do microfone</string>
-+    <string name="infinyte_ai_voice_permission_message">Para transformar tua voz em texto neste chat, o Forge Studio precisa da permissão do microfone. A fala é transcrita pelo serviço do Android neste aparelho e nada é enviado até tu tocar em Enviar.</string>
++    <string name="infinyte_ai_voice_permission_message">Para transformar tua voz em texto neste chat, o Sketchware Forge precisa da permissão do microfone. A fala é transcrita pelo serviço do Android neste aparelho e nada é enviado até tu tocar em Enviar.</string>
 +    <string name="infinyte_ai_voice_permission_allow">Permitir</string>
 +    <string name="infinyte_ai_voice_permission_denied">Permissão do microfone negada. Tu pode permitir nas Configurações do Android para usar a entrada por voz.</string>
 +    <string name="infinyte_ai_voice_unavailable">O reconhecimento de voz não está disponível neste aparelho. Tu pode continuar digitando normalmente.</string>
@@ -62770,7 +62849,7 @@ index 0000000..72e3e93
 +    <string name="infinyte_ai_bg_compile_done">Compilação concluída, APK pronto. Toque para abrir o chat do projeto.</string>
 +    <string name="infinyte_ai_bg_background_toast">A IA continua trabalhando em segundo plano. Acompanhe pela notificação.</string>
 +    <string name="infinyte_ai_battery_title">Permitir bateria sem restrição</string>
-+    <string name="infinyte_ai_battery_message">Para a IA continuar gerando em segundo plano por até 30 minutos, o Forge Studio precisa de bateria sem restrição. Sem isso, o Android pode matar a geração ao minimizar o app ou apagar a tela.</string>
++    <string name="infinyte_ai_battery_message">Para a IA continuar gerando em segundo plano por até 30 minutos, o Sketchware Forge precisa de bateria sem restrição. Sem isso, o Android pode matar a geração ao minimizar o app ou apagar a tela.</string>
 +    <string name="infinyte_ai_battery_allow">Liberar bateria sem restrição</string>
 +    <string name="infinyte_ai_battery_continue">Continuar assim mesmo</string>
 +    <string name="infinyte_ai_battery_setting_title">Bateria da IA em segundo plano</string>
@@ -63646,10 +63725,10 @@ index 0000000..72e3e93
 +    <string name="infinyte_about_github_button">GitHub: FelypeSousa</string>
 +    <string name="infinyte_about_beta_empty_title">Não há nada aqui</string>
 +    <string name="infinyte_about_beta_empty_description">Ainda não há alterações beta do FelypeSousa para mostrar aqui.</string>
-+    <string name="infinyte_about_section_title">Forge Studio</string>
-+    <string name="infinyte_about_description">Desenvolvedor do Forge Studio — Supabase, aba Strings, verificador de sintaxe ao vivo e tema laranja quente. GitHub: FelypeSousa</string>
-+    <string name="infinyte_about_changelog_title">Forge Studio</string>
-+    <string name="infinyte_about_changelog_description">Novidades desta versão:\n• Supabase no Gerenciador de Bibliotecas, nos componentes e nos blocos\n• Aba Strings no editor de projetos\n• Verificador de sintaxe ao vivo no editor de blocos\n• Tema laranja quente, mantendo o design original\n• Idiomas inglês e português totalmente separados\n• Barra de compilação limpa, sem card\n• Componentes Supabase Database, Authentication e Storage com tela de configuração própria\n• Botão para esconder/mostrar a paleta de widgets e ampliar a prévia do celular\n• Configurações avançadas de WebView + blocos/eventos WebView Advanced: nova opção WebView na aba Evento, cache, modo desktop/escuro, injetar CSS/JS, bloquear palavras de URL, upload de arquivo, permissões do site, download em segundo plano com notificação, barra de progresso, página offline, puxar para atualizar e mais\n• Opção WebView visível abaixo do Moreblock na aba Evento, tela de configuração do Supabase mais limpa, só os blocos essenciais do Supabase na paleta, Sobre só com conteúdo do FelypeSousa\n• Importar Ícone dividido em Novos ícones (48 ícones novos Infinyte) e Padrões\n• Projetos código-fonte (Android Studio): diálogo de criação, pasta de projeto Gradle, editor IDE com menu de arquivos, abas e destaque de sintaxe\n• Prévia centralizada com zoom e configurações do WebView salvas pela barra superior\n• Novo nome Forge Studio, ícone oficial da forja e tela de abertura</string>
++    <string name="infinyte_about_section_title">Sketchware Forge</string>
++    <string name="infinyte_about_description">Desenvolvedor do Sketchware Forge — Supabase, aba Strings, verificador de sintaxe ao vivo e tema laranja quente. GitHub: FelypeSousa</string>
++    <string name="infinyte_about_changelog_title">Sketchware Forge</string>
++    <string name="infinyte_about_changelog_description">Novidades desta versão:\n• Supabase no Gerenciador de Bibliotecas, nos componentes e nos blocos\n• Aba Strings no editor de projetos\n• Verificador de sintaxe ao vivo no editor de blocos\n• Tema laranja quente, mantendo o design original\n• Idiomas inglês e português totalmente separados\n• Barra de compilação limpa, sem card\n• Componentes Supabase Database, Authentication e Storage com tela de configuração própria\n• Botão para esconder/mostrar a paleta de widgets e ampliar a prévia do celular\n• Configurações avançadas de WebView + blocos/eventos WebView Advanced: nova opção WebView na aba Evento, cache, modo desktop/escuro, injetar CSS/JS, bloquear palavras de URL, upload de arquivo, permissões do site, download em segundo plano com notificação, barra de progresso, página offline, puxar para atualizar e mais\n• Opção WebView visível abaixo do Moreblock na aba Evento, tela de configuração do Supabase mais limpa, só os blocos essenciais do Supabase na paleta, Sobre só com conteúdo do FelypeSousa\n• Importar Ícone dividido em Novos ícones (48 ícones novos Infinyte) e Padrões\n• Projetos código-fonte (Android Studio): diálogo de criação, pasta de projeto Gradle, editor IDE com menu de arquivos, abas e destaque de sintaxe\n• Prévia centralizada com zoom e configurações do WebView salvas pela barra superior\n• Nome Sketchware Forge, ícone oficial da forja e tela de abertura</string>
 +    <string name="component_description_supabase_database">Lê e grava as linhas de uma tabela do Supabase: buscar com filtros, inserir, atualizar e excluir.</string>
 +    <string name="component_description_supabase_auth">Cadastra e autentica usuários com email e senha no Supabase Auth e mantém a sessão deles.</string>
 +    <string name="component_description_supabase_storage">Envia, baixa e exclui arquivos de um bucket do Supabase Storage.</string>
@@ -63961,7 +64040,7 @@ index 0000000..72e3e93
 +    <string name="infinyte_ai_delete_provider">Excluir provedor</string>
 +    <string name="infinyte_ai_delete_provider_message">Excluir o provedor %1$s e a chave salva dele?</string>
 +    <string name="infinyte_ai_create_project">Criar projeto com IA</string>
-+    <string name="infinyte_ai_create_project_message">O projeto nasce em formato código-fonte, numa pasta própria enumerada em .sketchware_forge, com backup ZIP, e compila no mesmo motor do Forge Studio.</string>
++    <string name="infinyte_ai_create_project_message">O projeto nasce em formato código-fonte, numa pasta própria enumerada em .sketchware_forge, com backup ZIP, e compila no mesmo motor do Sketchware Forge.</string>
 +    <string name="infinyte_ai_project_name_hint">Nome do projeto</string>
 +    <string name="infinyte_ai_project_package_hint">Nome do pacote</string>
 +    <string name="infinyte_ai_project_fields_invalid">Preencha o nome do projeto e um pacote válido, tipo com.my.newproject.</string>
@@ -64018,8 +64097,8 @@ index 0000000..72e3e93
 +    <string name="infinyte_ai_icon_prompt_required">Descreva o ícone primeiro</string>
 +    <string name="infinyte_ai_icon_error">Não foi possível gerar o ícone</string>
 +    <string name="infinyte_ai_icon_model_selected">Modelo: %1$s</string>
-+    <string name="infinyte_donate_title">Apoie o Forge Studio</string>
-+    <string name="infinyte_donate_message">O Forge Studio é gratuito e feito com carinho. Se ele te ajuda a criar seus aplicativos, considere uma doação pelo Mercado Pago ou Pix — qualquer valor ajuda a manter o projeto vivo. Obrigado!</string>
++    <string name="infinyte_donate_title">Apoie o Sketchware Forge</string>
++    <string name="infinyte_donate_message">O Sketchware Forge é gratuito e feito com carinho. Se ele te ajuda a criar seus aplicativos, considere uma doação pelo Mercado Pago ou Pix — qualquer valor ajuda a manter o projeto vivo. Obrigado!</string>
 +    <string name="infinyte_donate_button">Doar</string>
 +    <string name="infinyte_donate_desc">Apoie o projeto pelo Mercado Pago ou Pix</string>
 +    <string name="infinyte_donate_mp_button">Mercado Pago</string>
@@ -64168,7 +64247,7 @@ index 0000000..72e3e93
 +    <string name="infinyte_ai_dependencies_source_code">Detectada no código: %1$s</string>
 +    <string name="infinyte_ai_dependencies_source_ai">Declarada pela IA</string>
 +    <string name="infinyte_ai_dependencies_source_library">Biblioteca ligada ao projeto</string>
-+    <string name="infinyte_ai_dependencies_builtin">Embutida no Forge Studio</string>
++    <string name="infinyte_ai_dependencies_builtin">Embutida no Sketchware Forge</string>
 +    <string name="infinyte_ai_dependencies_unknown">Detectada, mas ainda não há instalação automática segura para ela.</string>
 +    <string name="infinyte_ai_dependencies_before_compile">Faltam %1$d dependência(s) neste projeto. Instalar antes de compilar?</string>
 +    <string name="infinyte_ai_dependencies_install_and_compile">Instalar e compilar</string>
@@ -64298,7 +64377,7 @@ index 0000000..72e3e93
 +    <string name="infinyte_connector_admob_filled">App ID preenchido do teu arquivo do Firebase. Adiciona o ID do bloco de anúncio, depois salva e testa.</string>
 +    <string name="infinyte_connector_admob_unit_invalid">O ID do bloco de anúncio precisa ser tipo ca-app-pub-1234567890123456/1234567890.</string>
 +    <string name="infinyte_connector_integrate_display">Integrar o conector %1$s neste projeto</string>
-+    <string name="infinyte_forge_brand">Forge Studio</string>
++    <string name="infinyte_forge_brand">Sketchware Forge</string>
 +    <string name="infinyte_forge_slogan">Forje seus aplicativos, bloco a bloco</string>
 +    <string name="infinyte_forge_account_email">Email</string>
 +    <string name="infinyte_forge_account_password">Senha</string>
@@ -64314,7 +64393,7 @@ index 0000000..72e3e93
 +    <string name="infinyte_forge_account_invalid_fields">Coloca um email válido e uma senha com pelo menos 6 caracteres.</string>
 +    <string name="infinyte_forge_account_email_required">Coloca teu email primeiro.</string>
 +    <string name="infinyte_forge_account_confirm_email">Conta criada! Confirma teu email e depois entra.</string>
-+    <string name="infinyte_forge_account_welcome">Bem-vindo ao Forge Studio!</string>
++    <string name="infinyte_forge_account_welcome">Bem-vindo ao Sketchware Forge!</string>
 +    <string name="infinyte_forge_account_recover_sent">Email de recuperação enviado. Olha tua caixa de entrada.</string>
 +    <string name="infinyte_forge_account_wrong_credentials">Email ou senha errados. Tenta de novo.</string>
 +    <string name="infinyte_forge_account_already_exists">Esse email já tem conta. Entra com ele.</string>
@@ -64871,14 +64950,14 @@ index 4044a2d..0ace162 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a..7f1d6cf 100644
+index 8d0ca8a..7f78664 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
  <resources>
 -    <string name="app_name">Sketchware Pro</string>
 +    <!-- build retry after Maven 429 -->
-+    <string name="app_name">Forge Studio</string>
++    <string name="app_name">Sketchware Forge</string>
      <string name="appbar_scrolling_view_behavior">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
      <string name="besome_blog_url">http://medium.com/sketchware</string>
      <string name="block_add_list_int_body_1">to</string>
@@ -64895,7 +64974,7 @@ index 8d0ca8a..7f1d6cf 100644
      <string name="title_discord_community">Discord</string>
      <string name="title_telegram_community">Telegram</string>
 -    <string name="title_sketchware">Sketchware Pro</string>
-+    <string name="title_sketchware">Forge Studio</string>
++    <string name="title_sketchware">Sketchware Forge</string>
      <string name="view_panel_title_layouts">Layouts</string>
      <string name="view_panel_title_properties">Properties</string>
      <string name="view_panel_title_widgets">Widgets</string>
@@ -64904,7 +64983,7 @@ index 8d0ca8a..7f1d6cf 100644
  
      <!--  about the team screen  -->
 -    <string name="about_title">About Sketchware Pro</string>
-+    <string name="about_title">About Forge Studio</string>
++    <string name="about_title">About Sketchware Forge</string>
      <string name="about_team_title">The team</string>
      <string name="about_specialthanks_title">Special Thanks</string>
      <string name="about_changelog_title">Changelog</string>
@@ -64996,7 +65075,7 @@ index 8d0ca8a..7f1d6cf 100644
 +    <string name="infinyte_ai_question_back">Back</string>
 +    <string name="infinyte_ai_voice_listening">Listening... tap the microphone to stop</string>
 +    <string name="infinyte_ai_voice_permission_title">Microphone permission</string>
-+    <string name="infinyte_ai_voice_permission_message">To turn your voice into text in this chat, Forge Studio needs microphone permission. Your speech is transcribed by Android on this device service and nothing is sent until you tap Send.</string>
++    <string name="infinyte_ai_voice_permission_message">To turn your voice into text in this chat, Sketchware Forge needs microphone permission. Your speech is transcribed by Android on this device service and nothing is sent until you tap Send.</string>
 +    <string name="infinyte_ai_voice_permission_allow">Allow</string>
 +    <string name="infinyte_ai_voice_permission_denied">Microphone permission denied. You can allow it in Android Settings to use voice input.</string>
 +    <string name="infinyte_ai_voice_unavailable">Voice recognition is not available on this device. You can keep typing normally.</string>
@@ -65059,7 +65138,7 @@ index 8d0ca8a..7f1d6cf 100644
 +    <string name="infinyte_ai_bg_compile_done">Compilation finished, APK ready. Tap to open the project chat.</string>
 +    <string name="infinyte_ai_bg_background_toast">The AI keeps working in the background. Follow it in the notification.</string>
 +    <string name="infinyte_ai_battery_title">Allow unrestricted battery</string>
-+    <string name="infinyte_ai_battery_message">For the AI to keep generating in the background for up to 30 minutes, Forge Studio needs unrestricted battery. Without it, Android may kill the generation when you minimize the app or turn off the screen.</string>
++    <string name="infinyte_ai_battery_message">For the AI to keep generating in the background for up to 30 minutes, Sketchware Forge needs unrestricted battery. Without it, Android may kill the generation when you minimize the app or turn off the screen.</string>
 +    <string name="infinyte_ai_battery_allow">Allow unrestricted battery</string>
 +    <string name="infinyte_ai_battery_continue">Continue anyway</string>
 +    <string name="infinyte_ai_battery_setting_title">Background AI battery</string>
@@ -65935,10 +66014,10 @@ index 8d0ca8a..7f1d6cf 100644
 +    <string name="infinyte_about_github_button">GitHub: FelypeSousa</string>
 +    <string name="infinyte_about_beta_empty_title">Nothing here yet</string>
 +    <string name="infinyte_about_beta_empty_description">There are no beta changes from FelypeSousa to show here yet.</string>
-+    <string name="infinyte_about_section_title">Forge Studio</string>
-+    <string name="infinyte_about_description">Developer of Forge Studio — Supabase, Strings tab, live syntax checker and warm orange theme. GitHub: FelypeSousa</string>
-+    <string name="infinyte_about_changelog_title">Forge Studio</string>
-+    <string name="infinyte_about_changelog_description">What is new in this edition:\n• Supabase in the Library Manager, components and blocks\n• Strings tab in the project editor\n• Live syntax checker in the block editor\n• Warm orange theme, original design kept\n• Full English / Portuguese language separation\n• Clean compile bar without a card\n• Supabase Database, Authentication and Storage components with their own settings screen\n• Hide/show widget palette button for a bigger phone preview\n• WebView advanced settings + WebView Advanced blocks/events: new WebView option in the Event tab, cache, desktop/dark mode, inject CSS/JS, blocked URL words, file upload, site permissions, background downloads with notification, progress bar, offline page, pull-to-refresh and more\n• WebView option visible below Moreblock in the Event tab, cleaner Supabase settings screen, only the essential Supabase blocks in the palette, About with only FelypeSousa content\n• Import Icon split into New icons (48 new Infinyte icons) and Standard tabs\n• Source-code projects (Android Studio): create dialog, Gradle project folder, IDE editor with file drawer, tabs and syntax highlighting\n• Preview centered with zoom in/out and WebView settings saved from the toolbar\n• New name Forge Studio, official forge icon and splash screen</string>
++    <string name="infinyte_about_section_title">Sketchware Forge</string>
++    <string name="infinyte_about_description">Developer of Sketchware Forge — Supabase, Strings tab, live syntax checker and warm orange theme. GitHub: FelypeSousa</string>
++    <string name="infinyte_about_changelog_title">Sketchware Forge</string>
++    <string name="infinyte_about_changelog_description">What is new in this edition:\n• Supabase in the Library Manager, components and blocks\n• Strings tab in the project editor\n• Live syntax checker in the block editor\n• Warm orange theme, original design kept\n• Full English / Portuguese language separation\n• Clean compile bar without a card\n• Supabase Database, Authentication and Storage components with their own settings screen\n• Hide/show widget palette button for a bigger phone preview\n• WebView advanced settings + WebView Advanced blocks/events: new WebView option in the Event tab, cache, desktop/dark mode, inject CSS/JS, blocked URL words, file upload, site permissions, background downloads with notification, progress bar, offline page, pull-to-refresh and more\n• WebView option visible below Moreblock in the Event tab, cleaner Supabase settings screen, only the essential Supabase blocks in the palette, About with only FelypeSousa content\n• Import Icon split into New icons (48 new Infinyte icons) and Standard tabs\n• Source-code projects (Android Studio): create dialog, Gradle project folder, IDE editor with file drawer, tabs and syntax highlighting\n• Preview centered with zoom in/out and WebView settings saved from the toolbar\n• Name Sketchware Forge, official forge icon and splash screen</string>
 +    <string name="component_description_supabase_database">Reads and writes the rows of a Supabase table: select with filters, insert, update and delete.</string>
 +    <string name="component_description_supabase_auth">Signs users up and in with email and password in Supabase Auth and keeps their session.</string>
 +    <string name="component_description_supabase_storage">Uploads, downloads and deletes files of a Supabase Storage bucket.</string>
@@ -66250,7 +66329,7 @@ index 8d0ca8a..7f1d6cf 100644
 +    <string name="infinyte_ai_delete_provider">Delete provider</string>
 +    <string name="infinyte_ai_delete_provider_message">Delete the provider %1$s and its saved key?</string>
 +    <string name="infinyte_ai_create_project">Create project with AI</string>
-+    <string name="infinyte_ai_create_project_message">The project is created in source-code format in its own numbered folder in .sketchware_forge, with a ZIP backup, and compiles in the same Forge Studio engine.</string>
++    <string name="infinyte_ai_create_project_message">The project is created in source-code format in its own numbered folder in .sketchware_forge, with a ZIP backup, and compiles in the same Sketchware Forge engine.</string>
 +    <string name="infinyte_ai_project_name_hint">Project name</string>
 +    <string name="infinyte_ai_project_package_hint">Package name</string>
 +    <string name="infinyte_ai_project_fields_invalid">Fill in the project name and a valid package name, like com.my.newproject.</string>
@@ -66307,8 +66386,8 @@ index 8d0ca8a..7f1d6cf 100644
 +    <string name="infinyte_ai_icon_prompt_required">Describe the icon first</string>
 +    <string name="infinyte_ai_icon_error">Could not generate the icon</string>
 +    <string name="infinyte_ai_icon_model_selected">Model: %1$s</string>
-+    <string name="infinyte_donate_title">Support Forge Studio</string>
-+    <string name="infinyte_donate_message">Forge Studio is free and made with care. If it helps you create your apps, consider a donation via Mercado Pago or Pix — any amount helps keep the project alive. Thank you!</string>
++    <string name="infinyte_donate_title">Support Sketchware Forge</string>
++    <string name="infinyte_donate_message">Sketchware Forge is free and made with care. If it helps you create your apps, consider a donation via Mercado Pago or Pix — any amount helps keep the project alive. Thank you!</string>
 +    <string name="infinyte_donate_button">Donate</string>
 +    <string name="infinyte_donate_desc">Support the project via Mercado Pago or Pix</string>
 +    <string name="infinyte_donate_mp_button">Mercado Pago</string>
@@ -66457,7 +66536,7 @@ index 8d0ca8a..7f1d6cf 100644
 +    <string name="infinyte_ai_dependencies_source_code">Detected in code: %1$s</string>
 +    <string name="infinyte_ai_dependencies_source_ai">Declared by the AI</string>
 +    <string name="infinyte_ai_dependencies_source_library">Linked project library</string>
-+    <string name="infinyte_ai_dependencies_builtin">Built into Forge Studio</string>
++    <string name="infinyte_ai_dependencies_builtin">Built into Sketchware Forge</string>
 +    <string name="infinyte_ai_dependencies_unknown">Detected, but there is no safe automatic install for it yet.</string>
 +    <string name="infinyte_ai_dependencies_before_compile">This project is missing %1$d dependencies. Install before compiling?</string>
 +    <string name="infinyte_ai_dependencies_install_and_compile">Install and compile</string>
@@ -66587,7 +66666,7 @@ index 8d0ca8a..7f1d6cf 100644
 +    <string name="infinyte_connector_admob_filled">App ID filled from your Firebase file. Add the ad unit ID, then save and test.</string>
 +    <string name="infinyte_connector_admob_unit_invalid">The ad unit ID must look like ca-app-pub-1234567890123456/1234567890.</string>
 +    <string name="infinyte_connector_integrate_display">Integrate the %1$s connector into this project</string>
-+    <string name="infinyte_forge_brand">Forge Studio</string>
++    <string name="infinyte_forge_brand">Sketchware Forge</string>
 +    <string name="infinyte_forge_slogan">Code to block</string>
 +    <string name="infinyte_forge_account_email">Email</string>
 +    <string name="infinyte_forge_account_password">Password</string>
@@ -66603,7 +66682,7 @@ index 8d0ca8a..7f1d6cf 100644
 +    <string name="infinyte_forge_account_invalid_fields">Enter a valid email and a password with at least 6 characters.</string>
 +    <string name="infinyte_forge_account_email_required">Enter your email first.</string>
 +    <string name="infinyte_forge_account_confirm_email">Account created! Confirm your email, then sign in.</string>
-+    <string name="infinyte_forge_account_welcome">Welcome to Forge Studio!</string>
++    <string name="infinyte_forge_account_welcome">Welcome to Sketchware Forge!</string>
 +    <string name="infinyte_forge_account_recover_sent">Recovery email sent. Check your inbox.</string>
 +    <string name="infinyte_forge_account_wrong_credentials">Wrong email or password. Try again.</string>
 +    <string name="infinyte_forge_account_already_exists">This email already has an account. Sign in.</string>
