@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T19:07:11-03:00",
+  "updatedAt": "2026-12-18T19:34:43-03:00",
   "latest": {
     "build": 176,
     "version": "7.0.0",
@@ -8,6 +8,18 @@
     "summary": "Correção do crash ao converter Java para blocos (Code2Blocks) em aparelhos antigos. Pegue a versão nova no grupo oficial no Telegram."
   },
   "news": [
+    {
+      "id": "teste-segundo-plano-26-193443",
+      "tag": "Teste",
+      "title": "Teste em segundo plano do Forge Hub 2.6",
+      "body": "Se chegou com o app fechado, o novo sistema de notificação em segundo plano está funcionando.",
+      "date": "2026-12-18",
+      "button": {
+        "label": "Ver novidade",
+        "action": "news",
+        "url": ""
+      }
+    },
     {
       "id": "sketchware-forge-mxtjgk9s",
       "tag": "Novo",
