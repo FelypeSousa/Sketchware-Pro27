@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T18:30:23-03:00",
+  "updatedAt": "2026-12-18T18:45:24-03:00",
   "latest": {
     "build": 176,
     "version": "7.0.0",
@@ -8,6 +8,18 @@
     "summary": "Correção do crash ao converter Java para blocos (Code2Blocks) em aparelhos antigos. Pegue a versão nova no grupo oficial no Telegram."
   },
   "news": [
+    {
+      "id": "nova-novidades-em-breve-mxtiojpf",
+      "tag": "Novo",
+      "title": "Nova novidades em breve",
+      "body": "Venha ver cuidaaa",
+      "date": "2026-12-18",
+      "button": {
+        "label": "Ver novidade",
+        "action": "news",
+        "url": ""
+      }
+    },
     {
       "id": "teste-de-notificacao-do-forge-hub-mxti20tx",
       "tag": "Teste",
