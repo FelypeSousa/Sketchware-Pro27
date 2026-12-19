@@ -20,14 +20,10 @@ gradle.buildFinished { result ->
         def msgs = []
         def e = result.failure
         while (e != null) {
-            if (e.message) msgs << e.message.replaceAll("\s+", " ")
+            if (e.message) msgs << (e.class.simpleName + ": " + e.message.replaceAll("\\s+", " "))
             e = e.cause
         }
-        def e2 = result.failure
-        while (e2 != null) {
-            println "::error title=ForgeBuildCause::" + e2.class.name + ": " + String.valueOf(e2.message).replaceAll("\s+", " ").take(900)
-            e2.suppressed.each { s -> println "::error title=ForgeBuildSuppressed::" + s.class.name + ": " + String.valueOf(s.message).replaceAll("\s+", " ").take(900) }
-            e2 = e2.cause
-        }
+        def joined = msgs.join(" | ")
+        println "::error title=ForgeBuildTail::" + joined.substring(Math.max(0, joined.length() - 900))
     }
 }
