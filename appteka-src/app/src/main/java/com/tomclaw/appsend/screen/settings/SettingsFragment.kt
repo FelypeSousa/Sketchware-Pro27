@@ -446,11 +446,16 @@ class SettingsFragment : PreferenceFragmentCompat(),
             .setTitle(R.string.theme_dialog_title)
             .setSingleChoiceItems(options, index) { d, which ->
                 val selected = modes[which]
-                if (selected != current) {
-                    sp.edit().putInt(key, selected).apply()
-                    themeManager.applyNightMode()
-                }
                 d.dismiss()
+                // Always apply, even when the stored value already equals
+                // the tapped one: a stored light value with a dark screen
+                // (desync from the old dark toggle) made tapping "Claro"
+                // do nothing at all. Commit synchronously so the choice
+                // survives the restart, then restart Settings itself so
+                // the user stays here instead of bouncing back to Profile.
+                sp.edit().putInt(key, selected).commit()
+                themeManager.applyNightMode()
+                restartActivity()
             }
             .show()
     }
@@ -563,11 +568,17 @@ class SettingsFragment : PreferenceFragmentCompat(),
     }
 
     override fun restartActivity() {
-        val intent = requireActivity().intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        requireActivity().finish()
+        // Capture the activity first: after finish() (or a night-mode
+        // recreate) the fragment may already be detached, and calling
+        // requireActivity()/startActivity() on it can throw or drop the
+        // restart, bouncing the user back to Profile.
+        val activity = requireActivity()
+        val intent = Intent(activity.intent)
+            .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        activity.finish()
         @Suppress("DEPRECATION")
-        requireActivity().overridePendingTransition(0, 0)
-        startActivity(intent)
+        activity.overridePendingTransition(0, 0)
+        activity.startActivity(intent)
     }
 
     override fun setResultOk() {

@@ -18,6 +18,7 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
     fun init() {
         migrateToForgeOfficialTheme()
         migrateOldThemePreference()
+        migrateThemeToFollowSystem()
         applyNightMode()
         app.registerActivityLifecycleCallbacks(this)
     }
@@ -62,6 +63,29 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
                 .putBoolean(dynamicKey, false)
                 .putBoolean(KEY_FORGE_OFFICIAL_THEME, true)
                 .apply()
+        }
+    }
+
+    /**
+     * One-time reset to the official behaviour: light-orange / dark-orange
+     * following the phone. A forced dark value carried over from the old
+     * dark toggle kept the whole app (details included) dark even with
+     * the phone in light theme, and tapping "Claro" appeared to do
+     * nothing. The Settings selector stays available afterwards, so a
+     * manual Claro/Escuro choice made from now on is kept.
+     */
+    private fun migrateThemeToFollowSystem() {
+        if (!prefs.getBoolean(KEY_THEME_FOLLOW_SYSTEM_V2, false)) {
+            val modeKey = app.getString(R.string.pref_theme_mode)
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            } else {
+                AppCompatDelegate.MODE_NIGHT_AUTO_BATTERY
+            }
+            prefs.edit()
+                .putInt(modeKey, mode)
+                .putBoolean(KEY_THEME_FOLLOW_SYSTEM_V2, true)
+                .commit()
         }
     }
 
@@ -135,6 +159,7 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
     companion object {
         private const val KEY_SEED_COLOR = "seed_color"
         private const val KEY_FORGE_OFFICIAL_THEME = "forge_official_theme_v1"
+        private const val KEY_THEME_FOLLOW_SYSTEM_V2 = "forge_theme_follow_system_v2"
         const val DEFAULT_SEED_COLOR = 0xFFF96D00.toInt()
     }
 }
