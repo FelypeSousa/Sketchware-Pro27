@@ -3,13 +3,18 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="10dp"
+    android:layout_marginEnd="16dp"
+    android:background="@drawable/bg_forge_card"
+    android:paddingBottom="16dp"
     android:orientation="vertical"
     android:paddingHorizontal="16dp"
     android:paddingTop="16dp">
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/selector_back"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+        style="@style/MaterialTextInputExpressive"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/select_category"

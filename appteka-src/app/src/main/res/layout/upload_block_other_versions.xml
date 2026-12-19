@@ -4,6 +4,11 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="10dp"
+    android:layout_marginEnd="16dp"
+    android:background="@drawable/bg_forge_card"
+    android:paddingBottom="16dp"
     android:orientation="vertical"
     android:paddingHorizontal="16dp"
     android:paddingTop="12dp">
@@ -26,7 +31,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/other_versions_button"
-        style="@style/Widget.Material3.Button.TextButton"
+        style="@style/MaterialButtonSecondary"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="-12dp"

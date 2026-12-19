@@ -134,6 +134,8 @@
         <item name="linearProgressIndicatorStyle">@style/ForgeLinearProgress</item>
         <item name="tabStyle">@style/ForgeTab</item>
         <item name="android:colorControlActivated">@color/forge_orange</item>
+        <item name="android:colorControlNormal">?attr/text_secondary_color</item>
+        <item name="colorControlNormal">?attr/text_secondary_color</item>
         <item name="colorControlActivated">@color/forge_orange</item>
         <item name="android:colorControlHighlight">#26F96D00</item>
         <item name="colorControlHighlight">#26F96D00</item>

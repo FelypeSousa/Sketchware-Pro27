@@ -479,7 +479,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
         val currentColor = themeManager.getSeedColor()
 
         val dp = resources.displayMetrics.density
-        val circleSize = (44 * dp).toInt()
+        val circleSize = (48 * dp).toInt()
         val margin = (10 * dp).toInt()
         val padding = (16 * dp).toInt()
 

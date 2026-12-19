@@ -4,7 +4,12 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?android:attr/selectableItemBackground"
+    android:background="@drawable/bg_forge_ripple_card"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="10dp"
+    android:layout_marginEnd="16dp"
+    android:minHeight="80dp"
+    android:paddingEnd="12dp"
     android:orientation="horizontal">
 
     <androidx.cardview.widget.CardView
@@ -14,7 +19,7 @@
         android:layout_gravity="center_vertical"
         android:layout_margin="12dp"
         app:cardCornerRadius="16dp"
-        app:cardElevation="4dp">
+        app:cardElevation="0dp">
 
         <ImageView
             android:id="@+id/app_icon"
@@ -129,7 +134,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/update_button"
-        style="@style/MaterialButtonSecondary"
+        style="@style/MaterialButtonSecondaryOutline"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"

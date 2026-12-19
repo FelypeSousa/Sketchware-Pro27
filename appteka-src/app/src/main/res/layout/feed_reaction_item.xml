@@ -14,7 +14,7 @@
     android:paddingTop="6dp"
     android:paddingEnd="10dp"
     android:paddingBottom="6dp"
-    android:minHeight="34dp">
+    android:minHeight="44dp">
 
     <ImageView
         android:id="@+id/reaction_icon"

@@ -40,7 +40,7 @@
                     android:id="@+id/out_bubble_back"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="20dp"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
                     app:cardElevation="0dp"

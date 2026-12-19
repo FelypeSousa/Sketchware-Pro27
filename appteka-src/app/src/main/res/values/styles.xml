@@ -243,6 +243,8 @@
         <item name="linearProgressIndicatorStyle">@style/ForgeLinearProgress</item>
         <item name="tabStyle">@style/ForgeTab</item>
         <item name="android:colorControlActivated">@color/forge_orange</item>
+        <item name="android:colorControlNormal">?attr/text_secondary_color</item>
+        <item name="colorControlNormal">?attr/text_secondary_color</item>
         <item name="colorControlActivated">@color/forge_orange</item>
         <item name="android:colorControlHighlight">#26F96D00</item>
         <item name="colorControlHighlight">#26F96D00</item>
@@ -256,6 +258,15 @@
     <!-- Preference Themes -->
     <style name="AppPreferenceThemeOverlay" parent="@style/PreferenceThemeOverlay">
         <item name="switchPreferenceCompatStyle">@style/AppSwitchPreference</item>
+        <item name="preferenceCategoryTitleTextColor">@color/forge_orange</item>
+        <item name="preferenceCategoryTitleTextAppearance">@style/ForgePreferenceCategoryTitle</item>
+        <item name="android:divider">?attr/divider_color</item>
+    </style>
+
+    <style name="ForgePreferenceCategoryTitle" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textColor">@color/forge_orange</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
     <style name="AppSwitchPreference" parent="@style/Preference.SwitchPreferenceCompat.Material">
