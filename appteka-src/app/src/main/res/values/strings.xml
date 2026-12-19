@@ -624,4 +624,11 @@
     <string name="support_no_app">No app found to open this contact</string>
     <string name="content_flags_block_title">Content warnings</string>
     <string name="content_filter_active">Hidden: %1$s</string>
+    <string name="publish_app">Publish</string>
+    <string name="store_search_hint">Search apps</string>
+    <string name="store_featured">Featured</string>
+    <string name="store_featured_title">Sketchware Forge</string>
+    <string name="store_featured_subtitle">Create Android apps on your phone</string>
+    <string name="store_trending">Trending apps</string>
+    <string name="store_see_all">See all</string>
 </resources>

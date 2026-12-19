@@ -591,4 +591,11 @@
     <string name="restrict_unpublish_description">O motivo é mostrado ao autor na página do aplicativo. O autor pode corrigir o aplicativo e enviá-lo para moderação novamente.</string>
     <string name="restrict_block_warning">O aplicativo não pode ser restaurado após o bloqueio</string>
     <string name="unlinked_status_permanent">O aplicativo está bloqueado permanentemente e não pode ser restaurado</string>
+    <string name="publish_app">Publicar</string>
+    <string name="store_search_hint">Buscar aplicativos</string>
+    <string name="store_featured">Em destaque</string>
+    <string name="store_featured_title">Sketchware Forge</string>
+    <string name="store_featured_subtitle">Crie aplicativos Android no celular</string>
+    <string name="store_trending">Aplicativos em alta</string>
+    <string name="store_see_all">Ver tudo</string>
 </resources>

@@ -178,8 +178,9 @@ class HomePresenterImpl(
             INDEX_STORE -> {
                 router?.showStoreFragment()
                 view?.showStoreToolbar()
+                // Publishing lives in the store header's orange button
+                // now; the FAB would only duplicate it.
                 view?.hideFabButtons()
-                view?.showUploadButton()
             }
 
             INDEX_FEED -> {

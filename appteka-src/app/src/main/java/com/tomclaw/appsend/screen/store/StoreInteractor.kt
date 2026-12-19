@@ -1,6 +1,7 @@
 package com.tomclaw.appsend.screen.store
 
 import com.tomclaw.appsend.core.StoreApi
+import com.tomclaw.appsend.dto.AppEntity
 import com.tomclaw.appsend.dto.AppsPage
 import com.tomclaw.appsend.util.SchedulersFactory
 import io.reactivex.rxjava3.core.Observable
@@ -14,6 +15,13 @@ interface StoreInteractor {
         openSource: Boolean = false,
         exclusive: Boolean = false
     ): Observable<AppsPage>
+
+    /**
+     * Search results for the featured banner's package. The caller
+     * picks the entry whose package matches exactly; an empty result
+     * means the featured app is not in the catalog yet.
+     */
+    fun searchFeatured(packageName: String): Observable<List<AppEntity>>
 
 }
 
@@ -42,6 +50,18 @@ class StoreInteractorImpl(
                     contentFilter = list.result.contentFilter.orEmpty(),
                 )
             }
+            .toObservable()
+            .subscribeOn(schedulers.io())
+    }
+
+    override fun searchFeatured(packageName: String): Observable<List<AppEntity>> {
+        return api.searchApps(
+            query = packageName,
+            tags = null,
+            offset = 0,
+            locale = locale.language
+        )
+            .map { it.result.files }
             .toObservable()
             .subscribeOn(schedulers.io())
     }

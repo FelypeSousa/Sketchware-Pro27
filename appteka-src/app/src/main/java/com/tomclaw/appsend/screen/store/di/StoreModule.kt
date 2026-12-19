@@ -26,6 +26,8 @@ import com.tomclaw.appsend.screen.store.StorePresenter
 import com.tomclaw.appsend.screen.store.StorePresenterImpl
 import com.tomclaw.appsend.screen.store.adapter.app.AppItemBlueprint
 import com.tomclaw.appsend.screen.store.adapter.app.AppItemPresenter
+import com.tomclaw.appsend.screen.store.adapter.header.StoreHeaderBlueprint
+import com.tomclaw.appsend.screen.store.adapter.header.StoreHeaderPresenter
 import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.PackageObserver
 import com.tomclaw.appsend.util.PerFragment
@@ -124,6 +126,19 @@ class StoreModule(
     internal fun provideAppItemBlueprint(
         presenter: AppItemPresenter
     ): ItemBlueprint<*, *> = AppItemBlueprint(presenter)
+
+    @Provides
+    @IntoSet
+    @PerFragment
+    internal fun provideStoreHeaderBlueprint(
+        presenter: StoreHeaderPresenter
+    ): ItemBlueprint<*, *> = StoreHeaderBlueprint(presenter)
+
+    @Provides
+    @PerFragment
+    internal fun provideStoreHeaderPresenter(
+        presenter: StorePresenter
+    ) = StoreHeaderPresenter(presenter)
 
     @Provides
     @PerFragment

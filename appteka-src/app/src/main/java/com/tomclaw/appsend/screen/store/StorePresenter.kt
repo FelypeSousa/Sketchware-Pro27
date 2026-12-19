@@ -11,6 +11,8 @@ import com.tomclaw.appsend.core.content.ContentFlag
 import com.tomclaw.appsend.dto.AppsPage
 import com.tomclaw.appsend.screen.store.adapter.ItemListener
 import com.tomclaw.appsend.screen.store.adapter.app.AppItem
+import com.tomclaw.appsend.screen.store.adapter.header.StoreHeaderItem
+import com.tomclaw.appsend.screen.store.adapter.header.StoreHeaderListener
 import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.getParcelableArrayListCompat
@@ -20,7 +22,7 @@ import dagger.Lazy
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.kotlin.plusAssign
 
-interface StorePresenter : ItemListener {
+interface StorePresenter : ItemListener, StoreHeaderListener {
 
     fun attachView(view: StoreView)
 
@@ -43,6 +45,8 @@ interface StorePresenter : ItemListener {
         fun openAppScreen(appId: String, title: String)
 
         fun openContentFilterScreen()
+
+        fun openSearchScreen()
 
     }
 
@@ -202,7 +206,9 @@ class StorePresenterImpl(
             }
 
             else -> {
-                adapterPresenter.get().onDataSourceChanged(items)
+                // Featured banner + trending title ride at the top of
+                // the catalog and scroll away with it.
+                adapterPresenter.get().onDataSourceChanged(listOf(StoreHeaderItem()) + items)
                 view?.let {
                     it.contentUpdated()
                     if (it.isPullRefreshing()) {
@@ -231,6 +237,35 @@ class StorePresenterImpl(
     override fun onItemClick(item: Item) {
         val app = items?.find { it.id == item.id } ?: return
         router?.openAppScreen(app.appId, app.title)
+    }
+
+    override fun onFeaturedClick() {
+        // Resolve the real catalog entry for the featured package;
+        // if it is not published yet, fall back to search instead of
+        // faking a listing.
+        subscriptions += storeInteractor.searchFeatured(FEATURED_PACKAGE)
+            .observeOn(schedulers.mainThread())
+            .subscribe(
+                { entities ->
+                    val featured = entities.firstOrNull { it.packageName == FEATURED_PACKAGE }
+                    if (featured != null) {
+                        router?.openAppScreen(featured.appId, featured.title)
+                    } else {
+                        router?.openSearchScreen()
+                    }
+                },
+                { router?.openSearchScreen() }
+            )
+    }
+
+    override fun onSeeAllClick() {
+        category = null
+        openSource = false
+        exclusive = false
+        view?.setFilters(openSource = false, exclusive = false)
+        dropdownItems.firstOrNull { it.id == 0 }?.let { view?.setSelectedCategory(it) }
+        view?.scrollToTop()
+        invalidateApps()
     }
 
     override fun onLoadMore(item: Item) {
@@ -302,6 +337,7 @@ class StorePresenterImpl(
 
 }
 
+private const val FEATURED_PACKAGE = "com.infinyte.forgestudio"
 private const val KEY_APPS = "apps"
 private const val KEY_CONTENT_FILTER = "content_filter"
 private const val KEY_ERROR = "error"

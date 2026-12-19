@@ -14,6 +14,8 @@
         android:theme="@style/AppTheme.AppBarOverlay"
         app:liftOnScrollTargetViewId="@id/recycler">
 
+        <include layout="@layout/store_header" />
+
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
@@ -33,7 +35,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clipToPadding="false"
-            android:paddingHorizontal="12dp"
+            android:background="?attr/colorSurfaceContainer"
+            android:paddingHorizontal="16dp"
             android:paddingBottom="4dp"
             android:scrollbars="none"
             android:visibility="gone"
@@ -48,12 +51,19 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_category"
-                    style="@style/Widget.Material3.Chip.Assist"
+                    style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:checkable="true"
+                    app:chipBackgroundColor="@color/forge_chip_background"
+                    app:chipMinHeight="44dp"
+                    app:chipStrokeColor="@color/forge_chip_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:checkedIconVisible="false"
+                    android:textColor="@color/forge_chip_text"
                     android:text="@string/all_categories"
                     app:chipIcon="@drawable/ic_category"
-                    app:chipIconTint="?attr/colorOnSurfaceVariant" />
+                    app:chipIconTint="@color/forge_chip_text" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_open_source"
@@ -61,6 +71,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checkable="true"
+                    app:chipBackgroundColor="@color/forge_chip_background"
+                    app:chipMinHeight="44dp"
+                    app:chipStrokeColor="@color/forge_chip_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:checkedIconVisible="false"
+                    android:textColor="@color/forge_chip_text"
                     android:text="@string/open_source_short" />
 
                 <com.google.android.material.chip.Chip
@@ -69,6 +85,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checkable="true"
+                    app:chipBackgroundColor="@color/forge_chip_background"
+                    app:chipMinHeight="44dp"
+                    app:chipStrokeColor="@color/forge_chip_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:checkedIconVisible="false"
+                    android:textColor="@color/forge_chip_text"
                     android:text="@string/exclusive_short" />
 
                 <!--

@@ -114,6 +114,9 @@ class HomeViewImpl(view: View) : HomeView {
     private val context = view.context
     private val coordinator: View = view.findViewById(R.id.coordinator)
     private val toolbar: Toolbar = view.findViewById(R.id.toolbar)
+    private val storeHeader: View = view.findViewById(R.id.store_header)
+    private val storePublishButton: View = view.findViewById(R.id.store_publish_button)
+    private val storeSearchBar: View = view.findViewById(R.id.store_search_bar)
     private val storeFilters: View = view.findViewById(R.id.store_filters)
     private val updateBlock: View = view.findViewById(R.id.update_block)
     private val frameLayout: View = view.findViewById(R.id.frame)
@@ -167,6 +170,11 @@ class HomeViewImpl(view: View) : HomeView {
 
         bottomNavigation.setOnItemReselectedListener { tabReselectRelay.accept(Unit) }
 
+        // The store header's publish/search affordances reuse the same
+        // relays as the FAB and toolbar search, so the capability
+        // guard and routing stay exactly as they were.
+        storePublishButton.clicks(uploadRelay)
+        storeSearchBar.clicks(searchRelay)
         uploadButton.clicks(uploadRelay)
         postButton.clicks(postRelay)
         createChatButton.clicks(createChatRelay)
@@ -186,6 +194,10 @@ class HomeViewImpl(view: View) : HomeView {
     }
 
     override fun showStoreToolbar() {
+        // The store tab carries its own branded header (logo, publish
+        // button, search bar) instead of the shared toolbar.
+        toolbar.isVisible = false
+        storeHeader.isVisible = true
         with(toolbar) {
             setTitle(R.string.tab_store)
             menu.clear()
@@ -199,6 +211,8 @@ class HomeViewImpl(view: View) : HomeView {
     }
 
     override fun showFeedToolbar() {
+        toolbar.isVisible = true
+        storeHeader.isVisible = false
         with(toolbar) {
             setTitle(R.string.tab_feed)
             menu.clear()
@@ -209,6 +223,8 @@ class HomeViewImpl(view: View) : HomeView {
     }
 
     override fun showDiscussToolbar() {
+        toolbar.isVisible = true
+        storeHeader.isVisible = false
         with(toolbar) {
             setTitle(R.string.tab_discuss)
             menu.clear()
@@ -219,6 +235,8 @@ class HomeViewImpl(view: View) : HomeView {
     }
 
     override fun showProfileToolbar() {
+        toolbar.isVisible = true
+        storeHeader.isVisible = false
         with(toolbar) {
             setTitle(R.string.tab_profile)
             menu.clear()

@@ -1,5 +1,6 @@
 package com.tomclaw.appsend.screen.store.adapter.app
 
+import com.tomclaw.appsend.R
 import com.tomclaw.appsend.util.adapter.ItemPresenter
 import com.tomclaw.appsend.core.FileStatus
 import com.tomclaw.appsend.screen.store.AppsResourceProvider
@@ -57,6 +58,14 @@ class AppItemPresenter(
         view.setCategory(item.category)
         if (item.openSource) view.showOpenSourceBadge() else view.hideOpenSourceBadge()
         if (!item.isAbiCompatible) view.showAbiIncompatibleBadge() else view.hideAbiIncompatibleBadge()
+        view.setInstallButton(
+            when {
+                !clickable -> null
+                item.isInstalled && item.isUpdatable -> R.string.update
+                item.isInstalled -> R.string.store_app_installed
+                else -> R.string.install
+            }
+        )
         view.setClickable(clickable)
         if (clickable) {
             view.setOnClickListener { listener.onItemClick(item) }

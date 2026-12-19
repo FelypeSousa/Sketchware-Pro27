@@ -104,6 +104,7 @@ class StoreViewImpl(
     private val contentFilterRelay = PublishRelay.create<Unit>()
 
     private var categories: List<CategoryDropdownItem> = emptyList()
+    private var selectedCategoryId: Int = 0
 
     init {
         val orientation = RecyclerView.VERTICAL
@@ -118,7 +119,14 @@ class StoreViewImpl(
 
         retryButton.clicks(retryRelay)
 
-        categoryChip.setOnClickListener { showCategoryPicker() }
+        categoryChip.setOnClickListener {
+            // The chip is checkable only so the selected category can
+            // wear the orange checked style; a tap opens the picker
+            // rather than toggling, so restore the checked state that
+            // matches the current selection first.
+            categoryChip.isChecked = selectedCategoryId != 0
+            showCategoryPicker()
+        }
         // Filter chips are checkable, so a click has already toggled the
         // state by the time we read it; emit the new value.
         openSourceChip.setOnClickListener { openSourceRelay.accept(openSourceChip.isChecked) }
@@ -167,6 +175,8 @@ class StoreViewImpl(
     }
 
     override fun setSelectedCategory(item: CategoryDropdownItem) {
+        selectedCategoryId = item.id
+        categoryChip.isChecked = item.id != 0
         categoryChip.text = item.title
         when {
             item.iconSvg != null -> categoryChip.chipIcon = svgToDrawable(item.iconSvg, context.resources)

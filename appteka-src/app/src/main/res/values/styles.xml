@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
     <color name="accent_color">#DA5100</color>
+    <color name="forge_orange">#F96D00</color>
     <color name="primary_color">#32A304</color>
     <color name="primary_dark_color">#2A8A03</color>
 
@@ -391,7 +392,7 @@
 
     <!-- Material 3 BottomNavigationView Active Indicator стиль -->
     <style name="BottomNavActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">?attr/colorPrimaryContainer</item>
+        <item name="android:color">?attr/colorSecondaryContainer</item>
     </style>
 
     <style name="AppBottomNavigationView" parent="Widget.Material3.BottomNavigationView">

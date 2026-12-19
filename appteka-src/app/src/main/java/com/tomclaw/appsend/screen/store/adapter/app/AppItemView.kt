@@ -49,6 +49,8 @@ interface AppItemView : ItemView {
 
     fun setCategory(category: CategoryItem?)
 
+    fun setInstallButton(textRes: Int?)
+
     fun setOnClickListener(listener: (() -> Unit)?)
 
     fun setClickable(clickable: Boolean)
@@ -74,11 +76,24 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
     private val statusText: TextView = view.findViewById(R.id.app_badge_text)
     private val categoryTitle: TextView = view.findViewById(R.id.app_category)
     private val categoryIcon: ImageView = view.findViewById(R.id.app_category_icon)
+    private val installButton: android.widget.Button = view.findViewById(R.id.app_install_button)
 
     private var clickListener: (() -> Unit)? = null
 
     init {
         view.setOnClickListener { clickListener?.invoke() }
+        // Same destination as tapping the card: the details screen,
+        // where the real install/update flow lives.
+        installButton.setOnClickListener { clickListener?.invoke() }
+    }
+
+    override fun setInstallButton(textRes: Int?) {
+        if (textRes == null) {
+            installButton.hide()
+        } else {
+            installButton.setText(textRes)
+            installButton.show()
+        }
     }
 
     override fun setIcon(url: String?) {
@@ -169,6 +184,7 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
 
     override fun setClickable(clickable: Boolean) {
         itemView.isClickable = clickable
+        installButton.isEnabled = clickable
     }
 
     override fun onUnbind() {
