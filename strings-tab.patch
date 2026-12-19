@@ -33885,7 +33885,7 @@ index 8388c2475..9fd20a03d 100644
                              listMap.remove(position);
                              applyChange();
 diff --git a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
-index 3bb3e0969..acd8e9e95 100644
+index 3bb3e0969..2a1003729 100644
 --- a/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
 +++ b/app/src/main/java/mod/hilal/saif/activities/tools/AppSettings.java
 @@ -42,10 +42,14 @@ import mod.hey.studios.code.SrcCodeEditor;
@@ -33903,7 +33903,7 @@ index 3bb3e0969..acd8e9e95 100644
  import pro.sketchware.utility.FileUtil;
  import pro.sketchware.utility.SketchwareUtil;
  
-@@ -93,27 +97,59 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -93,27 +97,62 @@ public class AppSettings extends BaseAppCompatActivity {
          var preferences = new ArrayList<LibraryCategoryView>();
  
          LibraryCategoryView managersCategory = new LibraryCategoryView(this);
@@ -33938,7 +33938,10 @@ index 3bb3e0969..acd8e9e95 100644
 -        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_folder, "Open working directory", "Open Sketchware Pro's directory and edit files in it", v -> openWorkingDirectory()), true);
 -        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_apk_document, "Sign an APK file with testkey", "Sign an already existing APK file with testkey and signature schemes up to V4", v -> signApkFileDialog()), true);
 -        generalCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_settings, Helper.getResString(R.string.main_drawer_title_system_settings), "Auto-save and vibrations", new ActivityLauncher(new Intent(getApplicationContext(), SystemSettingActivity.class))), false);
-+        LibraryItemView notificationsPreference = createPreference(R.drawable.ic_mtrl_notifications, SketchwareUtil.getString(R.string.forge_notifications_title), SketchwareUtil.getString(R.string.forge_notifications_desc), v -> toggleNotifications((LibraryItemView) v));
++        LibraryItemView notificationsPreference = createPreference(R.drawable.ic_mtrl_notifications, SketchwareUtil.getString(R.string.forge_notifications_title), SketchwareUtil.getString(R.string.forge_notifications_desc), v -> { });
++        // LibraryItemView forwards clicks to its inner container, so the clicked
++        // view is not the LibraryItemView itself; reference the item directly.
++        notificationsPreference.setOnClickListener(v -> toggleNotifications(notificationsPreference));
 +        notificationsPreference.enabled.setVisibility(View.VISIBLE);
 +        updateNotificationsLabel(notificationsPreference);
 +        generalCategory.addLibraryItem(notificationsPreference, true);
@@ -33974,7 +33977,7 @@ index 3bb3e0969..acd8e9e95 100644
      }
  
      private View.OnClickListener openSettingsActivity(String fragmentTag) {
-@@ -138,7 +174,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -138,7 +177,7 @@ public class AppSettings extends BaseAppCompatActivity {
          FilePickerOptions options = new FilePickerOptions();
          options.setSelectionMode(SelectionMode.BOTH);
          options.setMultipleSelection(true);
@@ -33983,7 +33986,7 @@ index 3bb3e0969..acd8e9e95 100644
          options.setInitialDirectory(getFilesDir().getParentFile().getAbsolutePath());
  
          FilePickerCallback callback = new FilePickerCallback() {
-@@ -147,11 +183,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -147,11 +186,11 @@ public class AppSettings extends BaseAppCompatActivity {
                  boolean isDirectory = files.get(0).isDirectory();
                  if (files.size() > 1 || isDirectory) {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -33999,7 +34002,7 @@ index 3bb3e0969..acd8e9e95 100644
                                          .setPositiveButton(R.string.common_word_delete, (deleteConfirmationDialog, pressedButton) -> {
                                              for (File file : files) {
                                                  FileUtil.deleteFile(file.getAbsolutePath());
-@@ -165,8 +201,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -165,8 +204,8 @@ public class AppSettings extends BaseAppCompatActivity {
                              .show();
                  } else {
                      new MaterialAlertDialogBuilder(AppSettings.this)
@@ -34010,7 +34013,7 @@ index 3bb3e0969..acd8e9e95 100644
                                  switch (which) {
                                      case 0 -> {
                                          Intent intent = new Intent(getApplicationContext(), SrcCodeEditor.class);
-@@ -176,8 +212,8 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -176,8 +215,8 @@ public class AppSettings extends BaseAppCompatActivity {
                                          startActivity(intent);
                                      }
                                      case 1 -> new MaterialAlertDialogBuilder(AppSettings.this)
@@ -34021,7 +34024,7 @@ index 3bb3e0969..acd8e9e95 100644
                                              .setPositiveButton(R.string.common_word_delete, (deleteDialog, pressedButton) ->
                                                      FileUtil.deleteFile(files.get(0).getAbsolutePath()))
                                              .setNegativeButton(R.string.common_word_cancel, null)
-@@ -196,7 +232,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -196,7 +235,7 @@ public class AppSettings extends BaseAppCompatActivity {
      private void signApkFileDialog() {
          boolean[] isAPKSelected = {false};
          MaterialAlertDialogBuilder apkPathDialog = new MaterialAlertDialogBuilder(this);
@@ -34030,7 +34033,7 @@ index 3bb3e0969..acd8e9e95 100644
  
          DialogSelectApkToSignBinding binding = DialogSelectApkToSignBinding.inflate(getLayoutInflater());
          View testkey_root = binding.getRoot();
-@@ -216,9 +252,9 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -216,9 +255,9 @@ public class AppSettings extends BaseAppCompatActivity {
              dialog.show(getSupportFragmentManager(), "file_picker");
          });
  
@@ -34042,7 +34045,7 @@ index 3bb3e0969..acd8e9e95 100644
                  shakeView(binding.selectFile);
                  return;
              }
-@@ -230,11 +266,11 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -230,11 +269,11 @@ public class AppSettings extends BaseAppCompatActivity {
              if (new File(output_apk_path).exists()) {
                  MaterialAlertDialogBuilder confirmOverwrite = new MaterialAlertDialogBuilder(this);
                  confirmOverwrite.setIcon(R.drawable.color_save_as_new_96);
@@ -34057,7 +34060,7 @@ index 3bb3e0969..acd8e9e95 100644
                      v.dismiss();
                      signApkFileWithDialog(input_apk_path, output_apk_path, true,
                              null, null, null, null);
-@@ -263,7 +299,7 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -263,7 +302,7 @@ public class AppSettings extends BaseAppCompatActivity {
          scroll_view.addView(tv_log);
          layout_quiz.addView(scroll_view);
  
@@ -34066,7 +34069,7 @@ index 3bb3e0969..acd8e9e95 100644
  
          AlertDialog building_dialog = new MaterialAlertDialogBuilder(this)
                  .setView(building_root)
-@@ -288,11 +324,10 @@ public class AppSettings extends BaseAppCompatActivity {
+@@ -288,11 +327,10 @@ public class AppSettings extends BaseAppCompatActivity {
                  runOnUiThread(() -> {
                      if (ApkSigner.LogCallback.errorCount.get() == 0) {
                          building_dialog.dismiss();
