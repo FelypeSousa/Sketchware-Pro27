@@ -12945,7 +12945,7 @@ index 4a2590182..c81917ef0 100644
          layoutContainer.removeAllViews();
      }
 diff --git a/app/src/main/java/com/besome/sketch/export/ExportProjectActivity.java b/app/src/main/java/com/besome/sketch/export/ExportProjectActivity.java
-index a2deeef59..2b3b2f333 100644
+index a2deeef59..e397a6677 100644
 --- a/app/src/main/java/com/besome/sketch/export/ExportProjectActivity.java
 +++ b/app/src/main/java/com/besome/sketch/export/ExportProjectActivity.java
 @@ -54,6 +54,8 @@ import mod.jbk.build.compiler.bundle.AppBundleCompiler;
@@ -12977,7 +12977,7 @@ index a2deeef59..2b3b2f333 100644
      }
  
      @Override
-@@ -256,14 +264,126 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -256,14 +264,212 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
          }
      }
  
@@ -13000,48 +13000,134 @@ index a2deeef59..2b3b2f333 100644
 +                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
 +        LinearLayout content = new LinearLayout(this);
 +        content.setOrientation(LinearLayout.VERTICAL);
-+        int padding = (int) (20 * getResources().getDisplayMetrics().density);
-+        content.setPadding(padding, padding, padding, padding);
++        content.setBackgroundResource(R.drawable.bg_forge_bottom_sheet);
++        int padding = forgeProtectDp(20);
++        content.setPadding(padding, forgeProtectDp(12), padding, padding);
++
++        View handle = new View(this);
++        handle.setBackgroundResource(R.drawable.bg_forge_protect_handle);
++        LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(
++                forgeProtectDp(36), forgeProtectDp(4));
++        handleParams.gravity = android.view.Gravity.CENTER_HORIZONTAL;
++        handleParams.bottomMargin = forgeProtectDp(16);
++        handle.setLayoutParams(handleParams);
++        content.addView(handle);
 +
 +        TextView title = new TextView(this);
 +        title.setText(R.string.forge_protect_choose_format);
 +        title.setTextSize(18);
++        title.setTextColor(forgeProtectThemeColor(com.google.android.material.R.attr.colorOnSurface));
 +        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
 +        content.addView(title);
 +
 +        TextView honestLimit = new TextView(this);
 +        honestLimit.setText(R.string.forge_protect_honest_limit);
 +        honestLimit.setTextSize(13);
-+        honestLimit.setPadding(0, padding / 2, 0, padding);
++        honestLimit.setLineSpacing(0, 1.15f);
++        honestLimit.setTextColor(forgeProtectThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
++        honestLimit.setPadding(0, forgeProtectDp(8), 0, forgeProtectDp(16));
 +        content.addView(honestLimit);
 +
-+        content.addView(forgeProtectFormatButton(R.string.forge_protect_format_single, () -> {
-+            sheet.dismiss();
-+            sign_apk_button.performClick();
-+        }));
-+        content.addView(forgeProtectFormatButton(R.string.forge_protect_format_split, () -> {
-+            sheet.dismiss();
-+            showApksSigningDialog();
-+        }));
-+        content.addView(forgeProtectFormatButton(R.string.forge_protect_format_aab, () -> {
-+            sheet.dismiss();
-+            export_aab_button.performClick();
-+        }));
++        content.addView(forgeProtectFormatButton(
++                R.drawable.ic_mtrl_apk_document,
++                R.string.forge_protect_format_single_title,
++                R.string.forge_protect_format_single_subtitle, () -> {
++                    sheet.dismiss();
++                    sign_apk_button.performClick();
++                }));
++        content.addView(forgeProtectFormatButton(
++                R.drawable.ic_mtrl_grid,
++                R.string.forge_protect_format_split_title,
++                R.string.forge_protect_format_split_subtitle, () -> {
++                    sheet.dismiss();
++                    showApksSigningDialog();
++                }));
++        content.addView(forgeProtectFormatButton(
++                R.drawable.ic_mtrl_package,
++                R.string.forge_protect_format_aab_title,
++                R.string.forge_protect_format_aab_subtitle, () -> {
++                    sheet.dismiss();
++                    export_aab_button.performClick();
++                }));
 +
 +        sheet.setContentView(content);
 +        sheet.show();
 +    }
 +
-+    private Button forgeProtectFormatButton(int textResource, Runnable action) {
-+        Button button = new Button(this);
-+        button.setText(textResource);
-+        button.setAllCaps(false);
++    private int forgeProtectDp(int dp) {
++        return (int) (dp * getResources().getDisplayMetrics().density);
++    }
++
++    private int forgeProtectThemeColor(int attribute) {
++        android.util.TypedValue value = new android.util.TypedValue();
++        getTheme().resolveAttribute(attribute, value, true);
++        return value.data;
++    }
++
++    /**
++     * Forge Protect: option card in the Forge visual standard - white card,
++     * thin rounded border, icon in a soft circle, title + short subtitle.
++     * Orange stays in the icon detail only.
++     */
++    private View forgeProtectFormatButton(int iconResource, int titleResource,
++                                          int subtitleResource, Runnable action) {
++        LinearLayout card = new LinearLayout(this);
++        card.setOrientation(LinearLayout.HORIZONTAL);
++        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        card.setBackgroundResource(R.drawable.bg_forge_protect_option);
++        card.setClickable(true);
++        card.setFocusable(true);
++        card.setMinimumHeight(forgeProtectDp(72));
++        int cardPadding = forgeProtectDp(16);
++        card.setPadding(cardPadding, forgeProtectDp(14), cardPadding, forgeProtectDp(14));
++        card.setContentDescription(getString(titleResource) + ". " + getString(subtitleResource));
 +        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
 +                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-+        params.topMargin = (int) (8 * getResources().getDisplayMetrics().density);
-+        button.setLayoutParams(params);
-+        button.setOnClickListener(view -> action.run());
-+        return button;
++        params.topMargin = forgeProtectDp(10);
++        card.setLayoutParams(params);
++        card.setOnClickListener(view -> action.run());
++
++        ImageView icon = new ImageView(this);
++        icon.setImageResource(iconResource);
++        icon.setBackgroundResource(R.drawable.bg_forge_protect_option_icon);
++        icon.setColorFilter(forgeProtectThemeColor(com.google.android.material.R.attr.colorPrimary));
++        int iconPadding = forgeProtectDp(11);
++        icon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
++        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++        card.addView(icon, new LinearLayout.LayoutParams(forgeProtectDp(46), forgeProtectDp(46)));
++
++        LinearLayout texts = new LinearLayout(this);
++        texts.setOrientation(LinearLayout.VERTICAL);
++        LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(
++                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
++        textsParams.leftMargin = forgeProtectDp(14);
++        texts.setLayoutParams(textsParams);
++
++        TextView title = new TextView(this);
++        title.setText(titleResource);
++        title.setTextSize(16);
++        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
++        title.setTextColor(forgeProtectThemeColor(com.google.android.material.R.attr.colorOnSurface));
++        texts.addView(title);
++
++        TextView subtitle = new TextView(this);
++        subtitle.setText(subtitleResource);
++        subtitle.setTextSize(13);
++        subtitle.setTextColor(forgeProtectThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
++        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
++        subtitleParams.topMargin = forgeProtectDp(2);
++        subtitle.setLayoutParams(subtitleParams);
++        texts.addView(subtitle);
++        card.addView(texts);
++
++        ImageView chevron = new ImageView(this);
++        chevron.setImageResource(R.drawable.ic_mtrl_chevron_right_24);
++        chevron.setColorFilter(forgeProtectThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
++        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++        card.addView(chevron, new LinearLayout.LayoutParams(forgeProtectDp(24), forgeProtectDp(24)));
++
++        return card;
 +    }
 +
 +    private void showApksSigningDialog() {
@@ -13107,7 +13193,7 @@ index a2deeef59..2b3b2f333 100644
                  showAabSigningDialog();
                  v.dismiss();
              });
-@@ -326,7 +446,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -326,7 +532,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
  
          sign_apk_button.setOnClickListener(view -> {
              MaterialAlertDialogBuilder confirmationDialog = new MaterialAlertDialogBuilder(this);
@@ -13116,7 +13202,7 @@ index a2deeef59..2b3b2f333 100644
              confirmationDialog.setMessage("""
                      To sign an APK, you need a keystore. Use your already created one, and copy it to \
                      /Internal storage/sketchware/keystore/release_key.jks and enter the alias's password.
-@@ -335,7 +455,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -335,7 +541,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
                      use a 3rd-party tool (for now).""");
              confirmationDialog.setIcon(R.drawable.ic_mtrl_info);
  
@@ -13125,7 +13211,7 @@ index a2deeef59..2b3b2f333 100644
                  showApkSigningDialog();
                  v.dismiss();
              });
-@@ -424,6 +544,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -424,6 +630,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
          private ProjectBuilder builder;
          private boolean canceled = false;
          private boolean buildingAppBundle = false;
@@ -13133,7 +13219,7 @@ index a2deeef59..2b3b2f333 100644
          private String signingKeystorePath = null;
          private char[] signingKeystorePassword = null;
          private String signingAliasName = null;
-@@ -458,7 +579,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -458,7 +665,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
              String sc_id = activity.get().sc_id;
  
              try {
@@ -13142,7 +13228,7 @@ index a2deeef59..2b3b2f333 100644
                  FileUtil.deleteFile(project_metadata.projectMyscPath);
  
                  publishProgress(Helper.getResString(R.string.design_run_title_ready_to_build));
-@@ -528,7 +649,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -528,7 +735,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
                  }
  
                  /* Check AAPT/AAPT2 */
@@ -13151,7 +13237,7 @@ index a2deeef59..2b3b2f333 100644
                  builder.maybeExtractAapt2();
                  if (canceled) {
                      cancel(true);
-@@ -536,7 +657,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -536,7 +743,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
                  }
  
                  /* Check built-in libraries */
@@ -13160,7 +13246,7 @@ index a2deeef59..2b3b2f333 100644
                  BuiltInLibraries.extractCompileAssets(this);
                  if (canceled) {
                      cancel(true);
-@@ -545,7 +666,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -545,7 +752,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
  
                  builder.buildBuiltInLibraryInformation();
  
@@ -13169,7 +13255,7 @@ index a2deeef59..2b3b2f333 100644
                  builder.compileResources();
                  if (canceled) {
                      cancel(true);
-@@ -558,7 +679,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -558,7 +765,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
                      return;
                  }
  
@@ -13178,7 +13264,7 @@ index a2deeef59..2b3b2f333 100644
                  builder.compileJavaCode();
                  if (canceled) {
                      cancel(true);
-@@ -590,7 +711,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -590,7 +797,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
                  }
  
                  /* Merge DEX file(s) with libraries' dexes */
@@ -13187,7 +13273,7 @@ index a2deeef59..2b3b2f333 100644
                  builder.getDexFilesReady();
                  if (canceled) {
                      cancel(true);
-@@ -599,13 +720,36 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -599,13 +806,36 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
  
                  if (buildingAppBundle) {
                      AppBundleCompiler compiler = new AppBundleCompiler(builder);
@@ -13227,7 +13313,7 @@ index a2deeef59..2b3b2f333 100644
  
                      String createdBundlePath = AppBundleCompiler.getDefaultAppBundleOutputFile(project_metadata).getAbsolutePath();
                      String signedAppBundleDirectoryPath = FileUtil.getExternalStorageDir()
-@@ -634,22 +778,23 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -634,22 +864,23 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
                      } else {
                          FileUtil.copyFile(createdBundlePath, getCorrectResultFilename(outputPath));
                      }
@@ -13254,7 +13340,7 @@ index a2deeef59..2b3b2f333 100644
                      String outputLocation = getCorrectResultFilename(builder.yq.releaseApkPath);
                      if (signWithTestkey) {
                          TestkeySignBridge.signWithTestkey(builder.yq.unsignedAlignedApkPath, outputLocation);
-@@ -689,7 +834,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -689,7 +920,7 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
              if (!activity.get().progressDialog.isCancelable()) {
                  activity.get().progressDialog.setCancelable(true);
                  activity.get().a((DialogInterface.OnCancelListener) this);
@@ -13263,7 +13349,7 @@ index a2deeef59..2b3b2f333 100644
                  canceled = true;
              }
          }
-@@ -736,12 +881,29 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -736,12 +967,29 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
                  activity.get().f(getCorrectResultFilename(project_metadata.projectName + "_release.apk"));
              }
  
@@ -13295,7 +13381,7 @@ index a2deeef59..2b3b2f333 100644
                          "/Internal storage/sketchware/signed_aab/" + aabFilename);
                  dialog.setPositiveButton(Helper.getResString(R.string.common_word_ok), null);
                  dialog.show();
-@@ -771,6 +933,11 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
+@@ -771,6 +1019,11 @@ public class ExportProjectActivity extends BaseAppCompatActivity {
              buildingAppBundle = true;
          }
  
@@ -44166,6 +44252,60 @@ index 000000000..92125accd
 +        android:width="1dp"
 +        android:color="?attr/colorOutlineVariant" />
 +</shape>
+diff --git a/app/src/main/res/drawable/bg_forge_protect_handle.xml b/app/src/main/res/drawable/bg_forge_protect_handle.xml
+new file mode 100644
+index 000000000..dcda54605
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_forge_protect_handle.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Forge Protect: alcinha do bottom sheet -->
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="?attr/colorOutlineVariant" />
++    <corners android:radius="2dp" />
++    <size
++        android:width="36dp"
++        android:height="4dp" />
++</shape>
+diff --git a/app/src/main/res/drawable/bg_forge_protect_option.xml b/app/src/main/res/drawable/bg_forge_protect_option.xml
+new file mode 100644
+index 000000000..e9deb9787
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_forge_protect_option.xml
+@@ -0,0 +1,20 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Forge Protect: card de opcao branco, borda fina arredondada, ripple -->
++<ripple xmlns:android="http://schemas.android.com/apk/res/android"
++    android:color="?attr/colorPrimaryContainer">
++    <item android:id="@android:id/mask">
++        <shape android:shape="rectangle">
++            <solid android:color="@android:color/white" />
++            <corners android:radius="20dp" />
++        </shape>
++    </item>
++    <item>
++        <shape android:shape="rectangle">
++            <solid android:color="?attr/colorSurface" />
++            <corners android:radius="20dp" />
++            <stroke
++                android:width="1dp"
++                android:color="?attr/colorOutlineVariant" />
++        </shape>
++    </item>
++</ripple>
+diff --git a/app/src/main/res/drawable/bg_forge_protect_option_icon.xml b/app/src/main/res/drawable/bg_forge_protect_option_icon.xml
+new file mode 100644
+index 000000000..77339f03c
+--- /dev/null
++++ b/app/src/main/res/drawable/bg_forge_protect_option_icon.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Forge Protect: circulo suave atras do icone da opcao, laranja so no detalhe -->
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="oval">
++    <solid android:color="?attr/colorPrimaryContainer" />
++</shape>
 diff --git a/app/src/main/res/drawable/bg_grep.xml b/app/src/main/res/drawable/bg_grep.xml
 index 0fce5ab3e..3ed72a4b6 100644
 --- a/app/src/main/res/drawable/bg_grep.xml
@@ -61953,10 +62093,10 @@ index 468f29289..c5e5b1094 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 000000000..284a6886a
+index 000000000..2ad7d4537
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4116 @@
+@@ -0,0 +1,4122 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -66063,6 +66203,12 @@ index 000000000..284a6886a
 +    <string name="forge_protect_format_single">APK único (instala em qualquer aparelho)</string>
 +    <string name="forge_protect_format_split">APKS dividido (menor, precisa de instalador)</string>
 +    <string name="forge_protect_format_aab">AAB (para publicar na Play Store)</string>
++    <string name="forge_protect_format_single_title">APK único</string>
++    <string name="forge_protect_format_single_subtitle">Instala em qualquer aparelho</string>
++    <string name="forge_protect_format_split_title">APKS dividido</string>
++    <string name="forge_protect_format_split_subtitle">Menor, precisa de instalador</string>
++    <string name="forge_protect_format_aab_title">AAB</string>
++    <string name="forge_protect_format_aab_subtitle">Para publicar na Play Store</string>
 +    <string name="forge_protect_generate_split">Gerar APKS dividido</string>
 +    <string name="forge_protect_install_split">Instalar aplicativo dividido</string>
 +    <string name="forge_protect_signing_required">APKS dividido precisa de assinatura: use sua keystore ou a chave de teste.</string>
@@ -66497,7 +66643,7 @@ index 4044a2d12..0ace16245 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a14..c86bb2d17 100644
+index 8d0ca8a14..1a86ebd9b 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -66546,7 +66692,7 @@ index 8d0ca8a14..c86bb2d17 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1842 @@ Please try again later"</string>
+@@ -2288,4 +2290,1848 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -68379,6 +68525,12 @@ index 8d0ca8a14..c86bb2d17 100644
 +    <string name="forge_protect_format_single">Single APK (installs on any device)</string>
 +    <string name="forge_protect_format_split">Split APKS (smaller, needs an installer)</string>
 +    <string name="forge_protect_format_aab">AAB (to publish on the Play Store)</string>
++    <string name="forge_protect_format_single_title">Single APK</string>
++    <string name="forge_protect_format_single_subtitle">Installs on any device</string>
++    <string name="forge_protect_format_split_title">Split APKS</string>
++    <string name="forge_protect_format_split_subtitle">Smaller, needs an installer</string>
++    <string name="forge_protect_format_aab_title">AAB</string>
++    <string name="forge_protect_format_aab_subtitle">To publish on the Play Store</string>
 +    <string name="forge_protect_generate_split">Generate split APKS</string>
 +    <string name="forge_protect_install_split">Install split app</string>
 +    <string name="forge_protect_signing_required">Split APKS must be signed: use your keystore or the test key.</string>
