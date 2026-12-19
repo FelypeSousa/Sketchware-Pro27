@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurfaceContainer"
+    android:background="@color/forge_bg"
     android:fitsSystemWindows="true">
 
     <!--
@@ -266,19 +266,27 @@
 
     </FrameLayout>
 
+    <!-- No AppBarOverlay here: ThemeOverlay.Material3.ActionBar is a
+         dark overlay, so in the light theme the details toolbar (and
+         its icons/title) stayed dark while the rest of the app went
+         light. The bar now uses the activity theme directly, so it
+         follows light-orange / dark-orange with the system. -->
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/toolbar_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:theme="@style/AppTheme.AppBarOverlay"
+        android:background="@color/forge_bg"
         app:liftOnScrollTargetViewId="@id/recycler">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            android:background="@color/forge_bg"
             app:navigationIcon="?attr/homeAsUpIndicator"
-            app:popupTheme="@style/AppTheme.PopupOverlay" />
+            app:navigationIconTint="?attr/colorOnSurface"
+            app:popupTheme="@style/AppTheme.PopupOverlay"
+            app:titleTextColor="?attr/colorOnSurface" />
 
     </com.google.android.material.appbar.AppBarLayout>
 

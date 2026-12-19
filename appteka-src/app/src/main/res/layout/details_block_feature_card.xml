@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginStart="16dp"
     android:layout_marginTop="12dp"
-    android:layout_marginEnd="16dp"
-    android:background="@drawable/bg_forge_card">
+    android:layout_marginEnd="16dp">
 
-    <ImageView
+    <!-- ShapeableImageView clips the banner bitmap itself to the
+         rounded shape; a plain ImageView over a rounded background
+         left square image corners sticking out past the card. -->
+    <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/feature_card_image"
         android:layout_width="match_parent"
         android:layout_height="190dp"
         android:contentDescription="@string/feature_card_title"
-        android:scaleType="centerCrop" />
+        android:scaleType="centerCrop"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.Forge.Medium"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="1dp" />
 </FrameLayout>

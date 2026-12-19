@@ -126,7 +126,7 @@
                 android:minWidth="24dp"
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
-                android:textColor="@color/text_primary_color_light"
+                android:textColor="?attr/text_primary_color"
                 android:textSize="12sp"
                 tools:text="10 versions" />
 
@@ -134,7 +134,7 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:src="@drawable/ic_arrow_forward"
-                app:tint="@android:color/black" />
+                app:tint="?attr/text_primary_color" />
 
         </LinearLayout>
 
