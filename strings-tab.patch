@@ -80528,10 +80528,10 @@ index 468f29289..c5e5b1094 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 000000000..82c79cdcd
+index 000000000..a6be74981
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4147 @@
+@@ -0,0 +1,4146 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -84653,7 +84653,6 @@ index 000000000..82c79cdcd
 +    <string name="forge_protect_install_success">Aplicativo dividido instalado com sucesso</string>
 +    <string name="forge_protect_install_failed">Falha ao instalar dividido: %1$s</string>
 +    <string name="forge_protect_honest_limit">APKS dividido é menor, mas só instala com instalador compatível. Para a Play Store, gere o AAB; para compartilhar em qualquer lugar, o APK único continua sendo o melhor.</string>
-+    <string name="property_text_font">Fonte</string>
 +    <string name="forge_fonts_title">Escolher uma fonte</string>
 +    <string name="forge_fonts_search_hint">Buscar fontes</string>
 +    <string name="forge_fonts_sample_hint">Digite para testar</string>
@@ -85103,7 +85102,7 @@ index 4044a2d12..0ace16245 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a14..aab525232 100644
+index 8d0ca8a14..b9456774c 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -85152,7 +85151,7 @@ index 8d0ca8a14..aab525232 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1873 @@ Please try again later"</string>
+@@ -2288,4 +2290,1872 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -87000,7 +86999,6 @@ index 8d0ca8a14..aab525232 100644
 +    <string name="forge_protect_install_success">Split app installed successfully</string>
 +    <string name="forge_protect_install_failed">Split install failed: %1$s</string>
 +    <string name="forge_protect_honest_limit">Split APKS is smaller, but it only installs with a compatible installer. For the Play Store, generate the AAB; for sharing anywhere, the single APK still works best.</string>
-+    <string name="property_text_font">Font</string>
 +    <string name="forge_fonts_title">Choose a font</string>
 +    <string name="forge_fonts_search_hint">Search fonts</string>
 +    <string name="forge_fonts_sample_hint">Type to test</string>
