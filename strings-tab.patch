@@ -1,17 +1,42 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index c13ebca3b..59e4c63bb 100644
+index c13ebca3b..d11d3303e 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
-@@ -16,7 +16,7 @@ android {
+@@ -15,14 +15,30 @@ android {
+     def gitCommitHash = "git rev-parse HEAD".execute().text.trim()
      def shortCommitHash = "git rev-parse --short HEAD".execute().text.trim()
  
++    // Forge versioning: every published build must install over the previous
++    // one, so versionCode grows with the GitHub Actions run number.
++    // Calibration point: run #186 was the last v7.0.0 build (versionCode 150),
++    // therefore run #187 -> 151 / v7.0.1, run #188 -> 152 / v7.0.2, and so on.
++    // The workflow may pass FORGE_VERSION_CODE/FORGE_VERSION_NAME computed the
++    // same way; local builds without BUILD_NUMBER fall back to 151 / v7.0.1.
++    // Never lower the 151 floor: published APKs already use 150.
++    def forgeRunNumber = (System.getenv("BUILD_NUMBER") ?: "").trim()
++    def forgeEnvCode = (System.getenv("FORGE_VERSION_CODE") ?: "").trim()
++    def forgeVersionCode = forgeEnvCode.isInteger()
++            ? Math.max(151, forgeEnvCode.toInteger())
++            : Math.max(151, 150 + Math.max(0,
++                    (forgeRunNumber.isInteger() ? forgeRunNumber.toInteger() : 186) - 186))
++    def forgeVersionName = (System.getenv("FORGE_VERSION_NAME") ?: "").trim()
++            ?: "v7.0.${forgeVersionCode - 150}"
++
      defaultConfig {
 -        applicationId = "pro.sketchware"
 +        applicationId = "com.infinyte.forgestudio"
          namespace = "pro.sketchware"
          //noinspection ExpiredTargetSdkVersion since we don't target getting Sketchware Pro on Google Play.
          targetSdk = 28
-@@ -32,6 +32,8 @@ android {
+         minSdk = 26
+-        versionCode = 150
+-        versionName = "v7.0.0"
++        versionCode = forgeVersionCode
++        versionName = forgeVersionName
+ 
+         buildConfigField("String", "GIT_HASH", "\"${gitCommitHash}\"")
+ 
+@@ -32,6 +48,8 @@ android {
      buildTypes {
          release {
              minifyEnabled = false
@@ -20,7 +45,7 @@ index c13ebca3b..59e4c63bb 100644
              proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
              signingConfig = signingConfigs.debug
          }
-@@ -54,6 +56,14 @@ android {
+@@ -54,6 +72,14 @@ android {
      }
  
      androidResources {
@@ -35,7 +60,7 @@ index c13ebca3b..59e4c63bb 100644
          additionalParameters.addAll("--stable-ids", "${rootDir}/public-stable-ids.txt")
      }
  
-@@ -123,6 +133,11 @@ dependencies {
+@@ -123,6 +149,11 @@ dependencies {
      implementation "com.github.Iyxan23:zipalign-java:1.2.2"
  
      implementation "com.google.code.gson:gson:2.13.1"
