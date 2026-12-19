@@ -1,0 +1,30 @@
+*.class
+*.zip
+*.apk
+*.iml
+.DS_store
+
+# Signing keys — never commit the release keystore
+*.keystore
+*.jks
+
+# IDE folders #
+gen/
+bin/
+out/
+local.properties
+proguard_logs/
+projectFilesBackup/
+.idea/*
+!.idea/codeStyleSettings.xml
+!.idea/encodings.xml
+!.idea/inspectionProfiles/
+.kotlin/
+
+# Gradle files
+.gradle/
+*build/
+app/release/
+
+# Local configuration file (sdk path, etc)
+local.properties

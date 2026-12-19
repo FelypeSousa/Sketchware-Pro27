@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/topic_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?android:attr/selectableItemBackground"
+        android:clipToPadding="false"
+        android:foreground="?android:attr/selectableItemBackground"
+        android:orientation="horizontal"
+        android:padding="6dp">
+
+        <!-- App topics get the same icon backdrop apps have elsewhere,
+             scaled from the 56dp app row down to the 42dp topic icon. -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/topic_icon_back"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_gravity="center_vertical"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="3dp">
+
+            <ImageView
+                android:id="@+id/topic_icon"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:contentDescription="@string/app_icon"
+                android:scaleType="centerCrop"
+                tools:src="@drawable/ic_topic_common_qna" />
+
+        </androidx.cardview.widget.CardView>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingStart="10dp"
+            android:paddingLeft="10dp"
+            android:paddingEnd="12dp"
+            android:paddingRight="12dp">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+
+                <ImageView
+                    android:id="@+id/topic_pin"
+                    android:layout_width="20dp"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="end|center_vertical"
+                    android:paddingEnd="4dp"
+                    android:src="@drawable/ic_pin"
+                    app:tint="?text_primary_color" />
+
+                <TextView
+                    android:id="@+id/topic_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start|center_vertical"
+                    android:singleLine="true"
+                    android:textColor="?text_primary_color"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    tools:text="@string/topic_common_qna_title" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/msg_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/msg_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:layout_weight="1"
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever"
+                    android:paddingEnd="6dp"
+                    android:scrollHorizontally="true"
+                    android:singleLine="true"
+                    android:textColor="?text_secondary_color"
+                    android:textSize="15sp"
+                    tools:text="This is absolutely unreal unreal unreal unreal unreal" />
+
+                <include
+                    android:id="@+id/msg_avatar"
+                    layout="@layout/user_icon_xs"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:scaleType="center" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/topic_unread"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_margin="8dp"
+            android:src="@drawable/unread_badge"
+            android:visibility="visible" />
+
+    </LinearLayout>
+
+    <com.google.android.material.loadingindicator.LoadingIndicator
+        android:id="@+id/item_progress"
+        style="@style/Widget.Material3.LoadingIndicator"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp"
+        android:visibility="gone"
+        tools:visibility="gone" />
+
+</LinearLayout>

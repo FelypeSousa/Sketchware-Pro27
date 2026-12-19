@@ -1,0 +1,141 @@
+plugins {
+    id 'com.android.application'
+    id 'kotlin-parcelize'
+    id 'com.google.devtools.ksp'
+}
+
+android {
+    namespace = 'com.tomclaw.appsend'
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId "com.tomclaw.appsend"
+        minSdkVersion 23
+        targetSdkVersion 36
+        versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1174
+        versionName = "23.0"
+    }
+
+    signingConfigs {
+        release {
+            if (project.hasProperty("storeFile")) {
+                storeFile file("$rootDir/" + project.storeFile)
+            }
+            if (project.hasProperty("storePassword")) {
+                storePassword project.storePassword
+            }
+            if (project.hasProperty("keyAlias")) {
+                keyAlias project.keyAlias
+            }
+            if (project.hasProperty("keyPassword")) {
+                keyPassword project.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            debuggable false
+            shrinkResources = true
+            jniDebuggable false
+            signingConfig = signingConfigs.release
+            proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-project.txt')
+        }
+        debug {
+            debuggable true
+            shrinkResources = false
+            jniDebuggable true
+            signingConfig = signingConfigs.debug
+            minifyEnabled false
+            proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-project.txt')
+        }
+    }
+    
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+    
+    lint {
+        abortOnError = false
+    }
+
+    testOptions {
+        unitTests {
+            // Logging reaches android.util.Log even from classes that are plain
+            // JVM otherwise, and an unmocked stub would throw instead of no-op
+            returnDefaultValues = true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        coreLibraryDesugaringEnabled false
+    }
+}
+
+androidComponents {
+    onVariants(selector()) { variant ->
+        def vName = android.defaultConfig.versionName
+        def vCode = android.defaultConfig.versionCode
+        variant.outputs.forEach { output ->
+            output.outputFileName.set("appteka-${vName}-${vCode}.apk")
+        }
+    }
+}
+
+dependencies {
+    // Standard Libraries
+    implementation 'com.github.solkin:bananalytics-android:v1.0.0'
+    implementation 'androidx.preference:preference-ktx:1.2.1'
+    implementation 'com.github.solkin:simple-image-loader:v1.3.0'
+    implementation 'com.github.solkin:disk-lru-cache:v1.8'
+
+    // AndroidX Core & UI
+    implementation 'androidx.activity:activity-ktx:1.13.0'
+    implementation 'androidx.core:core-ktx:1.19.0'
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'androidx.startup:startup-runtime:1.2.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
+    implementation 'androidx.annotation:annotation:1.10.0'
+    implementation 'androidx.exifinterface:exifinterface:1.4.2'
+
+    ksp 'androidx.annotation:annotation:1.10.0'
+    implementation 'com.google.android.material:material:1.14.0'
+    implementation 'com.google.code.gson:gson:2.14.0'
+    
+    // Dagger & KSP
+    implementation 'com.google.dagger:dagger:2.60.1'
+    ksp 'com.google.dagger:dagger-compiler:2.60.1'
+    
+    implementation 'org.jetbrains.kotlin:kotlin-parcelize-runtime'
+
+    // RxJava
+    implementation 'io.reactivex.rxjava3:rxandroid:3.0.2'
+    implementation 'io.reactivex.rxjava3:rxjava:3.1.12'
+    implementation 'io.reactivex.rxjava3:rxkotlin:3.0.1'
+    implementation 'com.jakewharton.rxrelay3:rxrelay:3.0.1'
+
+    // Networking
+    implementation 'com.squareup.okhttp3:okhttp:5.4.0'
+    implementation 'com.squareup.retrofit2:retrofit:3.0.0'
+    implementation 'com.squareup.retrofit2:converter-gson:3.0.0'
+    implementation 'com.squareup.retrofit2:adapter-rxjava3:3.0.0'
+
+    // Utilities & UI Helpers
+    implementation 'com.caverock:androidsvg-aar:1.4'
+    implementation 'me.zhanghai.android.materialratingbar:library:1.4.0'
+    implementation project(':krop')
+
+    // Debug & Test
+    debugImplementation 'com.github.chuckerteam.chucker:library:4.3.1'
+    releaseImplementation 'com.github.chuckerteam.chucker:library-no-op:4.3.1'
+    testImplementation 'junit:junit:4.13.2'
+}

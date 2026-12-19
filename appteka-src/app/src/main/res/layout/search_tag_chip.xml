@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+    One tag on offer — in the row next to the query or in the popular
+    tags of the placeholder. Not checkable: a tap applies the tag right
+    away, so there is no state between offered and applied.
+-->
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.Material3.Chip.Suggestion"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:checkable="false"
+    tools:text="file manager" />

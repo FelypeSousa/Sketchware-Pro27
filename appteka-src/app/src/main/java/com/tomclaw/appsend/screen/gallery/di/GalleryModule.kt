@@ -1,0 +1,91 @@
+package com.tomclaw.appsend.screen.gallery.di
+
+import android.content.Context
+import android.os.Bundle
+import com.tomclaw.appsend.core.StreamsProvider
+import com.tomclaw.appsend.screen.gallery.GalleryInteractor
+import com.tomclaw.appsend.screen.gallery.GalleryInteractorImpl
+import com.tomclaw.appsend.screen.gallery.GalleryItem
+import com.tomclaw.appsend.screen.gallery.GalleryPresenter
+import com.tomclaw.appsend.screen.gallery.GalleryPresenterImpl
+import com.tomclaw.appsend.screen.gallery.GalleryResourceProvider
+import com.tomclaw.appsend.screen.gallery.GalleryResourceProviderImpl
+import com.tomclaw.appsend.screen.gallery.adapter.image.ImageItemBlueprint
+import com.tomclaw.appsend.screen.gallery.adapter.image.ImageItemPresenter
+import com.tomclaw.appsend.util.PerActivity
+import com.tomclaw.appsend.util.SchedulersFactory
+import com.tomclaw.appsend.util.adapter.AdapterPresenter
+import com.tomclaw.appsend.util.adapter.ItemBinder
+import com.tomclaw.appsend.util.adapter.ItemBlueprint
+import com.tomclaw.appsend.util.adapter.SimpleAdapterPresenter
+import dagger.Lazy
+import dagger.Module
+import dagger.Provides
+import dagger.multibindings.IntoSet
+import java.util.Locale
+
+@Module
+class GalleryModule(
+    private val context: Context,
+    private val items: List<GalleryItem>,
+    private val startIndex: Int,
+    private val state: Bundle?
+) {
+
+    @Provides
+    @PerActivity
+    internal fun providePresenter(
+        resourceProvider: GalleryResourceProvider,
+        adapterPresenter: Lazy<AdapterPresenter>,
+        interactor: GalleryInteractor,
+        schedulers: SchedulersFactory
+    ): GalleryPresenter = GalleryPresenterImpl(
+        items,
+        startIndex,
+        resourceProvider,
+        adapterPresenter,
+        interactor,
+        schedulers,
+        state
+    )
+
+    @Provides
+    @PerActivity
+    internal fun provideGalleryInteractor(
+        streamsProvider: StreamsProvider,
+        schedulers: SchedulersFactory,
+    ): GalleryInteractor = GalleryInteractorImpl(streamsProvider, schedulers)
+
+    @Provides
+    @PerActivity
+    internal fun provideAdapterPresenter(binder: ItemBinder): AdapterPresenter {
+        return SimpleAdapterPresenter(binder)
+    }
+
+    @Provides
+    @PerActivity
+    internal fun provideItemBinder(
+        blueprintSet: Set<@JvmSuppressWildcards ItemBlueprint<*, *>>
+    ): ItemBinder {
+        return ItemBinder.Builder().apply {
+            blueprintSet.forEach { registerItem(it) }
+        }.build()
+    }
+
+    @Provides
+    @IntoSet
+    @PerActivity
+    internal fun provideImageItemBlueprint(
+        presenter: ImageItemPresenter
+    ): ItemBlueprint<*, *> = ImageItemBlueprint(presenter)
+
+    @Provides
+    @PerActivity
+    internal fun provideImageItemPresenter() = ImageItemPresenter()
+
+    @Provides
+    @PerActivity
+    internal fun provideGalleryResourceProvider(locale: Locale): GalleryResourceProvider =
+        GalleryResourceProviderImpl(context.resources, locale)
+
+}
