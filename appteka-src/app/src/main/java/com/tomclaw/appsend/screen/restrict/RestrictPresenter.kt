@@ -52,6 +52,7 @@ class RestrictPresenterImpl(
     override fun attachView(view: RestrictView) {
         this.view = view
         view.setDescription(resourceProvider.description())
+        view.setReasonHint(resourceProvider.reasonHint())
         view.setSubmitLabel(resourceProvider.submitLabel())
         view.setWarning(resourceProvider.warning())
         view.setComment(comment)
@@ -105,7 +106,11 @@ class RestrictPresenterImpl(
     // catalog says that reason is meaningless without one.
     private fun bindSubmitState() {
         val picked = reason
-        val ready = picked != null && (!picked.requiresComment || comment.isNotBlank())
+        val ready = if (!interactor.reasonRequired) {
+            picked == null || !picked.requiresComment || comment.isNotBlank()
+        } else {
+            picked != null && (!picked.requiresComment || comment.isNotBlank())
+        }
         view?.setSubmitEnabled(ready)
     }
 
@@ -117,11 +122,18 @@ class RestrictPresenterImpl(
             .subscribe(
                 { reasons = it },
                 { ex ->
-                    ex.filterCapabilityErrors(
-                        authError = { view?.showUnauthorizedError() },
-                        capabilityDenied = { cap -> view?.showCapabilityDenied(cap) },
-                        other = { view?.showFailed() },
-                    )
+                    // The reason catalog is moderator-scoped; an author
+                    // unpublishing their own app may not read it and
+                    // does not need it — never block them on it.
+                    if (interactor.reasonRequired) {
+                        ex.filterCapabilityErrors(
+                            authError = { view?.showUnauthorizedError() },
+                            capabilityDenied = { cap -> view?.showCapabilityDenied(cap) },
+                            other = { view?.showFailed() },
+                        )
+                    } else {
+                        bindSubmitState()
+                    }
                 }
             )
     }
@@ -135,9 +147,10 @@ class RestrictPresenterImpl(
     }
 
     private fun onSubmitClicked() {
-        val picked = reason ?: return
+        val picked = reason
+        if (interactor.reasonRequired && picked == null) return
         view?.showProgress()
-        subscriptions += interactor.submit(appId, picked.code, comment.trim())
+        subscriptions += interactor.submit(appId, picked?.code ?: 0, comment.trim())
             .observeOn(schedulers.mainThread())
             .retryWhenNonAuthErrors()
             .doAfterTerminate { view?.showContent() }

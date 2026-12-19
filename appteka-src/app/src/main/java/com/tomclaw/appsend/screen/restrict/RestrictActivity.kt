@@ -3,6 +3,7 @@ package com.tomclaw.appsend.screen.restrict
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.appComponent
@@ -25,11 +26,13 @@ class RestrictActivity : AppCompatActivity(), RestrictRouter {
     @Inject
     lateinit var resourceProvider: RestrictResourceProvider
 
+    private var mode: RestrictMode = RestrictMode.UNPUBLISH
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val appId = intent.getStringExtra(EXTRA_APP_ID)
             ?: throw IllegalArgumentException("App ID must be provided")
         val label = intent.getStringExtra(EXTRA_LABEL).orEmpty()
-        val mode = RestrictMode.valueOf(
+        mode = RestrictMode.valueOf(
             intent.getStringExtra(EXTRA_MODE) ?: RestrictMode.UNPUBLISH.name
         )
 
@@ -70,6 +73,14 @@ class RestrictActivity : AppCompatActivity(), RestrictRouter {
         val result = when (success) {
             true -> RESULT_OK
             else -> RESULT_CANCELED
+        }
+        if (success) {
+            Toast.makeText(
+                this,
+                if (mode == RestrictMode.UNPUBLISH) R.string.unpublish_success
+                else R.string.restrict_block_success,
+                Toast.LENGTH_LONG
+            ).show()
         }
         setResult(result)
         finish()

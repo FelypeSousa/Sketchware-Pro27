@@ -20,6 +20,10 @@ import java.util.Locale
  */
 interface RestrictInteractor {
 
+    /** Blocking always needs a reason; an author unpublishing their
+     * own app owes no explanation, so there it is optional. */
+    val reasonRequired: Boolean
+
     fun reasons(): Single<List<RejectionReason>>
 
     fun submit(appId: String, reasonCode: Int, comment: String): Observable<RestrictResponse>
@@ -32,6 +36,8 @@ class UnlinkInteractorImpl(
     private val locale: Locale,
     private val schedulers: SchedulersFactory,
 ) : RestrictInteractor {
+
+    override val reasonRequired: Boolean = true
 
     override fun reasons(): Single<List<RejectionReason>> = api
         .getRejectionReasons(locale = locale.language, scope = SCOPE_BLOCK)
@@ -57,6 +63,8 @@ class UnpublishInteractorImpl(
     private val schedulers: SchedulersFactory,
 ) : RestrictInteractor {
 
+    override val reasonRequired: Boolean = false
+
     override fun reasons(): Single<List<RejectionReason>> = api
         .getRejectionReasons(locale = locale.language, scope = SCOPE_UNPUBLISH)
         .map { it.result.reasons }
@@ -67,7 +75,7 @@ class UnpublishInteractorImpl(
         reasonCode: Int,
         comment: String,
     ): Observable<RestrictResponse> = api
-        .unpublish(appId = appId, reasonCode = reasonCode, comment = comment)
+        .unpublish(appId = appId, reasonCode = if (reasonCode > 0) reasonCode.toString() else "", comment = comment)
         .map { it.result }
         .toObservable()
         .subscribeOn(schedulers.io())

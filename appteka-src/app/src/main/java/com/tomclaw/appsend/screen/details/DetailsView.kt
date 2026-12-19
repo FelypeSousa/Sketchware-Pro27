@@ -8,6 +8,7 @@ import android.text.method.ScrollingMovementMethod
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -63,6 +64,8 @@ interface DetailsView {
     fun hideAIReview()
 
     fun showSnackbar(text: String)
+
+    fun showToast(text: String)
 
     fun showMenu(
         isFavorite: Boolean,
@@ -505,6 +508,10 @@ class DetailsViewImpl(
         Snackbar.make(recycler, text, Snackbar.LENGTH_SHORT).show()
     }
 
+    override fun showToast(text: String) {
+        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+    }
+
     override fun showMenu(
         isFavorite: Boolean,
         canEdit: Boolean,
@@ -671,10 +678,10 @@ class DetailsViewImpl(
         dialog = MaterialAlertDialogBuilder(context)
             .setTitle(context.resources.getString(R.string.delete_app_title))
             .setMessage(context.resources.getString(R.string.delete_app_message))
-            .setNegativeButton(R.string.yes) { _, _ ->
+            .setPositiveButton(R.string.delete_app_confirm) { _, _ ->
                 deleteRelay.accept(true)
             }
-            .setPositiveButton(R.string.no, null)
+            .setNegativeButton(R.string.cancel, null)
             .create()
         dialog?.show()
     }

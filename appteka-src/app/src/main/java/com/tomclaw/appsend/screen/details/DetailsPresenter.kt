@@ -661,12 +661,35 @@ class DetailsPresenterImpl(
             }
             .subscribe(
                 { onApplicationDeletedFromStore() },
-                { onActionError(it) }
+                { onDeleteError(it) }
             )
     }
 
     private fun onApplicationDeletedFromStore() {
+        view?.showToast(resourceProvider.deleteSuccess())
         router?.leaveScreen()
+    }
+
+    private fun onDeleteError(ex: Throwable) {
+        bananalytics.leaveBreadcrumb("Delete error: ${ex.message}", BreadcrumbCategory.ERROR)
+        bananalytics.trackException(ex, mapOf("screen" to "details", "appId" to appId.orEmpty()))
+        ex.filterCapabilityErrors(
+            authError = {
+                view?.showContent()
+                bindDetails()
+                view?.showUnauthorizedError()
+            },
+            capabilityDenied = { cap ->
+                view?.showContent()
+                bindDetails()
+                view?.showCapabilityDenied(cap)
+            },
+            other = {
+                view?.showContent()
+                bindDetails()
+                view?.showSnackbar(resourceProvider.deleteFailed())
+            },
+        )
     }
 
     private fun onLoadingError(ex: Throwable) {

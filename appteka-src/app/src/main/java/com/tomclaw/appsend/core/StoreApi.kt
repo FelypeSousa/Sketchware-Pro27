@@ -475,7 +475,7 @@ interface StoreApi {
     @POST("1/app/unpublish")
     fun unpublish(
         @Field("app_id") appId: String,
-        @Field("reason_code") reasonCode: Int,
+        @Field("reason_code") reasonCode: String,
         @Field("comment") comment: String,
     ): Single<StoreResponse<RestrictResponse>>
 

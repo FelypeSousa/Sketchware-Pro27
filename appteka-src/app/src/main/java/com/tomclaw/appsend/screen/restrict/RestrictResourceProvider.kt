@@ -14,6 +14,8 @@ interface RestrictResourceProvider {
 
     fun description(): String
 
+    fun reasonHint(): String
+
     fun submitLabel(): String
 
     /** Shown under the button, or null when there is nothing to warn about. */
@@ -31,6 +33,9 @@ class UnlinkResourceProvider(
     override fun description(): String =
         resources.getString(R.string.restrict_block_description)
 
+    override fun reasonHint(): String =
+        resources.getString(R.string.restrict_reason_hint)
+
     override fun submitLabel(): String = resources.getString(R.string.unlink_file)
 
     override fun warning(): String = resources.getString(R.string.restrict_block_warning)
@@ -46,6 +51,9 @@ class UnpublishResourceProvider(
 
     override fun description(): String =
         resources.getString(R.string.restrict_unpublish_description)
+
+    override fun reasonHint(): String =
+        resources.getString(R.string.restrict_reason_optional_hint)
 
     override fun submitLabel(): String = resources.getString(R.string.unpublish_file)
 

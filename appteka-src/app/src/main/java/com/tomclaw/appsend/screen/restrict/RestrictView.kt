@@ -34,6 +34,8 @@ interface RestrictView {
 
     fun setDescription(text: String)
 
+    fun setReasonHint(text: String)
+
     fun setReason(text: String?)
 
     fun setComment(text: String)
@@ -124,6 +126,10 @@ class RestrictViewImpl(
 
     override fun setDescription(text: String) {
         descriptionView.text = text
+    }
+
+    override fun setReasonHint(text: String) {
+        reasonLayout.hint = text
     }
 
     override fun setReason(text: String?) {

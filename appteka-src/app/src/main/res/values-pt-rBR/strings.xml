@@ -206,6 +206,12 @@
     <string name="unpublish_of">Remover da publicação %s</string>
     <string name="delete_app_title">Excluir da loja</string>
     <string name="delete_app_message">Tem certeza de que deseja excluir este aplicativo da Appteka Store? Esta ação não pode ser desfeita.</string>
+    <string name="delete_app_confirm">Excluir</string>
+    <string name="delete_app_success">Aplicativo excluído da loja</string>
+    <string name="delete_app_failed">Não foi possível excluir o aplicativo. Confira a conexão e tente de novo.</string>
+    <string name="unpublish_success">Publicação removida</string>
+    <string name="restrict_block_success">Aplicativo bloqueado</string>
+    <string name="restrict_reason_optional_hint">Motivo (opcional)</string>
     <string name="delete_from_store">Excluir da loja</string>
     <string name="eliminate_user">Eliminar</string>
     <string name="eliminate_user_title">Eliminar usuário</string>
@@ -588,7 +594,7 @@
     <string name="restrict_reason_hint">Motivo</string>
     <string name="restrict_comment_hint">Comentário para o autor (opcional)</string>
     <string name="restrict_block_description">O motivo é mostrado ao autor na página do aplicativo. O bloqueio é permanente.</string>
-    <string name="restrict_unpublish_description">O motivo é mostrado ao autor na página do aplicativo. O autor pode corrigir o aplicativo e enviá-lo para moderação novamente.</string>
+    <string name="restrict_unpublish_description">O aplicativo sai da loja e pode ser enviado para moderação de novo depois. O motivo é opcional quando você está removendo o seu próprio aplicativo.</string>
     <string name="restrict_block_warning">O aplicativo não pode ser restaurado após o bloqueio</string>
     <string name="unlinked_status_permanent">O aplicativo está bloqueado permanentemente e não pode ser restaurado</string>
     <string name="publish_app">Publicar</string>
@@ -604,5 +610,5 @@
     <string name="forge_updates">Atualizações da Appteka Forge</string>
     <string name="forge_updates_subtitle">O que mudou em cada versão</string>
     <string name="forge_upstream_credit">Baseado no Appteka (GPL v3), da TomClaw Software. A Appteka Forge é uma versão modificada, desenvolvida pelo Felipe.</string>
-    <string name="forge_updates_history">test.13 (23.0.11) — Redesign completo finalizado: telas restantes, diálogos e folhas; Sobre novo com este histórico; correção das barras de título em Notícias, Discussões e Perfil.\n\ntest.12 (23.0.10) — Publicar/editar, Configurações, Instalados, Notícias e Discussões no design Forge.\n\ntest.11 (23.0.9) — Tema global claro-laranja / escuro-laranja, Perfil, Busca e Login; acabou o aviso pedindo para atualizar o Appteka oficial.\n\ntest.10 (23.0.8) — Remoção do inspetor de rede Chucker.\n\ntest.9 (23.0.7) — Tela de detalhes nova, claro e escuro com laranja.\n\ntest.8 (23.0.6) — Loja nova.\n\ntest.7 (23.0.5) — Tela de abertura e suporte (e-mail, WhatsApp e link) nas fichas.\n\ntest.6 (23.0.4) — Chave de assinatura fixa: versão nova instala por cima da anterior.\n\ntest.5 — Correção do pedido de login ao publicar já estando logado.\n\ntest.4 — Instala do lado do Appteka oficial.\n\ntest.3 — Enviar nova versão já com capturas e descrição preenchidas.\n\ntest.2 — Lápis de editar nos seus aplicativos publicados.\n\ntest.1 — Primeira versão da Appteka Forge.</string>
+    <string name="forge_updates_history">test.14 (23.0.12) — Correção: remover da publicação (motivo opcional para o autor) e excluir da loja com confirmação e aviso claros.\ntest.13 (23.0.11) — Redesign completo finalizado: telas restantes, diálogos e folhas; Sobre novo com este histórico; correção das barras de título em Notícias, Discussões e Perfil.\n\ntest.12 (23.0.10) — Publicar/editar, Configurações, Instalados, Notícias e Discussões no design Forge.\n\ntest.11 (23.0.9) — Tema global claro-laranja / escuro-laranja, Perfil, Busca e Login; acabou o aviso pedindo para atualizar o Appteka oficial.\n\ntest.10 (23.0.8) — Remoção do inspetor de rede Chucker.\n\ntest.9 (23.0.7) — Tela de detalhes nova, claro e escuro com laranja.\n\ntest.8 (23.0.6) — Loja nova.\n\ntest.7 (23.0.5) — Tela de abertura e suporte (e-mail, WhatsApp e link) nas fichas.\n\ntest.6 (23.0.4) — Chave de assinatura fixa: versão nova instala por cima da anterior.\n\ntest.5 — Correção do pedido de login ao publicar já estando logado.\n\ntest.4 — Instala do lado do Appteka oficial.\n\ntest.3 — Enviar nova versão já com capturas e descrição preenchidas.\n\ntest.2 — Lápis de editar nos seus aplicativos publicados.\n\ntest.1 — Primeira versão da Appteka Forge.</string>
 </resources>

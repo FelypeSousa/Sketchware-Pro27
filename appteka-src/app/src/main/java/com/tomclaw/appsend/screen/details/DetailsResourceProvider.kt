@@ -47,6 +47,10 @@ interface DetailsResourceProvider {
 
     fun unpublishAction(): String
 
+    fun deleteSuccess(): String
+
+    fun deleteFailed(): String
+
     fun markedFavorite(): String
 
     fun unmarkedFavorite(): String
@@ -226,6 +230,14 @@ class DetailsResourceProviderImpl(
 
     override fun unpublishAction(): String {
         return resources.getString(R.string.unpublish_file)
+    }
+
+    override fun deleteSuccess(): String {
+        return resources.getString(R.string.delete_app_success)
+    }
+
+    override fun deleteFailed(): String {
+        return resources.getString(R.string.delete_app_failed)
     }
 
     override fun markedFavorite(): String {
