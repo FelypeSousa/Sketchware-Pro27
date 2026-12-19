@@ -14,7 +14,7 @@
         android:layout_gravity="center_vertical"
         android:clickable="true"
         android:focusable="true"
-        app:cardCornerRadius="12dp"
+        app:cardCornerRadius="18dp"
         app:strokeColor="?attr/colorOutlineVariant"
         app:strokeWidth="1dp">
 

@@ -15,7 +15,7 @@
         <item name="colorPrimary">@color/primary_color</item>
         <item name="colorOnPrimary">@android:color/white</item>
         <item name="colorPrimaryContainer">@color/primary_container_dark</item>
-        <item name="colorOnPrimaryContainer">@color/primary_color</item>
+        <item name="colorOnPrimaryContainer">#FFD9B8</item>
 
         <item name="colorSecondary">@color/accent_color</item>
         <item name="colorOnSecondary">@android:color/white</item>

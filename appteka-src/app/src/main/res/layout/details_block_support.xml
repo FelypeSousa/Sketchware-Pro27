@@ -4,8 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
     android:paddingBottom="16dp">
 
     <TextView
@@ -16,7 +16,7 @@
         android:paddingBottom="8dp"
         android:text="@string/support_title"
         android:textColor="?attr/text_primary_color"
-        android:textSize="16sp" />
+        android:textSize="20sp" />
 
     <LinearLayout
         android:id="@+id/support_email_row"

@@ -4,13 +4,17 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?selectableItemBackground"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="12dp"
+    android:layout_marginEnd="16dp"
+    android:background="@drawable/bg_forge_card"
     android:clipToPadding="false"
+    android:minHeight="72dp"
     android:orientation="vertical"
-    android:paddingStart="20dp"
-    android:paddingTop="16dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="16dp">
+    android:paddingStart="16dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -40,14 +44,14 @@
                     android:paddingEnd="6dp"
                     android:text="@string/discuss_app"
                     android:textColor="?text_primary_color"
-                    android:textSize="16sp" />
+                    android:textSize="18sp" />
 
                 <TextView
                     android:id="@+id/msg_count"
                     android:layout_width="wrap_content"
                     android:layout_height="18sp"
                     android:background="@drawable/round_grey_back"
-                    android:backgroundTint="?colorPrimary"
+                    android:backgroundTint="@color/forge_orange"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center"
                     android:includeFontPadding="false"
@@ -65,7 +69,7 @@
                     android:layout_width="8dp"
                     android:layout_height="8dp"
                     android:src="@drawable/round_grey_back"
-                    app:tint="?colorPrimary" />
+                    app:tint="@color/forge_orange" />
 
             </LinearLayout>
 
@@ -76,7 +80,7 @@
                 android:paddingTop="2dp"
                 android:text="@string/discuss_description"
                 android:textColor="?text_secondary_color"
-                android:textSize="12sp" />
+                android:textSize="14sp" />
 
         </LinearLayout>
 

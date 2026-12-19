@@ -4,9 +4,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="12dp"
+    android:layout_marginStart="16dp"
     android:layout_marginTop="12dp"
-    android:layout_marginEnd="12dp"
+    android:layout_marginEnd="16dp"
     android:background="@drawable/bg_ai_note_card"
     android:orientation="vertical"
     android:paddingHorizontal="16dp"
@@ -35,7 +35,8 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/ai_note_block_title"
-            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textSize="20sp"
+            android:textStyle="bold"
             android:textColor="?attr/colorOnSurface" />
 
     </LinearLayout>
@@ -62,7 +63,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:indeterminate="true"
-            app:indicatorColor="#5B6CFF"
+            app:indicatorColor="@color/forge_orange"
             app:trackCornerRadius="4dp"
             app:trackThickness="4dp" />
 

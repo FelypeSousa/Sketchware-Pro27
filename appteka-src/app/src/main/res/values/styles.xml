@@ -3,8 +3,8 @@
 
     <color name="accent_color">#DA5100</color>
     <color name="forge_orange">#F96D00</color>
-    <color name="primary_color">#32A304</color>
-    <color name="primary_dark_color">#2A8A03</color>
+    <color name="primary_color">#F96D00</color>
+    <color name="primary_dark_color">#D95D00</color>
 
     <color name="badge_color">#f79406</color>
 
@@ -22,8 +22,8 @@
     <color name="permissions_container_dark_background">#051C13</color>
 
     <!-- Material 3 Primary Container colors - светло-зеленый для фона выбранных элементов -->
-    <color name="primary_container_light">#E8F5E9</color>
-    <color name="primary_container_dark">#1A3A1A</color>
+    <color name="primary_container_light">#FFE8D6</color>
+    <color name="primary_container_dark">#4A2400</color>
 
     <!-- Material 3 Secondary Container colors - светло-оранжевый для фона Bottom Navigation -->
     <color name="secondary_container_light">#FFF3E0</color>
@@ -111,7 +111,7 @@
         <item name="colorPrimary">@color/primary_color</item>
         <item name="colorOnPrimary">@android:color/white</item>
         <item name="colorPrimaryContainer">@color/primary_container_light</item>
-        <item name="colorOnPrimaryContainer">@color/primary_color</item>
+        <item name="colorOnPrimaryContainer">#7A3400</item>
 
         <item name="colorSecondary">@color/accent_color</item>
         <item name="colorOnSecondary">@android:color/white</item>

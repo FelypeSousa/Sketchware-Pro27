@@ -4,8 +4,9 @@
     android:id="@+id/uploader_container"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:background="@drawable/round_name_ripple"
-    android:backgroundTint="@color/primary_color"
+    android:background="@drawable/bg_forge_dev_chip"
+    android:minHeight="32dp"
+    android:gravity="center_vertical"
     android:orientation="horizontal">
 
     <include
@@ -20,10 +21,11 @@
         android:layout_gravity="center_vertical"
         android:fontFamily="sans-serif"
         android:includeFontPadding="false"
-        android:paddingStart="6dp"
-        android:paddingEnd="9dp"
-        android:textColor="?text_primary_color"
-        android:textSize="12sp"
+        android:paddingStart="8dp"
+        android:paddingEnd="12dp"
+        android:textColor="@color/forge_orange"
+        android:textSize="13sp"
+        android:textStyle="bold"
         tools:text="Crown" />
 
 </LinearLayout>
