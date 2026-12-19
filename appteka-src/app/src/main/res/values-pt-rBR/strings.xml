@@ -133,6 +133,10 @@
     <string name="exclusive_description">Aplicativo não disponível no Google Play</string>
     <string name="description">Descrição</string>
     <string name="edit_meta">Editar descrição</string>
+    <string name="edit_published_app">Editar aplicativo publicado</string>
+    <string name="edit_listing">Editar ficha</string>
+    <string name="send_new_version">Enviar nova versão</string>
+    <string name="view_app_status">Ver como está</string>
     <string name="ratings">Avaliações</string>
     <string name="load_files_error">Ocorreu um erro ao carregar os arquivos</string>
     <string name="error_rate_app">Falha ao enviar avaliações, tente novamente</string>

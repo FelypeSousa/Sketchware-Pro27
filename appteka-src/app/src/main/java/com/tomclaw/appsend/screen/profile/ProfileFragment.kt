@@ -123,9 +123,9 @@ class ProfileFragment : Fragment(), ProfilePresenter.ProfileRouter, HomeFragment
         outState.putParcelable(KEY_PRESENTER_STATE, ZipParcelable(presenter.saveState()))
     }
 
-    override fun openUserFilesScreen(userId: Int) {
+    override fun openUserFilesScreen(userId: Int, isOwnApps: Boolean) {
         val context = context ?: return
-        val intent = createUploadsActivityIntent(context, userId)
+        val intent = createUploadsActivityIntent(context, userId, isOwnApps)
         startActivity(intent)
     }
 

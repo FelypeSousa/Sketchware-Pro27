@@ -42,7 +42,7 @@ interface ProfilePresenter : ItemListener {
 
     interface ProfileRouter {
 
-        fun openUserFilesScreen(userId: Int)
+        fun openUserFilesScreen(userId: Int, isOwnApps: Boolean)
 
         fun openDetailsScreen(appId: String, label: String?)
 
@@ -178,7 +178,7 @@ class ProfilePresenterImpl(
     }
 
     override fun onUploadsClick(userId: Int) {
-        router?.openUserFilesScreen(userId)
+        router?.openUserFilesScreen(userId, isOwnApps = this.userId == null)
     }
 
     override fun onModerationClick() {

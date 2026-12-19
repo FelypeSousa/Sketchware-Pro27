@@ -27,4 +27,5 @@ class AppItem(
     var hasMore: Boolean = false,
     var hasError: Boolean = false,
     var hasProgress: Boolean = false,
+    val canEdit: Boolean = false,
 ) : Item, Parcelable

@@ -141,6 +141,7 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
         var moderation = false
         var finishOnly = false
         var openReview = false
+        var openEdit = false
 
         val data = intent.data
         if (data != null) {
@@ -157,6 +158,7 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
             packageName = intent.getStringExtra(EXTRA_PACKAGE)
             moderation = intent.getBooleanExtra(EXTRA_MODERATION, false)
             finishOnly = intent.getBooleanExtra(EXTRA_FINISH_ONLY, false)
+            openEdit = intent.getBooleanExtra(EXTRA_OPEN_EDIT, false) && savedInstanceState == null
         }
 
         if (appId == null && packageName == null) {
@@ -172,6 +174,7 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
                     moderation,
                     finishOnly,
                     openReview,
+                    openEdit,
                     this,
                     presenterState
                 )
@@ -391,6 +394,13 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
         invalidateDetailsResultLauncher.launch(intent)
     }
 
+    override fun openSendNewVersionScreen() {
+        // Pick the new APK; the upload flow recognizes the package and
+        // switches to edit mode, and the server validates ownership.
+        val intent = createUploadActivityIntent(this, null, null, null)
+        invalidateDetailsResultLauncher.launch(intent)
+    }
+
     override fun openUnpublishScreen(appId: String, label: String?) {
         val intent = createUnpublishActivityIntent(context = this, appId, label)
         invalidateDetailsResultLauncher.launch(intent)
@@ -535,17 +545,20 @@ fun createDetailsActivityIntent(
     label: String,
     moderation: Boolean = false,
     finishOnly: Boolean = false,
+    openEdit: Boolean = false,
 ): Intent = Intent(context, DetailsActivity::class.java)
     .putExtra(EXTRA_APP_ID, appId)
     .putExtra(EXTRA_PACKAGE, packageName)
     .putExtra(EXTRA_LABEL, label)
     .putExtra(EXTRA_MODERATION, moderation)
     .putExtra(EXTRA_FINISH_ONLY, finishOnly)
+    .putExtra(EXTRA_OPEN_EDIT, openEdit)
 
 private const val EXTRA_APP_ID = "app_id"
 private const val EXTRA_PACKAGE = "package_name"
 private const val EXTRA_LABEL = "label"
 private const val EXTRA_MODERATION = "moderation"
+private const val EXTRA_OPEN_EDIT = "open_edit"
 private const val EXTRA_FINISH_ONLY = "finishOnly"
 private const val KEY_PRESENTER_STATE = "presenter_state"
 private const val APK_MIME_TYPE = "application/vnd.android.package-archive"

@@ -34,6 +34,7 @@ import java.util.Locale
 class UploadsModule(
     private val context: Context,
     private val userId: Int,
+    private val isOwnApps: Boolean = false,
     private val state: Bundle?
 ) {
 
@@ -45,6 +46,7 @@ class UploadsModule(
         appConverter: AppConverter,
         schedulers: SchedulersFactory
     ): UploadsPresenter = UploadsPresenterImpl(
+        isOwnApps,
         interactor,
         adapterPresenter,
         appConverter,

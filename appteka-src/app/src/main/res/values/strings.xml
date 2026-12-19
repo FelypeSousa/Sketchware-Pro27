@@ -135,6 +135,10 @@
     <string name="exclusive_description">App not available in Google Play</string>
     <string name="description">Description</string>
     <string name="edit_meta">Edit Description</string>
+    <string name="edit_published_app">Edit published app</string>
+    <string name="edit_listing">Edit listing</string>
+    <string name="send_new_version">Send new version</string>
+    <string name="view_app_status">View app status</string>
     <string name="ratings">Ratings</string>
     <string name="load_files_error">An error occurred while loading files</string>
     <string name="error_rate_app">Failed to submit ratings, please try again</string>

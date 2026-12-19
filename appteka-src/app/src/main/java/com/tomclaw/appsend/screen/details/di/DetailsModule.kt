@@ -90,6 +90,7 @@ class DetailsModule(
     private val moderation: Boolean,
     private val finishOnly: Boolean,
     private val openReview: Boolean,
+    private val openEdit: Boolean = false,
     private val context: Context,
     private val state: Bundle?
 ) {
@@ -112,6 +113,7 @@ class DetailsModule(
         moderation,
         finishOnly,
         openReview,
+        openEdit,
         bananalytics,
         interactor,
         resourceProvider,

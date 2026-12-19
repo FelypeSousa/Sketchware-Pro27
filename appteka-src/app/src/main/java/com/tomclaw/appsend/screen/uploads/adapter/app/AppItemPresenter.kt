@@ -70,6 +70,8 @@ class AppItemPresenter(
         if (item.hasError) view.showError() else view.hideError()
         view.setOnClickListener { listener.onItemClick(item) }
         view.setOnRetryListener { listener.onRetryClick(item) }
+        view.setEditVisible(item.canEdit)
+        view.setOnEditListener { listener.onEditClick(item) }
     }
 
 }

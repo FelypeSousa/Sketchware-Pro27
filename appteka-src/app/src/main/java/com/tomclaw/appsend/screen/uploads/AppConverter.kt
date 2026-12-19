@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 
 interface AppConverter {
 
-    fun convert(appEntity: AppEntity): AppItem
+    fun convert(appEntity: AppEntity, canEdit: Boolean = false): AppItem
 
 }
 
@@ -24,7 +24,7 @@ class AppConverterImpl(
 
     private var id: Long = 1
 
-    override fun convert(appEntity: AppEntity): AppItem {
+    override fun convert(appEntity: AppEntity, canEdit: Boolean): AppItem {
         val installedVersionCode = packageObserver.pickInstalledVersionCode(appEntity.packageName)
         val isAbiCompatible = appEntity.abi?.let { abiResourceProvider.checkCompatibility(it) } ?: true
         return AppItem(
@@ -45,7 +45,8 @@ class AppConverterImpl(
             isInstalled = installedVersionCode != NOT_INSTALLED,
             isUpdatable = installedVersionCode < appEntity.verCode,
             isNew = (TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis()) - appEntity.time) <
-                    TimeUnit.DAYS.toSeconds(1)
+                    TimeUnit.DAYS.toSeconds(1),
+            canEdit = canEdit
         )
     }
 

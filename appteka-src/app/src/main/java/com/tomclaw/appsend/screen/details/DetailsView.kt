@@ -115,6 +115,8 @@ interface DetailsView {
 
     fun editClicks(): Observable<Unit>
 
+    fun sendNewVersionClicks(): Observable<Unit>
+
     fun unpublishClicks(): Observable<Unit>
 
     fun unlinkClicks(): Observable<Unit>
@@ -190,6 +192,7 @@ class DetailsViewImpl(
     private val refreshRelay = PublishRelay.create<Unit>()
     private val shareRelay = PublishRelay.create<Unit>()
     private val editRelay = PublishRelay.create<Unit>()
+    private val sendNewVersionRelay = PublishRelay.create<Unit>()
     private val unpublishRelay = PublishRelay.create<Unit>()
     private val unlinkRelay = PublishRelay.create<Unit>()
     private val deleteRelay = PublishRelay.create<Boolean>()
@@ -219,7 +222,7 @@ class DetailsViewImpl(
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.share -> shareRelay.accept(Unit)
-                R.id.edit_meta -> editRelay.accept(Unit)
+                R.id.edit_meta -> showEditOptionsDialog()
                 R.id.unpublish -> unpublishRelay.accept(Unit)
                 R.id.unlink -> unlinkRelay.accept(Unit)
                 R.id.delete -> deleteRelay.accept(false)
@@ -287,6 +290,43 @@ class DetailsViewImpl(
         }
         scroller.targetPosition = position
         layoutManager.startSmoothScroll(scroller)
+    }
+
+    private fun showEditOptionsDialog() {
+        // Visible pencil on a published app: same three options as the
+        // uploads list. Only reachable when the server capability
+        // allows editing this app (menu item is removed otherwise).
+        val bottomSheetDialog = BottomSheetDialog(context)
+        val sheetView = View.inflate(context, R.layout.bottom_sheet_actions, null)
+        val actionsRecycler: RecyclerView = sheetView.findViewById(R.id.actions_recycler)
+        val actions = listOf(
+            ActionItem(
+                ACTION_EDIT_LISTING,
+                context.getString(R.string.edit_listing),
+                R.drawable.ic_edit
+            ),
+            ActionItem(
+                ACTION_SEND_NEW_VERSION,
+                context.getString(R.string.send_new_version),
+                R.drawable.ic_cloud_upload
+            ),
+            ActionItem(
+                ACTION_VIEW_STATUS,
+                context.getString(R.string.view_app_status),
+                R.drawable.ic_info
+            )
+        )
+        actionsRecycler.layoutManager = LinearLayoutManager(context)
+        actionsRecycler.adapter = ActionsAdapter(actions) { actionId ->
+            bottomSheetDialog.dismiss()
+            when (actionId) {
+                ACTION_EDIT_LISTING -> editRelay.accept(Unit)
+                ACTION_SEND_NEW_VERSION -> sendNewVersionRelay.accept(Unit)
+                ACTION_VIEW_STATUS -> scrollToPosition(0)
+            }
+        }
+        bottomSheetDialog.setContentView(sheetView)
+        bottomSheetDialog.show()
     }
 
     override fun showVersionsDialog(items: List<VersionItem>) {
@@ -694,6 +734,8 @@ class DetailsViewImpl(
 
     override fun editClicks(): Observable<Unit> = editRelay
 
+    override fun sendNewVersionClicks(): Observable<Unit> = sendNewVersionRelay
+
     override fun unpublishClicks(): Observable<Unit> = unpublishRelay
 
     override fun unlinkClicks(): Observable<Unit> = unlinkRelay
@@ -734,3 +776,7 @@ private const val DURATION_MEDIUM = 300L
 private const val DURATION_SHORT = 150L
 private const val COLLAPSED_REASON_LINES = 3
 private const val EXPANDED_REASON_RATIO = 0.35f
+
+private const val ACTION_EDIT_LISTING = 1
+private const val ACTION_SEND_NEW_VERSION = 2
+private const val ACTION_VIEW_STATUS = 3

@@ -97,6 +97,8 @@ interface DetailsPresenter : ItemListener {
             size: Long,
         )
 
+        fun openSendNewVersionScreen()
+
         fun openUnpublishScreen(appId: String, label: String?)
 
         fun openUnlinkScreen(appId: String, label: String?)
@@ -138,6 +140,7 @@ class DetailsPresenterImpl(
     private val moderation: Boolean,
     private val finishOnly: Boolean,
     private var openReview: Boolean,
+    private var openEdit: Boolean = false,
     private val bananalytics: Bananalytics,
     private val interactor: DetailsInteractor,
     private val resourceProvider: DetailsResourceProvider,
@@ -191,17 +194,10 @@ class DetailsPresenterImpl(
             )
         }
         subscriptions += view.editClicks().subscribe {
-            appId?.let { appId ->
-                val info = details?.info ?: return@subscribe
-                router?.openEditMetaScreen(
-                    appId = appId,
-                    label = info.label,
-                    icon = info.icon,
-                    packageName = info.packageName,
-                    sha1 = info.sha1,
-                    size = info.size,
-                )
-            }
+            onEditMetaClick()
+        }
+        subscriptions += view.sendNewVersionClicks().subscribe {
+            router?.openSendNewVersionScreen()
         }
         subscriptions += view.unpublishClicks().subscribe {
             appId?.let { appId -> router?.openUnpublishScreen(appId, details?.info?.label) }
@@ -388,6 +384,12 @@ class DetailsPresenterImpl(
                         openReview = false
                         onRateClick(rating = 0f, review = null)
                     }
+                    if (openEdit) {
+                        openEdit = false
+                        if (isCapabilityAllowed(CapabilityAction.APP_EDIT_META)) {
+                            onEditMetaClick()
+                        }
+                    }
                 }, {}
             )
     }
@@ -410,6 +412,18 @@ class DetailsPresenterImpl(
         bindMenu()
 
         view?.contentUpdated()
+    }
+
+    private fun onEditMetaClick() {
+        val info = details?.info ?: return
+        router?.openEditMetaScreen(
+            appId = info.appId,
+            label = info.label,
+            icon = info.icon,
+            packageName = info.packageName,
+            sha1 = info.sha1,
+            size = info.size,
+        )
     }
 
     private fun bindMenu() {

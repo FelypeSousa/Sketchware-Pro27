@@ -35,6 +35,8 @@ interface UploadsPresenter : ItemListener {
 
         fun openAppScreen(appId: String, title: String)
 
+        fun openEditOptions(appId: String, title: String)
+
         fun leaveScreen()
 
     }
@@ -42,6 +44,7 @@ interface UploadsPresenter : ItemListener {
 }
 
 class UploadsPresenterImpl(
+    private val isOwnApps: Boolean,
     private val interactor: UploadsInteractor,
     private val adapterPresenter: Lazy<AdapterPresenter>,
     private val appConverter: AppConverter,
@@ -130,7 +133,7 @@ class UploadsPresenterImpl(
     private fun onLoaded(entities: List<AppEntity>) {
         isError = false
         val newItems = entities
-            .map { appConverter.convert(it) }
+            .map { appConverter.convert(it, canEdit = isOwnApps) }
             .toList()
             .apply { if (isNotEmpty()) last().hasMore = true }
         this.items = this.items
@@ -187,6 +190,12 @@ class UploadsPresenterImpl(
     override fun onItemClick(item: Item) {
         val app = items?.find { it.id == item.id } ?: return
         router?.openAppScreen(app.appId, app.title)
+    }
+
+    override fun onEditClick(item: Item) {
+        val app = items?.find { it.id == item.id } ?: return
+        if (!app.canEdit) return
+        router?.openEditOptions(app.appId, app.title)
     }
 
     override fun onRetryClick(item: Item) {

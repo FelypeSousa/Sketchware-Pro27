@@ -59,6 +59,10 @@ interface AppItemView : ItemView {
 
     fun setOnRetryListener(listener: (() -> Unit)?)
 
+    fun setEditVisible(visible: Boolean)
+
+    fun setOnEditListener(listener: (() -> Unit)?)
+
 }
 
 class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
@@ -82,9 +86,11 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
     private val categoryIcon: ImageView = view.findViewById(R.id.app_category_icon)
     private val error: View = view.findViewById(R.id.error_view)
     private val retryButton: View = view.findViewById(R.id.button_retry)
+    private val editButton: View = view.findViewById(R.id.app_edit)
 
     private var clickListener: (() -> Unit)? = null
     private var retryListener: (() -> Unit)? = null
+    private var editListener: (() -> Unit)? = null
 
     // Resolved once: secondary text colour comes from the active theme
     // (?text_secondary_color), the error tint is a fixed brand colour
@@ -100,6 +106,7 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
     init {
         view.setOnClickListener { clickListener?.invoke() }
         retryButton.setOnClickListener { retryListener?.invoke() }
+        editButton.setOnClickListener { editListener?.invoke() }
     }
 
     override fun setIcon(url: String?) {
@@ -206,9 +213,18 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
         this.retryListener = listener
     }
 
+    override fun setEditVisible(visible: Boolean) {
+        editButton.visibility = if (visible) VISIBLE else GONE
+    }
+
+    override fun setOnEditListener(listener: (() -> Unit)?) {
+        this.editListener = listener
+    }
+
     override fun onUnbind() {
         this.clickListener = null
         this.retryListener = null
+        this.editListener = null
     }
 
 }

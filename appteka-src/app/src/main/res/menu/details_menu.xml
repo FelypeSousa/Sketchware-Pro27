@@ -26,9 +26,9 @@
     <item
         android:id="@+id/edit_meta"
         android:icon="@drawable/ic_edit"
-        android:title="@string/edit_meta"
+        android:title="@string/edit_published_app"
         app:iconTint="?android:textColorPrimary"
-        app:showAsAction="never" />
+        app:showAsAction="ifRoom" />
     <item
         android:id="@+id/unpublish"
         android:icon="@drawable/ic_delete"
