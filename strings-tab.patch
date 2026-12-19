@@ -12945,7 +12945,7 @@ index 4a2590182..c81917ef0 100644
          layoutContainer.removeAllViews();
      }
 diff --git a/app/src/main/java/com/besome/sketch/export/ExportProjectActivity.java b/app/src/main/java/com/besome/sketch/export/ExportProjectActivity.java
-index a2deeef59..e397a6677 100644
+index a2deeef59..5fc7ffde0 100644
 --- a/app/src/main/java/com/besome/sketch/export/ExportProjectActivity.java
 +++ b/app/src/main/java/com/besome/sketch/export/ExportProjectActivity.java
 @@ -54,6 +54,8 @@ import mod.jbk.build.compiler.bundle.AppBundleCompiler;
@@ -13016,7 +13016,7 @@ index a2deeef59..e397a6677 100644
 +        TextView title = new TextView(this);
 +        title.setText(R.string.forge_protect_choose_format);
 +        title.setTextSize(18);
-+        title.setTextColor(forgeProtectThemeColor(com.google.android.material.R.attr.colorOnSurface));
++        title.setTextColor(forgeProtectThemeColor(R.attr.colorOnSurface));
 +        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
 +        content.addView(title);
 +
@@ -13024,7 +13024,7 @@ index a2deeef59..e397a6677 100644
 +        honestLimit.setText(R.string.forge_protect_honest_limit);
 +        honestLimit.setTextSize(13);
 +        honestLimit.setLineSpacing(0, 1.15f);
-+        honestLimit.setTextColor(forgeProtectThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
++        honestLimit.setTextColor(forgeProtectThemeColor(R.attr.colorOnSurfaceVariant));
 +        honestLimit.setPadding(0, forgeProtectDp(8), 0, forgeProtectDp(16));
 +        content.addView(honestLimit);
 +
@@ -13090,7 +13090,7 @@ index a2deeef59..e397a6677 100644
 +        ImageView icon = new ImageView(this);
 +        icon.setImageResource(iconResource);
 +        icon.setBackgroundResource(R.drawable.bg_forge_protect_option_icon);
-+        icon.setColorFilter(forgeProtectThemeColor(com.google.android.material.R.attr.colorPrimary));
++        icon.setColorFilter(forgeProtectThemeColor(R.attr.colorPrimary));
 +        int iconPadding = forgeProtectDp(11);
 +        icon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
 +        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -13107,13 +13107,13 @@ index a2deeef59..e397a6677 100644
 +        title.setText(titleResource);
 +        title.setTextSize(16);
 +        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-+        title.setTextColor(forgeProtectThemeColor(com.google.android.material.R.attr.colorOnSurface));
++        title.setTextColor(forgeProtectThemeColor(R.attr.colorOnSurface));
 +        texts.addView(title);
 +
 +        TextView subtitle = new TextView(this);
 +        subtitle.setText(subtitleResource);
 +        subtitle.setTextSize(13);
-+        subtitle.setTextColor(forgeProtectThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
++        subtitle.setTextColor(forgeProtectThemeColor(R.attr.colorOnSurfaceVariant));
 +        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
 +                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
 +        subtitleParams.topMargin = forgeProtectDp(2);
@@ -13123,7 +13123,7 @@ index a2deeef59..e397a6677 100644
 +
 +        ImageView chevron = new ImageView(this);
 +        chevron.setImageResource(R.drawable.ic_mtrl_chevron_right_24);
-+        chevron.setColorFilter(forgeProtectThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
++        chevron.setColorFilter(forgeProtectThemeColor(R.attr.colorOnSurfaceVariant));
 +        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
 +        card.addView(chevron, new LinearLayout.LayoutParams(forgeProtectDp(24), forgeProtectDp(24)));
 +
