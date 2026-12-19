@@ -106,14 +106,13 @@
         <!-- Forge official design system (light orange / dark orange).
              Every component below inherits these, so all screens share
              the same shapes, pills, cards, dialogs and sheets. -->
-        <item name="colorBackground">@color/forge_bg</item>
+        <item name="android:colorBackground">@color/forge_bg</item>
         <item name="colorOnBackground">?attr/colorOnSurface</item>
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Forge.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Forge.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Forge.Large</item>
         <item name="materialButtonStyle">@style/ForgeButton</item>
         <item name="materialButtonOutlinedStyle">@style/ForgeButton.Outlined</item>
-        <item name="materialButtonTextStyle">@style/ForgeButton.Text</item>
         <item name="materialButtonElevatedStyle">@style/ForgeButton.Elevated</item>
         <item name="materialButtonTonalStyle">@style/ForgeButton.Tonal</item>
         <item name="chipStyle">@style/ForgeChip</item>
@@ -124,6 +123,8 @@
         <item name="bottomSheetStyle">@style/BottomSheetStyle</item>
         <item name="materialAlertDialogTheme">@style/ForgeAlertDialog</item>
         <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="snackbarTextViewStyle">@style/ForgeSnackbarText</item>
+        <item name="snackbarButtonStyle">@style/ForgeSnackbarButton</item>
         <item name="popupMenuStyle">@style/ForgePopupMenu</item>
         <item name="listPopupWindowStyle">@style/ForgeListPopupWindow</item>
         <item name="toolbarStyle">@style/ForgeToolbar</item>

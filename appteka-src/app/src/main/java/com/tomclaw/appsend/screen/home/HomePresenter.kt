@@ -97,7 +97,14 @@ class HomePresenterImpl(
     private var startupLoaded: Boolean = state?.getBoolean(KEY_STARTUP_LOADED) == true
     private var unread: Int = state?.getInt(KEY_UNREAD) ?: 0
     private var feed: Int = state?.getInt(KEY_FEED) ?: 0
-    private var update: AppEntity? = state?.getParcelableCompat(KEY_UPDATE, AppEntity::class.java)
+    // Forge build: never restore or show the official Appteka update
+    // prompt. The server sends `update` by comparing our versionCode
+    // with the official build, but this app has a different package
+    // (com.felipe.forgestore) and signature, so that update can never
+    // install over it and the banner would ask forever. Forge updates
+    // arrive as signed Forge builds instead. Installed-apps update
+    // checking for other apps is unaffected.
+    private var update: AppEntity? = null
     private var moderation: ModerationData? =
         state?.getParcelableCompat(KEY_MODERATION, ModerationData::class.java)
     private var status: StatusResponse? =
@@ -295,7 +302,7 @@ class HomePresenterImpl(
         startupLoaded = true
         unread = response.unread
         feed = response.feed
-        update = response.update
+        update = null // see above: official-update prompt suppressed in Forge build
         moderation = response.moderation
 
         moderationProvider.setModerationData(response.moderation)

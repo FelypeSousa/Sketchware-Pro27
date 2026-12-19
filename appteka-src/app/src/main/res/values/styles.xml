@@ -215,14 +215,13 @@
         <!-- Forge official design system (light orange / dark orange).
              Every component below inherits these, so all screens share
              the same shapes, pills, cards, dialogs and sheets. -->
-        <item name="colorBackground">@color/forge_bg</item>
+        <item name="android:colorBackground">@color/forge_bg</item>
         <item name="colorOnBackground">?attr/colorOnSurface</item>
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Forge.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Forge.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Forge.Large</item>
         <item name="materialButtonStyle">@style/ForgeButton</item>
         <item name="materialButtonOutlinedStyle">@style/ForgeButton.Outlined</item>
-        <item name="materialButtonTextStyle">@style/ForgeButton.Text</item>
         <item name="materialButtonElevatedStyle">@style/ForgeButton.Elevated</item>
         <item name="materialButtonTonalStyle">@style/ForgeButton.Tonal</item>
         <item name="chipStyle">@style/ForgeChip</item>
@@ -233,6 +232,8 @@
         <item name="bottomSheetStyle">@style/BottomSheetStyle</item>
         <item name="materialAlertDialogTheme">@style/ForgeAlertDialog</item>
         <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="snackbarTextViewStyle">@style/ForgeSnackbarText</item>
+        <item name="snackbarButtonStyle">@style/ForgeSnackbarButton</item>
         <item name="popupMenuStyle">@style/ForgePopupMenu</item>
         <item name="listPopupWindowStyle">@style/ForgeListPopupWindow</item>
         <item name="toolbarStyle">@style/ForgeToolbar</item>
@@ -590,16 +591,23 @@
     <style name="ForgeSnackbar" parent="Widget.Material3.Snackbar">
         <item name="backgroundTint">@color/forge_snackbar_bg</item>
         <item name="android:textColor">@color/forge_snackbar_text</item>
-        <item name="actionTextColor">@color/forge_snackbar_action</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Medium</item>
         <item name="elevation">4dp</item>
+    </style>
+
+    <style name="ForgeSnackbarText" parent="Widget.Material3.Snackbar.TextView">
+        <item name="android:textColor">@color/forge_snackbar_text</item>
+    </style>
+    <style name="ForgeSnackbarButton" parent="Widget.Material3.Button.TextButton.Snackbar">
+        <item name="android:textColor">@color/forge_snackbar_action</item>
+        <item name="android:textAllCaps">false</item>
     </style>
 
     <style name="ForgePopupMenu" parent="Widget.Material3.PopupMenu">
         <item name="android:popupBackground">@drawable/bg_forge_popup</item>
         <item name="android:popupElevation">6dp</item>
     </style>
-    <style name="ForgeListPopupWindow" parent="Widget.Material3.ListPopupWindow">
+    <style name="ForgeListPopupWindow" parent="Widget.AppCompat.ListPopupWindow">
         <item name="android:popupBackground">@drawable/bg_forge_popup</item>
         <item name="android:popupElevation">6dp</item>
     </style>
