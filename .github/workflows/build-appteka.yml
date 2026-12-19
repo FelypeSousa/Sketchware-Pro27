@@ -1,0 +1,102 @@
+name: Build Appteka 23.0 debug APK
+permissions:
+  contents: write
+on:
+  push:
+    branches: [appteka-build]
+    paths:
+      - 'appteka-src/**'
+      - '.github/workflows/build-appteka.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: build-appteka
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: appteka-src
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK platform 37
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-37.1" "build-tools;37.0.0" || \
+          sdkmanager "platforms;android-37.2" "build-tools;37.0.0" || true
+          ls "$ANDROID_HOME/platforms" || true
+
+      - name: Restore binary resources from upstream v23.0
+        run: |
+          set -euo pipefail
+          BASE="https://raw.githubusercontent.com/solkin/appteka-android/v23.0"
+          FILES="
+          app/src/main/assets/topic_common_qna.png
+          app/src/main/ic_launcher-playstore.png
+          app/src/main/ic_launcher-web.png
+          app/src/main/res/drawable-hdpi/ic_star_black_18dp.png
+          app/src/main/res/drawable-hdpi/ic_star_grey600_18dp.png
+          app/src/main/res/drawable-nodpi/app_placeholder.png
+          app/src/main/res/drawable-xhdpi/ic_star_black_18dp.png
+          app/src/main/res/drawable-xhdpi/ic_star_grey600_18dp.png
+          app/src/main/res/drawable-xxhdpi/ic_star_black_18dp.png
+          app/src/main/res/drawable-xxhdpi/ic_star_grey600_18dp.png
+          app/src/main/res/drawable-xxxhdpi/ic_star_black_18dp.png
+          app/src/main/res/drawable-xxxhdpi/ic_star_grey600_18dp.png
+          app/src/main/res/mipmap-hdpi/ic_launcher.png
+          app/src/main/res/mipmap-mdpi/ic_launcher.png
+          app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          gradle/wrapper/gradle-wrapper.jar
+          "
+          for f in $FILES; do
+            mkdir -p "$(dirname "$f")"
+            curl -fsSL --retry 3 "$BASE/$f" -o "$f"
+            case "$f" in
+              *.png)
+                magic=$(head -c4 "$f" | od -An -tx1 | tr -d ' \n')
+                [ "$magic" = "89504e47" ] || { echo "Not a PNG: $f ($magic)"; exit 1; } ;;
+              *.jar)
+                magic=$(head -c2 "$f")
+                [ "$magic" = "PK" ] || { echo "Not a jar: $f"; exit 1; } ;;
+            esac
+            echo "restored $f $(stat -c%s "$f") bytes"
+          done
+
+      - name: Build debug APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Publish APK to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1)
+          [ -n "$apk" ] || { echo "APK not found"; find app/build/outputs -type f; exit 1; }
+          cp "$apk" Appteka.test.1.apk
+          ls -lh Appteka.test.1.apk
+          gh release create appteka-23.0-debug Appteka.test.1.apk \
+            --target appteka-build \
+            --title "Appteka 23.0 debug build" \
+            --notes "Debug-signed build of Appteka 23.0 (GPL v3), source from solkin/appteka-android v23.0, built from the appteka-build branch. Debug signature: will not install over the official Appteka." \
+            || gh release upload appteka-23.0-debug Appteka.test.1.apk --clobber
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: appteka-23.0-debug-apk
+          path: appteka-src/Appteka.test.1.apk
+          if-no-files-found: error
