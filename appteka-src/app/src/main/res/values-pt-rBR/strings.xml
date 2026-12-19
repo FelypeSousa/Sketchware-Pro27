@@ -570,6 +570,7 @@
     <string name="content_filter_active">Oculto: %1$s</string>
     <string name="search_add_tag">Tag “%1$s”</string>
     <string name="search_more_tags">Mais</string>
+    <string name="splash_tagline">Sua loja de aplicativos</string>
 
     <!-- Takedown reasons shown to an app's author. -->
     <string name="restrict_reason_hint">Motivo</string>

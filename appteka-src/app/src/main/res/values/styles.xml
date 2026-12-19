@@ -91,6 +91,8 @@
     <color name="abi_incompatible_color">#d63205</color>
 
     <!-- Surface colors for day/night -->
+    <color name="splash_background">#F5F5F5</color>
+
     <color name="surface_color_light">#FFFFFF</color>
     <color name="surface_color_dark">#0d0d0e</color>
     <color name="surface_container_light">#F5F5F5</color>
@@ -207,6 +209,11 @@
 
     <style name="AppSwitchPreference" parent="@style/Preference.SwitchPreferenceCompat.Material">
         <item name="widgetLayout">@layout/preference_material_switch</item>
+    </style>
+
+    <!-- Branded cold-start splash; window background matches the layout. -->
+    <style name="Theme.ApptekaForge.Splash" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash_window_background</item>
     </style>
 
     <!-- Forced dark theme for Gallery (independent from system day/night) -->

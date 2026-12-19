@@ -167,9 +167,10 @@
         </activity>
         <activity android:name=".screen.reviews.ReviewsActivity" />
         <activity
-            android:name=".screen.home.HomeActivity"
+            android:name=".screen.splash.SplashActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:theme="@style/Theme.ApptekaForge.Splash">
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
@@ -178,6 +179,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".screen.home.HomeActivity"
+            android:exported="true"
+            android:launchMode="singleTop" />
         <activity android:name=".screen.ratings.RatingsActivity" />
         <activity android:name=".screen.agreement.AgreementActivity" />
         <activity android:name=".screen.about.AboutActivity" />

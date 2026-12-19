@@ -609,6 +609,7 @@
     <string name="content_state_shown">Shown</string>
     <string name="content_state_hidden">Hidden</string>
 
+    <string name="splash_tagline">Your app store</string>
     <string name="content_flags_block_title">Content warnings</string>
     <string name="content_filter_active">Hidden: %1$s</string>
 </resources>
