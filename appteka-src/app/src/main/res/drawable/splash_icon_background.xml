@@ -14,7 +14,7 @@
         android:right="28dp">
         <shape android:shape="rectangle">
             <corners android:radius="3dp" />
-            <solid android:color="@color/accent_color" />
+            <solid android:color="@android:color/white" />
         </shape>
     </item>
 </layer-list>

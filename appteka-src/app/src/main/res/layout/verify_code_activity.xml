@@ -4,6 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/colorSurfaceContainer"
     android:fitsSystemWindows="true">
 
     <androidx.core.widget.NestedScrollView
@@ -15,12 +16,17 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_forge_card"
             android:clipToPadding="false"
             android:orientation="vertical"
             android:paddingStart="20dp"
-            android:paddingTop="3dp"
+            android:paddingTop="8dp"
             android:paddingEnd="20dp"
-            android:paddingBottom="16dp">
+            android:paddingBottom="20dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -62,7 +68,7 @@
                     android:hint="@string/verification_code_input"
                     android:inputType="textVisiblePassword"
                     android:maxLines="1"
-                    app:drawableTint="@color/grey_dark" />
+                    app:drawableTint="?attr/text_secondary_color" />
 
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -100,7 +106,7 @@
                         android:hint="@string/name_input"
                         android:inputType="textPersonName"
                         android:maxLines="1"
-                        app:drawableTint="@color/grey_dark" />
+                        app:drawableTint="?attr/text_secondary_color" />
 
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -109,9 +115,9 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/submit_button"
                 style="@style/MaterialButtonPrimary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="8dp"
                 android:text="@string/login_button"
                 />
 

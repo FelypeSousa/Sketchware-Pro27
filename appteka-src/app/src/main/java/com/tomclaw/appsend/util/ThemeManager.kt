@@ -16,6 +16,7 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
     private val activityFingerprints = HashMap<Activity, Long>()
 
     fun init() {
+        migrateToForgeOfficialTheme()
         migrateOldThemePreference()
         applyNightMode()
         app.registerActivityLifecycleCallbacks(this)
@@ -23,7 +24,7 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
 
     fun isDynamicColorsEnabled(): Boolean {
         val key = app.getString(R.string.pref_dynamic_colors)
-        return prefs.getBoolean(key, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+        return prefs.getBoolean(key, false)
     }
 
     fun getSeedColor(): Int = prefs.getInt(KEY_SEED_COLOR, DEFAULT_SEED_COLOR)
@@ -46,6 +47,22 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
             mode = AppCompatDelegate.MODE_NIGHT_AUTO_BATTERY
         }
         AppCompatDelegate.setDefaultNightMode(mode)
+    }
+
+    /**
+     * One-time move to the official Forge light-orange / dark-orange
+     * theme: wallpaper dynamic colors used to be on by default and
+     * tinted the orange away. The Settings switches stay available,
+     * so anyone can turn dynamic colors or a seed color back on.
+     */
+    private fun migrateToForgeOfficialTheme() {
+        if (!prefs.getBoolean(KEY_FORGE_OFFICIAL_THEME, false)) {
+            val dynamicKey = app.getString(R.string.pref_dynamic_colors)
+            prefs.edit()
+                .putBoolean(dynamicKey, false)
+                .putBoolean(KEY_FORGE_OFFICIAL_THEME, true)
+                .apply()
+        }
     }
 
     private fun migrateOldThemePreference() {
@@ -117,6 +134,7 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
 
     companion object {
         private const val KEY_SEED_COLOR = "seed_color"
-        const val DEFAULT_SEED_COLOR = 0xFF32A304.toInt()
+        private const val KEY_FORGE_OFFICIAL_THEME = "forge_official_theme_v1"
+        const val DEFAULT_SEED_COLOR = 0xFFF96D00.toInt()
     }
 }

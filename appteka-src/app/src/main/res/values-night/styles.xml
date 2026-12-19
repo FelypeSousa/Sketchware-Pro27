@@ -4,7 +4,7 @@
     <color name="splash_background">#0d0d0e</color>
 
     <!-- Night Theme Overrides for AppTheme -->
-    <style name="AppTheme" parent="Theme.Material3Expressive.DynamicColors.DayNight.NoActionBar">
+    <style name="AppTheme" parent="Theme.Material3Expressive.DayNight.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
@@ -34,30 +34,35 @@
 
         <item name="colorSurface">@color/surface_color_dark</item>
         <item name="colorOnSurface">@color/text_primary_color_dark</item>
-        <item name="colorSurfaceVariant">#49454F</item>
-        <item name="colorOnSurfaceVariant">#CAC4D0</item>
+        <item name="colorSurfaceVariant">#232324</item>
+        <item name="colorOnSurfaceVariant">#B8B8B8</item>
         <item name="colorSurfaceContainer">@color/surface_container_dark</item>
-        <item name="colorSurfaceContainerLow">#1E1E1E</item>
+        <item name="colorSurfaceContainerLow">?attr/colorSurface</item>
+        <item name="colorSurfaceContainerLowest">@color/forge_bg</item>
+        <item name="colorSurfaceContainerHigh">#232324</item>
+        <item name="colorSurfaceContainerHighest">#2B2B2C</item>
+        <item name="colorSurfaceDim">@color/forge_bg</item>
+        <item name="colorSurfaceBright">#232324</item>
 
-        <item name="colorOutline">#938F99</item>
-        <item name="colorOutlineVariant">#49454F</item>
+        <item name="colorOutline">#4A4A4B</item>
+        <item name="colorOutlineVariant">@color/forge_border</item>
 
         <!-- See the light theme: follows colorSurface so the status bar
              area and a resting app bar stay the same colour under
              dynamic colour. -->
-        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:windowBackground">@color/forge_bg</item>
 
         <item name="text_primary_color">@color/text_primary_color_dark</item>
-        <item name="text_secondary_color">#B1B1B1</item>
-        <item name="donate_card_background">#151515</item>
+        <item name="text_secondary_color">#B8B8B8</item>
+        <item name="donate_card_background">?attr/colorSurface</item>
 
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
 
         <item name="bottom_bar_background">@color/bottom_nav_background_dark</item>
 
-        <item name="toolbar_background">@color/surface_color_dark</item>
-        <item name="search_toolbar_background">@color/surface_color_dark</item>
+        <item name="toolbar_background">@color/forge_bg</item>
+        <item name="search_toolbar_background">@color/forge_bg</item>
 
         <item name="divider_color">@color/divider_dark</item>
 
@@ -66,8 +71,8 @@
         <item name="discuss_bubble_color">@color/discuss_bubble_color_dark</item>
         <item name="service_background">@drawable/service_background_dark</item>
 
-        <item name="rating_empty">#ff343434</item>
-        <item name="rating_fill">#ffa1a1a1</item>
+        <item name="rating_empty">#FF3A3A3B</item>
+        <item name="rating_fill">@color/forge_orange</item>
 
         <item name="five_stars">#ff366c4a</item>
         <item name="four_stars">#ff537d30</item>
@@ -85,19 +90,57 @@
         <item name="feed_outline_color">@color/feed_outline_color_dark</item>
         <item name="feed_background_color">@color/feed_background_color_dark</item>
 
-        <item name="reaction_background_color">#2A2A2B</item>
-        <item name="reaction_border_color">#3A3A3B</item>
-        <item name="reaction_background_active_color">#1A3A1A</item>
+        <item name="reaction_background_color">?attr/colorSurface</item>
+        <item name="reaction_border_color">@color/forge_border</item>
+        <item name="reaction_background_active_color">?attr/colorPrimaryContainer</item>
         <item name="reaction_border_active_color">@color/primary_color</item>
         <item name="reaction_text_color">?attr/text_secondary_color</item>
 
-        <item name="category_dropdown_background">?attr/colorSurfaceContainerLow</item>
+        <item name="category_dropdown_background">?attr/colorSurface</item>
 
         <!-- Preference Theme -->
         <item name="preferenceTheme">@style/AppPreferenceThemeOverlay</item>
-        <item name="materialCardViewStyle">@style/Widget.Material3.CardView.Elevated</item>
+        <item name="materialCardViewStyle">@style/ForgeCard</item>
         <item name="appBarLayoutStyle">@style/AppBarLayoutStyle</item>
         <item name="bottomNavigationStyle">@style/DefaultBottomNavStyle</item>
+        <!-- Forge official design system (light orange / dark orange).
+             Every component below inherits these, so all screens share
+             the same shapes, pills, cards, dialogs and sheets. -->
+        <item name="colorBackground">@color/forge_bg</item>
+        <item name="colorOnBackground">?attr/colorOnSurface</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Forge.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Forge.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Forge.Large</item>
+        <item name="materialButtonStyle">@style/ForgeButton</item>
+        <item name="materialButtonOutlinedStyle">@style/ForgeButton.Outlined</item>
+        <item name="materialButtonTextStyle">@style/ForgeButton.Text</item>
+        <item name="materialButtonElevatedStyle">@style/ForgeButton.Elevated</item>
+        <item name="materialButtonTonalStyle">@style/ForgeButton.Tonal</item>
+        <item name="chipStyle">@style/ForgeChip</item>
+        <item name="textInputOutlinedStyle">@style/MaterialTextInputExpressive</item>
+        <item name="textInputFilledStyle">@style/ForgeTextInputFilled</item>
+        <item name="materialCardViewStyle">@style/ForgeCard</item>
+        <item name="bottomSheetDialogTheme">@style/ForgeBottomSheetDialog</item>
+        <item name="bottomSheetStyle">@style/BottomSheetStyle</item>
+        <item name="materialAlertDialogTheme">@style/ForgeAlertDialog</item>
+        <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="popupMenuStyle">@style/ForgePopupMenu</item>
+        <item name="listPopupWindowStyle">@style/ForgeListPopupWindow</item>
+        <item name="toolbarStyle">@style/ForgeToolbar</item>
+        <item name="floatingActionButtonStyle">@style/ForgeFab</item>
+        <item name="materialSwitchStyle">@style/ForgeSwitch</item>
+        <item name="circularProgressIndicatorStyle">@style/ForgeCircularProgress</item>
+        <item name="linearProgressIndicatorStyle">@style/ForgeLinearProgress</item>
+        <item name="tabStyle">@style/ForgeTab</item>
+        <item name="android:colorControlActivated">@color/forge_orange</item>
+        <item name="colorControlActivated">@color/forge_orange</item>
+        <item name="android:colorControlHighlight">#26F96D00</item>
+        <item name="colorControlHighlight">#26F96D00</item>
+        <item name="android:listDivider">?attr/divider_color</item>
+        <item name="android:dividerHeight">1dp</item>
+        <item name="listPreferredItemHeight">56dp</item>
+        <item name="dropdownListPreferredItemHeight">52dp</item>
+
     </style>
 
 </resources>

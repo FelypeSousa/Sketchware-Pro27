@@ -4,9 +4,15 @@
     away, so there is no state between offered and applied.
 -->
 <com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.Material3.Chip.Suggestion"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:checkable="false"
+    android:textColor="@color/forge_chip_text"
+    app:chipBackgroundColor="@color/forge_chip_background"
+    app:chipStrokeColor="@color/forge_chip_stroke"
+    app:chipStrokeWidth="1dp"
+    app:chipMinHeight="48dp"
     tools:text="file manager" />

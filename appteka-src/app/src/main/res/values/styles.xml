@@ -3,6 +3,12 @@
 
     <color name="accent_color">#DA5100</color>
     <color name="forge_orange">#F96D00</color>
+    <color name="forge_bg">#F5F5F5</color>
+    <color name="forge_card">#FFFFFF</color>
+    <color name="forge_border">#E4E4E4</color>
+    <color name="forge_snackbar_bg">#1C1C1D</color>
+    <color name="forge_snackbar_text">#FFFFFF</color>
+    <color name="forge_snackbar_action">#FFB26B</color>
     <color name="primary_color">#F96D00</color>
     <color name="primary_dark_color">#D95D00</color>
 
@@ -15,32 +21,32 @@
     <color name="grey_dark">#747474</color>
 
     <!-- Светло-серый цвет для фона Bottom Navigation -->
-    <color name="bottom_nav_background_light">#FAFAFA</color>
-    <color name="bottom_nav_background_dark">#151515</color>
+    <color name="bottom_nav_background_light">#FFFFFF</color>
+    <color name="bottom_nav_background_dark">#1A1A1B</color>
 
-    <color name="permissions_container_light_background">#DBF0E8</color>
-    <color name="permissions_container_dark_background">#051C13</color>
+    <color name="permissions_container_light_background">#FFF1E6</color>
+    <color name="permissions_container_dark_background">#2A1A0E</color>
 
     <!-- Material 3 Primary Container colors - светло-зеленый для фона выбранных элементов -->
-    <color name="primary_container_light">#FFE8D6</color>
-    <color name="primary_container_dark">#4A2400</color>
+    <color name="primary_container_light">#FFE7D3</color>
+    <color name="primary_container_dark">#3D240E</color>
 
     <!-- Material 3 Secondary Container colors - светло-оранжевый для фона Bottom Navigation -->
-    <color name="secondary_container_light">#FFF3E0</color>
-    <color name="secondary_container_dark">#3E2723</color>
+    <color name="secondary_container_light">#FFF0E2</color>
+    <color name="secondary_container_dark">#2E1A0C</color>
 
-    <color name="divider_light">#dadada</color>
-    <color name="divider_dark">#424242</color>
+    <color name="divider_light">#E4E4E4</color>
+    <color name="divider_dark">#2B2B2C</color>
 
     <color name="abuse_color">#d63205</color>
 
     <color name="dangerous_permission_color">#c40e72</color>
 
-    <color name="chat_time_color">#666666</color>
-    <color name="compose_background_color_light">#f4ffffff</color>
-    <color name="compose_background_color_dark">#f4000000</color>
+    <color name="chat_time_color">#8A8A8A</color>
+    <color name="compose_background_color_light">#FFFFFFFF</color>
+    <color name="compose_background_color_dark">#FF1A1A1B</color>
     <color name="discuss_bubble_color_light">@android:color/white</color>
-    <color name="discuss_bubble_color_dark">#222222</color>
+    <color name="discuss_bubble_color_dark">#1A1A1B</color>
 
     <color name="approve_color">#689627</color>
     <color name="decline_color">#d63205</color>
@@ -50,11 +56,11 @@
 
     <color name="error_text_color">#d63205</color>
 
-    <color name="icons_grey_light">#6a6a6a</color>
-    <color name="icons_grey_dark">#E1E1E1</color>
+    <color name="icons_grey_light">#666666</color>
+    <color name="icons_grey_dark">#CFCFCF</color>
 
-    <color name="text_primary_color_light">#00000E</color>
-    <color name="text_primary_color_dark">#FFFFF1</color>
+    <color name="text_primary_color_light">#161616</color>
+    <color name="text_primary_color_dark">#F5F5F5</color>
 
     <color name="sdk_incompatible_tint">#d63205</color>
 
@@ -78,13 +84,13 @@
     <color name="block_neutral_text_color">#666666</color>
     <color name="block_neutral_back_color">#22888888</color>
 
-    <color name="block_grey_color_light">#E9DEDEDE</color>
-    <color name="block_grey_color_dark">#2E2E2E</color>
+    <color name="block_grey_color_light">#F0F0F0</color>
+    <color name="block_grey_color_dark">#232324</color>
 
-    <color name="feed_outline_color_light">#E9DEDEDE</color>
-    <color name="feed_background_color_light">#fafafa</color>
-    <color name="feed_outline_color_dark">#2E2E2E</color>
-    <color name="feed_background_color_dark">#0e0e0f</color>
+    <color name="feed_outline_color_light">#E4E4E4</color>
+    <color name="feed_background_color_light">#F5F5F5</color>
+    <color name="feed_outline_color_dark">#2B2B2C</color>
+    <color name="feed_background_color_dark">#0D0D0E</color>
 
     <color name="online_color">#32A304</color>
 
@@ -95,12 +101,12 @@
     <color name="splash_background">#F5F5F5</color>
 
     <color name="surface_color_light">#FFFFFF</color>
-    <color name="surface_color_dark">#0d0d0e</color>
+    <color name="surface_color_dark">#1A1A1B</color>
     <color name="surface_container_light">#F5F5F5</color>
-    <color name="surface_container_dark">#1A1A1B</color>
+    <color name="surface_container_dark">#0D0D0E</color>
 
     <!-- Main App Theme - Material3 Expressive with DayNight support -->
-    <style name="AppTheme" parent="Theme.Material3Expressive.DynamicColors.DayNight.NoActionBar">
+    <style name="AppTheme" parent="Theme.Material3Expressive.DayNight.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
@@ -130,13 +136,18 @@
 
         <item name="colorSurface">@color/surface_color_light</item>
         <item name="colorOnSurface">@color/text_primary_color_light</item>
-        <item name="colorSurfaceVariant">#E7E0EC</item>
-        <item name="colorOnSurfaceVariant">#49454F</item>
+        <item name="colorSurfaceVariant">#EEEEEE</item>
+        <item name="colorOnSurfaceVariant">#666666</item>
         <item name="colorSurfaceContainer">@color/surface_container_light</item>
-        <item name="colorSurfaceContainerLow">#F0F0F0</item>
+        <item name="colorSurfaceContainerLow">?attr/colorSurface</item>
+        <item name="colorSurfaceContainerLowest">?attr/colorSurface</item>
+        <item name="colorSurfaceContainerHigh">?attr/colorSurface</item>
+        <item name="colorSurfaceContainerHighest">#EDEDED</item>
+        <item name="colorSurfaceDim">@color/forge_bg</item>
+        <item name="colorSurfaceBright">?attr/colorSurface</item>
 
-        <item name="colorOutline">#79747E</item>
-        <item name="colorOutlineVariant">#CAC4D0</item>
+        <item name="colorOutline">#C9C9C9</item>
+        <item name="colorOutlineVariant">@color/forge_border</item>
 
         <!--
             Follows colorSurface rather than repeating its value. The
@@ -146,19 +157,19 @@
             drifted apart from both the moment dynamic colour replaced
             colorSurface with a wallpaper-derived tint.
         -->
-        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:windowBackground">@color/forge_bg</item>
 
         <item name="text_primary_color">@color/text_primary_color_light</item>
-        <item name="text_secondary_color">#4e4e4e</item>
-        <item name="donate_card_background">#f0f0f0</item>
+        <item name="text_secondary_color">#666666</item>
+        <item name="donate_card_background">?attr/colorSurface</item>
 
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
 
         <item name="bottom_bar_background">@color/bottom_nav_background_light</item>
 
-        <item name="toolbar_background">@android:color/white</item>
-        <item name="search_toolbar_background">@android:color/white</item>
+        <item name="toolbar_background">@color/forge_bg</item>
+        <item name="search_toolbar_background">@color/forge_bg</item>
 
         <item name="divider_color">@color/divider_light</item>
 
@@ -167,8 +178,8 @@
         <item name="discuss_bubble_color">@color/discuss_bubble_color_light</item>
         <item name="service_background">@drawable/service_background_light</item>
 
-        <item name="rating_empty">#ffcbcbcb</item>
-        <item name="rating_fill">#ff6b6b6b</item>
+        <item name="rating_empty">#FFE0E0E0</item>
+        <item name="rating_fill">@color/forge_orange</item>
 
         <item name="five_stars">#ff72b98c</item>
         <item name="four_stars">#ffa1cd7c</item>
@@ -188,19 +199,57 @@
         <item name="feed_outline_color">@color/feed_outline_color_light</item>
         <item name="feed_background_color">@color/feed_background_color_light</item>
 
-        <item name="reaction_background_color">#F0F0F0</item>
-        <item name="reaction_border_color">#E0E0E0</item>
-        <item name="reaction_background_active_color">#E8F5E9</item>
+        <item name="reaction_background_color">?attr/colorSurface</item>
+        <item name="reaction_border_color">@color/forge_border</item>
+        <item name="reaction_background_active_color">?attr/colorPrimaryContainer</item>
         <item name="reaction_border_active_color">@color/primary_color</item>
         <item name="reaction_text_color">?attr/text_secondary_color</item>
 
-        <item name="category_dropdown_background">?attr/colorSurfaceContainerLow</item>
+        <item name="category_dropdown_background">?attr/colorSurface</item>
 
         <!-- Preference Theme -->
         <item name="preferenceTheme">@style/AppPreferenceThemeOverlay</item>
-        <item name="materialCardViewStyle">@style/Widget.Material3.CardView.Elevated</item>
+        <item name="materialCardViewStyle">@style/ForgeCard</item>
         <item name="appBarLayoutStyle">@style/AppBarLayoutStyle</item>
         <item name="bottomNavigationStyle">@style/DefaultBottomNavStyle</item>
+        <!-- Forge official design system (light orange / dark orange).
+             Every component below inherits these, so all screens share
+             the same shapes, pills, cards, dialogs and sheets. -->
+        <item name="colorBackground">@color/forge_bg</item>
+        <item name="colorOnBackground">?attr/colorOnSurface</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Forge.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Forge.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Forge.Large</item>
+        <item name="materialButtonStyle">@style/ForgeButton</item>
+        <item name="materialButtonOutlinedStyle">@style/ForgeButton.Outlined</item>
+        <item name="materialButtonTextStyle">@style/ForgeButton.Text</item>
+        <item name="materialButtonElevatedStyle">@style/ForgeButton.Elevated</item>
+        <item name="materialButtonTonalStyle">@style/ForgeButton.Tonal</item>
+        <item name="chipStyle">@style/ForgeChip</item>
+        <item name="textInputOutlinedStyle">@style/MaterialTextInputExpressive</item>
+        <item name="textInputFilledStyle">@style/ForgeTextInputFilled</item>
+        <item name="materialCardViewStyle">@style/ForgeCard</item>
+        <item name="bottomSheetDialogTheme">@style/ForgeBottomSheetDialog</item>
+        <item name="bottomSheetStyle">@style/BottomSheetStyle</item>
+        <item name="materialAlertDialogTheme">@style/ForgeAlertDialog</item>
+        <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="popupMenuStyle">@style/ForgePopupMenu</item>
+        <item name="listPopupWindowStyle">@style/ForgeListPopupWindow</item>
+        <item name="toolbarStyle">@style/ForgeToolbar</item>
+        <item name="floatingActionButtonStyle">@style/ForgeFab</item>
+        <item name="materialSwitchStyle">@style/ForgeSwitch</item>
+        <item name="circularProgressIndicatorStyle">@style/ForgeCircularProgress</item>
+        <item name="linearProgressIndicatorStyle">@style/ForgeLinearProgress</item>
+        <item name="tabStyle">@style/ForgeTab</item>
+        <item name="android:colorControlActivated">@color/forge_orange</item>
+        <item name="colorControlActivated">@color/forge_orange</item>
+        <item name="android:colorControlHighlight">#26F96D00</item>
+        <item name="colorControlHighlight">#26F96D00</item>
+        <item name="android:listDivider">?attr/divider_color</item>
+        <item name="android:dividerHeight">1dp</item>
+        <item name="listPreferredItemHeight">56dp</item>
+        <item name="dropdownListPreferredItemHeight">52dp</item>
+
     </style>
 
     <!-- Preference Themes -->
@@ -282,9 +331,13 @@
             reads as a stripe between two lighter bands.
         -->
         <item name="android:fitsSystemWindows">true</item>
+        <item name="android:background">?attr/colorSurfaceContainer</item>
+        <item name="android:elevation">0dp</item>
     </style>
 
-    <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.Material3" />
+    <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.Material3">
+        <item name="android:popupBackground">@drawable/bg_forge_popup</item>
+    </style>
 
     <style name="Chat.Message" parent="android:Widget.TextView">
         <item name="android:layout_width">wrap_content</item>
@@ -309,21 +362,13 @@
     </style>
 
     <!-- Material 3 Expressive Button Styles -->
-    <style name="MaterialButtonPrimary" parent="@style/Widget.Material3Expressive.Button">
-        <item name="textAllCaps">false</item>
-    </style>
+    <style name="MaterialButtonPrimary" parent="@style/ForgeButton" />
 
-    <style name="MaterialButtonSecondary" parent="@style/Widget.Material3Expressive.Button.TextButton">
-        <item name="textAllCaps">false</item>
-    </style>
+    <style name="MaterialButtonSecondary" parent="@style/ForgeButton.Text" />
 
-    <style name="MaterialButtonSecondaryOutline" parent="@style/Widget.Material3Expressive.Button.OutlinedButton">
-        <item name="textAllCaps">false</item>
-    </style>
+    <style name="MaterialButtonSecondaryOutline" parent="@style/ForgeButton.Outlined" />
 
-    <style name="MaterialButtonElevated" parent="@style/Widget.Material3Expressive.Button.ElevatedButton">
-        <item name="textAllCaps">false</item>
-    </style>
+    <style name="MaterialButtonElevated" parent="@style/ForgeButton.Elevated" />
 
     <style name="MaterialButtonIcon" parent="@style/Widget.Material3Expressive.Button.IconButton">
         <item name="textAllCaps">false</item>
@@ -343,17 +388,16 @@
 
     <style name="MaterialButtonIconTonal" parent="@style/Widget.Material3Expressive.Button.IconButton.Tonal">
         <item name="textAllCaps">false</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Pill</item>
     </style>
 
     <!-- Material 3 Expressive Card Styles -->
-    <style name="MaterialCardViewExpressive" parent="Widget.Material3.CardView.Elevated">
-        <item name="cardCornerRadius">16dp</item>
-        <item name="cardElevation">1dp</item>
-    </style>
+    <style name="MaterialCardViewExpressive" parent="@style/ForgeCard" />
 
-    <style name="MaterialCardViewExpressiveLarge" parent="Widget.Material3.CardView.Elevated">
+    <style name="MaterialCardViewExpressiveLarge" parent="@style/ForgeCard">
         <item name="cardCornerRadius">28dp</item>
-        <item name="cardElevation">1dp</item>
     </style>
 
     <!-- Material 3 Expressive TextInput Style -->
@@ -364,11 +408,18 @@
         <item name="boxCornerRadiusBottomEnd">16dp</item>
         <item name="android:textAppearance">@style/TextAppearance.Material3.BodyLarge</item>
         <item name="hintTextAppearance">@style/TextAppearance.Material3.BodyLarge</item>
+        <item name="boxBackgroundColor">?attr/colorSurface</item>
+        <item name="boxStrokeColor">@color/forge_input_stroke</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="hintTextColor">@color/forge_hint_text</item>
+        <item name="cursorColor">@color/forge_orange</item>
+        <item name="startIconTint">?attr/text_secondary_color</item>
+        <item name="endIconTint">?attr/text_secondary_color</item>
     </style>
 
     <!-- Material 3 Expressive FAB Style -->
-    <style name="MaterialFABExpressive" parent="Widget.Material3.FloatingActionButton.Primary">
-        <item name="elevation">3dp</item>
+    <style name="MaterialFABExpressive" parent="@style/ForgeFab">
         <item name="pressedTranslationZ">6dp</item>
         <item name="fabSize">normal</item>
     </style>
@@ -384,6 +435,9 @@
     <style name="BottomSheetStyle" parent="Widget.Material3.BottomSheet.Modal">
         <item name="behavior_hideable">true</item>
         <item name="behavior_skipCollapsed">true</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Sheet</item>
+        <item name="backgroundTint">?attr/colorSurface</item>
+        <item name="android:elevation">0dp</item>
     </style>
 
     <style name="TabTextAppearance" parent="TextAppearance.Material3.LabelLarge">
@@ -396,6 +450,9 @@
     </style>
 
     <style name="AppBottomNavigationView" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">?attr/colorSurface</item>
+        <item name="backgroundTint">?attr/colorSurface</item>
+        <item name="android:elevation">0dp</item>
         <item name="itemIconTint">@color/bottom_nav_item_color</item>
         <item name="itemTextColor">@color/bottom_nav_item_color</item>
         <item name="itemActiveIndicatorStyle">@style/BottomNavActiveIndicator</item>
@@ -415,6 +472,172 @@
     <style name="ShapeAppearance.Appteka.Circle" parent="">
         <item name="cornerSize">50%</item>
         <item name="cornerFamily">rounded</item>
+    </style>
+
+
+    <!-- ===== Forge design system components ===== -->
+    <style name="ShapeAppearance.Forge.Small" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+    <style name="ShapeAppearance.Forge.Medium" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+    <style name="ShapeAppearance.Forge.Large" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
+    </style>
+    <style name="ShapeAppearance.Forge.Pill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">28dp</item>
+    </style>
+    <style name="ShapeAppearance.Forge.Sheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="ForgeButton" parent="@style/Widget.Material3Expressive.Button">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="backgroundTint">@color/forge_orange</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="iconTint">@android:color/white</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Pill</item>
+        <item name="elevation">0dp</item>
+    </style>
+    <style name="ForgeButton.Outlined" parent="@style/Widget.Material3Expressive.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/forge_orange</item>
+        <item name="iconTint">@color/forge_orange</item>
+        <item name="strokeColor">@color/forge_orange</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Pill</item>
+    </style>
+    <style name="ForgeButton.Text" parent="@style/Widget.Material3Expressive.Button.TextButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/forge_orange</item>
+        <item name="iconTint">@color/forge_orange</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Pill</item>
+    </style>
+    <style name="ForgeButton.Elevated" parent="@style/Widget.Material3Expressive.Button.ElevatedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="backgroundTint">?attr/colorSurface</item>
+        <item name="android:textColor">@color/forge_orange</item>
+        <item name="iconTint">@color/forge_orange</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Pill</item>
+        <item name="elevation">1dp</item>
+    </style>
+    <style name="ForgeButton.Tonal" parent="@style/Widget.Material3Expressive.Button.TonalButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="backgroundTint">?attr/colorPrimaryContainer</item>
+        <item name="android:textColor">?attr/colorOnPrimaryContainer</item>
+        <item name="iconTint">?attr/colorOnPrimaryContainer</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Pill</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="ForgeChip" parent="@style/Widget.Material3.Chip.Assist">
+        <item name="chipMinHeight">48dp</item>
+        <item name="chipBackgroundColor">@color/forge_chip_background</item>
+        <item name="chipStrokeColor">@color/forge_chip_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="android:textColor">@color/forge_chip_text</item>
+        <item name="chipIconTint">@color/forge_chip_text</item>
+        <item name="checkedIconTint">@android:color/white</item>
+        <item name="closeIconTint">@color/forge_chip_text</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Pill</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="ForgeTextInputFilled" parent="Widget.Material3.TextInputLayout.FilledBox">
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+        <item name="boxBackgroundColor">?attr/colorSurface</item>
+        <item name="boxStrokeColor">@color/forge_input_stroke</item>
+        <item name="hintTextColor">@color/forge_hint_text</item>
+        <item name="cursorColor">@color/forge_orange</item>
+    </style>
+
+    <style name="ForgeCard" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardCornerRadius">20dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <style name="ForgeBottomSheetDialog" parent="Theme.Material3.DayNight.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/BottomSheetStyle</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
+    <style name="ForgeAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Large</item>
+        <item name="colorSurfaceContainerHigh">?attr/colorSurface</item>
+        <item name="colorOnSurface">?attr/colorOnSurface</item>
+        <item name="android:windowBackground">@drawable/bg_forge_dialog</item>
+    </style>
+
+    <style name="ForgeSnackbar" parent="Widget.Material3.Snackbar">
+        <item name="backgroundTint">@color/forge_snackbar_bg</item>
+        <item name="android:textColor">@color/forge_snackbar_text</item>
+        <item name="actionTextColor">@color/forge_snackbar_action</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Medium</item>
+        <item name="elevation">4dp</item>
+    </style>
+
+    <style name="ForgePopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_forge_popup</item>
+        <item name="android:popupElevation">6dp</item>
+    </style>
+    <style name="ForgeListPopupWindow" parent="Widget.Material3.ListPopupWindow">
+        <item name="android:popupBackground">@drawable/bg_forge_popup</item>
+        <item name="android:popupElevation">6dp</item>
+    </style>
+
+    <style name="ForgeToolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:background">?attr/colorSurfaceContainer</item>
+        <item name="titleTextColor">?attr/colorOnSurface</item>
+        <item name="subtitleTextColor">?attr/text_secondary_color</item>
+        <item name="navigationIconTint">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="ForgeFab" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="backgroundTint">@color/forge_orange</item>
+        <item name="tint">@android:color/white</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Medium</item>
+        <item name="elevation">3dp</item>
+    </style>
+
+    <style name="ForgeSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="ForgeCircularProgress" parent="Widget.Material3.CircularProgressIndicator">
+        <item name="indicatorColor">@color/forge_orange</item>
+        <item name="trackColor">?attr/colorSurfaceVariant</item>
+    </style>
+    <style name="ForgeLinearProgress" parent="Widget.Material3.LinearProgressIndicator">
+        <item name="indicatorColor">@color/forge_orange</item>
+        <item name="trackColor">?attr/colorSurfaceVariant</item>
+        <item name="trackCornerRadius">4dp</item>
+    </style>
+
+    <style name="ForgeTab" parent="Widget.Material3.TabLayout">
+        <item name="tabIndicatorColor">@color/forge_orange</item>
+        <item name="tabSelectedTextColor">@color/forge_orange</item>
+        <item name="tabTextColor">?attr/text_secondary_color</item>
+        <item name="tabRippleColor">#26F96D00</item>
+        <item name="android:background">?attr/colorSurfaceContainer</item>
     </style>
 
 </resources>

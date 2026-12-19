@@ -22,5 +22,12 @@
     <color name="block_neutral_color">#AAAAAA</color>
     <color name="block_neutral_text_color">#BBBBBB</color>
     <color name="block_neutral_back_color">#33AAAAAA</color>
+    <!-- Forge dark tokens -->
+    <color name="forge_bg">#0D0D0E</color>
+    <color name="forge_card">#1A1A1B</color>
+    <color name="forge_border">#2B2B2C</color>
+    <color name="forge_snackbar_bg">#F2F2F2</color>
+    <color name="forge_snackbar_text">#161616</color>
+    <color name="forge_snackbar_action">#D95D00</color>
 </resources>
 

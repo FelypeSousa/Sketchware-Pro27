@@ -10,5 +10,5 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     app:chipIcon="@drawable/ic_chevron_down"
-    app:chipIconTint="?attr/colorOnSurfaceVariant"
+    app:chipIconTint="@color/forge_chip_text"
     tools:text="More" />

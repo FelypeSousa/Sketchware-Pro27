@@ -16,9 +16,10 @@
     android:layout_height="wrap_content"
     android:checkable="false"
     android:clickable="false"
-    android:textColor="?attr/colorOnSecondaryContainer"
-    app:chipBackgroundColor="?attr/colorSecondaryContainer"
+    app:chipMinHeight="48dp"
+    android:textColor="@android:color/white"
+    app:chipBackgroundColor="@color/forge_orange"
     app:chipStrokeWidth="0dp"
-    app:closeIconTint="?attr/colorOnSecondaryContainer"
+    app:closeIconTint="@android:color/white"
     app:closeIconVisible="true"
     tools:text="file manager" />
