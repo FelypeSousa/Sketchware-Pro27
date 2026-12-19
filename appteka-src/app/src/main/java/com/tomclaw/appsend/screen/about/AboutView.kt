@@ -24,11 +24,11 @@ interface AboutView {
 
     fun feedbackEmailClicks(): Observable<Unit>
 
-    fun sourceCodeClicks(): Observable<Unit>
-
-    fun telegramGroupClicks(): Observable<Unit>
-
     fun legalInfoClicks(): Observable<Unit>
+
+    fun forgeUpdatesClicks(): Observable<Unit>
+
+    fun showForgeUpdatesDialog()
 
     fun contributorsClicks(): Observable<Unit>
 
@@ -42,15 +42,13 @@ class AboutViewImpl(view: View) : AboutView {
     private val toolbar: Toolbar = view.findViewById(R.id.toolbar)
     private val appVersionText: TextView = view.findViewById(R.id.app_version)
     private val feedbackEmailButton: View = view.findViewById(R.id.feedback_email)
-    private val sourceCodeButton: View = view.findViewById(R.id.source_code)
-    private val telegramGroupButton: View = view.findViewById(R.id.telegram_group)
+    private val forgeUpdatesButton: View = view.findViewById(R.id.forge_updates)
     private val legalInfoButton: View = view.findViewById(R.id.legal_info)
     private val contributorsButton: View = view.findViewById(R.id.contributors)
 
     private val navigationRelay = PublishRelay.create<Unit>()
     private val feedbackEmailRelay = PublishRelay.create<Unit>()
-    private val sourceCodeRelay = PublishRelay.create<Unit>()
-    private val telegramGroupRelay = PublishRelay.create<Unit>()
+    private val forgeUpdatesRelay = PublishRelay.create<Unit>()
     private val legalInfoRelay = PublishRelay.create<Unit>()
     private val contributorsRelay = PublishRelay.create<Unit>()
     private val contributorRelay = PublishRelay.create<Contributor>()
@@ -60,8 +58,7 @@ class AboutViewImpl(view: View) : AboutView {
         toolbar.setNavigationOnClickListener { navigationRelay.accept(Unit) }
 
         feedbackEmailButton.clicks(feedbackEmailRelay)
-        sourceCodeButton.clicks(sourceCodeRelay)
-        telegramGroupButton.clicks(telegramGroupRelay)
+        forgeUpdatesButton.clicks(forgeUpdatesRelay)
         legalInfoButton.clicks(legalInfoRelay)
         contributorsButton.clicks(contributorsRelay)
     }
@@ -76,7 +73,7 @@ class AboutViewImpl(view: View) : AboutView {
         val actionsRecycler: RecyclerView = sheetView.findViewById(R.id.actions_recycler)
 
         val actions = contributors.mapIndexed { index, contributor ->
-            ActionItem(index, contributor.name, R.drawable.ic_github)
+            ActionItem(index, contributor.name, R.drawable.ic_people)
         }
 
         val actionsAdapter = ActionsAdapter(actions) { actionId ->
@@ -97,9 +94,15 @@ class AboutViewImpl(view: View) : AboutView {
 
     override fun feedbackEmailClicks(): Observable<Unit> = feedbackEmailRelay
 
-    override fun sourceCodeClicks(): Observable<Unit> = sourceCodeRelay
+    override fun forgeUpdatesClicks(): Observable<Unit> = forgeUpdatesRelay
 
-    override fun telegramGroupClicks(): Observable<Unit> = telegramGroupRelay
+    override fun showForgeUpdatesDialog() {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.forge_updates)
+            .setMessage(R.string.forge_updates_history)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
 
     override fun legalInfoClicks(): Observable<Unit> = legalInfoRelay
 

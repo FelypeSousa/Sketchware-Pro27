@@ -14,7 +14,7 @@
         android:layout_centerInParent="true"
         android:gravity="center"
         android:src="@drawable/ic_lock"
-        app:tint="?attr/text_secondary_color" />
+        app:tint="@color/forge_orange" />
 
     <TextView
         android:id="@+id/permission_text"

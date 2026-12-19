@@ -12,8 +12,8 @@ android {
         applicationId "com.felipe.forgestore"
         minSdkVersion 23
         targetSdkVersion 36
-        versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1184
-        versionName = "23.0.10"
+        versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1185
+        versionName = "23.0.11"
     }
 
     signingConfigs {

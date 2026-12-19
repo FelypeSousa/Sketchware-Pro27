@@ -72,16 +72,6 @@ class AboutActivity : AppCompatActivity(), AboutPresenter.AboutRouter {
         analytics.trackEvent("click-email-feedback")
     }
 
-    override fun openSourceCodeLink() {
-        openUrl(url = "https://github.com/solkin/appteka-android")
-        analytics.trackEvent("click-source-code")
-    }
-
-    override fun openTelegramGroupLink() {
-        openUrl(url = getString(R.string.telegram_group_url))
-        analytics.trackEvent("click-telegram-group")
-    }
-
     override fun openLegalInfoLink() {
         openUrl(url = getString(R.string.legal_info_url))
         analytics.trackEvent("click-legal-info")

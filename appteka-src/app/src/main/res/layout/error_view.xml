@@ -12,6 +12,7 @@
         android:layout_centerInParent="true"
         android:gravity="center"
         android:orientation="vertical"
+        android:background="@drawable/bg_forge_card"
         android:padding="24dp">
 
         <ImageView
@@ -19,7 +20,7 @@
             android:layout_height="100dp"
             android:layout_marginBottom="16dp"
             android:src="@drawable/error_illustration"
-            app:tint="?attr/text_secondary_color" />
+            app:tint="@color/forge_orange" />
 
         <TextView
             android:id="@+id/error_text"
@@ -32,7 +33,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_retry"
-            style="@style/MaterialButtonSecondary"
+            style="@style/MaterialButtonPrimary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"

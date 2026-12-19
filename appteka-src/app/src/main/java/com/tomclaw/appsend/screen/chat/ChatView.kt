@@ -30,6 +30,7 @@ import com.tomclaw.appsend.screen.chat.view.ChatAttachmentsStrip
 import com.tomclaw.appsend.uikit.permissions.PermissionBanner
 import com.tomclaw.appsend.util.ActionItem
 import com.tomclaw.appsend.util.applyBottomInsetsWithIme
+import com.tomclaw.appsend.util.applyTopInsets
 import com.tomclaw.appsend.util.ActionsAdapter
 import com.tomclaw.appsend.util.adapter.AdapterPresenter
 import com.tomclaw.appsend.util.clicks
@@ -219,6 +220,7 @@ class ChatViewImpl(
         // on the message box alone: the box is pinned to the bottom of
         // that area, and padding inside it would not lift it clear of an
         // open keyboard — only shrinking what holds it does that.
+        view.findViewById<View>(R.id.toolbar_container).applyTopInsets()
         flipper.applyBottomInsetsWithIme()
 
         title.setText(R.string.chat_activity)

@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/proxy_host_hint"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+        style="@style/MaterialTextInputExpressive">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/proxy_host_input"
@@ -27,7 +27,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:hint="@string/proxy_port_hint"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+        style="@style/MaterialTextInputExpressive">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/proxy_port_input"

@@ -12,7 +12,10 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSecondaryContainer"
+        android:background="@drawable/bg_forge_card"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="12dp"
         android:paddingHorizontal="16dp"
         android:paddingVertical="12dp">
 
@@ -57,7 +60,7 @@
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="0dp"
+            android:minHeight="48dp"
             android:minWidth="0dp"
             android:visibility="gone"
             android:text="@string/permission_banner_details_cta"

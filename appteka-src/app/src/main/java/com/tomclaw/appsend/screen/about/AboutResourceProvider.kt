@@ -31,18 +31,12 @@ class AboutResourceProviderImpl(
     }
 
     override fun getContributors(): List<Contributor> {
+        // Appteka Forge team: Felipe, the developer. Upstream Appteka
+        // (GPL v3, TomClaw Software) credit stays in About/legal.
         return listOf(
             Contributor(
-                name = "Igor Solkin",
-                url = "https://github.com/solkin"
-            ),
-            Contributor(
-                name = "Ameer Muawiya",
-                url = "https://github.com/ameermuawiya"
-            ),
-            Contributor(
-                name = "tojik_proof_93",
-                url = "https://github.com/FlutterGenerator"
+                name = resources.getString(R.string.forge_contributor_felipe),
+                url = ""
             )
         )
     }

@@ -4,6 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/colorSurfaceContainer"
     android:fitsSystemWindows="true">
 
     <ViewFlipper
@@ -17,7 +18,7 @@
             android:id="@+id/loading_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="?android:attr/windowBackground">
+            android:background="?attr/colorSurfaceContainer">
 
             <com.google.android.material.progressindicator.CircularProgressIndicator
                 style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
@@ -33,14 +34,14 @@
             android:id="@+id/bdui_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="?android:attr/windowBackground" />
+            android:background="?attr/colorSurfaceContainer" />
 
         <!-- Error state -->
         <LinearLayout
             android:id="@+id/error_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="?android:attr/windowBackground"
+            android:background="?attr/colorSurfaceContainer"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"

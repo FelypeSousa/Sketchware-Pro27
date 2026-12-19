@@ -24,10 +24,6 @@ interface AboutPresenter {
 
         fun openFeedbackEmail(addr: String, subject: String, text: String)
 
-        fun openSourceCodeLink()
-
-        fun openTelegramGroupLink()
-
         fun openLegalInfoLink()
 
         fun openContributorLink(url: String)
@@ -62,14 +58,13 @@ class AboutPresenterImpl(
                 text = ""
             )
         }
-        subscriptions += view.sourceCodeClicks().subscribe { router?.openSourceCodeLink() }
-        subscriptions += view.telegramGroupClicks().subscribe { router?.openTelegramGroupLink() }
+        subscriptions += view.forgeUpdatesClicks().subscribe { view.showForgeUpdatesDialog() }
         subscriptions += view.legalInfoClicks().subscribe { router?.openLegalInfoLink() }
         subscriptions += view.contributorsClicks().subscribe {
             view.showContributorsDialog(resourceProvider.getContributors())
         }
         subscriptions += view.contributorClicks().subscribe { contributor ->
-            router?.openContributorLink(contributor.url)
+            if (contributor.url.isNotBlank()) router?.openContributorLink(contributor.url)
         }
     }
 

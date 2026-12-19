@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?><!-- One tag chip, inflated per tag into the block's ChipGroup. -->
 <com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.Material3.Chip.Assist"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
+    android:textColor="@color/forge_chip_text"
+    app:chipBackgroundColor="@color/forge_chip_background"
+    app:chipStrokeColor="@color/forge_chip_stroke"
+    app:chipStrokeWidth="1dp"
+    app:chipMinHeight="44dp"
     tools:text="offline" />

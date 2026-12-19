@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="telegram_group_url" translatable="false">https://t.me/appsend_store</string>
+    <!-- Forge Telegram group: fill with Felipe's group link when provided. -->
+    <string name="telegram_group_url" translatable="false"></string>
     <string name="legal_info_url" translatable="false">https://appteka.store/legal/</string>
 </resources>

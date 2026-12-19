@@ -16,6 +16,7 @@ import com.tomclaw.appsend.core.permissions.CapabilityHintResolver
 import com.tomclaw.appsend.util.applyBottomInsets
 import com.tomclaw.appsend.util.applyBottomInsetsAsMargin
 import com.tomclaw.appsend.util.applyBottomMarginForView
+import com.tomclaw.appsend.util.applyTopInsets
 import com.tomclaw.appsend.util.clicks
 import com.tomclaw.appsend.util.hide
 import com.tomclaw.appsend.util.show
@@ -113,6 +114,7 @@ class HomeViewImpl(view: View) : HomeView {
 
     private val context = view.context
     private val coordinator: View = view.findViewById(R.id.coordinator)
+    private val appBar: View = view.findViewById(R.id.app_bar_layout)
     private val toolbar: Toolbar = view.findViewById(R.id.toolbar)
     private val storeHeader: View = view.findViewById(R.id.store_header)
     private val storePublishButton: View = view.findViewById(R.id.store_publish_button)
@@ -186,6 +188,11 @@ class HomeViewImpl(view: View) : HomeView {
         // lifted colour included — behind the status bar. Padding the
         // coordinator here instead would push the bar clear of the
         // status bar and apply the inset twice.
+        // Top inset on the shared app bar: without this the
+        // News/Discussions/Profile toolbar title sat under the
+        // status bar clock. The store header shares this bar, so
+        // all four tabs now start below the status bar.
+        appBar.applyTopInsets()
         bottomNavigation.applyBottomInsets()
         frameLayout.applyBottomMarginForView(bottomNavigation)
         uploadButton.applyBottomInsetsAsMargin()

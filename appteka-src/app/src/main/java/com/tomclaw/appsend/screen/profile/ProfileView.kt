@@ -16,6 +16,7 @@ import com.tomclaw.appsend.R
 import com.tomclaw.appsend.dto.Badge
 import com.tomclaw.appsend.uikit.badges.BadgeBottomSheet
 import com.tomclaw.appsend.util.applyBottomInsets
+import com.tomclaw.appsend.util.applyTopInsets
 import com.tomclaw.appsend.util.hide
 import com.tomclaw.appsend.util.hideWithAlphaAnimation
 import com.tomclaw.appsend.util.show
@@ -119,6 +120,7 @@ class ProfileViewImpl(
 
         // Insets: content keeps clear of the navigation
         // bar while still scrolling underneath it.
+        appBar.applyTopInsets()
         recycler.applyBottomInsets()
     }
 
