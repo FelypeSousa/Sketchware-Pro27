@@ -40,6 +40,7 @@ class AppConverterImpl(
             isAbiCompatible = isAbiCompatible,
             isInstalled = installedVersionCode != NOT_INSTALLED,
             isUpdatable = installedVersionCode < appEntity.verCode,
+            time = appEntity.time,
             isNew = (TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis()) - appEntity.time) <
                     TimeUnit.DAYS.toSeconds(1)
         )

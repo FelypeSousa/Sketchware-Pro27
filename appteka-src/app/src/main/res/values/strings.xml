@@ -635,7 +635,13 @@
     <string name="store_featured">Featured</string>
     <string name="store_featured_title">Sketchware Forge</string>
     <string name="store_featured_subtitle">Create Android apps on your phone</string>
+    <string name="store_best_recent">Best recent apps</string>
     <string name="store_trending">Trending apps</string>
+    <string name="feature_card_title">Feature card</string>
+    <string name="feature_card_select">Select card</string>
+    <string name="feature_card_change">Change card</string>
+    <string name="feature_card_remove">Remove card</string>
+    <string name="feature_card_hint">Recommended: 1024 x 500. It appears at the top of your app page.</string>
     <string name="store_see_all">See all</string>
 
     <string name="forge_developer">Developed by Felipe (Infinyte)</string>

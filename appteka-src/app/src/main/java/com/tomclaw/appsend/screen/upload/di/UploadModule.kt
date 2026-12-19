@@ -44,6 +44,8 @@ import com.tomclaw.appsend.screen.upload.adapter.screen_append.ScreenAppendItemB
 import com.tomclaw.appsend.screen.upload.adapter.screen_append.ScreenAppendItemPresenter
 import com.tomclaw.appsend.screen.upload.adapter.screen_image.ScreenImageItemBlueprint
 import com.tomclaw.appsend.screen.upload.adapter.screen_image.ScreenImageItemPresenter
+import com.tomclaw.appsend.screen.upload.adapter.feature_card.FeatureCardItemBlueprint
+import com.tomclaw.appsend.screen.upload.adapter.feature_card.FeatureCardItemPresenter
 import com.tomclaw.appsend.screen.upload.adapter.screenshots.ScreenshotsItemBlueprint
 import com.tomclaw.appsend.screen.upload.adapter.screenshots.ScreenshotsItemPresenter
 import com.tomclaw.appsend.screen.upload.adapter.select_app.SelectAppItemBlueprint
@@ -346,6 +348,19 @@ class UploadModule(
     internal fun providePrefillVersionItemPresenter(
         presenter: UploadPresenter
     ) = PrefillVersionItemPresenter(presenter)
+
+    @Provides
+    @IntoSet
+    @PerActivity
+    internal fun provideFeatureCardItemBlueprint(
+        presenter: FeatureCardItemPresenter
+    ): ItemBlueprint<*, *> = FeatureCardItemBlueprint(presenter)
+
+    @Provides
+    @PerActivity
+    internal fun provideFeatureCardItemPresenter(
+        presenter: UploadPresenter
+    ) = FeatureCardItemPresenter(presenter)
 
     @Provides
     @IntoSet

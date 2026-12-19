@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="12dp"
+    android:layout_marginEnd="16dp"
+    android:background="@drawable/bg_forge_card">
+
+    <ImageView
+        android:id="@+id/feature_card_image"
+        android:layout_width="match_parent"
+        android:layout_height="190dp"
+        android:contentDescription="@string/feature_card_title"
+        android:scaleType="centerCrop" />
+</FrameLayout>

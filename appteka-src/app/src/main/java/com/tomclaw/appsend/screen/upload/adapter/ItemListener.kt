@@ -29,6 +29,10 @@ interface ItemListener {
 
     fun onScreenAppendClick()
 
+    fun onFeatureCardClick()
+
+    fun onFeatureCardDelete()
+
     fun onScreenshotClick(item: ScreenImageItem)
 
     fun onScreenshotDelete(item: ScreenImageItem)

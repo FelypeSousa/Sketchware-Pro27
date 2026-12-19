@@ -16,12 +16,8 @@ interface StoreInteractor {
         exclusive: Boolean = false
     ): Observable<AppsPage>
 
-    /**
-     * Search results for the featured banner's package. The caller
-     * picks the entry whose package matches exactly; an empty result
-     * means the featured app is not in the catalog yet.
-     */
-    fun searchFeatured(packageName: String): Observable<List<AppEntity>>
+    /** Feature-card image (first wide screenshot) for a catalog app. */
+    fun loadCardImage(appId: String): Observable<String>
 
 }
 
@@ -54,14 +50,14 @@ class StoreInteractorImpl(
             .subscribeOn(schedulers.io())
     }
 
-    override fun searchFeatured(packageName: String): Observable<List<AppEntity>> {
-        return api.searchApps(
-            query = packageName,
-            tags = null,
-            offset = 0,
-            locale = locale.language
-        )
-            .map { it.result.files }
+    override fun loadCardImage(appId: String): Observable<String> {
+        return api.getInfo(appId = appId, packageName = null, locale = locale.language)
+            .map { response ->
+                val shots = response.result.meta?.screenshots.orEmpty()
+                val card = shots.firstOrNull { it.height > 0 && it.width > it.height * 7 / 5 }
+                    ?: shots.firstOrNull()
+                card?.preview.orEmpty()
+            }
             .toObservable()
             .subscribeOn(schedulers.io())
     }

@@ -59,6 +59,8 @@ interface UploadPresenter : ItemListener {
 
     fun onImagesSelected(images: List<UploadScreenshot>)
 
+    fun onCardSelected(image: UploadScreenshot)
+
     fun onAgreementAccepted()
 
     fun onAgreementDeclined()
@@ -78,6 +80,8 @@ interface UploadPresenter : ItemListener {
         fun openLoginScreen()
 
         fun openImagePicker()
+
+        fun openCardPicker()
 
         fun openGallery(items: List<GalleryItem>, current: Int)
 
@@ -126,6 +130,11 @@ class UploadPresenterImpl(
     private var screenshots: ArrayList<UploadScreenshot> = state
         ?.getParcelableArrayListCompat(KEY_SCREENSHOTS, UploadScreenshot::class.java)
         ?: ArrayList(startInfo?.screenshots ?: emptyList())
+    // Feature card: the API has no banner field, so the card travels
+    // as the first (wide) screenshot — persisted by the server and
+    // shown as banner in our details, first screenshot elsewhere.
+    private var featureCard: UploadScreenshot? =
+        state?.getParcelableCompat(KEY_FEATURE_CARD, UploadScreenshot::class.java)
     private var category: CategoryItem? =
         state?.getParcelableCompat(KEY_CATEGORY_ID, CategoryItem::class.java) ?: startInfo?.category
     private var whatsNew: String = state?.getString(KEY_WHATS_NEW) ?: startInfo?.whatsNew.orEmpty()
@@ -222,6 +231,7 @@ class UploadPresenterImpl(
         putParcelable(KEY_APK_INFO, apk)
         putParcelable(KEY_CHECK_EXIST, checkExist)
         putParcelableArrayList(KEY_SCREENSHOTS, screenshots)
+        putParcelable(KEY_FEATURE_CARD, featureCard)
         putParcelable(KEY_CATEGORY_ID, category)
         putString(KEY_WHATS_NEW, whatsNew)
         putString(KEY_DESCRIPTION, description)
@@ -273,6 +283,32 @@ class UploadPresenterImpl(
     override fun onImagesSelected(images: List<UploadScreenshot>) {
         screenshots = ArrayList((screenshots + images).distinctBy { it.original })
         bindForm()
+    }
+
+    override fun onCardSelected(image: UploadScreenshot) {
+        featureCard = image
+        bindForm()
+    }
+
+    override fun onFeatureCardClick() {
+        router?.openCardPicker()
+    }
+
+    override fun onFeatureCardDelete() {
+        featureCard = null
+        bindForm()
+    }
+
+    /** Splits a wide first screenshot out as the feature card. */
+    private fun applyMetaScreenshots(list: List<UploadScreenshot>) {
+        val first = list.firstOrNull()
+        if (first != null && first.height > 0 && first.width > first.height * 7 / 5) {
+            featureCard = first
+            screenshots = ArrayList(list.drop(1))
+        } else {
+            featureCard = null
+            screenshots = ArrayList(list)
+        }
     }
 
     override fun onAgreementAccepted() {
@@ -339,15 +375,9 @@ class UploadPresenterImpl(
             return
         }
         response.meta?.let { meta ->
-            this.screenshots = meta.screenshots?.map {
-                UploadScreenshot(
-                    it.scrId,
-                    it.original.toUri(),
-                    it.preview.toUri(),
-                    it.width,
-                    it.height
-                )
-            }?.let { ArrayList(it) } ?: ArrayList()
+            applyMetaScreenshots(meta.screenshots?.map {
+                UploadScreenshot(it.scrId, it.original.toUri(), it.preview.toUri(), it.width, it.height)
+            } ?: emptyList())
             this.category = meta.category?.let { categoryConverter.convert(it) } ?: this.category
             this.whatsNew = meta.whatsNew.orEmpty()
             applyListingDescription(meta.description)
@@ -381,6 +411,7 @@ class UploadPresenterImpl(
             apk,
             checkExist,
             screenshots,
+            featureCard,
             category,
             whatsNew,
             description,
@@ -446,6 +477,7 @@ class UploadPresenterImpl(
 
     private fun clearForm() {
         screenshots = ArrayList()
+        featureCard = null
         category = null
         whatsNew = ""
         description = ""
@@ -570,7 +602,7 @@ class UploadPresenterImpl(
 
         val info = UploadInfo(
             checkExist,
-            screenshots,
+            listOfNotNull(featureCard) + screenshots,
             category,
             SupportContactsCodec.append(description, support),
             whatsNew,
@@ -609,6 +641,7 @@ class UploadPresenterImpl(
             // Clear prefill - reset to empty form (but keep whatsNew as is)
             selectedPrefillVersion = null
             screenshots = ArrayList()
+            featureCard = null
             category = null
             description = ""
             exclusive = false
@@ -639,15 +672,9 @@ class UploadPresenterImpl(
 
     private fun onPrefillMetaLoaded(details: com.tomclaw.appsend.screen.details.api.Details) {
         details.meta?.let { meta ->
-            this.screenshots = meta.screenshots?.map {
-                UploadScreenshot(
-                    it.scrId,
-                    it.original.toUri(),
-                    it.preview.toUri(),
-                    it.width,
-                    it.height
-                )
-            }?.let { ArrayList(it) } ?: ArrayList()
+            applyMetaScreenshots(meta.screenshots?.map {
+                UploadScreenshot(it.scrId, it.original.toUri(), it.preview.toUri(), it.width, it.height)
+            } ?: emptyList())
             this.category = meta.category?.let { categoryConverter.convert(it) }
             // Note: whatsNew is NOT prefilled as per requirements
             applyListingDescription(meta.description)
@@ -679,15 +706,9 @@ class UploadPresenterImpl(
             .subscribe(
                 { details ->
                     details.meta?.let { meta ->
-                        screenshots = meta.screenshots?.map {
-                            UploadScreenshot(
-                                it.scrId,
-                                it.original.toUri(),
-                                it.preview.toUri(),
-                                it.width,
-                                it.height
-                            )
-                        }?.let { ArrayList(it) } ?: ArrayList()
+                        applyMetaScreenshots(meta.screenshots?.map {
+                UploadScreenshot(it.scrId, it.original.toUri(), it.preview.toUri(), it.width, it.height)
+            } ?: emptyList())
                         category = meta.category?.let { categoryConverter.convert(it) }
                         applyListingDescription(meta.description)
                         exclusive = meta.exclusive == true
@@ -740,6 +761,7 @@ private const val KEY_PACKAGE_INFO = "package_info"
 private const val KEY_APK_INFO = "apk_info"
 private const val KEY_CHECK_EXIST = "check_exist"
 private const val KEY_SCREENSHOTS = "screenshots"
+private const val KEY_FEATURE_CARD = "feature_card"
 private const val KEY_CATEGORY_ID = "category"
 private const val KEY_WHATS_NEW = "whats_new"
 private const val KEY_DESCRIPTION = "description"

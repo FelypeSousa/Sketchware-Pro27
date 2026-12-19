@@ -80,6 +80,13 @@ class UploadActivity : AppCompatActivity(), UploadPresenter.UploadRouter {
             }
         }
 
+    private val cardPickerLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            result.getUris()?.firstOrNull()?.let { uri ->
+                presenter.onCardSelected(convertUri(uri))
+            }
+        }
+
     private val appPickerLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             result.getUris()?.firstOrNull()?.let { uri ->
@@ -211,6 +218,15 @@ class UploadActivity : AppCompatActivity(), UploadPresenter.UploadRouter {
             type = "image/*"
         }
         imagePickerLauncher.launch(intent)
+    }
+
+    override fun openCardPicker() {
+        val intent = Intent(Intent.ACTION_PICK).apply {
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+            action = Intent.ACTION_GET_CONTENT
+            type = "image/*"
+        }
+        cardPickerLauncher.launch(intent)
     }
 
     override fun openGallery(items: List<GalleryItem>, current: Int) {

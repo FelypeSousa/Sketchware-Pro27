@@ -602,7 +602,13 @@
     <string name="store_featured">Em destaque</string>
     <string name="store_featured_title">Sketchware Forge</string>
     <string name="store_featured_subtitle">Crie aplicativos Android no celular</string>
+    <string name="store_best_recent">Melhores aplicativos recentes</string>
     <string name="store_trending">Aplicativos em alta</string>
+    <string name="feature_card_title">Card de destaque</string>
+    <string name="feature_card_select">Selecionar card</string>
+    <string name="feature_card_change">Trocar card</string>
+    <string name="feature_card_remove">Remover card</string>
+    <string name="feature_card_hint">Recomendado: 1024 x 500. Ele aparece no topo da página do seu aplicativo.</string>
     <string name="store_see_all">Ver tudo</string>
 
     <string name="forge_developer">Desenvolvido por Felipe (Infinyte)</string>

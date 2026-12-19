@@ -14,6 +14,7 @@ import com.tomclaw.appsend.screen.details.adapter.description.DescriptionItem
 import com.tomclaw.appsend.screen.details.adapter.support.SupportItem
 import com.tomclaw.appsend.util.SupportContactsCodec
 import com.tomclaw.appsend.screen.details.adapter.discuss.DiscussItem
+import com.tomclaw.appsend.screen.details.adapter.feature_card.FeatureCardItem
 import com.tomclaw.appsend.screen.details.adapter.header.HeaderItem
 import com.tomclaw.appsend.screen.details.adapter.permissions.PermissionsItem
 import com.tomclaw.appsend.screen.details.adapter.play.PlayItem
@@ -161,6 +162,19 @@ class DetailsConverterImpl(
             else -> Unit
         }
 
+        // Feature card: first wide screenshot, shown as banner on top
+        // (the API has no banner field; see upload form).
+        val allScreenshots = details.meta?.screenshots.orEmpty()
+        val featureCard = allScreenshots.firstOrNull()
+            ?.takeIf { it.height > 0 && it.width > it.height * 7 / 5 }
+        if (featureCard != null) {
+            items += FeatureCardItem(
+                id = id++,
+                original = featureCard.original.toUri(),
+                preview = featureCard.preview.toUri(),
+            )
+        }
+
         items += HeaderItem(
             id = id++,
             icon = details.info.icon,
@@ -253,10 +267,12 @@ class DetailsConverterImpl(
 
         // Below the rate / discuss actions: someone who already has the app
         // installed came to act, not to look through the screenshots again.
-        if (details.meta?.screenshots != null && details.meta.screenshots.isNotEmpty()) {
+        val carouselScreenshots =
+            if (featureCard != null) allScreenshots.drop(1) else allScreenshots
+        if (carouselScreenshots.isNotEmpty()) {
             items += ScreenshotsItem(
                 id = id++,
-                items = details.meta.screenshots.map {
+                items = carouselScreenshots.map {
                     ScreenshotItem(
                         id = it.scrId.hashCode().toLong(),
                         original = it.original.toUri(),

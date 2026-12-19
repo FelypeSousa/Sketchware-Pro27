@@ -208,7 +208,7 @@ class StorePresenterImpl(
             else -> {
                 // Featured banner + trending title ride at the top of
                 // the catalog and scroll away with it.
-                adapterPresenter.get().onDataSourceChanged(listOf(StoreHeaderItem()) + items)
+                adapterPresenter.get().onDataSourceChanged(listOf(StoreHeaderItem(bestRecentApps(items))) + items)
                 view?.let {
                     it.contentUpdated()
                     if (it.isPullRefreshing()) {
@@ -239,23 +239,34 @@ class StorePresenterImpl(
         router?.openAppScreen(app.appId, app.title)
     }
 
-    override fun onFeaturedClick() {
-        // Resolve the real catalog entry for the featured package;
-        // if it is not published yet, fall back to search instead of
-        // faking a listing.
-        subscriptions += storeInteractor.searchFeatured(FEATURED_PACKAGE)
-            .observeOn(schedulers.mainThread())
-            .subscribe(
-                { entities ->
-                    val featured = entities.firstOrNull { it.packageName == FEATURED_PACKAGE }
-                    if (featured != null) {
-                        router?.openAppScreen(featured.appId, featured.title)
-                    } else {
-                        router?.openSearchScreen()
+    override fun onBestAppClick(appId: String, title: String) {
+        router?.openAppScreen(appId, title)
+    }
+
+    /**
+     * Best recent apps: real catalog entries scored by rating,
+     * downloads and recency (server time). No invented numbers —
+     * unrated apps simply score lower on the rating term.
+     */
+    private fun bestRecentApps(items: List<AppItem>): List<AppItem> {
+        val nowSec = System.currentTimeMillis() / 1000
+        val best = items.sortedByDescending { app ->
+            val ageDays = ((nowSec - app.time).coerceAtLeast(0)) / 86400.0
+            val recency = 30.0 / (30.0 + ageDays)
+            app.rating * 2.0 + kotlin.math.log10(app.downloads + 1.0) + recency * 3.0
+        }.take(8)
+        best.filter { it.cardImage == null }.forEach { app ->
+            app.cardImage = "" // in-flight marker, avoids duplicate fetches
+            subscriptions += storeInteractor.loadCardImage(app.appId)
+                .observeOn(schedulers.mainThread())
+                .subscribe({ url ->
+                    if (url.isNotBlank() && app.cardImage != url) {
+                        app.cardImage = url
+                        bindItems()
                     }
-                },
-                { router?.openSearchScreen() }
-            )
+                }, { })
+        }
+        return best
     }
 
     override fun onSeeAllClick() {
@@ -337,7 +348,6 @@ class StorePresenterImpl(
 
 }
 
-private const val FEATURED_PACKAGE = "com.infinyte.forgestudio"
 private const val KEY_APPS = "apps"
 private const val KEY_CONTENT_FILTER = "content_filter"
 private const val KEY_ERROR = "error"

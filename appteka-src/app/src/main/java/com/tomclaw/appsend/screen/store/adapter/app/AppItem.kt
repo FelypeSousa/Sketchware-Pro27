@@ -25,4 +25,6 @@ class AppItem(
     var isNew: Boolean = false,
     var hasMore: Boolean = false,
     var hasProgress: Boolean = false,
+    val time: Long = 0,
+    var cardImage: String? = null,
 ) : Item, Parcelable

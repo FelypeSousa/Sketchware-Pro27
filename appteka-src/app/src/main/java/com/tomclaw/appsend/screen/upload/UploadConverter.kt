@@ -6,6 +6,7 @@ import com.tomclaw.appsend.categories.CategoryItem
 import com.tomclaw.appsend.screen.upload.adapter.category.SelectCategoryItem
 import com.tomclaw.appsend.screen.upload.adapter.description.DescriptionItem
 import com.tomclaw.appsend.screen.upload.adapter.exclusive.ExclusiveItem
+import com.tomclaw.appsend.screen.upload.adapter.feature_card.FeatureCardItem
 import com.tomclaw.appsend.screen.upload.adapter.notice.NoticeItem
 import com.tomclaw.appsend.screen.upload.adapter.notice.NoticeType
 import com.tomclaw.appsend.screen.upload.adapter.open_source.OpenSourceItem
@@ -36,6 +37,7 @@ interface UploadConverter {
         apk: UploadApk?,
         checkExist: CheckExistResponse?,
         screenshots: List<UploadScreenshot>,
+        featureCard: UploadScreenshot?,
         category: CategoryItem?,
         whatsNew: String,
         description: String,
@@ -62,6 +64,7 @@ class UploadConverterImpl(
         apk: UploadApk?,
         checkExist: CheckExistResponse?,
         screenshots: List<UploadScreenshot>,
+        featureCard: UploadScreenshot?,
         category: CategoryItem?,
         whatsNew: String,
         description: String,
@@ -178,6 +181,7 @@ class UploadConverterImpl(
                     errorRequiredField = highlightErrors && whatsNew.isBlank()
                 )
             }
+            items += FeatureCardItem(id++, image = featureCard?.preview)
             items += ScreenshotsItem(
                 id = id++,
                 items = screenshots.map {
