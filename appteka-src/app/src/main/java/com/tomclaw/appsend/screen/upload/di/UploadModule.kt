@@ -53,6 +53,8 @@ import com.tomclaw.appsend.screen.upload.adapter.selected_app.SelectedAppItemPre
 import com.tomclaw.appsend.screen.upload.adapter.selected_app.SelectedAppResourceProvider
 import com.tomclaw.appsend.screen.upload.adapter.selected_app.SelectedAppResourceProviderImpl
 import com.tomclaw.appsend.screen.upload.adapter.submit.SubmitItemBlueprint
+import com.tomclaw.appsend.screen.upload.adapter.support.SupportItemBlueprint
+import com.tomclaw.appsend.screen.upload.adapter.support.SupportItemPresenter
 import com.tomclaw.appsend.screen.upload.adapter.submit.SubmitItemPresenter
 import com.tomclaw.appsend.screen.upload.adapter.whats_new.WhatsNewItemBlueprint
 import com.tomclaw.appsend.screen.upload.adapter.whats_new.WhatsNewItemPresenter
@@ -292,6 +294,19 @@ class UploadModule(
     internal fun provideOpenSourceItemPresenter(
         presenter: UploadPresenter
     ) = OpenSourceItemPresenter(presenter)
+
+    @Provides
+    @IntoSet
+    @PerActivity
+    internal fun provideSupportItemBlueprint(
+        presenter: SupportItemPresenter
+    ): ItemBlueprint<*, *> = SupportItemBlueprint(presenter)
+
+    @Provides
+    @PerActivity
+    internal fun provideSupportItemPresenter(
+        presenter: UploadPresenter
+    ) = SupportItemPresenter(presenter)
 
     @Provides
     @IntoSet

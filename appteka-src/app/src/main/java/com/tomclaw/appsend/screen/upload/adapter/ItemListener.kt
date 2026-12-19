@@ -21,6 +21,8 @@ interface ItemListener {
 
     fun onOpenSourceChanged(value: Boolean, url: String)
 
+    fun onSupportChanged(email: String, whatsapp: String, site: String)
+
     fun onSubmitClick()
 
     fun onOtherVersionsClick(items: List<VersionItem>)

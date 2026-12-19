@@ -11,6 +11,8 @@ import com.tomclaw.appsend.screen.details.adapter.all_ratings.AllRatingsItem
 import com.tomclaw.appsend.screen.details.adapter.ai_note.AINoteState
 import com.tomclaw.appsend.screen.details.adapter.controls.ControlsItem
 import com.tomclaw.appsend.screen.details.adapter.description.DescriptionItem
+import com.tomclaw.appsend.screen.details.adapter.support.SupportItem
+import com.tomclaw.appsend.util.SupportContactsCodec
 import com.tomclaw.appsend.screen.details.adapter.discuss.DiscussItem
 import com.tomclaw.appsend.screen.details.adapter.header.HeaderItem
 import com.tomclaw.appsend.screen.details.adapter.permissions.PermissionsItem
@@ -288,9 +290,12 @@ class DetailsConverterImpl(
                 ?: details.meta?.description
             else -> details.meta?.description
         }
+        // Support contacts travel in a block at the end of the
+        // description; hide the block and render it as its own section.
+        val support = SupportContactsCodec.parse(details.meta?.description)
         items += DescriptionItem(
             id = id++,
-            text = descriptionText.orEmpty().trim(),
+            text = SupportContactsCodec.strip(descriptionText),
             versionName = details.info.version,
             versionCode = details.info.versionCode,
             versionsCount = details.versions?.size ?: 0,
@@ -299,6 +304,14 @@ class DetailsConverterImpl(
             sourceUrl = details.meta?.sourceUrl,
             translationState = translationState,
         )
+        if (!support.isEmpty) {
+            items += SupportItem(
+                id = id++,
+                email = support.email,
+                whatsapp = support.whatsapp,
+                site = support.site,
+            )
+        }
         // Above the tags: what the app contains is a caution, and the
         // tags under it are an invitation to browse. Reading the caution
         // second would be the wrong way round.

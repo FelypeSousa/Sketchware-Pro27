@@ -571,6 +571,18 @@
     <string name="search_add_tag">Tag “%1$s”</string>
     <string name="search_more_tags">Mais</string>
     <string name="splash_tagline">Sua loja de aplicativos</string>
+    <string name="support_title">Suporte</string>
+    <string name="support_description">Opcional. Aparece na página do aplicativo para os usuários falarem com você.</string>
+    <string name="support_email_hint">E-mail de suporte</string>
+    <string name="support_whatsapp_hint">WhatsApp com código do país</string>
+    <string name="support_site_hint">Site ou link</string>
+    <string name="support_email_label">E-mail</string>
+    <string name="support_whatsapp_label">WhatsApp</string>
+    <string name="support_site_label">Site</string>
+    <string name="support_email_invalid">Digite um e-mail válido</string>
+    <string name="support_whatsapp_invalid">Digite o número com código do país, ex.: +55 11 99999-9999</string>
+    <string name="support_site_invalid">Digite um link válido, ex.: exemplo.com</string>
+    <string name="support_no_app">Nenhum aplicativo encontrado para abrir este contato</string>
 
     <!-- Takedown reasons shown to an app's author. -->
     <string name="restrict_reason_hint">Motivo</string>

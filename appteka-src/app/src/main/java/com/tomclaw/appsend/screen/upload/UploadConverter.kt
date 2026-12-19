@@ -18,6 +18,9 @@ import com.tomclaw.appsend.screen.upload.adapter.screenshots.ScreenshotsItem
 import com.tomclaw.appsend.screen.upload.adapter.select_app.SelectAppItem
 import com.tomclaw.appsend.screen.upload.adapter.selected_app.SelectedAppItem
 import com.tomclaw.appsend.screen.upload.adapter.submit.SubmitItem
+import com.tomclaw.appsend.screen.upload.adapter.support.SupportItem
+import com.tomclaw.appsend.util.SupportContacts
+import com.tomclaw.appsend.util.SupportContactsCodec
 import com.tomclaw.appsend.screen.upload.adapter.whats_new.WhatsNewItem
 import com.tomclaw.appsend.screen.upload.api.CheckExistResponse
 import com.tomclaw.appsend.screen.upload.dto.UploadScreenshot
@@ -39,6 +42,7 @@ interface UploadConverter {
         exclusive: Boolean,
         openSource: Boolean,
         sourceUrl: String,
+        support: SupportContacts,
         highlightErrors: Boolean,
         selectedPrefillVersion: VersionItem?,
         bypassModerationCapability: Capability?,
@@ -64,6 +68,7 @@ class UploadConverterImpl(
         exclusive: Boolean,
         openSource: Boolean,
         sourceUrl: String,
+        support: SupportContacts,
         highlightErrors: Boolean,
         selectedPrefillVersion: VersionItem?,
         bypassModerationCapability: Capability?,
@@ -204,6 +209,18 @@ class UploadConverterImpl(
             )
             items += ExclusiveItem(id++, value = exclusive)
             items += OpenSourceItem(id++, value = openSource, url = sourceUrl)
+            items += SupportItem(
+                id++,
+                email = support.email,
+                whatsapp = support.whatsapp,
+                site = support.site,
+                errorEmail = highlightErrors &&
+                    !SupportContactsCodec.isValidEmail(support.email),
+                errorWhatsapp = highlightErrors &&
+                    !SupportContactsCodec.isValidWhatsapp(support.whatsapp),
+                errorSite = highlightErrors &&
+                    !SupportContactsCodec.isValidSite(support.site)
+            )
             val newVersionValid = newVersionTarget == null || (
                 apk != null &&
                     apk.packageInfo.packageName == newVersionTarget.packageName &&

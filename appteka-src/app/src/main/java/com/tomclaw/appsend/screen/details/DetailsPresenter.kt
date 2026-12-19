@@ -25,6 +25,7 @@ import com.tomclaw.appsend.screen.details.api.TranslationResponse
 import com.tomclaw.appsend.screen.gallery.GalleryItem
 import com.tomclaw.appsend.user.api.UserBrief
 import com.tomclaw.appsend.util.NOT_INSTALLED
+import com.tomclaw.appsend.util.SupportContactsCodec
 import com.tomclaw.appsend.util.PackageObserver
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.filterCapabilityErrors
@@ -119,6 +120,8 @@ interface DetailsPresenter : ItemListener {
         fun openTagScreen(tag: String)
 
         fun openGooglePlay(packageName: String)
+
+        fun openSupportContact(url: String)
 
         fun startDownload(
             label: String,
@@ -905,6 +908,21 @@ class DetailsPresenterImpl(
         bindDetails()
         view?.showContent()
         view?.showSnackbar(resourceProvider.translationError())
+    }
+
+    override fun onSupportEmailClick(email: String) {
+        router?.openSupportContact("mailto:$email")
+    }
+
+    override fun onSupportWhatsappClick(whatsapp: String) {
+        val digits = SupportContactsCodec.whatsappDigits(whatsapp)
+        if (digits.isNotEmpty()) {
+            router?.openSupportContact("https://wa.me/$digits")
+        }
+    }
+
+    override fun onSupportSiteClick(site: String) {
+        router?.openSupportContact(SupportContactsCodec.normalizeSite(site))
     }
 
     override fun onGooglePlayClick() {

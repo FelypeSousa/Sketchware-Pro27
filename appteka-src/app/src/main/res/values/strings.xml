@@ -610,6 +610,18 @@
     <string name="content_state_hidden">Hidden</string>
 
     <string name="splash_tagline">Your app store</string>
+    <string name="support_title">Support</string>
+    <string name="support_description">Optional. Shown on the app page so users can reach you.</string>
+    <string name="support_email_hint">Support email</string>
+    <string name="support_whatsapp_hint">WhatsApp with country code</string>
+    <string name="support_site_hint">Website or link</string>
+    <string name="support_email_label">Email</string>
+    <string name="support_whatsapp_label">WhatsApp</string>
+    <string name="support_site_label">Website</string>
+    <string name="support_email_invalid">Enter a valid email address</string>
+    <string name="support_whatsapp_invalid">Enter the number with country code, e.g. +55 11 99999-9999</string>
+    <string name="support_site_invalid">Enter a valid link, e.g. example.com</string>
+    <string name="support_no_app">No app found to open this contact</string>
     <string name="content_flags_block_title">Content warnings</string>
     <string name="content_filter_active">Hidden: %1$s</string>
 </resources>

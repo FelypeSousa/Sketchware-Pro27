@@ -46,4 +46,10 @@ interface ItemListener {
 
     fun onSimilarAppClick(appId: String, title: String)
 
+    fun onSupportEmailClick(email: String)
+
+    fun onSupportWhatsappClick(whatsapp: String)
+
+    fun onSupportSiteClick(site: String)
+
 }

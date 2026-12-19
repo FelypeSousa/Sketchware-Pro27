@@ -486,6 +486,15 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
         analytics.trackEvent("details-open-google-play")
     }
 
+    override fun openSupportContact(url: String) {
+        try {
+            startActivity(Intent(ACTION_VIEW, url.toUri()))
+        } catch (ex: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.support_no_app, Toast.LENGTH_SHORT).show()
+        }
+        analytics.trackEvent("details-open-support-contact")
+    }
+
     override fun startDownload(
         label: String,
         version: String,

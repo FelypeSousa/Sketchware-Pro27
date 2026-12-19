@@ -24,6 +24,8 @@ import com.tomclaw.appsend.upload.UploadManager
 import com.tomclaw.appsend.upload.UploadPackage
 import com.tomclaw.appsend.upload.UploadStatus
 import com.tomclaw.appsend.util.SchedulersFactory
+import com.tomclaw.appsend.util.SupportContacts
+import com.tomclaw.appsend.util.SupportContactsCodec
 import com.tomclaw.appsend.util.createApkIconURI
 import com.tomclaw.appsend.util.filterUnauthorizedErrors
 import com.tomclaw.appsend.util.getParcelableArrayListCompat
@@ -128,7 +130,17 @@ class UploadPresenterImpl(
         state?.getParcelableCompat(KEY_CATEGORY_ID, CategoryItem::class.java) ?: startInfo?.category
     private var whatsNew: String = state?.getString(KEY_WHATS_NEW) ?: startInfo?.whatsNew.orEmpty()
     private var description: String =
-        state?.getString(KEY_DESCRIPTION) ?: startInfo?.description.orEmpty()
+        SupportContactsCodec.strip(
+            state?.getString(KEY_DESCRIPTION) ?: startInfo?.description.orEmpty()
+        )
+    private var support: SupportContacts = SupportContacts(
+        email = state?.getString(KEY_SUPPORT_EMAIL)
+            ?: SupportContactsCodec.parse(startInfo?.description).email,
+        whatsapp = state?.getString(KEY_SUPPORT_WHATSAPP)
+            ?: SupportContactsCodec.parse(startInfo?.description).whatsapp,
+        site = state?.getString(KEY_SUPPORT_SITE)
+            ?: SupportContactsCodec.parse(startInfo?.description).site,
+    )
     private var exclusive: Boolean =
         (state?.getBoolean(KEY_EXCLUSIVE) ?: startInfo?.exclusive) == true
     private var openSource: Boolean =
@@ -216,6 +228,9 @@ class UploadPresenterImpl(
         putBoolean(KEY_EXCLUSIVE, exclusive)
         putBoolean(KEY_OPEN_SOURCE, openSource)
         putString(KEY_SOURCE_URL, sourceUrl)
+        putString(KEY_SUPPORT_EMAIL, support.email)
+        putString(KEY_SUPPORT_WHATSAPP, support.whatsapp)
+        putString(KEY_SUPPORT_SITE, support.site)
         putBoolean(KEY_HIGHLIGHT_ERRORS, highlightErrors)
         putBoolean(KEY_NEW_VERSION_PREFILLED, newVersionPrefilled)
     }
@@ -335,7 +350,7 @@ class UploadPresenterImpl(
             }?.let { ArrayList(it) } ?: ArrayList()
             this.category = meta.category?.let { categoryConverter.convert(it) } ?: this.category
             this.whatsNew = meta.whatsNew.orEmpty()
-            this.description = meta.description.orEmpty()
+            applyListingDescription(meta.description)
             this.exclusive = meta.exclusive == true
             this.openSource = meta.openSource ?: !meta.sourceUrl.isNullOrEmpty()
             this.sourceUrl = meta.sourceUrl.orEmpty()
@@ -343,6 +358,15 @@ class UploadPresenterImpl(
         view?.showContent()
         bindForm()
         bindUploadAppIcon()
+    }
+
+    /**
+     * Loads a listing description into the form, moving any support
+     * block out of the text and into the support fields.
+     */
+    private fun applyListingDescription(rawDescription: String?) {
+        support = SupportContactsCodec.parse(rawDescription)
+        description = SupportContactsCodec.strip(rawDescription)
     }
 
     private fun onCheckExistError() {
@@ -363,6 +387,7 @@ class UploadPresenterImpl(
             exclusive,
             openSource,
             sourceUrl,
+            support,
             highlightErrors,
             selectedPrefillVersion,
             bypassModerationCapability = capabilitiesProvider.getCapabilities()
@@ -427,6 +452,7 @@ class UploadPresenterImpl(
         exclusive = false
         openSource = false
         sourceUrl = ""
+        support = SupportContacts()
         highlightErrors = false
         selectedPrefillVersion = null
         bindForm()
@@ -503,6 +529,11 @@ class UploadPresenterImpl(
         updateItems()
     }
 
+    override fun onSupportChanged(email: String, whatsapp: String, site: String) {
+        support = SupportContacts(email = email, whatsapp = whatsapp, site = site)
+        updateItems()
+    }
+
     override fun onSubmitClick() {
         bananalytics.leaveBreadcrumb("Submit upload clicked", BreadcrumbCategory.USER_ACTION)
         highlightErrors = true
@@ -535,12 +566,13 @@ class UploadPresenterImpl(
         val checkExist = checkExist ?: return false
         description.ifBlank { null } ?: return false
         if (!descriptionValidator.isValid(description)) return false
+        if (!SupportContactsCodec.isValid(support)) return false
 
         val info = UploadInfo(
             checkExist,
             screenshots,
             category,
-            description,
+            SupportContactsCodec.append(description, support),
             whatsNew,
             exclusive,
             openSource,
@@ -582,6 +614,7 @@ class UploadPresenterImpl(
             exclusive = false
             openSource = false
             sourceUrl = ""
+            support = SupportContacts()
             bindForm()
             return
         }
@@ -617,7 +650,7 @@ class UploadPresenterImpl(
             }?.let { ArrayList(it) } ?: ArrayList()
             this.category = meta.category?.let { categoryConverter.convert(it) }
             // Note: whatsNew is NOT prefilled as per requirements
-            this.description = meta.description.orEmpty()
+            applyListingDescription(meta.description)
             this.exclusive = meta.exclusive == true
             this.openSource = meta.openSource ?: !meta.sourceUrl.isNullOrEmpty()
             this.sourceUrl = meta.sourceUrl.orEmpty()
@@ -656,7 +689,7 @@ class UploadPresenterImpl(
                             )
                         }?.let { ArrayList(it) } ?: ArrayList()
                         category = meta.category?.let { categoryConverter.convert(it) }
-                        description = meta.description.orEmpty()
+                        applyListingDescription(meta.description)
                         exclusive = meta.exclusive == true
                         openSource = meta.openSource ?: !meta.sourceUrl.isNullOrEmpty()
                         sourceUrl = meta.sourceUrl.orEmpty()
@@ -715,3 +748,6 @@ private const val KEY_OPEN_SOURCE = "open_source"
 private const val KEY_SOURCE_URL = "source_url"
 private const val KEY_HIGHLIGHT_ERRORS = "highlight_errors"
 private const val KEY_NEW_VERSION_PREFILLED = "new_version_prefilled"
+private const val KEY_SUPPORT_EMAIL = "support_email"
+private const val KEY_SUPPORT_WHATSAPP = "support_whatsapp"
+private const val KEY_SUPPORT_SITE = "support_site"
