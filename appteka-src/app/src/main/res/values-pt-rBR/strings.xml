@@ -136,6 +136,9 @@
     <string name="edit_published_app">Editar aplicativo publicado</string>
     <string name="edit_listing">Editar ficha</string>
     <string name="send_new_version">Enviar nova versão</string>
+    <string name="new_version_prefilled_notice">Ficha atual de %1$s carregada: capturas de tela, descrição e categoria já vêm preenchidas. É só selecionar o APK novo e escrever as novidades.</string>
+    <string name="new_version_package_mismatch">Esse APK é de outro aplicativo. Selecione uma nova versão de %1$s.</string>
+    <string name="new_version_not_higher">Essa versão não é mais nova que a publicada (código de versão %1$d). Selecione um APK com código de versão maior.</string>
     <string name="view_app_status">Ver como está</string>
     <string name="ratings">Avaliações</string>
     <string name="load_files_error">Ocorreu um erro ao carregar os arquivos</string>

@@ -97,7 +97,12 @@ interface DetailsPresenter : ItemListener {
             size: Long,
         )
 
-        fun openSendNewVersionScreen()
+        fun openSendNewVersionScreen(
+            appId: String,
+            label: String?,
+            packageName: String,
+            versionCode: Int,
+        )
 
         fun openUnpublishScreen(appId: String, label: String?)
 
@@ -197,7 +202,14 @@ class DetailsPresenterImpl(
             onEditMetaClick()
         }
         subscriptions += view.sendNewVersionClicks().subscribe {
-            router?.openSendNewVersionScreen()
+            details?.info?.let { info ->
+                router?.openSendNewVersionScreen(
+                    appId = info.appId,
+                    label = info.label,
+                    packageName = info.packageName,
+                    versionCode = info.versionCode,
+                )
+            }
         }
         subscriptions += view.unpublishClicks().subscribe {
             appId?.let { appId -> router?.openUnpublishScreen(appId, details?.info?.label) }

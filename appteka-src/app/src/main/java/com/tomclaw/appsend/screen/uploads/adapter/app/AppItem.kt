@@ -28,4 +28,6 @@ class AppItem(
     var hasError: Boolean = false,
     var hasProgress: Boolean = false,
     val canEdit: Boolean = false,
+    val packageName: String = "",
+    val verCode: Int = 0,
 ) : Item, Parcelable

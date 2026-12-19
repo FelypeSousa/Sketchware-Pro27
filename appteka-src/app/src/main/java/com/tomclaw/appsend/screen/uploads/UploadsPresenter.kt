@@ -35,7 +35,12 @@ interface UploadsPresenter : ItemListener {
 
         fun openAppScreen(appId: String, title: String)
 
-        fun openEditOptions(appId: String, title: String)
+        fun openEditOptions(
+            appId: String,
+            title: String,
+            packageName: String,
+            verCode: Int,
+        )
 
         fun leaveScreen()
 
@@ -195,7 +200,7 @@ class UploadsPresenterImpl(
     override fun onEditClick(item: Item) {
         val app = items?.find { it.id == item.id } ?: return
         if (!app.canEdit) return
-        router?.openEditOptions(app.appId, app.title)
+        router?.openEditOptions(app.appId, app.title, app.packageName, app.verCode)
     }
 
     override fun onRetryClick(item: Item) {

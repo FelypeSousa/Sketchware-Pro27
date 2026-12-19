@@ -105,10 +105,13 @@ class UploadActivity : AppCompatActivity(), UploadPresenter.UploadRouter {
         val pkg = intent.getParcelableExtraCompat(EXTRA_PACKAGE_INFO, UploadPackage::class.java)
         val apk = intent.getParcelableExtraCompat(EXTRA_APK_INFO, UploadApk::class.java)
         val info = intent.getParcelableExtraCompat(EXTRA_UPLOAD_INFO, UploadInfo::class.java)
+        val newVersionTarget = intent.getParcelableExtraCompat(
+            EXTRA_NEW_VERSION_TARGET, NewVersionTarget::class.java
+        )
 
         val presenterState = savedInstanceState?.getBundle(KEY_PRESENTER_STATE)
         appComponent
-            .uploadComponent(UploadModule(this, pkg, apk, info, presenterState))
+            .uploadComponent(UploadModule(this, pkg, apk, info, newVersionTarget, presenterState))
             .inject(activity = this)
 
         super.onCreate(savedInstanceState)
@@ -276,13 +279,16 @@ fun createUploadActivityIntent(
     pkg: UploadPackage?,
     apk: UploadApk?,
     info: UploadInfo?,
+    newVersionTarget: NewVersionTarget? = null,
 ): Intent = Intent(context, UploadActivity::class.java)
     .putExtra(EXTRA_PACKAGE_INFO, pkg)
     .putExtra(EXTRA_APK_INFO, apk)
     .putExtra(EXTRA_UPLOAD_INFO, info)
+    .putExtra(EXTRA_NEW_VERSION_TARGET, newVersionTarget)
 
 private const val EXTRA_PACKAGE_INFO = "pkg_info"
 private const val EXTRA_APK_INFO = "apk_info"
 private const val EXTRA_UPLOAD_INFO = "upload_info"
+private const val EXTRA_NEW_VERSION_TARGET = "new_version_target"
 private const val KEY_PRESENTER_STATE = "presenter_state"
 private const val PERMISSION_APPLY_DELAY = 100L

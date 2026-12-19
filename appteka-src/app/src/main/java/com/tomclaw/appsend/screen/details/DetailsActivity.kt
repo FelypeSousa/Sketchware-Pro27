@@ -394,10 +394,27 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
         invalidateDetailsResultLauncher.launch(intent)
     }
 
-    override fun openSendNewVersionScreen() {
-        // Pick the new APK; the upload flow recognizes the package and
-        // switches to edit mode, and the server validates ownership.
-        val intent = createUploadActivityIntent(this, null, null, null)
+    override fun openSendNewVersionScreen(
+        appId: String,
+        label: String?,
+        packageName: String,
+        versionCode: Int,
+    ) {
+        // The upload form opens pre-filled with the current listing;
+        // the user only picks the new APK and writes what's new.
+        // Ownership is still validated by the server on submit.
+        val intent = createUploadActivityIntent(
+            context = this,
+            pkg = null,
+            apk = null,
+            info = null,
+            newVersionTarget = com.tomclaw.appsend.screen.upload.NewVersionTarget(
+                appId = appId,
+                title = label.orEmpty(),
+                packageName = packageName,
+                currentVersionCode = versionCode,
+            )
+        )
         invalidateDetailsResultLauncher.launch(intent)
     }
 

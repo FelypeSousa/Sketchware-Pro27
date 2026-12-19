@@ -42,6 +42,8 @@ interface UploadConverter {
         highlightErrors: Boolean,
         selectedPrefillVersion: VersionItem?,
         bypassModerationCapability: Capability?,
+        newVersionTarget: NewVersionTarget? = null,
+        newVersionPrefilled: Boolean = false,
     ): List<Item>
 
 }
@@ -65,6 +67,8 @@ class UploadConverterImpl(
         highlightErrors: Boolean,
         selectedPrefillVersion: VersionItem?,
         bypassModerationCapability: Capability?,
+        newVersionTarget: NewVersionTarget?,
+        newVersionPrefilled: Boolean,
     ): List<Item> {
         var id: Long = 1
         val items = ArrayList<Item>()
@@ -74,6 +78,37 @@ class UploadConverterImpl(
             items += SelectedAppItem(id++, apk)
         } else if (pkg == null) {
             items += SelectAppItem(id++)
+        }
+
+        // Sending a new version of a published app: the listing comes
+        // pre-filled, so say so up front; the user only picks the new
+        // APK and writes what's new.
+        if (newVersionTarget != null && newVersionPrefilled) {
+            items += NoticeItem(
+                id++,
+                NoticeType.INFO,
+                resourceProvider.newVersionPrefilledNotice(newVersionTarget.title),
+                clickable = false
+            )
+        }
+        if (newVersionTarget != null && apk != null &&
+            apk.packageInfo.packageName != newVersionTarget.packageName
+        ) {
+            items += NoticeItem(
+                id++,
+                NoticeType.ERROR,
+                resourceProvider.newVersionPackageMismatch(newVersionTarget.packageName),
+                clickable = false
+            )
+        } else if (newVersionTarget != null && apk != null &&
+            apk.packageInfo.versionCodeCompat() <= newVersionTarget.currentVersionCode
+        ) {
+            items += NoticeItem(
+                id++,
+                NoticeType.ERROR,
+                resourceProvider.newVersionNotHigher(newVersionTarget.currentVersionCode),
+                clickable = false
+            )
         }
 
         // Inform the user how their submission will be processed once an
@@ -131,6 +166,13 @@ class UploadConverterImpl(
                 )
             }
 
+            if (newVersionTarget != null) {
+                items += WhatsNewItem(
+                    id++,
+                    text = whatsNew,
+                    errorRequiredField = highlightErrors && whatsNew.isBlank()
+                )
+            }
             items += ScreenshotsItem(
                 id = id++,
                 items = screenshots.map {
@@ -149,7 +191,9 @@ class UploadConverterImpl(
                 category = category,
                 errorRequiredField = highlightErrors && category == null
             )
-            items += WhatsNewItem(id++, text = whatsNew)
+            if (newVersionTarget == null) {
+                items += WhatsNewItem(id++, text = whatsNew)
+            }
             val descriptionBlank = description.isBlank()
             val descriptionTooShort = !descriptionBlank && !descriptionValidator.isValid(description)
             items += DescriptionItem(
@@ -160,7 +204,16 @@ class UploadConverterImpl(
             )
             items += ExclusiveItem(id++, value = exclusive)
             items += OpenSourceItem(id++, value = openSource, url = sourceUrl)
-            items += SubmitItem(id++, editMode = isEditMode, enabled = (isEditMode || apk != null))
+            val newVersionValid = newVersionTarget == null || (
+                apk != null &&
+                    apk.packageInfo.packageName == newVersionTarget.packageName &&
+                    apk.packageInfo.versionCodeCompat() > newVersionTarget.currentVersionCode
+                )
+            items += SubmitItem(
+                id++,
+                editMode = isEditMode,
+                enabled = newVersionValid && (isEditMode || apk != null)
+            )
         }
 
         return items

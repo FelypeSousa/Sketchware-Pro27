@@ -104,7 +104,12 @@ class UploadsActivity : AppCompatActivity(), UploadsPresenter.UploadsRouter {
         invalidateDetailsResultLauncher.launch(intent)
     }
 
-    override fun openEditOptions(appId: String, title: String) {
+    override fun openEditOptions(
+        appId: String,
+        title: String,
+        packageName: String,
+        verCode: Int,
+    ) {
         // Pencil on a published app: edit the listing, send a new
         // version, or just look at how the app is doing. Editing goes
         // through the details screen, which loads the per-app
@@ -136,7 +141,19 @@ class UploadsActivity : AppCompatActivity(), UploadsPresenter.UploadsRouter {
             when (actionId) {
                 ACTION_EDIT_LISTING -> openAppScreen(appId, title, openEdit = true)
                 ACTION_SEND_NEW_VERSION -> invalidateDetailsResultLauncher.launch(
-                    createUploadActivityIntent(this, null, null, null)
+                    createUploadActivityIntent(
+                        context = this,
+                        pkg = null,
+                        apk = null,
+                        info = null,
+                        newVersionTarget =
+                            com.tomclaw.appsend.screen.upload.NewVersionTarget(
+                                appId = appId,
+                                title = title,
+                                packageName = packageName,
+                                currentVersionCode = verCode,
+                            )
+                    )
                 )
                 ACTION_VIEW_STATUS -> openAppScreen(appId, title)
             }

@@ -8,4 +8,5 @@ import kotlinx.parcelize.Parcelize
 data class WhatsNewItem(
     override val id: Long,
     val text: String,
+    val errorRequiredField: Boolean = false,
 ) : Item, Parcelable

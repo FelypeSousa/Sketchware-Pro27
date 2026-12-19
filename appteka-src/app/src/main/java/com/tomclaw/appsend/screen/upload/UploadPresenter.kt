@@ -29,6 +29,7 @@ import com.tomclaw.appsend.util.filterUnauthorizedErrors
 import com.tomclaw.appsend.util.getParcelableArrayListCompat
 import com.tomclaw.appsend.util.getParcelableCompat
 import com.tomclaw.appsend.util.retryWhenNonAuthErrors
+import com.tomclaw.appsend.util.versionCodeCompat
 import com.tomclaw.bananalytics.Bananalytics
 import com.tomclaw.bananalytics.api.BreadcrumbCategory
 import dagger.Lazy
@@ -92,6 +93,7 @@ class UploadPresenterImpl(
     startPackage: UploadPackage?,
     startApkInfo: UploadApk?,
     startInfo: UploadInfo?,
+    private val newVersionTarget: NewVersionTarget?,
     private val bananalytics: Bananalytics,
     private val interactor: UploadInteractor,
     private val categoriesInteractor: CategoriesInteractor,
@@ -136,6 +138,11 @@ class UploadPresenterImpl(
     private var highlightErrors: Boolean = state?.getBoolean(KEY_HIGHLIGHT_ERRORS) == true
     private var selectedPrefillVersion: VersionItem? = null
     private var isPrefillLoading: Boolean = false
+    // New-version mode: listing already loaded into the form, so later
+    // check-exist responses must not overwrite the user's edits.
+    private var newVersionPrefilled: Boolean =
+        state?.getBoolean(KEY_NEW_VERSION_PREFILLED) == true
+    private var isNewVersionLoading: Boolean = false
 
     private val items = ArrayList<Item>()
 
@@ -210,6 +217,7 @@ class UploadPresenterImpl(
         putBoolean(KEY_OPEN_SOURCE, openSource)
         putString(KEY_SOURCE_URL, sourceUrl)
         putBoolean(KEY_HIGHLIGHT_ERRORS, highlightErrors)
+        putBoolean(KEY_NEW_VERSION_PREFILLED, newVersionPrefilled)
     }
 
     override fun onAppSelected(pkg: UploadPackage, apk: UploadApk) {
@@ -306,6 +314,15 @@ class UploadPresenterImpl(
 
     private fun onCheckExistLoaded(response: CheckExistResponse) {
         this.checkExist = response
+        // In new-version mode the form was pre-filled from the current
+        // listing before the APK was picked; keep the user's edits
+        // (especially what's new) instead of overwriting them here.
+        if (newVersionTarget != null && newVersionPrefilled) {
+            view?.showContent()
+            bindForm()
+            bindUploadAppIcon()
+            return
+        }
         response.meta?.let { meta ->
             this.screenshots = meta.screenshots?.map {
                 UploadScreenshot(
@@ -350,6 +367,8 @@ class UploadPresenterImpl(
             selectedPrefillVersion,
             bypassModerationCapability = capabilitiesProvider.getCapabilities()
                 ?.get(CapabilityAction.APP_UPLOAD_BYPASS_MODERATION),
+            newVersionTarget = newVersionTarget,
+            newVersionPrefilled = newVersionPrefilled,
         )
     }
 
@@ -375,7 +394,12 @@ class UploadPresenterImpl(
     private fun onPackageChanged(pkg: UploadPackage?, apk: UploadApk?) {
         val thisPkg = this.pkg
         val nextPkg = pkg
-        if (nextPkg == null || (thisPkg != null && thisPkg.packageName != nextPkg.packageName)) {
+        // New-version mode keeps the pre-filled listing when picking,
+        // discarding or replacing the APK; validation flags a wrong
+        // package instead of wiping the form.
+        if (newVersionTarget == null &&
+            (nextPkg == null || (thisPkg != null && thisPkg.packageName != nextPkg.packageName))
+        ) {
             clearForm()
         }
         this.pkg = pkg
@@ -385,7 +409,9 @@ class UploadPresenterImpl(
     }
 
     private fun invalidate() {
-        if (checkExist == null && pkg != null) {
+        if (newVersionTarget != null && !newVersionPrefilled && !isNewVersionLoading) {
+            loadNewVersionPrefill(newVersionTarget)
+        } else if (checkExist == null && pkg != null) {
             checkAppUploaded()
         } else {
             bindForm()
@@ -494,6 +520,17 @@ class UploadPresenterImpl(
         }
 
         val pkg = pkg ?: return false
+        if (newVersionTarget != null) {
+            // Only the new APK and what's new are left for the user;
+            // both are required, and the APK must be a newer build of
+            // the same published app.
+            val apk = apk ?: return false
+            if (apk.packageInfo.packageName != newVersionTarget.packageName) return false
+            if (apk.packageInfo.versionCodeCompat() <= newVersionTarget.currentVersionCode) {
+                return false
+            }
+            if (whatsNew.isBlank()) return false
+        }
         val category = category ?: return false
         val checkExist = checkExist ?: return false
         description.ifBlank { null } ?: return false
@@ -593,6 +630,52 @@ class UploadPresenterImpl(
         view?.showError()
     }
 
+    private fun loadNewVersionPrefill(target: NewVersionTarget) {
+        isNewVersionLoading = true
+        subscriptions += interactor.loadVersionMeta(target.appId)
+            .observeOn(schedulers.mainThread())
+            .retryWhenNonAuthErrors()
+            .doOnSubscribe {
+                view?.hideError()
+                view?.showProgress()
+            }
+            .doAfterTerminate {
+                isNewVersionLoading = false
+                view?.showContent()
+            }
+            .subscribe(
+                { details ->
+                    details.meta?.let { meta ->
+                        screenshots = meta.screenshots?.map {
+                            UploadScreenshot(
+                                it.scrId,
+                                it.original.toUri(),
+                                it.preview.toUri(),
+                                it.width,
+                                it.height
+                            )
+                        }?.let { ArrayList(it) } ?: ArrayList()
+                        category = meta.category?.let { categoryConverter.convert(it) }
+                        description = meta.description.orEmpty()
+                        exclusive = meta.exclusive == true
+                        openSource = meta.openSource ?: !meta.sourceUrl.isNullOrEmpty()
+                        sourceUrl = meta.sourceUrl.orEmpty()
+                    }
+                    // What's new starts empty: it describes the new
+                    // version, not the published one.
+                    whatsNew = ""
+                    newVersionPrefilled = true
+                    bindForm()
+                    bindUploadAppIcon()
+                },
+                {
+                    it.filterUnauthorizedErrors({ view?.showUnauthorizedError() }) {
+                        view?.showError()
+                    }
+                }
+            )
+    }
+
     private fun loadCategories() {
         subscriptions += categoriesInteractor.getCategories()
             .toObservable()
@@ -631,3 +714,4 @@ private const val KEY_EXCLUSIVE = "exclusive"
 private const val KEY_OPEN_SOURCE = "open_source"
 private const val KEY_SOURCE_URL = "source_url"
 private const val KEY_HIGHLIGHT_ERRORS = "highlight_errors"
+private const val KEY_NEW_VERSION_PREFILLED = "new_version_prefilled"

@@ -12,6 +12,10 @@ interface WhatsNewItemView : ItemView {
 
     fun setText(text: String)
 
+    fun showRequiredFieldError()
+
+    fun hideError()
+
     fun setOnTextChangedListener(listener: ((String) -> Unit)?)
 
 }
@@ -41,6 +45,14 @@ class WhatsNewItemViewHolder(view: View) : BaseItemViewHolder(view), WhatsNewIte
         if (whatsNewEdit.text.toString() != text) {
             whatsNewEdit.setText(text)
         }
+    }
+
+    override fun showRequiredFieldError() {
+        whatsNewEdit.error = whatsNewEdit.resources.getString(R.string.required_field)
+    }
+
+    override fun hideError() {
+        whatsNewEdit.error = null
     }
 
     override fun setOnTextChangedListener(listener: ((String) -> Unit)?) {

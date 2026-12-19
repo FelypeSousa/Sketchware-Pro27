@@ -46,7 +46,9 @@ class AppConverterImpl(
             isUpdatable = installedVersionCode < appEntity.verCode,
             isNew = (TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis()) - appEntity.time) <
                     TimeUnit.DAYS.toSeconds(1),
-            canEdit = canEdit
+            canEdit = canEdit,
+            packageName = appEntity.packageName,
+            verCode = appEntity.verCode
         )
     }
 

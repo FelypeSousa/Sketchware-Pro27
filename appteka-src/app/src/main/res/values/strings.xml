@@ -138,6 +138,9 @@
     <string name="edit_published_app">Edit published app</string>
     <string name="edit_listing">Edit listing</string>
     <string name="send_new_version">Send new version</string>
+    <string name="new_version_prefilled_notice">Current listing of %1$s loaded: screenshots, description and category are already filled in. Just pick the new APK and write what\'s new.</string>
+    <string name="new_version_package_mismatch">This APK is a different app. Pick a new version of %1$s.</string>
+    <string name="new_version_not_higher">This version is not newer than the published one (version code %1$d). Pick an APK with a higher version code.</string>
     <string name="view_app_status">View app status</string>
     <string name="ratings">Ratings</string>
     <string name="load_files_error">An error occurred while loading files</string>

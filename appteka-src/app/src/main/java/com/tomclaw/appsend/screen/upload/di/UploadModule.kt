@@ -21,6 +21,7 @@ import com.tomclaw.appsend.screen.upload.UploadInteractor
 import com.tomclaw.appsend.screen.upload.UploadInteractorImpl
 import com.tomclaw.appsend.screen.upload.UploadPreferencesProvider
 import com.tomclaw.appsend.screen.upload.UploadPreferencesProviderImpl
+import com.tomclaw.appsend.screen.upload.NewVersionTarget
 import com.tomclaw.appsend.screen.upload.UploadPresenter
 import com.tomclaw.appsend.screen.upload.UploadPresenterImpl
 import com.tomclaw.appsend.screen.upload.UploadResourceProvider
@@ -75,6 +76,7 @@ class UploadModule(
     private val pkg: UploadPackage?,
     private val apk: UploadApk?,
     private val meta: UploadInfo?,
+    private val newVersionTarget: NewVersionTarget?,
     private val state: Bundle?
 ) {
 
@@ -97,6 +99,7 @@ class UploadModule(
         pkg,
         apk,
         meta,
+        newVersionTarget,
         bananalytics,
         interactor,
         categoriesInteractor,

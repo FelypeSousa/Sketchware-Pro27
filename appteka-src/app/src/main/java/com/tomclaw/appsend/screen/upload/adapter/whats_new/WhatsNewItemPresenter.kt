@@ -10,6 +10,7 @@ class WhatsNewItemPresenter(
     override fun bindView(view: WhatsNewItemView, item: WhatsNewItem, position: Int) {
         with(view) {
             setText(item.text)
+            if (item.errorRequiredField) showRequiredFieldError() else hideError()
             setOnTextChangedListener { listener.onWhatsNewChanged(it) }
         }
     }

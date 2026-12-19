@@ -32,6 +32,12 @@ interface UploadResourceProvider {
      */
     fun moderationNotice(bypassModerationCapability: Capability?): String?
 
+    fun newVersionPrefilledNotice(title: String): String
+
+    fun newVersionPackageMismatch(packageName: String): String
+
+    fun newVersionNotHigher(currentVersionCode: Int): String
+
 }
 
 class UploadResourceProviderImpl(
@@ -78,6 +84,18 @@ class UploadResourceProviderImpl(
             // turns it into the localised text.
             CapabilityHintResolver(resources).resolveText(capability)
         }
+    }
+
+    override fun newVersionPrefilledNotice(title: String): String {
+        return resources.getString(R.string.new_version_prefilled_notice, title)
+    }
+
+    override fun newVersionPackageMismatch(packageName: String): String {
+        return resources.getString(R.string.new_version_package_mismatch, packageName)
+    }
+
+    override fun newVersionNotHigher(currentVersionCode: Int): String {
+        return resources.getString(R.string.new_version_not_higher, currentVersionCode)
     }
 
 }
