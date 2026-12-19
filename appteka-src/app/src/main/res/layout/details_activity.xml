@@ -284,9 +284,8 @@
             android:layout_height="?attr/actionBarSize"
             android:background="@color/forge_bg"
             app:navigationIcon="?attr/homeAsUpIndicator"
-            app:navigationIconTint="?attr/colorOnSurface"
             app:popupTheme="@style/AppTheme.PopupOverlay"
-            app:titleTextColor="?attr/colorOnSurface" />
+ />
 
     </com.google.android.material.appbar.AppBarLayout>
 
