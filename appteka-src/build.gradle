@@ -13,3 +13,16 @@ plugins {
     id 'com.android.library' version '9.2.1' apply false
     id 'com.google.devtools.ksp' version '2.3.7' apply false
 }
+
+// Temporary diagnostics: surface build failure as a GitHub annotation.
+gradle.buildFinished { result ->
+    if (result.failure != null) {
+        def msgs = []
+        def e = result.failure
+        while (e != null) {
+            if (e.message) msgs << e.message.replaceAll("\s+", " ")
+            e = e.cause
+        }
+        println "::error title=ForgeBuild::" + msgs.join(" | ").take(900)
+    }
+}
