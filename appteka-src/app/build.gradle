@@ -12,8 +12,8 @@ android {
         applicationId "com.felipe.forgestore"
         minSdkVersion 23
         targetSdkVersion 36
-        versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1181
-        versionName = "23.0.7"
+        versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1182
+        versionName = "23.0.8"
     }
 
     signingConfigs {
@@ -135,8 +135,6 @@ dependencies {
     implementation project(':krop')
 
     // Debug & Test
-    debugImplementation 'com.github.chuckerteam.chucker:library:4.3.1'
-    releaseImplementation 'com.github.chuckerteam.chucker:library-no-op:4.3.1'
     testImplementation 'junit:junit:4.13.2'
 }
 // pencil edit build
