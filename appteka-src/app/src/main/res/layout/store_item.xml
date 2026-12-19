@@ -270,8 +270,8 @@
             android:textColor="@color/forge_orange"
             android:visibility="gone"
             app:cornerRadius="22dp"
-            app:insetTop="0dp"
-            app:insetBottom="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             app:strokeColor="@color/forge_orange"
             tools:visibility="visible" />
 
