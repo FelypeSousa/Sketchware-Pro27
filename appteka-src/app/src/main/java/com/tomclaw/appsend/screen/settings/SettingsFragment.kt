@@ -98,8 +98,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
         setupProxyPreferences()
     }
 
-    private fun setupThemePreference()
-        setupErrorReportsPreference() {
+    private fun setupThemePreference() {
         findPreference<Preference>(getString(R.string.pref_theme))?.let { pref ->
             updateThemeSummary(pref)
             pref.setOnPreferenceClickListener {
