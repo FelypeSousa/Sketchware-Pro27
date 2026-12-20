@@ -66,6 +66,7 @@ class StatusCreateActivity : AppCompatActivity() {
             setPadding(dp(20), dp(16), dp(20), dp(32))
         }
         scroll.addView(content)
+        StatusUi.applyBarInsets(scroll)
         container.addView(scroll)
 
         val header = LinearLayout(this).apply {
@@ -180,7 +181,7 @@ class StatusCreateActivity : AppCompatActivity() {
                 )
             }
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(56),
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(60),
             ).apply { topMargin = dp(16) }
         })
     }
@@ -278,17 +279,17 @@ class StatusCreateActivity : AppCompatActivity() {
                 topMargin = dp(16)
                 marginStart = dp(12)
             }
-        })
+        }.also { StatusUi.applyTopInsetMargin(it, 16) })
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(28))
+            setPadding(dp(16), dp(12), dp(16), dp(16))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM,
             )
-        }
+        }.also { StatusUi.applyBarInsets(it, top = false, includeIme = true) }
         captionInput = EditText(this).apply {
             hint = getString(R.string.status_caption_hint)
             setTextColor(Color.WHITE)
@@ -346,35 +347,38 @@ class StatusCreateActivity : AppCompatActivity() {
                 topMargin = dp(16)
                 marginStart = dp(12)
             }
-        })
+        }.also { StatusUi.applyTopInsetMargin(it, 16) })
         val textInput = EditText(this).apply {
             hint = getString(R.string.status_text_hint)
             setTextColor(Color.WHITE)
             setHintTextColor(Color.argb(200, 255, 255, 255))
-            textSize = 32f
+            textSize = 42f
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
+            setLineSpacing(0f, 1.15f)
+            setPadding(dp(8), dp(16), dp(8), dp(16))
             background = null
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER,
             ).apply {
-                marginStart = dp(28)
-                marginEnd = dp(28)
+                marginStart = dp(24)
+                marginEnd = dp(24)
+                bottomMargin = dp(72)
             }
         }
         root.addView(textInput)
 
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(28))
+            setPadding(dp(16), dp(12), dp(16), dp(16))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM,
             )
-        }
+        }.also { StatusUi.applyBarInsets(it, top = false, includeIme = true) }
         val palette = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -391,9 +395,9 @@ class StatusCreateActivity : AppCompatActivity() {
                     selected = hex
                     backgroundView.setBackgroundColor(Color.parseColor(hex))
                 }
-                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-                    marginStart = dp(6)
-                    marginEnd = dp(6)
+                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                    marginStart = dp(5)
+                    marginEnd = dp(5)
                 }
             })
         }

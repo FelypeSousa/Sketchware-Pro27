@@ -28,8 +28,8 @@ import java.util.UUID
  */
 object ForgeStatus {
 
-    private const val BASE = "https://aboffimmtcnizdtyefmc.supabase.co"
-    private const val KEY = "sb_publishable_7ZsrypGQlryKwqOwIK8B1Q_RGPNrS2l"
+    private const val BASE = "https://mhzegzovqtiqxchzlzjs.supabase.co"
+    private const val KEY = "sb_publishable_Ilbeq9OTCjxxBUo6C9m5tA_Rgr8IxRM"
     private const val PREFS = "forge_status"
     private const val KEY_DEVICE_ID = "device_id"
     private const val KEY_AUTHOR_NAME = "author_name"

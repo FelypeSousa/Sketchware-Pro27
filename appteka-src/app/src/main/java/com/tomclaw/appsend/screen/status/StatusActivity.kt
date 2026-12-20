@@ -111,6 +111,7 @@ class StatusActivity : AppCompatActivity() {
             isClickable = true
             setOnClickListener { loadPosts() }
         })
+        StatusUi.applyBarInsets(topBar, bottom = false)
         root.addView(topBar)
 
         val scroll = ScrollView(this).apply {
@@ -123,6 +124,7 @@ class StatusActivity : AppCompatActivity() {
             setPadding(dp(16), dp(8), dp(16), dp(32))
         }
         scroll.addView(content)
+        StatusUi.applyBarInsets(scroll, top = false, includeIme = true)
         root.addView(scroll)
 
         circlesRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }

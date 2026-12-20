@@ -66,6 +66,7 @@ class StatusCommentsActivity : AppCompatActivity() {
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(StatusUi.text(this@StatusCommentsActivity))
         })
+        StatusUi.applyBarInsets(topBar, bottom = false)
         root.addView(topBar)
 
         noticeText = TextView(this).apply {
@@ -105,7 +106,7 @@ class StatusCommentsActivity : AppCompatActivity() {
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(26))
+            setPadding(dp(14), dp(10), dp(14), dp(14))
         }
         input = EditText(this).apply {
             hint = getString(R.string.status_comment_hint)
@@ -118,6 +119,7 @@ class StatusCommentsActivity : AppCompatActivity() {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
             ).apply { marginEnd = dp(10) }
         }
+        StatusUi.applyBarInsets(bottom, top = false, includeIme = true)
         bottom.addView(input)
         bottom.addView(TextView(this).apply {
             text = "➤"

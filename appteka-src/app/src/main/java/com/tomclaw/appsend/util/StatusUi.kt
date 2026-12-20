@@ -6,6 +6,12 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.tomclaw.appsend.R
@@ -17,6 +23,47 @@ object StatusUi {
 
     fun dp(context: Context, value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt()
+
+    /**
+     * Edge-to-edge is on for every activity, so Status screens must
+     * keep their controls clear of the status/navigation bars (and
+     * the keyboard for bottom bars). Base padding is preserved and
+     * the real system insets are added on top of it — nothing gets
+     * cut by the navigation bar or hidden behind the keyboard.
+     */
+    fun applyBarInsets(view: View, top: Boolean = true, bottom: Boolean = true, includeIme: Boolean = false) {
+        val baseLeft = view.paddingLeft
+        val baseTop = view.paddingTop
+        val baseRight = view.paddingRight
+        val baseBottom = view.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
+            val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = if (includeIme) {
+                windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            } else 0
+            v.updatePadding(
+                left = baseLeft + bars.left,
+                top = baseTop + if (top) bars.top else 0,
+                right = baseRight + bars.right,
+                bottom = baseBottom + if (bottom) maxOf(bars.bottom, ime) else 0,
+            )
+            windowInsets
+        }
+        ViewCompat.requestApplyInsets(view)
+    }
+
+    /** Adds the status-bar inset to a view's top margin (floating buttons). */
+    fun applyTopInsetMargin(view: View, baseTopDp: Int) {
+        val context = view.context
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
+            val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = dp(context, baseTopDp) + bars.top
+            }
+            windowInsets
+        }
+        ViewCompat.requestApplyInsets(view)
+    }
 
     fun isDark(context: Context): Boolean =
         (context.resources.configuration.uiMode and

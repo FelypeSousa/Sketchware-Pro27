@@ -150,7 +150,8 @@ class StatusViewerActivity : AppCompatActivity() {
             })
             container.addView(TextView(this).apply {
                 text = post.text
-                textSize = 32f
+                textSize = 42f
+                setLineSpacing(0f, 1.15f)
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(Color.WHITE)
                 gravity = Gravity.CENTER
@@ -159,8 +160,9 @@ class StatusViewerActivity : AppCompatActivity() {
                     FrameLayout.LayoutParams.WRAP_CONTENT,
                     Gravity.CENTER,
                 ).apply {
-                    marginStart = dp(28)
-                    marginEnd = dp(28)
+                    marginStart = dp(24)
+                    marginEnd = dp(24)
+                    bottomMargin = dp(72)
                 }
             })
         } else {
@@ -217,7 +219,7 @@ class StatusViewerActivity : AppCompatActivity() {
         // Progress + author header.
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(18), dp(14), 0)
+            setPadding(dp(14), dp(12), dp(14), 0)
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -285,13 +287,14 @@ class StatusViewerActivity : AppCompatActivity() {
             setOnClickListener { finish() }
         })
         header.addView(who)
+        StatusUi.applyBarInsets(header, bottom = false)
         container.addView(header)
 
         // Bottom: reply + like + comments.
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(28))
+            setPadding(dp(14), dp(10), dp(14), dp(16))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -363,6 +366,7 @@ class StatusViewerActivity : AppCompatActivity() {
                 startActivity(intent)
             }
         })
+        StatusUi.applyBarInsets(bottom, top = false, includeIme = true)
         container.addView(bottom)
         startTicking()
     }
