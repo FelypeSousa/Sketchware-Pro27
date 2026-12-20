@@ -34,9 +34,6 @@
 
         <item name="colorSurface">#1A1A1B</item>
         <item name="colorOnSurface">#F5F5F5</item>
-        <item name="colorInverseSurface">#F2F2F2</item>
-        <item name="colorInverseOnSurface">#161616</item>
-        <item name="colorInversePrimary">#D95D00</item>
         <item name="colorSurfaceVariant">#232324</item>
         <item name="colorOnSurfaceVariant">#B8B8B8</item>
         <item name="colorSurfaceContainer">@color/surface_container_dark</item>
