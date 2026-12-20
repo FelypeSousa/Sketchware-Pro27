@@ -10,6 +10,7 @@ import com.tomclaw.appsend.di.DaggerAppComponent
 import com.tomclaw.appsend.util.ApkIconLoader
 import com.tomclaw.appsend.util.AppIconLoader
 import com.tomclaw.appsend.util.EdgeToEdgeActivityCallback
+import com.tomclaw.appsend.util.ErrorDetector
 import com.tomclaw.appsend.util.SvgDecoder
 import com.tomclaw.appsend.util.ThemeManager
 import com.tomclaw.imageloader.SimpleImageLoader.initImageLoader
@@ -40,6 +41,7 @@ class Appteka : Application() {
         initRxErrorHandler()
         themeManager = ThemeManager(this)
         themeManager.init()
+        ErrorDetector.init(this)
 
         registerActivityLifecycleCallbacks(EdgeToEdgeActivityCallback())
 

@@ -41,6 +41,8 @@ import com.tomclaw.appsend.core.ProxyConfigProvider
 import com.tomclaw.appsend.core.ProxyType
 import com.tomclaw.appsend.download.ApkStorage
 import com.tomclaw.appsend.screen.settings.di.SettingsModule
+import com.tomclaw.appsend.screen.error.ErrorActivity
+import com.tomclaw.appsend.util.ErrorDetector
 import com.tomclaw.appsend.util.ThemeManager
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.Disposable
@@ -88,6 +90,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
         (settingsView as SettingsViewImpl).bindContentFilter()
 
         setupThemePreference()
+        setupErrorReportsPreference()
         setupDynamicColorsPreference()
         setupSeedColorPreference()
         setupSortOrderPreference()
@@ -95,11 +98,29 @@ class SettingsFragment : PreferenceFragmentCompat(),
         setupProxyPreferences()
     }
 
-    private fun setupThemePreference() {
+    private fun setupThemePreference()
+        setupErrorReportsPreference() {
         findPreference<Preference>(getString(R.string.pref_theme))?.let { pref ->
             updateThemeSummary(pref)
             pref.setOnPreferenceClickListener {
                 showThemeDialog()
+                true
+            }
+        }
+    }
+
+    private fun setupErrorReportsPreference() {
+        findPreference<Preference>("pref_error_reports")?.let { pref ->
+            pref.setOnPreferenceClickListener {
+                val report = ErrorDetector.latest(requireContext())
+                    ?: getString(R.string.error_screen_empty)
+                startActivity(
+                    ErrorActivity.intent(
+                        requireContext(),
+                        getString(R.string.error_reports_title),
+                        report
+                    )
+                )
                 true
             }
         }

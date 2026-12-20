@@ -167,6 +167,9 @@
         </activity>
         <activity android:name=".screen.reviews.ReviewsActivity" />
         <activity
+            android:name=".screen.error.ErrorActivity"
+            android:label="@string/error_screen_title" />
+        <activity
             android:name=".screen.splash.SplashActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:exported="true"

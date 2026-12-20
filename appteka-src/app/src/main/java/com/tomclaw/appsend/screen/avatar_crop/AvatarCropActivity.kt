@@ -12,6 +12,7 @@ import com.tomclaw.appsend.R
 import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.screen.avatar_crop.di.AvatarCropModule
 import com.tomclaw.appsend.util.Analytics
+import com.tomclaw.appsend.util.ErrorDetector
 import javax.inject.Inject
 
 class AvatarCropActivity : AppCompatActivity(), AvatarCropPresenter.AvatarCropRouter {
@@ -81,6 +82,10 @@ class AvatarCropActivity : AppCompatActivity(), AvatarCropPresenter.AvatarCropRo
         super.onSaveInstanceState(outState)
         outState.putBundle(KEY_PRESENTER_STATE, presenter.saveState())
         outState.putString(KEY_CACHE_KEY, cacheKey)
+    }
+
+    override fun showErrorScreen(title: String, error: Throwable?) {
+        ErrorDetector.show(this, title, error)
     }
 
     override fun leaveScreen(success: Boolean, croppedUri: Uri?) {

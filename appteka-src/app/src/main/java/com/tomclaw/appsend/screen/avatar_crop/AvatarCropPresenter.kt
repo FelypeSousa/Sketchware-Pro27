@@ -24,6 +24,8 @@ interface AvatarCropPresenter {
 
         fun leaveScreen(success: Boolean, croppedUri: Uri?)
 
+        fun showErrorScreen(title: String, error: Throwable?)
+
     }
 
 }
@@ -90,9 +92,11 @@ class AvatarCropPresenterImpl(
                     view?.setBitmap(bitmap)
                     view?.showContent()
                 },
-                {
+                { error ->
                     view?.showContent()
-                    view?.showError(resourceProvider.getLoadFailedError())
+                    router?.showErrorScreen(
+                        resourceProvider.getLoadFailedError(), error
+                    )
                     router?.leaveScreen(success = false, croppedUri = null)
                 },
             )
@@ -113,9 +117,11 @@ class AvatarCropPresenterImpl(
                     view.showContent()
                     router?.leaveScreen(success = true, croppedUri = uri)
                 },
-                {
+                { error ->
                     view.showContent()
-                    view.showError(resourceProvider.getSaveFailedError())
+                    router?.showErrorScreen(
+                        resourceProvider.getSaveFailedError(), error
+                    )
                 },
             )
     }

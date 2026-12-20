@@ -27,7 +27,9 @@ import com.tomclaw.appsend.screen.settings.createSettingsActivityIntent
 import com.tomclaw.appsend.screen.store.createStoreFragment
 import com.tomclaw.appsend.screen.topics.createTopicsFragment
 import com.tomclaw.appsend.screen.upload.createUploadActivityIntent
+import com.tomclaw.appsend.screen.error.ErrorActivity
 import com.tomclaw.appsend.util.Analytics
+import com.tomclaw.appsend.util.ErrorDetector
 import javax.inject.Inject
 import kotlin.system.exitProcess
 
@@ -72,6 +74,17 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
 
         if (savedInstanceState == null) {
             analytics.trackEvent("open-home-screen")
+            // Error detector: a crash from the previous run opens the
+            // dedicated error screen once, with Copy button.
+            ErrorDetector.pendingCrash(this)?.let { report ->
+                startActivity(
+                    ErrorActivity.intent(
+                        this,
+                        getString(R.string.error_screen_title),
+                        report
+                    )
+                )
+            }
         }
     }
 

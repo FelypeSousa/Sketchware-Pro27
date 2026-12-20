@@ -41,6 +41,8 @@ interface EditProfilePresenter {
 
         fun leaveScreen(success: Boolean)
 
+        fun showErrorScreen(title: String, error: Throwable?)
+
     }
 
 }
@@ -158,7 +160,7 @@ class EditProfilePresenterImpl(
     }
 
     override fun onAvatarPickFailed() {
-        view?.showError(resourceProvider.getServiceError())
+        router?.showErrorScreen(resourceProvider.getServiceError(), null)
     }
 
     private fun onRemoveAvatar() {
@@ -180,13 +182,13 @@ class EditProfilePresenterImpl(
                     onProfileLoaded(response.profile)
                     view?.showContent()
                 },
-                {
-                    // Empty form is a dead-end (Save is disabled, no
-                    // initial values to edit); bail out instead of
-                    // leaving the user staring at it.
+                { error ->
+                    // Do not silently bounce back to Profile: stay and
+                    // route the failure to the dedicated error screen.
                     view?.showContent()
-                    view?.showError(resourceProvider.getLoadFailedError())
-                    router?.leaveScreen(success = false)
+                    router?.showErrorScreen(
+                        resourceProvider.getLoadFailedError(), error
+                    )
                 },
             )
     }
@@ -300,10 +302,12 @@ class EditProfilePresenterImpl(
                     view.showSuccess(resourceProvider.getProfileSavedSuccess())
                     router?.leaveScreen(success = true)
                 },
-                {
+                { error ->
                     view.showContent()
-                    view.showError(resourceProvider.getServiceError())
                     render()
+                    router?.showErrorScreen(
+                        resourceProvider.getServiceError(), error
+                    )
                 },
             )
     }

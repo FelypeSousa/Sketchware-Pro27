@@ -13,6 +13,7 @@ import com.tomclaw.appsend.screen.avatar_crop.createAvatarCropActivityIntent
 import com.tomclaw.appsend.screen.avatar_crop.extractAvatarCropResultUri
 import com.tomclaw.appsend.screen.edit_profile.di.EditProfileModule
 import com.tomclaw.appsend.util.Analytics
+import com.tomclaw.appsend.util.ErrorDetector
 import javax.inject.Inject
 
 class EditProfileActivity : AppCompatActivity(), EditProfilePresenter.EditProfileRouter {
@@ -88,6 +89,10 @@ class EditProfileActivity : AppCompatActivity(), EditProfilePresenter.EditProfil
 
     override fun openCropper(srcUri: Uri) {
         cropLauncher.launch(createAvatarCropActivityIntent(this, srcUri))
+    }
+
+    override fun showErrorScreen(title: String, error: Throwable?) {
+        ErrorDetector.show(this, title, error)
     }
 
     override fun leaveScreen(success: Boolean) {
