@@ -52,7 +52,7 @@ object ErrorDetector {
     fun show(context: Context, title: String, error: Throwable? = null) {
         val report = record(context, title, error)
         try {
-            context.startActivity(ErrorActivity.intent(context, title, report))
+            context.startActivity(ErrorActivity.createIntent(context, title, report))
         } catch (_: Throwable) {
         }
     }

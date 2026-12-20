@@ -78,7 +78,7 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
             // dedicated error screen once, with Copy button.
             ErrorDetector.pendingCrash(this)?.let { report ->
                 startActivity(
-                    ErrorActivity.intent(
+                    ErrorActivity.createIntent(
                         this,
                         getString(R.string.error_screen_title),
                         report

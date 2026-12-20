@@ -115,7 +115,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
                 val report = ErrorDetector.latest(requireContext())
                     ?: getString(R.string.error_screen_empty)
                 startActivity(
-                    ErrorActivity.intent(
+                    ErrorActivity.createIntent(
                         requireContext(),
                         getString(R.string.error_reports_title),
                         report

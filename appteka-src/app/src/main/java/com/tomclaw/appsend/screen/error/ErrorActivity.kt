@@ -70,7 +70,7 @@ class ErrorActivity : AppCompatActivity() {
         private const val EXTRA_TITLE = "error_title"
         private const val EXTRA_REPORT = "error_report"
 
-        fun intent(context: Context, title: String, report: String): Intent =
+        fun createIntent(context: Context, title: String, report: String): Intent =
             Intent(context, ErrorActivity::class.java).apply {
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_REPORT, report)
