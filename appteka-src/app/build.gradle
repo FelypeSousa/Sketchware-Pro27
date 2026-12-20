@@ -12,8 +12,11 @@ android {
         applicationId "com.felipe.forgestore"
         minSdkVersion 23
         targetSdkVersion 36
-        versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1199
-        versionName = "23.0.25"
+        // Only complete languages ship: PT/EN/RU/ZH. Partial upstream
+        // locales would mix languages on screen.
+        resourceConfigurations += ["en", "pt-rBR", "ru", "zh"]
+        versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1200
+        versionName = "23.0.26"
     }
 
     signingConfigs {
