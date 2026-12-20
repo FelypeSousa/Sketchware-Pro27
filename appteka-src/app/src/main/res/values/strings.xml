@@ -747,4 +747,16 @@ test.19 (23.0.17) — Modern sending screen: centered card, app icon with orange
     <string name="group_invite_later">Not now</string>
     <string name="group_invite_no_app">Could not open the group link on this device.</string>
     <string name="telegram_group_subtitle">Sketchware Forge updates and community</string>
+    <string name="pref_title_language">Language</string>
+    <string name="pref_summary_language">Choose the app language</string>
+    <string name="language_system">System default</string>
+    <string name="language_option_tap">Tap to use this language</string>
+    <string name="language_option_selected">Selected</string>
+    <string name="error_report_header">Appteka Forge — error report</string>
+    <string name="error_report_when">When: %1$s</string>
+    <string name="error_report_what">What failed: %1$s</string>
+    <string name="error_report_version">App version: %1$s (%2$d)</string>
+    <string name="error_report_device">Device: %1$s %2$s</string>
+    <string name="error_report_technical">Technical detail:</string>
+    <string name="forge_release_fetch_failed">Could not update Sketchware Forge data (GitHub)</string>
 </resources>

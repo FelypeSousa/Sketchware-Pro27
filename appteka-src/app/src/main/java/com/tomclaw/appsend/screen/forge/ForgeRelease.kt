@@ -80,7 +80,7 @@ class ForgeReleaseProvider(context: Context) {
             Log.w(TAG, "Forge release fetch failed", error)
             ErrorDetector.record(
                 appContext,
-                "Não foi possível atualizar os dados do Sketchware Forge (GitHub)",
+                appContext.getString(com.tomclaw.appsend.R.string.forge_release_fetch_failed),
                 error
             )
             throw error

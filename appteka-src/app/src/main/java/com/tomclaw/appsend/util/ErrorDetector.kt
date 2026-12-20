@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import com.tomclaw.appsend.BuildConfig
+import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.error.ErrorActivity
 import java.io.File
 import java.io.PrintWriter
@@ -150,15 +151,15 @@ object ErrorDetector {
             writer.toString()
         }
         return buildString {
-            appendLine("Appteka Forge — relatório de erro")
-            appendLine("Quando: $time")
-            appendLine("O que falhou: $title")
-            appendLine("Versão do aplicativo: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-            appendLine("Aparelho: ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine(context.getString(R.string.error_report_header))
+            appendLine(context.getString(R.string.error_report_when, time))
+            appendLine(context.getString(R.string.error_report_what, title))
+            appendLine(context.getString(R.string.error_report_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
+            appendLine(context.getString(R.string.error_report_device, Build.MANUFACTURER, Build.MODEL))
             appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             if (stack != null) {
                 appendLine()
-                appendLine("Detalhe técnico:")
+                appendLine(context.getString(R.string.error_report_technical))
                 append(stack)
             }
         }

@@ -44,6 +44,7 @@ import com.tomclaw.appsend.screen.settings.di.SettingsModule
 import com.tomclaw.appsend.screen.error.ErrorActivity
 import com.tomclaw.appsend.util.ErrorDetector
 import com.tomclaw.appsend.util.UpdateChecker
+import com.tomclaw.appsend.util.LanguageManager
 import com.tomclaw.appsend.util.ThemeManager
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.Disposable
@@ -91,6 +92,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
         (settingsView as SettingsViewImpl).bindContentFilter()
 
         setupThemePreference()
+        setupLanguagePreference()
         setupErrorReportsPreference()
         setupUpdatePreference()
         setupDynamicColorsPreference()
@@ -129,6 +131,36 @@ class SettingsFragment : PreferenceFragmentCompat(),
                     sp.edit().putInt(key, mode).commit()
                     themeManager.applyNightMode()
                     restartActivity()
+                    true
+                }
+            }
+        }
+    }
+
+    private fun setupLanguagePreference() {
+        // Visible language rows, same pattern as the theme rows:
+        // system default, Português, English, Русский, 简体中文.
+        // Switching applies to the whole app (AppCompat per-app
+        // locales) without reinstalling.
+        val current = LanguageManager.currentTag()
+        val rows = listOf(
+            "pref_language_option_system" to LanguageManager.SYSTEM,
+            "pref_language_option_pt" to LanguageManager.PORTUGUESE,
+            "pref_language_option_en" to LanguageManager.ENGLISH,
+            "pref_language_option_ru" to LanguageManager.RUSSIAN,
+            "pref_language_option_zh" to LanguageManager.CHINESE
+        )
+        for ((rowKey, tag) in rows) {
+            findPreference<Preference>(rowKey)?.let { row ->
+                row.setSummary(
+                    if (tag == current) R.string.language_option_selected
+                    else R.string.language_option_tap
+                )
+                row.setOnPreferenceClickListener {
+                    if (tag != LanguageManager.currentTag()) {
+                        LanguageManager.apply(tag)
+                        restartActivity()
+                    }
                     true
                 }
             }

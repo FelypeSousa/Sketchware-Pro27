@@ -714,4 +714,16 @@ test.19 (23.0.17) — Tela de envio moderna: card central, ícone com brilho lar
     <string name="group_invite_later">Agora não</string>
     <string name="group_invite_no_app">Não foi possível abrir o link do grupo neste aparelho.</string>
     <string name="telegram_group_subtitle">Atualizações e comunidade Sketchware Forge</string>
+    <string name="pref_title_language">Idioma</string>
+    <string name="pref_summary_language">Escolha o idioma do aplicativo</string>
+    <string name="language_system">Padrão do sistema</string>
+    <string name="language_option_tap">Toque para usar este idioma</string>
+    <string name="language_option_selected">Selecionado</string>
+    <string name="error_report_header">Appteka Forge — relatório de erro</string>
+    <string name="error_report_when">Quando: %1$s</string>
+    <string name="error_report_what">O que falhou: %1$s</string>
+    <string name="error_report_version">Versão do aplicativo: %1$s (%2$d)</string>
+    <string name="error_report_device">Aparelho: %1$s %2$s</string>
+    <string name="error_report_technical">Detalhe técnico:</string>
+    <string name="forge_release_fetch_failed">Não foi possível atualizar os dados do Sketchware Forge (GitHub)</string>
 </resources>

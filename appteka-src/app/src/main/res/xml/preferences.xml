@@ -34,6 +34,48 @@
             app:useMaterialThemeColors="true"
             android:icon="@drawable/ic_day_night" />
 
+        <Preference
+            android:key="pref_language"
+            android:title="@string/pref_title_language"
+            android:summary="@string/pref_summary_language"
+            app:useMaterialThemeColors="true"
+            android:icon="@drawable/ic_day_night" />
+
+        <Preference
+            android:key="pref_language_option_system"
+            android:title="@string/language_system"
+            android:summary="@string/language_option_tap"
+            app:useMaterialThemeColors="true"
+            android:icon="@drawable/ic_day_night" />
+
+        <Preference
+            android:key="pref_language_option_pt"
+            android:title="Português"
+            android:summary="@string/language_option_tap"
+            app:useMaterialThemeColors="true"
+            android:icon="@drawable/ic_day_night" />
+
+        <Preference
+            android:key="pref_language_option_en"
+            android:title="English"
+            android:summary="@string/language_option_tap"
+            app:useMaterialThemeColors="true"
+            android:icon="@drawable/ic_day_night" />
+
+        <Preference
+            android:key="pref_language_option_ru"
+            android:title="Русский"
+            android:summary="@string/language_option_tap"
+            app:useMaterialThemeColors="true"
+            android:icon="@drawable/ic_day_night" />
+
+        <Preference
+            android:key="pref_language_option_zh"
+            android:title="简体中文"
+            android:summary="@string/language_option_tap"
+            app:useMaterialThemeColors="true"
+            android:icon="@drawable/ic_day_night" />
+
         <SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="@string/pref_dynamic_colors"
