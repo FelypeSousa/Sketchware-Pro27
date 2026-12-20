@@ -64,16 +64,19 @@ class ForgeViewImpl(view: View) : ForgeView {
     override fun showReleaseInfo(info: ForgeReleaseInfo?) {
         if (info == null) return // embedded fallback stays as-is
         val context = versionValue.context
-        info.version?.let { version ->
+        // Local copy so the null check smart-casts: info.version is a
+        // String? property, and getString format args are non-null.
+        val version = info.version
+        if (version != null) {
             versionValue.text = version
             versionLine.text =
                 context.getString(R.string.forge_version_line_dynamic, version)
         }
         if (info.sizeBytes > 0) {
             val size = formatSize(info.sizeBytes)
-            downloadNote.text = if (info.version != null) {
+            downloadNote.text = if (version != null) {
                 context.getString(
-                    R.string.forge_download_note_dynamic, info.version, size
+                    R.string.forge_download_note_dynamic, version, size
                 )
             } else {
                 context.getString(R.string.forge_download_note_size, size)
