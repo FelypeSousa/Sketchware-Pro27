@@ -191,6 +191,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:includeFontPadding="false"
+                    android:id="@+id/forge_ide_version_value"
                     android:text="@string/forge_ide_version"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="17sp"
@@ -337,6 +338,7 @@
             android:paddingStart="16dp"
             android:paddingTop="8dp"
             android:paddingEnd="16dp"
+            android:id="@+id/forge_download_note"
             android:text="@string/forge_download_note"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
@@ -511,6 +513,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
+                android:id="@+id/forge_version_line"
                 android:text="@string/forge_version_line"
                 android:textColor="@color/forge_orange"
                 android:textSize="15sp"
@@ -520,6 +523,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:id="@+id/forge_whats_new_text"
                 android:text="@string/forge_whats_new_text"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp" />

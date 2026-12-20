@@ -639,6 +639,8 @@
     <string name="forge_stats_note">Sem avaliação nem contagem de downloads aqui — esta página é mantida pela Forge, não é uma ficha da loja.</string>
     <string name="forge_download_now">Baixar agora</string>
     <string name="forge_download_note">Grátis • APK direto do lançamento oficial da Forge no GitHub</string>
+    <string name="forge_download_note_dynamic">Grátis • %1$s • %2$s • APK direto do lançamento oficial da Forge no GitHub</string>
+    <string name="forge_download_note_size">Grátis • %1$s • APK direto do lançamento oficial da Forge no GitHub</string>
     <string name="forge_download_no_browser">Nenhum navegador encontrado para iniciar o download</string>
     <string name="forge_screenshots_title">Capturas de tela</string>
     <string name="forge_screenshot_description">Captura de tela do Sketchware Forge</string>
@@ -654,6 +656,7 @@
     <string name="forge_feature_export">Exportar APK</string>
     <string name="forge_whats_new_title">O que há de novo</string>
     <string name="forge_version_line">Sketchware Forge v7.0.1 • da Empresa Forge</string>
+    <string name="forge_version_line_dynamic">Sketchware Forge %1$s • da Empresa Forge</string>
     <string name="forge_whats_new_text">Forge Protect com APKs divididos assinados e instalador multi-APK, seletor de fontes para o texto do editor e a fonte padrão do aplicativo, e correções. O botão de baixar sempre aponta para o lançamento oficial mais recente da Forge no GitHub.</string>
     <string name="forge_made_loading">Carregando aplicativos feitos com Sketchware Forge…</string>
 

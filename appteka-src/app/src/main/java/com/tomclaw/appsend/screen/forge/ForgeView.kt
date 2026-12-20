@@ -13,11 +13,19 @@ import com.tomclaw.appsend.screen.store.adapter.app.AppItem
 import com.tomclaw.appsend.util.clicks
 import com.tomclaw.imageloader.util.fetch
 import io.reactivex.rxjava3.core.Observable
+import java.text.NumberFormat
 import java.util.Locale
 
 interface ForgeView {
 
     fun downloadClicks(): Observable<Unit>
+
+    /**
+     * Real release data from GitHub, or null for the embedded
+     * fallback already in the layout (v7.0.1, no size shown —
+     * a size is only ever displayed when it is the real one).
+     */
+    fun showReleaseInfo(info: ForgeReleaseInfo?)
 
     fun showForgeApps(apps: List<AppItem>, loaded: Boolean, listener: (AppItem) -> Unit)
 
@@ -29,6 +37,10 @@ class ForgeViewImpl(view: View) : ForgeView {
 
     private val scroll: NestedScrollView = view.findViewById(R.id.recycler)
     private val downloadButton: View = view.findViewById(R.id.forge_download_button)
+    private val versionValue: TextView = view.findViewById(R.id.forge_ide_version_value)
+    private val downloadNote: TextView = view.findViewById(R.id.forge_download_note)
+    private val versionLine: TextView = view.findViewById(R.id.forge_version_line)
+    private val whatsNewText: TextView = view.findViewById(R.id.forge_whats_new_text)
     private val bannerIcon: ImageView = view.findViewById(R.id.forge_banner_icon)
     private val identityIcon: ImageView = view.findViewById(R.id.forge_identity_icon)
     private val screenshotsContainer: LinearLayout =
@@ -48,6 +60,38 @@ class ForgeViewImpl(view: View) : ForgeView {
     }
 
     override fun downloadClicks(): Observable<Unit> = downloadRelay
+
+    override fun showReleaseInfo(info: ForgeReleaseInfo?) {
+        if (info == null) return // embedded fallback stays as-is
+        val context = versionValue.context
+        info.version?.let { version ->
+            versionValue.text = version
+            versionLine.text =
+                context.getString(R.string.forge_version_line_dynamic, version)
+        }
+        if (info.sizeBytes > 0) {
+            val size = formatSize(info.sizeBytes)
+            downloadNote.text = if (info.version != null) {
+                context.getString(
+                    R.string.forge_download_note_dynamic, info.version, size
+                )
+            } else {
+                context.getString(R.string.forge_download_note_size, size)
+            }
+        }
+        info.whatsNew?.let { whatsNewText.text = it }
+    }
+
+    // Real size in MB with one decimal, locale-aware ("129 MB",
+    // "123,4 MB" in pt-BR); a whole number drops the decimal.
+    private fun formatSize(sizeBytes: Long): String {
+        val megabytes = sizeBytes / 1_000_000.0
+        val format = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+            minimumFractionDigits = 0
+            maximumFractionDigits = 1
+        }
+        return format.format(megabytes) + " MB"
+    }
 
     override fun showForgeApps(
         apps: List<AppItem>,

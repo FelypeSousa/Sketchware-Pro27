@@ -9,6 +9,7 @@ import com.tomclaw.appsend.screen.details.adapter.abi.AbiResourceProvider
 import com.tomclaw.appsend.screen.details.adapter.abi.AbiResourceProviderImpl
 import com.tomclaw.appsend.screen.forge.ForgePresenter
 import com.tomclaw.appsend.screen.forge.ForgePresenterImpl
+import com.tomclaw.appsend.screen.forge.ForgeReleaseProvider
 import com.tomclaw.appsend.screen.store.AppConverter
 import com.tomclaw.appsend.screen.store.AppConverterImpl
 import com.tomclaw.appsend.screen.store.AppsResourceProvider
@@ -37,6 +38,7 @@ class ForgeModule(
     ): ForgePresenter = ForgePresenterImpl(
         storeInteractor,
         appConverter,
+        ForgeReleaseProvider(context),
         schedulers,
         state
     )
