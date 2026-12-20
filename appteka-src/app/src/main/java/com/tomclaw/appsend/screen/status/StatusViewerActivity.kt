@@ -194,7 +194,7 @@ class StatusViewerActivity : AppCompatActivity() {
                     ).apply {
                         marginStart = dp(16)
                         marginEnd = dp(16)
-                        bottomMargin = dp(96)
+                        bottomMargin = dp(160)
                     }
                 })
             }
@@ -206,14 +206,14 @@ class StatusViewerActivity : AppCompatActivity() {
             setOnClickListener { previous() }
             layoutParams = FrameLayout.LayoutParams(
                 dp(110), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.START,
-            ).apply { topMargin = dp(90); bottomMargin = dp(110) }
+            ).apply { topMargin = dp(120); bottomMargin = dp(150) }
         })
         container.addView(View(this).apply {
             isClickable = true
             setOnClickListener { next() }
             layoutParams = FrameLayout.LayoutParams(
                 dp(110), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END,
-            ).apply { topMargin = dp(90); bottomMargin = dp(110) }
+            ).apply { topMargin = dp(120); bottomMargin = dp(150) }
         })
 
         // Progress + author header.

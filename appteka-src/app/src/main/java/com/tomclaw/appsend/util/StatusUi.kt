@@ -31,13 +31,39 @@ object StatusUi {
      * the real system insets are added on top of it — nothing gets
      * cut by the navigation bar or hidden behind the keyboard.
      */
+    /**
+     * Status screens are rebuilt dynamically (viewer after load,
+     * editors after picking a photo), so views are often created
+     * before they are attached. requestApplyInsets() on a detached
+     * view is dropped by Android and the bars then cover the
+     * controls — re-request every time the view attaches.
+     */
+    private fun requestInsetsOnAttach(view: View) {
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                ViewCompat.requestApplyInsets(v)
+            }
+
+            override fun onViewDetachedFromWindow(v: View) = Unit
+        })
+        if (view.isAttachedToWindow) ViewCompat.requestApplyInsets(view)
+    }
+
+    /** System bars + display cutout + tappable elements, whichever is largest. */
+    private fun barInsets(windowInsets: WindowInsetsCompat) =
+        windowInsets.getInsets(
+            WindowInsetsCompat.Type.systemBars() or
+                WindowInsetsCompat.Type.displayCutout() or
+                WindowInsetsCompat.Type.tappableElement()
+        )
+
     fun applyBarInsets(view: View, top: Boolean = true, bottom: Boolean = true, includeIme: Boolean = false) {
         val baseLeft = view.paddingLeft
         val baseTop = view.paddingTop
         val baseRight = view.paddingRight
         val baseBottom = view.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
-            val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bars = barInsets(windowInsets)
             val ime = if (includeIme) {
                 windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             } else 0
@@ -49,20 +75,20 @@ object StatusUi {
             )
             windowInsets
         }
-        ViewCompat.requestApplyInsets(view)
+        requestInsetsOnAttach(view)
     }
 
     /** Adds the status-bar inset to a view's top margin (floating buttons). */
     fun applyTopInsetMargin(view: View, baseTopDp: Int) {
         val context = view.context
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
-            val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bars = barInsets(windowInsets)
             v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 topMargin = dp(context, baseTopDp) + bars.top
             }
             windowInsets
         }
-        ViewCompat.requestApplyInsets(view)
+        requestInsetsOnAttach(view)
     }
 
     fun isDark(context: Context): Boolean =
