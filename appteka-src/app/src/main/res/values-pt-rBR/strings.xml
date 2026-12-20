@@ -640,14 +640,11 @@
     <string name="forge_download_now">Baixar agora</string>
     <string name="forge_download_note">Grátis • APK direto do lançamento oficial da Forge no GitHub</string>
     <string name="forge_download_no_browser">Nenhum navegador encontrado para iniciar o download</string>
-    <string name="forge_screenshots_title">Prévia</string>
-    <string name="forge_screenshots_note">Cards ilustrativos — capturas reais em breve.</string>
+    <string name="forge_screenshots_title">Capturas de tela</string>
+    <string name="forge_screenshot_description">Captura de tela do Sketchware Forge</string>
     <string name="forge_preview_blocks_title">Blocos visuais</string>
-    <string name="forge_preview_blocks_text">Arraste os blocos e veja seu aplicativo ganhar forma.</string>
     <string name="forge_preview_code_title">Java e Kotlin</string>
-    <string name="forge_preview_code_text">Abra o código quando quiser controle total.</string>
     <string name="forge_preview_publish_title">Publique na loja</string>
-    <string name="forge_preview_publish_text">Envie seu aplicativo para a Appteka Forge direto da IDE.</string>
     <string name="forge_about_title">Sobre</string>
     <string name="forge_features_title">Recursos</string>
     <string name="forge_feature_protect">Forge Protect</string>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded outline the real Sketchware Forge icon bitmap is clipped
+     to on the Forge tab (banner and identity). The fill and stroke
+     only show behind the placeholder if the asset fails to decode. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="20dp" />
+    <solid android:color="#1E1712" />
+    <stroke android:width="2dp" android:color="#B85C0E" />
+</shape>

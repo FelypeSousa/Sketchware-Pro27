@@ -29,8 +29,10 @@ class ForgeViewImpl(view: View) : ForgeView {
 
     private val scroll: NestedScrollView = view.findViewById(R.id.recycler)
     private val downloadButton: View = view.findViewById(R.id.forge_download_button)
-    private val previewContainer: LinearLayout =
-        view.findViewById(R.id.forge_preview_container)
+    private val bannerIcon: ImageView = view.findViewById(R.id.forge_banner_icon)
+    private val identityIcon: ImageView = view.findViewById(R.id.forge_identity_icon)
+    private val screenshotsContainer: LinearLayout =
+        view.findViewById(R.id.forge_screenshots_container)
     private val forgeAppsScroll: View = view.findViewById(R.id.forge_made_scroll)
     private val forgeAppsContainer: LinearLayout =
         view.findViewById(R.id.forge_made_container)
@@ -41,7 +43,8 @@ class ForgeViewImpl(view: View) : ForgeView {
 
     init {
         downloadButton.clicks(downloadRelay)
-        bindPreviewCards()
+        bindIcon()
+        bindScreenshots()
     }
 
     override fun downloadClicks(): Observable<Unit> = downloadRelay
@@ -62,37 +65,25 @@ class ForgeViewImpl(view: View) : ForgeView {
         scroll.smoothScrollTo(0, 0)
     }
 
-    /**
-     * Illustrative preview cards, labelled as such in the layout.
-     * They are not screenshots and never claim to be: real captures
-     * replace them when they exist.
-     */
-    private fun bindPreviewCards() {
-        val previews = listOf(
-            Triple(
-                R.drawable.ic_forge_code,
-                R.string.forge_preview_blocks_title,
-                R.string.forge_preview_blocks_text
-            ),
-            Triple(
-                R.drawable.ic_code,
-                R.string.forge_preview_code_title,
-                R.string.forge_preview_code_text
-            ),
-            Triple(
-                R.drawable.ic_store,
-                R.string.forge_preview_publish_title,
-                R.string.forge_preview_publish_text
-            )
-        )
-        previewContainer.removeAllViews()
-        val inflater = LayoutInflater.from(previewContainer.context)
-        previews.forEach { (iconRes, titleRes, textRes) ->
-            val card = inflater.inflate(R.layout.forge_preview_card, previewContainer, false)
-            card.findViewById<ImageView>(R.id.forge_preview_icon).setImageResource(iconRes)
-            card.findViewById<TextView>(R.id.forge_preview_title).setText(titleRes)
-            card.findViewById<TextView>(R.id.forge_preview_text).setText(textRes)
-            previewContainer.addView(card)
+    // The real Sketchware Forge icon, in the banner and the identity
+    // row. Decoded from a Base64 text asset; see ForgeImages.
+    private fun bindIcon() {
+        ForgeImages.into(bannerIcon, ForgeImages.ICON)
+        ForgeImages.into(identityIcon, ForgeImages.ICON)
+    }
+
+    // Real Sketchware Forge screenshots in a horizontal carousel.
+    private fun bindScreenshots() {
+        screenshotsContainer.removeAllViews()
+        val inflater = LayoutInflater.from(screenshotsContainer.context)
+        ForgeImages.SCREENSHOTS.forEach { assetPath ->
+            val card = inflater.inflate(
+                R.layout.forge_screenshot_card,
+                screenshotsContainer,
+                false
+            ) as ImageView
+            ForgeImages.into(card, assetPath)
+            screenshotsContainer.addView(card)
         }
     }
 
