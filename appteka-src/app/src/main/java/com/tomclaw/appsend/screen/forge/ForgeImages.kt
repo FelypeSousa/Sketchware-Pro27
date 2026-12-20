@@ -9,8 +9,9 @@ import android.widget.ImageView
 /**
  * Real Sketchware Forge icon and screenshots for the Forge tab.
  *
- * The images ship as Base64 text assets (assets/forge/*.b64) instead
- * of binary files: the GitHub snapshot push only carries UTF-8 text,
+ * The images ship as Base64 text assets (the .b64 files under
+ * assets/forge) instead of binary files: the GitHub snapshot push
+ * only carries UTF-8 text,
  * so a .jpg in the tree would never reach the repository. Each asset
  * is a JPEG (icon 192x192, screenshots 480px wide, quality 72)
  * encoded as wrapped Base64 lines.
