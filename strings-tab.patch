@@ -73,7 +73,7 @@ index c13ebca3b..d11d3303e 100644
  
      implementation 'io.noties.markwon:core:4.6.2'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043c2..192430987 100644
+index e8c8043c2..f32bfb72e 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -4,6 +4,7 @@
@@ -123,11 +123,17 @@ index e8c8043c2..192430987 100644
              android:configChanges="orientation|screenSize"
              android:exported="true"
              android:theme="@style/Theme.SketchwarePro.Starting">
-@@ -94,6 +111,12 @@
+@@ -94,6 +111,18 @@
  
                  <category android:name="android.intent.category.LAUNCHER" />
              </intent-filter>
 +        </activity>
++        <activity
++            android:name="pro.sketchware.activities.main.fragments.store.StoreDetailsActivity"
++            android:configChanges="orientation|screenSize"
++            android:exported="false"
++            android:label="@string/forge_store"
++            android:theme="@style/Theme.SketchwarePro" />
 +        <activity
 +            android:name="pro.sketchware.activities.main.activities.MainActivity"
 +            android:configChanges="orientation|screenSize"
@@ -136,7 +142,7 @@ index e8c8043c2..192430987 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
  
-@@ -209,6 +232,45 @@
+@@ -209,6 +238,45 @@
          <activity
              android:name="com.besome.sketch.editor.manage.library.firebase.ManageFirebaseActivity"
              android:configChanges="orientation|screenSize" />
@@ -182,7 +188,7 @@ index e8c8043c2..192430987 100644
          <activity
              android:name="com.besome.sketch.editor.manage.library.admob.ManageAdmobActivity"
              android:configChanges="orientation|screenSize" />
-@@ -313,6 +375,18 @@
+@@ -313,6 +381,18 @@
              android:name=".activities.editor.view.ViewCodeEditorActivity"
              android:configChanges="orientation|screenSize" />
  
@@ -201,7 +207,7 @@ index e8c8043c2..192430987 100644
          <activity
              android:name=".activities.editor.view.CodeViewerActivity"
              android:configChanges="orientation|screenSize" />
-@@ -325,6 +399,15 @@
+@@ -325,6 +405,15 @@
              android:name="firebase_crashlytics_collection_enabled"
              android:value="true" />
  
@@ -217,7 +223,7 @@ index e8c8043c2..192430987 100644
          <service
              android:name="pro.sketchware.firebase.FirebaseMessagingServiceImpl"
              android:exported="false">
-@@ -332,6 +415,10 @@
+@@ -332,6 +421,10 @@
                  <action android:name="com.google.firebase.MESSAGING_EVENT" />
              </intent-filter>
          </service>
@@ -46887,7 +46893,7 @@ index 000000000..d2a0373e1
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa39..67e1fd4fb 100644
+index 3a4d2aa39..18e758643 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -8,12 +8,13 @@ import android.graphics.Color;
@@ -46926,7 +46932,7 @@ index 3a4d2aa39..67e1fd4fb 100644
  
  import java.io.File;
  import java.io.IOException;
-@@ -43,22 +49,26 @@ import a.a.a.GB;
+@@ -43,22 +49,28 @@ import a.a.a.GB;
  import mod.hey.studios.project.backup.BackupFactory;
  import mod.hey.studios.project.backup.BackupRestoreManager;
  import mod.hey.studios.util.Helper;
@@ -46939,6 +46945,7 @@ index 3a4d2aa39..67e1fd4fb 100644
 +import pro.sketchware.activities.main.fragments.tutorials.TutorialsFragment;
  import pro.sketchware.activities.main.fragments.projects.ProjectsFragment;
 -import pro.sketchware.activities.main.fragments.projects_store.ProjectsStoreFragment;
++import pro.sketchware.activities.main.fragments.store.StoreFragment;
  import pro.sketchware.databinding.MainBinding;
 -import pro.sketchware.lib.base.BottomSheetDialogView;
  import pro.sketchware.utility.DataResetter;
@@ -46954,10 +46961,11 @@ index 3a4d2aa39..67e1fd4fb 100644
 +    private static final String AI_FRAGMENT_TAG = "ai_fragment";
 +    private static final String PROFILE_FRAGMENT_TAG = "profile_fragment";
 +    private static final String TUTORIALS_FRAGMENT_TAG = "tutorials_fragment";
++    private static final String STORE_FRAGMENT_TAG = "store_fragment";
      private ActionBarDrawerToggle drawerToggle;
      private DB u;
      private Snackbar storageAccessDenied;
-@@ -71,8 +81,15 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -71,8 +83,16 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
      };
      private ProjectsFragment projectsFragment;
@@ -46965,6 +46973,7 @@ index 3a4d2aa39..67e1fd4fb 100644
 +    private AiFragment aiFragment;
 +    private ProfileFragment profileFragment;
 +    private TutorialsFragment tutorialsFragment;
++    private StoreFragment storeFragment;
      private Fragment activeFragment;
 +    private AdView admobBannerView;
 +    private boolean admobBannerLoaded;
@@ -46974,7 +46983,7 @@ index 3a4d2aa39..67e1fd4fb 100644
      @IdRes
      private int currentNavItemId = R.id.item_projects;
  
-@@ -93,6 +110,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -93,6 +113,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (activeFragment instanceof ProjectsFragment) {
                  projectsFragment.refreshProjectsList();
              }
@@ -46984,7 +46993,7 @@ index 3a4d2aa39..67e1fd4fb 100644
          }
      }
  
-@@ -115,6 +135,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -115,6 +138,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          if (activeFragment instanceof ProjectsFragment) {
              projectsFragment.refreshProjectsList();
          }
@@ -46994,7 +47003,7 @@ index 3a4d2aa39..67e1fd4fb 100644
      }
  
      @Override
-@@ -155,7 +178,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -155,7 +181,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
      @Override
      public void onCreate(Bundle savedInstanceState) {
@@ -47002,7 +47011,7 @@ index 3a4d2aa39..67e1fd4fb 100644
          super.onCreate(savedInstanceState);
          enableEdgeToEdgeNoContrast();
  
-@@ -163,8 +185,24 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -163,8 +188,24 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          setContentView(binding.getRoot());
          setSupportActionBar(binding.toolbar);
@@ -47027,7 +47036,7 @@ index 3a4d2aa39..67e1fd4fb 100644
          UI.addSystemWindowInsetToPadding(binding.appbar, true, false, true, false);
  
          u = new DB(getApplicationContext(), "U1");
-@@ -185,16 +223,19 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -185,16 +226,19 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          binding.drawerLayout.addDrawerListener(new DrawerLayout.DrawerListener() {
              @Override
              public void onDrawerSlide(@NonNull View drawerView, float slideOffset) {
@@ -47047,7 +47056,7 @@ index 3a4d2aa39..67e1fd4fb 100644
              }
  
              @Override
-@@ -229,10 +270,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -229,10 +273,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
                              if (BackupFactory.zipContainsFile(path, "local_libs")) {
                                  new MaterialAlertDialogBuilder(MainActivity.this)
@@ -47061,7 +47070,7 @@ index 3a4d2aa39..67e1fd4fb 100644
                                          .setNeutralButton(R.string.common_word_cancel, null)
                                          .show();
                              } else {
-@@ -242,30 +283,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -242,30 +286,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                              // Clear intent so it doesn't duplicate
                              getIntent().setData(null);
                          } else {
@@ -47093,7 +47102,7 @@ index 3a4d2aa39..67e1fd4fb 100644
          }
  
          binding.bottomNav.setOnItemSelectedListener(item -> {
-@@ -273,8 +295,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -273,8 +298,17 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (id == R.id.item_projects) {
                  navigateToProjectsFragment();
                  return true;
@@ -47105,12 +47114,15 @@ index 3a4d2aa39..67e1fd4fb 100644
 +            } else if (id == R.id.item_tutorials) {
 +                navigateToTutorialsFragment();
 +                return true;
++            } else if (id == R.id.item_store) {
++                navigateToStoreFragment();
++                return true;
 +            } else if (id == R.id.item_profile) {
 +                navigateToProfileFragment();
                  return true;
              }
              return false;
-@@ -282,26 +310,194 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -282,26 +316,200 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          if (savedInstanceState != null) {
              projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
@@ -47118,11 +47130,13 @@ index 3a4d2aa39..67e1fd4fb 100644
 +            aiFragment = (AiFragment) getSupportFragmentManager().findFragmentByTag(AI_FRAGMENT_TAG);
 +            profileFragment = (ProfileFragment) getSupportFragmentManager().findFragmentByTag(PROFILE_FRAGMENT_TAG);
 +            tutorialsFragment = (TutorialsFragment) getSupportFragmentManager().findFragmentByTag(TUTORIALS_FRAGMENT_TAG);
++            storeFragment = (StoreFragment) getSupportFragmentManager().findFragmentByTag(STORE_FRAGMENT_TAG);
              currentNavItemId = savedInstanceState.getInt("selected_tab_id");
 -            Fragment current = getFragmentForNavId(currentNavItemId);
 +            Fragment current = (currentNavItemId == R.id.item_projects
 +                    || currentNavItemId == R.id.item_ai
 +                    || currentNavItemId == R.id.item_tutorials
++                    || currentNavItemId == R.id.item_store
 +                    || currentNavItemId == R.id.item_profile)
 +                    ? getFragmentForNavId(currentNavItemId) : null;
              if (current instanceof ProjectsFragment) {
@@ -47133,6 +47147,8 @@ index 3a4d2aa39..67e1fd4fb 100644
 +                navigateToAiFragment();
 +            } else if (current instanceof TutorialsFragment) {
 +                navigateToTutorialsFragment();
++            } else if (current instanceof StoreFragment) {
++                navigateToStoreFragment();
 +            } else if (current instanceof ProfileFragment) {
 +                navigateToProfileFragment();
 +            } else {
@@ -47306,12 +47322,14 @@ index 3a4d2aa39..67e1fd4fb 100644
 +            return aiFragment;
 +        } else if (navItemId == R.id.item_tutorials) {
 +            return tutorialsFragment;
++        } else if (navItemId == R.id.item_store) {
++            return storeFragment;
 +        } else if (navItemId == R.id.item_profile) {
 +            return profileFragment;
          }
          throw new IllegalArgumentException();
      }
-@@ -322,6 +518,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -322,6 +530,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          FragmentTransaction transaction = fm.beginTransaction();
  
          binding.createNewProject.show();
@@ -47320,7 +47338,7 @@ index 3a4d2aa39..67e1fd4fb 100644
          if (activeFragment != null) transaction.hide(activeFragment);
          if (fm.findFragmentByTag(PROJECTS_FRAGMENT_TAG) == null) {
              shouldShow = false;
-@@ -332,48 +530,81 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -332,48 +542,102 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
          activeFragment = projectsFragment;
          currentNavItemId = R.id.item_projects;
@@ -47345,27 +47363,48 @@ index 3a4d2aa39..67e1fd4fb 100644
          FragmentManager fm = getSupportFragmentManager();
          FragmentTransaction transaction = fm.beginTransaction();
  
--        binding.createNewProject.hide();
 +        binding.createNewProject.show();
 +        binding.appbar.setVisibility(android.view.View.VISIBLE);
 +        positionCreateProjectButton();
++        if (activeFragment != null) transaction.hide(activeFragment);
++        if (fm.findFragmentByTag(AI_FRAGMENT_TAG) == null) {
++            shouldShow = false;
++            transaction.add(binding.container.getId(), aiFragment, AI_FRAGMENT_TAG);
++        }
++        if (shouldShow) transaction.show(aiFragment);
++        transaction.commit();
++
++        activeFragment = aiFragment;
++        currentNavItemId = R.id.item_ai;
++    }
++
++    private void navigateToTutorialsFragment() {
++        if (tutorialsFragment == null) {
++            tutorialsFragment = new TutorialsFragment();
++        }
++        boolean shouldShow = true;
++        FragmentManager fm = getSupportFragmentManager();
++        FragmentTransaction transaction = fm.beginTransaction();
+         binding.createNewProject.hide();
++        binding.appbar.setVisibility(android.view.View.GONE);
          if (activeFragment != null) transaction.hide(activeFragment);
 -        if (fm.findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG) == null) {
-+        if (fm.findFragmentByTag(AI_FRAGMENT_TAG) == null) {
++        if (fm.findFragmentByTag(TUTORIALS_FRAGMENT_TAG) == null) {
              shouldShow = false;
 -            transaction.add(binding.container.getId(), projectsStoreFragment, PROJECTS_STORE_FRAGMENT_TAG);
-+            transaction.add(binding.container.getId(), aiFragment, AI_FRAGMENT_TAG);
++            transaction.add(binding.container.getId(), tutorialsFragment, TUTORIALS_FRAGMENT_TAG);
          }
 -        if (shouldShow) transaction.show(projectsStoreFragment);
-+        if (shouldShow) transaction.show(aiFragment);
++        if (shouldShow) transaction.show(tutorialsFragment);
          transaction.commit();
++        activeFragment = tutorialsFragment;
++        currentNavItemId = R.id.item_tutorials;
++    }
  
 -        activeFragment = projectsStoreFragment;
 -        currentNavItemId = R.id.item_sketchub;
-+        activeFragment = aiFragment;
-+        currentNavItemId = R.id.item_ai;
-     }
- 
+-    }
+-
 -    @NonNull
 -    private BottomSheetDialogView getBottomSheetDialogView() {
 -        BottomSheetDialogView bottomSheetDialog = new BottomSheetDialogView(this);
@@ -47384,24 +47423,25 @@ index 3a4d2aa39..67e1fd4fb 100644
 -        });
 -        bottomSheetDialog.setCancelable(false);
 -        return bottomSheetDialog;
-+    private void navigateToTutorialsFragment() {
-+        if (tutorialsFragment == null) {
-+            tutorialsFragment = new TutorialsFragment();
++    private void navigateToStoreFragment() {
++        if (storeFragment == null) {
++            storeFragment = new StoreFragment();
 +        }
 +        boolean shouldShow = true;
 +        FragmentManager fm = getSupportFragmentManager();
 +        FragmentTransaction transaction = fm.beginTransaction();
 +        binding.createNewProject.hide();
++        // A busca de projetos nao pertence a aba Loja (ela tem a propria).
 +        binding.appbar.setVisibility(android.view.View.GONE);
 +        if (activeFragment != null) transaction.hide(activeFragment);
-+        if (fm.findFragmentByTag(TUTORIALS_FRAGMENT_TAG) == null) {
++        if (fm.findFragmentByTag(STORE_FRAGMENT_TAG) == null) {
 +            shouldShow = false;
-+            transaction.add(binding.container.getId(), tutorialsFragment, TUTORIALS_FRAGMENT_TAG);
++            transaction.add(binding.container.getId(), storeFragment, STORE_FRAGMENT_TAG);
 +        }
-+        if (shouldShow) transaction.show(tutorialsFragment);
++        if (shouldShow) transaction.show(storeFragment);
 +        transaction.commit();
-+        activeFragment = tutorialsFragment;
-+        currentNavItemId = R.id.item_tutorials;
++        activeFragment = storeFragment;
++        currentNavItemId = R.id.item_store;
 +    }
 +
 +    private void navigateToProfileFragment() {
@@ -47429,7 +47469,7 @@ index 3a4d2aa39..67e1fd4fb 100644
      }
  
      @Override
-@@ -394,9 +625,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -394,9 +658,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
      }
  
@@ -47452,7 +47492,7 @@ index 3a4d2aa39..67e1fd4fb 100644
          /* Check if the device is running low on storage space */
          long freeMegabytes = GB.c();
          if (freeMegabytes < 100 && freeMegabytes > 0) {
-@@ -408,7 +652,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -408,7 +685,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          Bundle bundle = new Bundle();
          bundle.putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity");
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
@@ -47463,7 +47503,7 @@ index 3a4d2aa39..67e1fd4fb 100644
      }
  
      private void allFilesAccessCheck() {
-@@ -419,14 +665,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -419,14 +698,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              if (!optOutFile.exists() && !granted) {
                  MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this);
                  dialog.setIcon(R.drawable.ic_expire_48dp);
@@ -54794,6 +54834,1298 @@ index 700f60d74..9093e703a 100644
          binding.btnOpenIn.setOnClickListener(v -> openProject());
          binding.btnBack.setOnClickListener(v -> finish());
  
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreApi.java b/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreApi.java
+new file mode 100644
+index 000000000..fc48e125b
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreApi.java
+@@ -0,0 +1,350 @@
++package pro.sketchware.activities.main.fragments.store;
++
++import android.content.Context;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.io.BufferedReader;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.net.URLEncoder;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++
++import pro.sketchware.utility.LocaleManager;
++
++/**
++ * Leitura da loja Appteka Forge (servidor Appteka) para a aba Loja.
++ * Somente exibição e instalação: sem login, sem publicar, sem comentários.
++ * Endpoints GET públicos documentados em api-loja-forge.md.
++ * Cache curto em memória: lista/detalhes 5 min, categorias 6 h.
++ * Uma requisição por ação do usuário.
++ */
++public final class StoreApi {
++
++    private static final String BASE = "https://appteka.store/api/";
++    private static final String USER_AGENT = "SketchwareForge/1.0 (Loja Forge)";
++    private static final long LIST_CACHE_MS = 5 * 60 * 1000L;
++    private static final long CATEGORIES_CACHE_MS = 6 * 60 * 60 * 1000L;
++
++    private StoreApi() {
++    }
++
++    public static class AppItem {
++        public String appId = "";
++        public String label = "";
++        public String packageName = "";
++        public String iconUrl = "";
++        public String versionName = "";
++        public long sizeBytes;
++        public long downloads;
++        public double rating;
++        public String categoryName = "";
++    }
++
++    public static class Category {
++        public int id;
++        public String nameEn = "";
++    }
++
++    public static class AppDetails {
++        public AppItem item = new AppItem();
++        public String storeUrl = "";
++        public String downloadLink = "";
++        public String description = "";
++        public String whatsNew = "";
++        public String developerName = "";
++        public String androidVersion = "";
++        public long rateCount;
++        public List<String> screenshotUrls = new ArrayList<>();
++    }
++
++    private static class CacheEntry<T> {
++        final T value;
++        final long time;
++
++        CacheEntry(T value) {
++            this.value = value;
++            this.time = System.currentTimeMillis();
++        }
++
++        boolean fresh(long ttlMs) {
++            return System.currentTimeMillis() - time < ttlMs;
++        }
++    }
++
++    private static final Map<String, CacheEntry<List<AppItem>>> listCache = new HashMap<>();
++    private static final Map<String, CacheEntry<AppDetails>> detailsCache = new HashMap<>();
++    private static CacheEntry<List<Category>> categoriesCache;
++
++    public static boolean isPortuguese(Context context) {
++        return LocaleManager.PORTUGUESE.equals(LocaleManager.getLanguage(context));
++    }
++
++    private static String localeParam(Context context) {
++        return isPortuguese(context) ? "pt_BR" : "en_US";
++    }
++
++    /** Lista em alta; categoryId <= 0 = todas. */
++    public static List<AppItem> loadTrending(Context context, int categoryId) throws Exception {
++        String key = "top:" + categoryId + ":" + localeParam(context);
++        CacheEntry<List<AppItem>> cached = listCache.get(key);
++        if (cached != null && cached.fresh(LIST_CACHE_MS)) return cached.value;
++        String url = BASE + "1/app/top/list?locale=" + localeParam(context);
++        if (categoryId > 0) url += "&category_id=" + categoryId;
++        List<AppItem> items = parseEntries(fetchResult(url));
++        listCache.put(key, new CacheEntry<>(items));
++        return items;
++    }
++
++    public static List<AppItem> search(Context context, String query) throws Exception {
++        String key = "search:" + query.trim().toLowerCase() + ":" + localeParam(context);
++        CacheEntry<List<AppItem>> cached = listCache.get(key);
++        if (cached != null && cached.fresh(LIST_CACHE_MS)) return cached.value;
++        String url = BASE + "1/app/search?query="
++                + URLEncoder.encode(query.trim(), "UTF-8")
++                + "&locale=" + localeParam(context);
++        List<AppItem> items = parseEntries(fetchResult(url));
++        listCache.put(key, new CacheEntry<>(items));
++        return items;
++    }
++
++    public static List<Category> loadCategories() throws Exception {
++        if (categoriesCache != null && categoriesCache.fresh(CATEGORIES_CACHE_MS)) {
++            return categoriesCache.value;
++        }
++        JSONObject result = fetchResult(BASE + "1/categories");
++        JSONArray array = result.optJSONArray("categories");
++        List<Category> categories = new ArrayList<>();
++        if (array != null) {
++            for (int i = 0; i < array.length(); i++) {
++                JSONObject obj = array.optJSONObject(i);
++                if (obj == null) continue;
++                Category category = new Category();
++                category.id = obj.optInt("id", 0);
++                JSONObject names = obj.optJSONObject("name");
++                category.nameEn = names != null ? names.optString("en", "") : "";
++                if (category.id > 0 && !category.nameEn.isEmpty()) {
++                    categories.add(category);
++                }
++            }
++        }
++        categoriesCache = new CacheEntry<>(categories);
++        return categories;
++    }
++
++    public static AppDetails loadDetails(Context context, String packageName) throws Exception {
++        String key = packageName + ":" + localeParam(context);
++        CacheEntry<AppDetails> cached = detailsCache.get(key);
++        if (cached != null && cached.fresh(LIST_CACHE_MS)) return cached.value;
++        String url = BASE + "1/app/info?package="
++                + URLEncoder.encode(packageName, "UTF-8")
++                + "&locale=" + localeParam(context);
++        JSONObject result = fetchResult(url);
++        AppDetails details = new AppDetails();
++        details.storeUrl = result.optString("url", "");
++        details.downloadLink = result.optString("link", "");
++        JSONObject info = result.optJSONObject("info");
++        if (info != null) {
++            details.item = parseItem(info);
++            details.androidVersion = info.optString("android", "");
++            JSONObject author = info.optJSONObject("author");
++            if (author != null) details.developerName = author.optString("name", "");
++            if (details.developerName.isEmpty()) {
++                details.developerName = info.optString("user_name", "");
++            }
++        }
++        JSONObject meta = result.optJSONObject("meta");
++        if (meta != null) {
++            details.description = stripSupportBlock(meta.optString("description", ""));
++            details.whatsNew = stripSupportBlock(meta.optString("whats_new", ""));
++            details.rateCount = meta.optLong("rate_count", 0);
++            if (details.item.rating <= 0) details.item.rating = meta.optDouble("rating", 0);
++            JSONObject category = meta.optJSONObject("category");
++            if (category != null) {
++                JSONObject names = category.optJSONObject("name");
++                if (names != null) details.item.categoryName = names.optString("en", "");
++            }
++            JSONArray shots = meta.optJSONArray("screenshots");
++            if (shots != null) {
++                for (int i = 0; i < shots.length(); i++) {
++                    JSONObject shot = shots.optJSONObject(i);
++                    if (shot == null) continue;
++                    String preview = shot.optString("preview", "");
++                    if (preview.isEmpty()) preview = shot.optString("original", "");
++                    if (!preview.isEmpty()) details.screenshotUrls.add(preview);
++                }
++            }
++        }
++        detailsCache.put(key, new CacheEntry<>(details));
++        return details;
++    }
++
++    /** Esconde o bloco [suporte]...[/suporte] da Appteka Forge na exibição. */
++    public static String stripSupportBlock(String text) {
++        if (text == null) return "";
++        return text.replaceAll("(?is)\\[suporte\\].*?\\[/suporte\\]", "").trim();
++    }
++
++    /** Nome da categoria no idioma do app (servidor não manda português). */
++    public static String categoryLabel(Context context, String nameEn) {
++        if (!isPortuguese(context) || nameEn == null) return nameEn == null ? "" : nameEn;
++        String translated = CATEGORY_PT.get(nameEn);
++        return translated != null ? translated : nameEn;
++    }
++
++    private static final Map<String, String> CATEGORY_PT = new HashMap<>();
++
++    static {
++        CATEGORY_PT.put("Entertainment", "Entretenimento");
++        CATEGORY_PT.put("Lifestyle", "Estilo de vida");
++        CATEGORY_PT.put("Productivity", "Produtividade");
++        CATEGORY_PT.put("Health & Fitness", "Saúde e fitness");
++        CATEGORY_PT.put("Finance", "Finanças");
++        CATEGORY_PT.put("Books & Reference", "Livros e referência");
++        CATEGORY_PT.put("Communication", "Comunicação");
++        CATEGORY_PT.put("Travel & Local", "Viagens e local");
++        CATEGORY_PT.put("Education", "Educação");
++        CATEGORY_PT.put("Weather", "Clima");
++        CATEGORY_PT.put("Events", "Eventos");
++        CATEGORY_PT.put("Maps & Navigation", "Mapas e navegação");
++        CATEGORY_PT.put("Medical", "Medicina");
++        CATEGORY_PT.put("Video Players & Editors", "Vídeo");
++        CATEGORY_PT.put("House & Home", "Casa");
++        CATEGORY_PT.put("News & Magazines", "Notícias e revistas");
++        CATEGORY_PT.put("Dating", "Namoro");
++        CATEGORY_PT.put("Sports", "Esportes");
++        CATEGORY_PT.put("Shopping", "Compras");
++        CATEGORY_PT.put("Family", "Família");
++        CATEGORY_PT.put("Security & Privacy", "Segurança e privacidade");
++        CATEGORY_PT.put("Music & Audio", "Música e áudio");
++        CATEGORY_PT.put("Social", "Social");
++        CATEGORY_PT.put("Games", "Jogos");
++        CATEGORY_PT.put("Photography", "Fotografia");
++        CATEGORY_PT.put("Root & System", "Root e sistema");
++        CATEGORY_PT.put("Other", "Outros");
++        CATEGORY_PT.put("Tools", "Ferramentas");
++        CATEGORY_PT.put("Parenting", "Família e filhos");
++        CATEGORY_PT.put("Food & Drink", "Comida e bebida");
++        CATEGORY_PT.put("Auto & Vehicles", "Automóveis");
++        CATEGORY_PT.put("Business", "Negócios");
++        CATEGORY_PT.put("Personalization", "Personalização");
++        CATEGORY_PT.put("Comics", "Quadrinhos");
++        CATEGORY_PT.put("Art & Design", "Arte e design");
++        CATEGORY_PT.put("Beauty", "Beleza");
++    }
++
++    private static List<AppItem> parseEntries(JSONObject result) {
++        List<AppItem> items = new ArrayList<>();
++        JSONArray entries = result.optJSONArray("entries");
++        if (entries == null) return items;
++        for (int i = 0; i < entries.length(); i++) {
++            JSONObject obj = entries.optJSONObject(i);
++            if (obj == null) continue;
++            // file_status negativo = privado/moderação: não exibir.
++            if (obj.optInt("file_status", 0) < 0) continue;
++            AppItem item = parseItem(obj);
++            if (!item.packageName.isEmpty() && !item.label.isEmpty()) {
++                items.add(item);
++            }
++        }
++        return items;
++    }
++
++    private static AppItem parseItem(JSONObject obj) {
++        AppItem item = new AppItem();
++        item.appId = obj.optString("app_id", "");
++        item.label = obj.optString("label", "");
++        item.packageName = obj.optString("package", "");
++        item.iconUrl = obj.optString("icon", "");
++        item.versionName = obj.optString("ver_name", "");
++        item.sizeBytes = obj.optLong("size", 0);
++        item.downloads = obj.optLong("downloads", 0);
++        item.rating = obj.optDouble("rating", 0);
++        JSONObject category = obj.optJSONObject("category");
++        if (category != null) {
++            JSONObject names = category.optJSONObject("name");
++            if (names != null) item.categoryName = names.optString("en", "");
++        }
++        return item;
++    }
++
++    private static JSONObject fetchResult(String url) throws Exception {
++        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
++        conn.setConnectTimeout(15000);
++        conn.setReadTimeout(20000);
++        conn.setRequestProperty("User-Agent", USER_AGENT);
++        conn.setRequestProperty("Accept", "application/json");
++        try {
++            int code = conn.getResponseCode();
++            InputStream stream = code >= 200 && code < 300
++                    ? conn.getInputStream() : conn.getErrorStream();
++            StringBuilder body = new StringBuilder();
++            if (stream != null) {
++                try (BufferedReader reader = new BufferedReader(
++                        new InputStreamReader(stream, StandardCharsets.UTF_8))) {
++                    String line;
++                    while ((line = reader.readLine()) != null) body.append(line);
++                }
++            }
++            JSONObject envelope = new JSONObject(body.toString());
++            if (envelope.optInt("status", 0) != 200) {
++                throw new IllegalStateException(
++                        envelope.optString("description", "HTTP " + code));
++            }
++            JSONObject result = envelope.optJSONObject("result");
++            if (result == null) throw new IllegalStateException("empty result");
++            return result;
++        } finally {
++            conn.disconnect();
++        }
++    }
++
++    /** Download do APK pelo link direto assinado, com progresso 0-100 (-1 = sem total). */
++    public interface DownloadProgress {
++        void onProgress(int percent);
++    }
++
++    public static void downloadApk(String link, java.io.File target,
++                                   DownloadProgress progress) throws Exception {
++        HttpURLConnection conn = (HttpURLConnection) new URL(link).openConnection();
++        conn.setConnectTimeout(20000);
++        conn.setReadTimeout(60000);
++        conn.setInstanceFollowRedirects(true);
++        conn.setRequestProperty("User-Agent", USER_AGENT);
++        try {
++            int code = conn.getResponseCode();
++            if (code < 200 || code >= 300) {
++                throw new IllegalStateException("HTTP " + code);
++            }
++            long total = conn.getContentLengthLong();
++            long done = 0;
++            int lastPercent = -2;
++            try (InputStream in = conn.getInputStream();
++                 java.io.FileOutputStream out = new java.io.FileOutputStream(target)) {
++                byte[] buffer = new byte[64 * 1024];
++                int read;
++                while ((read = in.read(buffer)) != -1) {
++                    out.write(buffer, 0, read);
++                    done += read;
++                    if (progress != null) {
++                        int percent = total > 0 ? (int) (done * 100 / total) : -1;
++                        if (percent != lastPercent) {
++                            lastPercent = percent;
++                            progress.onProgress(percent);
++                        }
++                    }
++                }
++            }
++            if (target.length() <= 0) throw new IllegalStateException("empty file");
++        } finally {
++            conn.disconnect();
++        }
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreDetailsActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreDetailsActivity.java
+new file mode 100644
+index 000000000..ecc3ad20c
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreDetailsActivity.java
+@@ -0,0 +1,477 @@
++package pro.sketchware.activities.main.fragments.store;
++
++import android.content.ActivityNotFoundException;
++import android.content.Intent;
++import android.content.pm.PackageInfo;
++import android.graphics.Typeface;
++import android.net.Uri;
++import android.os.Build;
++import android.os.Bundle;
++import android.provider.Settings;
++import android.text.Html;
++import android.util.TypedValue;
++import android.view.Gravity;
++import android.view.View;
++import android.widget.HorizontalScrollView;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.ProgressBar;
++import android.widget.ScrollView;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import androidx.annotation.Nullable;
++import androidx.core.content.FileProvider;
++
++import com.besome.sketch.lib.base.BaseAppCompatActivity;
++import com.bumptech.glide.Glide;
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.card.MaterialCardView;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++
++import java.io.File;
++import java.util.Locale;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++
++import pro.sketchware.R;
++
++/**
++ * Detalhes de um aplicativo da Appteka Forge dentro da aba Loja:
++ * capturas, descrição (sem o bloco [suporte]), novidades e Instalar.
++ * Instalar baixa o APK pelo link direto assinado da loja e abre o
++ * instalador do sistema; sem link direto ou em erro, o caminho
++ * honesto é abrir a página oficial na Appteka Forge/navegador.
++ * Sem login, sem publicar, sem comentários.
++ */
++public class StoreDetailsActivity extends BaseAppCompatActivity {
++
++    public static final String EXTRA_PACKAGE = "store_package";
++    public static final String EXTRA_LABEL = "store_label";
++    public static final String EXTRA_ICON = "store_icon";
++
++    private static final String APPTEKA_FORGE_PACKAGE = "com.felipe.forgestore";
++    private static final int ORANGE = 0xFFFF7A1A;
++
++    private final ExecutorService executor = Executors.newCachedThreadPool();
++    private String packageName = "";
++    private StoreApi.AppDetails details;
++    private LinearLayout content;
++    private MaterialButton installButton;
++    private MaterialButton openButton;
++    private ProgressBar downloadProgress;
++    private TextView downloadStatus;
++    private boolean downloading;
++    private File downloadedApk;
++
++    @Override
++    protected void onCreate(@Nullable Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        packageName = getIntent().getStringExtra(EXTRA_PACKAGE);
++        if (packageName == null) packageName = "";
++        String label = getIntent().getStringExtra(EXTRA_LABEL);
++        String iconUrl = getIntent().getStringExtra(EXTRA_ICON);
++
++        ScrollView scroll = new ScrollView(this);
++        scroll.setFillViewport(true);
++        scroll.setBackgroundColor(attrColor(android.R.attr.colorBackground));
++        content = new LinearLayout(this);
++        content.setOrientation(LinearLayout.VERTICAL);
++        content.setPadding(dp(16), dp(16), dp(16), dp(32));
++        scroll.addView(content);
++        setContentView(scroll);
++
++        showHeader(label != null ? label : packageName, iconUrl, "", null);
++        ProgressBar loading = new ProgressBar(this);
++        LinearLayout.LayoutParams loadingParams = new LinearLayout.LayoutParams(dp(40), dp(40));
++        loadingParams.gravity = Gravity.CENTER_HORIZONTAL;
++        loadingParams.topMargin = dp(32);
++        loading.setLayoutParams(loadingParams);
++        content.addView(loading);
++
++        executor.execute(() -> {
++            try {
++                StoreApi.AppDetails loaded = StoreApi.loadDetails(this, packageName);
++                runOnUiThread(() -> showDetails(loaded));
++            } catch (Exception e) {
++                runOnUiThread(this::showLoadError);
++            }
++        });
++    }
++
++    private void showDetails(StoreApi.AppDetails loaded) {
++        details = loaded;
++        content.removeAllViews();
++        showHeader(loaded.item.label, loaded.item.iconUrl,
++                loaded.developerName, loaded);
++
++        installButton = new MaterialButton(this);
++        installButton.setText(getString(R.string.forge_store_install));
++        installButton.setCornerRadius(dp(50));
++        installButton.setBackgroundColor(ORANGE);
++        installButton.setTextColor(0xFFFFFFFF);
++        LinearLayout.LayoutParams installParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, dp(54));
++        installParams.topMargin = dp(16);
++        installButton.setLayoutParams(installParams);
++        installButton.setOnClickListener(v -> startInstall());
++        content.addView(installButton);
++
++        downloadProgress = new ProgressBar(this, null,
++                android.R.attr.progressBarStyleHorizontal);
++        downloadProgress.setMax(100);
++        downloadProgress.setVisibility(View.GONE);
++        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, dp(6));
++        progressParams.topMargin = dp(12);
++        downloadProgress.setLayoutParams(progressParams);
++        content.addView(downloadProgress);
++
++        downloadStatus = text("", 13, false);
++        downloadStatus.setGravity(Gravity.CENTER);
++        downloadStatus.setPadding(0, dp(6), 0, 0);
++        downloadStatus.setVisibility(View.GONE);
++        content.addView(downloadStatus);
++
++        openButton = new MaterialButton(this, null,
++                com.google.android.material.R.attr.materialButtonOutlinedStyle);
++        openButton.setText(getString(R.string.forge_store_open_in_appteka));
++        openButton.setCornerRadius(dp(50));
++        LinearLayout.LayoutParams openParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
++        openParams.topMargin = dp(10);
++        openButton.setLayoutParams(openParams);
++        openButton.setOnClickListener(v -> openInStore());
++        content.addView(openButton);
++
++        if (!loaded.screenshotUrls.isEmpty()) {
++            content.addView(sectionTitle(getString(R.string.forge_store_screenshots)));
++            HorizontalScrollView shotsScroll = new HorizontalScrollView(this);
++            shotsScroll.setHorizontalScrollBarEnabled(false);
++            LinearLayout shots = new LinearLayout(this);
++            shots.setOrientation(LinearLayout.HORIZONTAL);
++            for (String url : loaded.screenshotUrls) {
++                MaterialCardView shotCard = new MaterialCardView(this);
++                shotCard.setRadius(dp(16));
++                shotCard.setCardElevation(dp(1));
++                LinearLayout.LayoutParams shotParams = new LinearLayout.LayoutParams(
++                        dp(170), dp(320));
++                shotParams.setMarginEnd(dp(10));
++                shotCard.setLayoutParams(shotParams);
++                ImageView shot = new ImageView(this);
++                shot.setScaleType(ImageView.ScaleType.CENTER_CROP);
++                shotCard.addView(shot, new LinearLayout.LayoutParams(
++                        LinearLayout.LayoutParams.MATCH_PARENT,
++                        LinearLayout.LayoutParams.MATCH_PARENT));
++                Glide.with(this).load(url).into(shot);
++                shots.addView(shotCard);
++            }
++            shotsScroll.addView(shots);
++            content.addView(shotsScroll);
++        }
++
++        if (!loaded.whatsNew.isEmpty()) {
++            content.addView(sectionTitle(getString(R.string.forge_store_whats_new)));
++            content.addView(textCard(loaded.whatsNew));
++        }
++        if (!loaded.description.isEmpty()) {
++            content.addView(sectionTitle(getString(R.string.forge_store_description)));
++            content.addView(textCard(loaded.description));
++        }
++
++        content.addView(sectionTitle(getString(R.string.forge_store_info)));
++        StringBuilder info = new StringBuilder();
++        if (!loaded.item.versionName.isEmpty()) {
++            info.append(getString(R.string.forge_store_version))
++                    .append(": ").append(loaded.item.versionName).append('\n');
++        }
++        info.append(getString(R.string.forge_store_size)).append(": ")
++                .append(StoreFragment.formatSize(loaded.item.sizeBytes)).append('\n');
++        info.append(getString(R.string.forge_store_downloads)).append(": ")
++                .append(StoreFragment.formatCount(loaded.item.downloads)).append('\n');
++        if (!loaded.androidVersion.isEmpty()) {
++            info.append(getString(R.string.forge_store_android_min,
++                    loaded.androidVersion)).append('\n');
++        }
++        info.append(getString(R.string.forge_store_package)).append(": ")
++                .append(loaded.item.packageName);
++        content.addView(textCard(info.toString()));
++    }
++
++    private void showHeader(String label, String iconUrl, String developer,
++                            StoreApi.AppDetails loaded) {
++        MaterialCardView card = whiteCard();
++        LinearLayout box = new LinearLayout(this);
++        box.setOrientation(LinearLayout.VERTICAL);
++        box.setPadding(dp(18), dp(18), dp(18), dp(18));
++        LinearLayout row = new LinearLayout(this);
++        row.setOrientation(LinearLayout.HORIZONTAL);
++        row.setGravity(Gravity.CENTER_VERTICAL);
++        ImageView icon = new ImageView(this);
++        icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
++        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(72), dp(72));
++        iconParams.setMarginEnd(dp(16));
++        row.addView(icon, iconParams);
++        if (iconUrl != null && !iconUrl.isEmpty()) {
++            Glide.with(this).load(iconUrl)
++                    .placeholder(R.drawable.ic_mtrl_store)
++                    .error(R.drawable.ic_mtrl_store)
++                    .into(icon);
++        } else {
++            icon.setImageResource(R.drawable.ic_mtrl_store);
++        }
++        LinearLayout texts = new LinearLayout(this);
++        texts.setOrientation(LinearLayout.VERTICAL);
++        TextView name = text(label, 20, true);
++        texts.addView(name);
++        if (developer != null && !developer.isEmpty()) {
++            texts.addView(text(developer, 14, false));
++        }
++        if (loaded != null && !loaded.item.categoryName.isEmpty()) {
++            texts.addView(text(StoreApi.categoryLabel(this,
++                    loaded.item.categoryName), 13, false));
++        }
++        row.addView(texts, new LinearLayout.LayoutParams(
++                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
++        box.addView(row);
++
++        if (loaded != null) {
++            LinearLayout stats = new LinearLayout(this);
++            stats.setOrientation(LinearLayout.HORIZONTAL);
++            stats.setGravity(Gravity.CENTER_VERTICAL);
++            stats.setPadding(0, dp(14), 0, 0);
++            ImageView star = new ImageView(this);
++            star.setImageResource(R.drawable.ic_mtrl_star);
++            star.setColorFilter(ORANGE);
++            star.setLayoutParams(new LinearLayout.LayoutParams(dp(18), dp(18)));
++            stats.addView(star);
++            TextView rating = text(loaded.item.rating > 0
++                    ? String.format(Locale.US, "%.1f", loaded.item.rating)
++                    : getString(R.string.forge_store_no_rating), 14, true);
++            rating.setPadding(dp(4), 0, dp(16), 0);
++            stats.addView(rating);
++            ImageView downloadIcon = new ImageView(this);
++            downloadIcon.setImageResource(R.drawable.ic_mtrl_download);
++            downloadIcon.setColorFilter(attrColor(R.attr.colorOnSurfaceVariant));
++            downloadIcon.setLayoutParams(new LinearLayout.LayoutParams(dp(18), dp(18)));
++            stats.addView(downloadIcon);
++            TextView downloads = text(
++                    StoreFragment.formatCount(loaded.item.downloads), 14, false);
++            downloads.setPadding(dp(4), 0, dp(16), 0);
++            stats.addView(downloads);
++            stats.addView(text(StoreFragment.formatSize(loaded.item.sizeBytes), 14, false));
++            box.addView(stats);
++        }
++        card.addView(box);
++        content.addView(card);
++    }
++
++    private void showLoadError() {
++        content.removeAllViews();
++        MaterialCardView card = whiteCard();
++        LinearLayout box = new LinearLayout(this);
++        box.setOrientation(LinearLayout.VERTICAL);
++        box.setGravity(Gravity.CENTER_HORIZONTAL);
++        box.setPadding(dp(20), dp(24), dp(20), dp(24));
++        TextView message = text(getString(R.string.forge_store_error), 15, false);
++        message.setGravity(Gravity.CENTER);
++        box.addView(message);
++        MaterialButton retry = new MaterialButton(this);
++        retry.setText(getString(R.string.forge_store_retry));
++        retry.setCornerRadius(dp(50));
++        LinearLayout.LayoutParams retryParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.WRAP_CONTENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        retryParams.topMargin = dp(14);
++        retry.setLayoutParams(retryParams);
++        retry.setOnClickListener(v -> recreate());
++        box.addView(retry);
++        card.addView(box);
++        content.addView(card);
++    }
++
++    // ---- Instalar ----
++
++    private void startInstall() {
++        if (downloading) return;
++        if (downloadedApk != null && downloadedApk.exists()) {
++            launchInstaller(downloadedApk);
++            return;
++        }
++        if (details == null || details.downloadLink == null
++                || details.downloadLink.isEmpty()) {
++            // Sem link direto: caminho honesto é a página oficial.
++            Toast.makeText(this, R.string.forge_store_no_direct_link,
++                    Toast.LENGTH_LONG).show();
++            openInStore();
++            return;
++        }
++        downloading = true;
++        installButton.setEnabled(false);
++        downloadProgress.setVisibility(View.VISIBLE);
++        downloadProgress.setIndeterminate(true);
++        downloadStatus.setVisibility(View.VISIBLE);
++        downloadStatus.setText(getString(R.string.forge_store_downloading, 0));
++        final String link = details.downloadLink;
++        executor.execute(() -> {
++            try {
++                File dir = new File(getCacheDir(), "loja");
++                if (!dir.exists()) dir.mkdirs();
++                File target = new File(dir, packageName + ".apk");
++                StoreApi.downloadApk(link, target, percent ->
++                        runOnUiThread(() -> {
++                            if (percent >= 0) {
++                                downloadProgress.setIndeterminate(false);
++                                downloadProgress.setProgress(percent);
++                                downloadStatus.setText(getString(
++                                        R.string.forge_store_downloading, percent));
++                            }
++                        }));
++                // Confere se é um APK válido antes de chamar o instalador.
++                PackageInfo archive = getPackageManager()
++                        .getPackageArchiveInfo(target.getAbsolutePath(), 0);
++                if (archive == null) {
++                    target.delete();
++                    throw new IllegalStateException("invalid apk");
++                }
++                downloadedApk = target;
++                runOnUiThread(() -> {
++                    downloading = false;
++                    installButton.setEnabled(true);
++                    downloadProgress.setVisibility(View.GONE);
++                    downloadStatus.setText(getString(R.string.forge_store_downloaded));
++                    launchInstaller(target);
++                });
++            } catch (Exception e) {
++                runOnUiThread(() -> {
++                    downloading = false;
++                    installButton.setEnabled(true);
++                    downloadProgress.setVisibility(View.GONE);
++                    downloadStatus.setVisibility(View.GONE);
++                    showInstallError();
++                });
++            }
++        });
++    }
++
++    private void launchInstaller(File apk) {
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
++                && !getPackageManager().canRequestPackageInstalls()) {
++            new MaterialAlertDialogBuilder(this)
++                    .setTitle(R.string.forge_store_allow_install_title)
++                    .setMessage(R.string.forge_store_allow_install_message)
++                    .setPositiveButton(R.string.forge_store_allow_install_button,
++                            (dialog, which) -> {
++                                try {
++                                    Intent settings = new Intent(
++                                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
++                                            Uri.parse("package:" + getPackageName()));
++                                    startActivity(settings);
++                                } catch (Exception ignored) {
++                                }
++                            })
++                    .setNegativeButton(android.R.string.cancel, null)
++                    .show();
++            return;
++        }
++        try {
++            Intent intent = new Intent(Intent.ACTION_VIEW);
++            Uri uri = FileProvider.getUriForFile(this,
++                    getPackageName() + ".provider", apk);
++            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
++            intent.setDataAndType(uri, "application/vnd.android.package-archive");
++            startActivity(intent);
++        } catch (Exception e) {
++            showInstallError();
++        }
++    }
++
++    private void showInstallError() {
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.forge_store_install)
++                .setMessage(R.string.forge_store_install_error)
++                .setPositiveButton(R.string.forge_store_retry,
++                        (dialog, which) -> startInstall())
++                .setNeutralButton(R.string.forge_store_open_in_appteka,
++                        (dialog, which) -> openInStore())
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++    }
++
++    /** Abre a página oficial: Appteka Forge se instalada, senão o navegador. */
++    private void openInStore() {
++        String url = details != null && details.storeUrl != null
++                && !details.storeUrl.isEmpty()
++                ? details.storeUrl
++                : "https://appteka.store/";
++        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
++        intent.setPackage(APPTEKA_FORGE_PACKAGE);
++        try {
++            startActivity(intent);
++        } catch (ActivityNotFoundException e) {
++            try {
++                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
++            } catch (Exception ignored) {
++                Toast.makeText(this, R.string.forge_store_error,
++                        Toast.LENGTH_LONG).show();
++            }
++        }
++    }
++
++    // ---- UI helpers (padrão Forge) ----
++
++    private MaterialCardView whiteCard() {
++        MaterialCardView card = new MaterialCardView(this);
++        card.setRadius(dp(20));
++        card.setCardElevation(dp(1));
++        card.setStrokeWidth(dp(1));
++        card.setStrokeColor(attrColor(R.attr.colorOutlineVariant));
++        card.setCardBackgroundColor(attrColor(R.attr.colorSurface));
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        card.setLayoutParams(params);
++        return card;
++    }
++
++    private TextView sectionTitle(String value) {
++        TextView title = text(value, 17, true);
++        title.setPadding(dp(4), dp(20), dp(4), dp(10));
++        return title;
++    }
++
++    private View textCard(String value) {
++        MaterialCardView card = whiteCard();
++        TextView text = text("", 14, false);
++        if (value.contains("<") && value.contains(">")) {
++            text.setText(Html.fromHtml(value.replace("\n", "<br>"),
++                    Html.FROM_HTML_MODE_LEGACY));
++        } else {
++            text.setText(value);
++        }
++        text.setLineSpacing(0, 1.25f);
++        text.setPadding(dp(18), dp(16), dp(18), dp(16));
++        card.addView(text);
++        return card;
++    }
++
++    private TextView text(String value, int sizeSp, boolean bold) {
++        TextView view = new TextView(this);
++        view.setText(value);
++        view.setTextSize(sizeSp);
++        view.setTextColor(attrColor(bold
++                ? R.attr.colorOnSurface : R.attr.colorOnSurfaceVariant));
++        if (bold) view.setTypeface(view.getTypeface(), Typeface.BOLD);
++        return view;
++    }
++
++    private int attrColor(int attr) {
++        TypedValue value = new TypedValue();
++        getTheme().resolveAttribute(attr, value, true);
++        return value.data;
++    }
++
++    private int dp(int value) {
++        return Math.round(value * getResources().getDisplayMetrics().density);
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreFragment.java
+new file mode 100644
+index 000000000..4057c4f54
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreFragment.java
+@@ -0,0 +1,447 @@
++package pro.sketchware.activities.main.fragments.store;
++
++import android.content.Intent;
++import android.graphics.Typeface;
++import android.os.Bundle;
++import android.util.TypedValue;
++import android.view.Gravity;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++import android.view.inputmethod.EditorInfo;
++import android.widget.EditText;
++import android.widget.HorizontalScrollView;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.ProgressBar;
++import android.widget.ScrollView;
++import android.widget.TextView;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.fragment.app.Fragment;
++
++import com.bumptech.glide.Glide;
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.card.MaterialCardView;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Locale;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++
++import pro.sketchware.R;
++
++/**
++ * Aba Loja: exibe e instala aplicativos da Appteka Forge.
++ * Sem login, sem publicar, sem comentários (decisão do Felipe).
++ * Busca, chips de categorias e lista em alta em cards brancos Forge.
++ */
++public class StoreFragment extends Fragment {
++
++    private final ExecutorService executor = Executors.newCachedThreadPool();
++    private LinearLayout listBox;
++    private LinearLayout chipsBox;
++    private ProgressBar loading;
++    private EditText searchField;
++    private boolean started;
++    private int selectedCategoryId;
++    private String activeQuery = "";
++    private List<StoreApi.Category> categories = new ArrayList<>();
++
++    @Nullable
++    @Override
++    public View onCreateView(@NonNull LayoutInflater inflater,
++                             @Nullable ViewGroup container,
++                             @Nullable Bundle savedInstanceState) {
++        LinearLayout root = new LinearLayout(requireContext());
++        root.setOrientation(LinearLayout.VERTICAL);
++        root.setBackgroundColor(attrColor(android.R.attr.colorBackground));
++        root.setElevation(dp(8));
++        root.setClickable(true);
++
++        ScrollView scroll = new ScrollView(requireContext());
++        scroll.setFillViewport(true);
++        LinearLayout content = new LinearLayout(requireContext());
++        content.setOrientation(LinearLayout.VERTICAL);
++        content.setPadding(dp(16), dp(12), dp(16), dp(120));
++        scroll.setClipToPadding(false);
++        scroll.addView(content);
++        root.addView(scroll, new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
++
++        content.addView(buildHeader());
++
++        HorizontalScrollView chipsScroll = new HorizontalScrollView(requireContext());
++        chipsScroll.setHorizontalScrollBarEnabled(false);
++        chipsBox = new LinearLayout(requireContext());
++        chipsBox.setOrientation(LinearLayout.HORIZONTAL);
++        chipsBox.setPadding(0, dp(12), 0, dp(4));
++        chipsScroll.addView(chipsBox);
++        content.addView(chipsScroll);
++        renderChips();
++
++        loading = new ProgressBar(requireContext());
++        LinearLayout.LayoutParams loadingParams = new LinearLayout.LayoutParams(
++                dp(40), dp(40));
++        loadingParams.gravity = Gravity.CENTER_HORIZONTAL;
++        loadingParams.topMargin = dp(28);
++        loading.setLayoutParams(loadingParams);
++        content.addView(loading);
++
++        listBox = new LinearLayout(requireContext());
++        listBox.setOrientation(LinearLayout.VERTICAL);
++        content.addView(listBox);
++
++        if (!started) {
++            started = true;
++            loadCategories();
++            loadTrending();
++        } else {
++            loadTrending();
++        }
++        return root;
++    }
++
++    @Override
++    public void onDestroyView() {
++        super.onDestroyView();
++        listBox = null;
++        chipsBox = null;
++        loading = null;
++        searchField = null;
++    }
++
++    private View buildHeader() {
++        MaterialCardView header = new MaterialCardView(requireContext());
++        header.setRadius(dp(22));
++        header.setCardElevation(dp(1));
++        header.setStrokeWidth(dp(1));
++        header.setStrokeColor(attrColor(R.attr.colorOutlineVariant));
++        header.setCardBackgroundColor(attrColor(R.attr.colorSurface));
++        LinearLayout box = new LinearLayout(requireContext());
++        box.setOrientation(LinearLayout.VERTICAL);
++        box.setPadding(dp(18), dp(16), dp(18), dp(16));
++        TextView title = text(getString(R.string.forge_store), 26, true);
++        box.addView(title);
++        TextView subtitle = text(getString(R.string.forge_store_subtitle), 14, false);
++        subtitle.setPadding(0, dp(4), 0, dp(12));
++        box.addView(subtitle);
++
++        MaterialCardView searchCard = new MaterialCardView(requireContext());
++        searchCard.setRadius(dp(50));
++        searchCard.setCardElevation(0);
++        searchCard.setStrokeWidth(dp(1));
++        searchCard.setStrokeColor(attrColor(R.attr.colorOutlineVariant));
++        searchCard.setCardBackgroundColor(attrColor(R.attr.colorSurfaceContainerLow));
++        LinearLayout searchRow = new LinearLayout(requireContext());
++        searchRow.setOrientation(LinearLayout.HORIZONTAL);
++        searchRow.setGravity(Gravity.CENTER_VERTICAL);
++        searchRow.setPadding(dp(16), 0, dp(6), 0);
++        searchField = new EditText(requireContext());
++        searchField.setHint(getString(R.string.forge_store_search_hint));
++        searchField.setSingleLine(true);
++        searchField.setBackground(null);
++        searchField.setTextSize(15);
++        searchField.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
++        searchField.setOnEditorActionListener((v, actionId, event) -> {
++            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
++                runSearch();
++                return true;
++            }
++            return false;
++        });
++        searchRow.addView(searchField, new LinearLayout.LayoutParams(
++                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
++        ImageView searchIcon = new ImageView(requireContext());
++        searchIcon.setImageResource(R.drawable.ic_mtrl_search);
++        searchIcon.setColorFilter(attrColor(R.attr.colorOnSurfaceVariant));
++        searchIcon.setPadding(dp(10), dp(10), dp(10), dp(10));
++        searchIcon.setContentDescription(getString(R.string.forge_store_search));
++        searchIcon.setOnClickListener(v -> runSearch());
++        searchRow.addView(searchIcon, new LinearLayout.LayoutParams(dp(44), dp(44)));
++        searchCard.addView(searchRow);
++        box.addView(searchCard);
++        header.addView(box);
++        return header;
++    }
++
++    private void runSearch() {
++        String query = searchField != null
++                ? searchField.getText().toString().trim() : "";
++        if (query.isEmpty()) {
++            activeQuery = "";
++            loadTrending();
++            return;
++        }
++        activeQuery = query;
++        setLoading(true);
++        executor.execute(() -> {
++            try {
++                List<StoreApi.AppItem> items =
++                        StoreApi.search(requireContext(), query);
++                runOnUi(() -> showItems(items));
++            } catch (Exception e) {
++                runOnUi(this::showError);
++            }
++        });
++    }
++
++    private void loadCategories() {
++        executor.execute(() -> {
++            try {
++                List<StoreApi.Category> loaded = StoreApi.loadCategories();
++                runOnUi(() -> {
++                    categories = loaded;
++                    renderChips();
++                });
++            } catch (Exception ignored) {
++                // Sem categorias: fica só o chip "Em alta", a lista segue.
++            }
++        });
++    }
++
++    private void loadTrending() {
++        activeQuery = "";
++        setLoading(true);
++        final int categoryId = selectedCategoryId;
++        executor.execute(() -> {
++            try {
++                List<StoreApi.AppItem> items =
++                        StoreApi.loadTrending(requireContext(), categoryId);
++                runOnUi(() -> showItems(items));
++            } catch (Exception e) {
++                runOnUi(this::showError);
++            }
++        });
++    }
++
++    private void renderChips() {
++        if (chipsBox == null) return;
++        chipsBox.removeAllViews();
++        chipsBox.addView(chip(getString(R.string.forge_store_trending),
++                selectedCategoryId == 0 && activeQuery.isEmpty(), () -> {
++                    selectedCategoryId = 0;
++                    renderChips();
++                    loadTrending();
++                }));
++        for (StoreApi.Category category : categories) {
++            final int id = category.id;
++            chipsBox.addView(chip(
++                    StoreApi.categoryLabel(requireContext(), category.nameEn),
++                    selectedCategoryId == id && activeQuery.isEmpty(), () -> {
++                        selectedCategoryId = id;
++                        renderChips();
++                        loadTrending();
++                    }));
++        }
++    }
++
++    private View chip(String label, boolean selected, Runnable onClick) {
++        MaterialCardView card = new MaterialCardView(requireContext());
++        card.setRadius(dp(50));
++        card.setCardElevation(0);
++        card.setStrokeWidth(dp(1));
++        card.setStrokeColor(selected
++                ? 0xFFFF7A1A : attrColor(R.attr.colorOutlineVariant));
++        card.setCardBackgroundColor(selected
++                ? 0xFFFF7A1A : attrColor(R.attr.colorSurface));
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.WRAP_CONTENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        params.setMarginEnd(dp(8));
++        card.setLayoutParams(params);
++        TextView text = new TextView(requireContext());
++        text.setText(label);
++        text.setTextSize(13);
++        text.setTypeface(text.getTypeface(), selected ? Typeface.BOLD : Typeface.NORMAL);
++        text.setTextColor(selected ? 0xFFFFFFFF : attrColor(R.attr.colorOnSurface));
++        text.setPadding(dp(14), dp(8), dp(14), dp(8));
++        card.addView(text);
++        card.setOnClickListener(v -> onClick.run());
++        return card;
++    }
++
++    private void setLoading(boolean value) {
++        if (loading != null) loading.setVisibility(value ? View.VISIBLE : View.GONE);
++    }
++
++    private void showItems(List<StoreApi.AppItem> items) {
++        setLoading(false);
++        if (listBox == null) return;
++        listBox.removeAllViews();
++        if (items.isEmpty()) {
++            TextView empty = text(getString(R.string.forge_store_empty), 15, false);
++            empty.setGravity(Gravity.CENTER);
++            empty.setPadding(dp(16), dp(36), dp(16), dp(16));
++            listBox.addView(empty);
++            return;
++        }
++        for (StoreApi.AppItem item : items) {
++            listBox.addView(appCard(item));
++        }
++    }
++
++    private void showError() {
++        setLoading(false);
++        if (listBox == null) return;
++        listBox.removeAllViews();
++        MaterialCardView card = whiteCard();
++        LinearLayout box = new LinearLayout(requireContext());
++        box.setOrientation(LinearLayout.VERTICAL);
++        box.setGravity(Gravity.CENTER_HORIZONTAL);
++        box.setPadding(dp(20), dp(24), dp(20), dp(24));
++        TextView message = text(getString(R.string.forge_store_error), 15, false);
++        message.setGravity(Gravity.CENTER);
++        box.addView(message);
++        MaterialButton retry = new MaterialButton(requireContext());
++        retry.setText(getString(R.string.forge_store_retry));
++        retry.setCornerRadius(dp(50));
++        LinearLayout.LayoutParams retryParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.WRAP_CONTENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        retryParams.topMargin = dp(14);
++        retry.setLayoutParams(retryParams);
++        retry.setOnClickListener(v -> {
++            if (activeQuery.isEmpty()) loadTrending();
++            else runSearch();
++        });
++        box.addView(retry);
++        card.addView(box);
++        listBox.addView(card);
++    }
++
++    private View appCard(StoreApi.AppItem item) {
++        MaterialCardView card = whiteCard();
++        LinearLayout row = new LinearLayout(requireContext());
++        row.setOrientation(LinearLayout.HORIZONTAL);
++        row.setGravity(Gravity.CENTER_VERTICAL);
++        row.setPadding(dp(14), dp(12), dp(14), dp(12));
++
++        ImageView icon = new ImageView(requireContext());
++        icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
++        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(56), dp(56));
++        iconParams.setMarginEnd(dp(14));
++        row.addView(icon, iconParams);
++        if (!item.iconUrl.isEmpty()) {
++            Glide.with(this).load(item.iconUrl)
++                    .placeholder(R.drawable.ic_mtrl_store)
++                    .error(R.drawable.ic_mtrl_store)
++                    .into(icon);
++        } else {
++            icon.setImageResource(R.drawable.ic_mtrl_store);
++        }
++
++        LinearLayout texts = new LinearLayout(requireContext());
++        texts.setOrientation(LinearLayout.VERTICAL);
++        TextView name = text(item.label, 16, true);
++        name.setSingleLine(true);
++        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
++        texts.addView(name);
++        if (!item.categoryName.isEmpty()) {
++            TextView category = text(
++                    StoreApi.categoryLabel(requireContext(), item.categoryName), 13, false);
++            category.setSingleLine(true);
++            texts.addView(category);
++        }
++        LinearLayout meta = new LinearLayout(requireContext());
++        meta.setOrientation(LinearLayout.HORIZONTAL);
++        meta.setGravity(Gravity.CENTER_VERTICAL);
++        meta.setPadding(0, dp(4), 0, 0);
++        ImageView star = smallIcon(R.drawable.ic_mtrl_star, 0xFFFF7A1A);
++        meta.addView(star);
++        TextView rating = text(item.rating > 0
++                ? String.format(Locale.US, "%.1f", item.rating)
++                : getString(R.string.forge_store_no_rating), 13, false);
++        rating.setPadding(dp(3), 0, dp(12), 0);
++        meta.addView(rating);
++        meta.addView(smallIcon(R.drawable.ic_mtrl_download,
++                attrColor(R.attr.colorOnSurfaceVariant)));
++        TextView downloads = text(formatCount(item.downloads), 13, false);
++        downloads.setPadding(dp(3), 0, dp(12), 0);
++        meta.addView(downloads);
++        meta.addView(text(formatSize(item.sizeBytes), 13, false));
++        texts.addView(meta);
++        row.addView(texts, new LinearLayout.LayoutParams(
++                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
++
++        card.addView(row);
++        card.setOnClickListener(v -> {
++            Intent intent = new Intent(requireContext(), StoreDetailsActivity.class);
++            intent.putExtra(StoreDetailsActivity.EXTRA_PACKAGE, item.packageName);
++            intent.putExtra(StoreDetailsActivity.EXTRA_LABEL, item.label);
++            intent.putExtra(StoreDetailsActivity.EXTRA_ICON, item.iconUrl);
++            startActivity(intent);
++        });
++        return card;
++    }
++
++    private MaterialCardView whiteCard() {
++        MaterialCardView card = new MaterialCardView(requireContext());
++        card.setRadius(dp(20));
++        card.setCardElevation(dp(1));
++        card.setStrokeWidth(dp(1));
++        card.setStrokeColor(attrColor(R.attr.colorOutlineVariant));
++        card.setCardBackgroundColor(attrColor(R.attr.colorSurface));
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        params.topMargin = dp(10);
++        card.setLayoutParams(params);
++        return card;
++    }
++
++    private ImageView smallIcon(int resId, int tint) {
++        ImageView icon = new ImageView(requireContext());
++        icon.setImageResource(resId);
++        icon.setColorFilter(tint);
++        icon.setLayoutParams(new LinearLayout.LayoutParams(dp(16), dp(16)));
++        return icon;
++    }
++
++    static String formatCount(long value) {
++        if (value >= 1_000_000) {
++            return String.format(Locale.US, "%.1fM", value / 1_000_000.0);
++        }
++        if (value >= 1_000) {
++            return String.format(Locale.US, "%.1fk", value / 1_000.0);
++        }
++        return String.valueOf(value);
++    }
++
++    static String formatSize(long bytes) {
++        if (bytes <= 0) return "";
++        if (bytes >= 1024L * 1024 * 1024) {
++            return String.format(Locale.US, "%.1f GB", bytes / (1024.0 * 1024 * 1024));
++        }
++        if (bytes >= 1024 * 1024) {
++            return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024));
++        }
++        return String.format(Locale.US, "%.0f KB", bytes / 1024.0);
++    }
++
++    private void runOnUi(Runnable runnable) {
++        if (getActivity() != null) getActivity().runOnUiThread(runnable);
++    }
++
++    private TextView text(String value, int sizeSp, boolean bold) {
++        TextView view = new TextView(requireContext());
++        view.setText(value);
++        view.setTextSize(sizeSp);
++        view.setTextColor(attrColor(bold
++                ? R.attr.colorOnSurface : R.attr.colorOnSurfaceVariant));
++        if (bold) view.setTypeface(view.getTypeface(), Typeface.BOLD);
++        return view;
++    }
++
++    private int attrColor(int attr) {
++        TypedValue value = new TypedValue();
++        requireContext().getTheme().resolveAttribute(attr, value, true);
++        return value.data;
++    }
++
++    private int dp(int value) {
++        return Math.round(value * getResources().getDisplayMetrics().density);
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/ForgeTutorialsDb.java b/app/src/main/java/pro/sketchware/activities/main/fragments/tutorials/ForgeTutorialsDb.java
 new file mode 100644
 index 000000000..b3ad58231
@@ -65710,6 +67042,22 @@ index 000000000..517a88369
 +    <path android:fillColor="@android:color/white"
 +        android:pathData="M18,16.08c-0.76,0 -1.44,0.3 -1.96,0.77L8.91,12.7c0.05,-0.23 0.09,-0.46 0.09,-0.7s-0.04,-0.47 -0.09,-0.7l7.05,-4.11c0.54,0.5 1.25,0.81 2.04,0.81c1.66,0 3,-1.34 3,-3s-1.34,-3 -3,-3 -3,1.34 -3,3c0,0.24 0.04,0.48 0.09,0.7L8.04,9.81C7.5,9.31 6.79,9 6,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3c0.79,0 1.5,-0.31 2.04,-0.81l7.12,4.16c-0.05,0.21 -0.08,0.43 -0.08,0.65c0,1.61 1.31,2.92 2.92,2.92s2.92,-1.31 2.92,-2.92 -1.31,-2.92 -2.92,-2.92z"/>
 +</vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_store.xml b/app/src/main/res/drawable/ic_mtrl_store.xml
+new file mode 100644
+index 000000000..251d23750
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_store.xml
+@@ -0,0 +1,10 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M18,6h-2c0,-2.21 -1.79,-4 -4,-4S8,3.79 8,6H6c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V8c0,-1.1 -0.9,-2 -2,-2zM12,4c1.1,0 2,0.9 2,2h-4c0,-1.1 0.9,-2 2,-2zM18,20H6V8h2v2c0,0.55 0.45,1 1,1s1,-0.45 1,-1V8h4v2c0,0.55 0.45,1 1,1s1,-0.45 1,-1V8h2v12z" />
++</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_supabase.xml b/app/src/main/res/drawable/ic_mtrl_supabase.xml
 new file mode 100644
 index 000000000..5de22802e
@@ -75117,30 +76465,35 @@ index d2a2beae8..78a51bd55 100644
      </item>
  
 diff --git a/app/src/main/res/menu/main_menu.xml b/app/src/main/res/menu/main_menu.xml
-index ca756c27b..49341d2cc 100644
+index ca756c27b..a37f1575d 100644
 --- a/app/src/main/res/menu/main_menu.xml
 +++ b/app/src/main/res/menu/main_menu.xml
-@@ -3,11 +3,24 @@
+@@ -3,11 +3,29 @@
      <item
          android:id="@+id/item_projects"
          android:icon="@drawable/ic_mtrl_list"
 -        android:title="Projects" />
 +        android:title="@string/infinyte_projects" />
 +
-+
-+    <item
-+        android:id="@+id/item_ai"
-+        android:icon="@drawable/ic_mtrl_ai"
-+        android:title="@string/infinyte_ai" />
-+
  
      <item
 -        android:id="@+id/item_sketchub"
 -        android:icon="@drawable/sketchub_letter_logo"
 -        android:title="Store" />
++        android:id="@+id/item_ai"
++        android:icon="@drawable/ic_mtrl_ai"
++        android:title="@string/infinyte_ai" />
++
++
++    <item
 +        android:id="@+id/item_tutorials"
 +        android:icon="@drawable/ic_mtrl_circle_play"
 +        android:title="@string/infinyte_tutorials" />
++
++    <item
++        android:id="@+id/item_store"
++        android:icon="@drawable/ic_mtrl_store"
++        android:title="@string/forge_store" />
 +
 +    <item
 +        android:id="@+id/item_profile"
@@ -80556,10 +81909,10 @@ index 468f29289..c5e5b1094 100644
  
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 000000000..a6be74981
+index 000000000..5f4af4fbe
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4146 @@
+@@ -0,0 +1,4173 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -84705,6 +86058,33 @@ index 000000000..a6be74981
 +    <string name="forge_fonts_cat_recents">Recentes</string>
 +    <string name="forge_fonts_app_default">Fonte padrão do app</string>
 +    <string name="forge_fonts_app_default_saved">Fonte padrão do app salva</string>
++    <string name="forge_store">Loja</string>
++    <string name="forge_store_subtitle">Aplicativos da loja Appteka Forge</string>
++    <string name="forge_store_search_hint">Buscar aplicativos</string>
++    <string name="forge_store_search">Buscar</string>
++    <string name="forge_store_trending">Em alta</string>
++    <string name="forge_store_error">Não foi possível carregar a loja. Verifique sua internet e tente de novo.</string>
++    <string name="forge_store_retry">Tentar de novo</string>
++    <string name="forge_store_empty">Nenhum aplicativo encontrado.</string>
++    <string name="forge_store_no_rating">Sem avaliações</string>
++    <string name="forge_store_install">Instalar</string>
++    <string name="forge_store_downloading">Baixando… %1$d%%</string>
++    <string name="forge_store_downloaded">Download concluído</string>
++    <string name="forge_store_open_in_appteka">Abrir na Appteka Forge</string>
++    <string name="forge_store_screenshots">Capturas de tela</string>
++    <string name="forge_store_whats_new">Novidades</string>
++    <string name="forge_store_description">Descrição</string>
++    <string name="forge_store_info">Informações</string>
++    <string name="forge_store_version">Versão</string>
++    <string name="forge_store_size">Tamanho</string>
++    <string name="forge_store_downloads">Downloads</string>
++    <string name="forge_store_android_min">Android %1$s ou superior</string>
++    <string name="forge_store_package">Pacote</string>
++    <string name="forge_store_no_direct_link">Este aplicativo não tem download direto aqui. Abrindo a página oficial.</string>
++    <string name="forge_store_install_error">Não foi possível baixar ou instalar este aplicativo. Tente de novo ou abra na Appteka Forge.</string>
++    <string name="forge_store_allow_install_title">Permitir instalação</string>
++    <string name="forge_store_allow_install_message">Para instalar aplicativos da Loja, permita que o Sketchware Forge instale aplicativos desconhecidos nas Configurações e toque em Instalar de novo.</string>
++    <string name="forge_store_allow_install_button">Abrir Configurações</string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d85..903d89ef9 100644
@@ -85130,7 +86510,7 @@ index 4044a2d12..0ace16245 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a14..b9456774c 100644
+index 8d0ca8a14..206cd0a50 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -85179,7 +86559,7 @@ index 8d0ca8a14..b9456774c 100644
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
      <string name="github_api_date_unavailable">Date unavailable</string>
      <string name="link_github_url">https://github.com/Sketchware-Pro/Sketchware-Pro</string>
-@@ -2288,4 +2290,1872 @@ Please try again later"</string>
+@@ -2288,4 +2290,1899 @@ Please try again later"</string>
      <string name="attr_already_exist">This attribute already exists</string>
  
  
@@ -87051,6 +88431,33 @@ index 8d0ca8a14..b9456774c 100644
 +    <string name="forge_fonts_cat_recents">Recent</string>
 +    <string name="forge_fonts_app_default">App default font</string>
 +    <string name="forge_fonts_app_default_saved">App default font saved</string>
++    <string name="forge_store">Store</string>
++    <string name="forge_store_subtitle">Apps from the Appteka Forge store</string>
++    <string name="forge_store_search_hint">Search apps</string>
++    <string name="forge_store_search">Search</string>
++    <string name="forge_store_trending">Trending</string>
++    <string name="forge_store_error">Could not load the store. Check your internet and try again.</string>
++    <string name="forge_store_retry">Try again</string>
++    <string name="forge_store_empty">No apps found.</string>
++    <string name="forge_store_no_rating">No ratings</string>
++    <string name="forge_store_install">Install</string>
++    <string name="forge_store_downloading">Downloading… %1$d%%</string>
++    <string name="forge_store_downloaded">Download complete</string>
++    <string name="forge_store_open_in_appteka">Open in Appteka Forge</string>
++    <string name="forge_store_screenshots">Screenshots</string>
++    <string name="forge_store_whats_new">What's new</string>
++    <string name="forge_store_description">Description</string>
++    <string name="forge_store_info">Information</string>
++    <string name="forge_store_version">Version</string>
++    <string name="forge_store_size">Size</string>
++    <string name="forge_store_downloads">Downloads</string>
++    <string name="forge_store_android_min">Android %1$s or higher</string>
++    <string name="forge_store_package">Package</string>
++    <string name="forge_store_no_direct_link">This app has no direct download here. Opening the official page.</string>
++    <string name="forge_store_install_error">Could not download or install this app. Try again or open it in Appteka Forge.</string>
++    <string name="forge_store_allow_install_title">Allow installation</string>
++    <string name="forge_store_allow_install_message">To install apps from the Store, allow Sketchware Forge to install unknown apps in Settings, then tap Install again.</string>
++    <string name="forge_store_allow_install_button">Open Settings</string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf40d..d7c248987 100644
@@ -87349,6 +88756,19 @@ index 2a7b418f4..08626ea8d 100644
 +        app:summary="@string/infinyte_settings_backup_filename_summary"
 +        app:title="@string/infinyte_i18n_backup_filename_format" />
  </PreferenceScreen>
+diff --git a/app/src/main/res/xml/provider_paths.xml b/app/src/main/res/xml/provider_paths.xml
+index fbec41b36..7641cb203 100644
+--- a/app/src/main/res/xml/provider_paths.xml
++++ b/app/src/main/res/xml/provider_paths.xml
+@@ -2,4 +2,7 @@
+     <external-path
+         name="external_files"
+         path="." />
++    <cache-path
++        name="cache_files"
++        path="." />
+ </paths>
+\ No newline at end of file
 diff --git a/javac.20261216_013223.args b/javac.20261216_013223.args
 new file mode 100644
 index 000000000..32150e887
