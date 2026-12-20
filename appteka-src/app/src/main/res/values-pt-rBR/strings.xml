@@ -634,4 +634,6 @@
     <string name="upload_stage_publishing">Publicando na loja</string>
     <string name="upload_sending_hint">Mantenha o aplicativo aberto até o envio terminar.</string>
     <string name="upload_cancel_sending">Cancelar envio</string>
+    <string name="theme_option_tap">Toque para usar este tema</string>
+    <string name="theme_option_selected">Selecionado</string>
 </resources>

@@ -667,4 +667,6 @@
     <string name="upload_stage_publishing">Publishing to the store</string>
     <string name="upload_sending_hint">Keep the app open until the upload finishes.</string>
     <string name="upload_cancel_sending">Cancel upload</string>
+    <string name="theme_option_tap">Tap to use this theme</string>
+    <string name="theme_option_selected">Selected</string>
 </resources>

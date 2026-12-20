@@ -29,5 +29,7 @@
     <color name="forge_snackbar_bg">#F2F2F2</color>
     <color name="forge_snackbar_text">#161616</color>
     <color name="forge_snackbar_action">#D95D00</color>
+    <color name="forge_on_surface">#F5F5F5</color>
+    <color name="forge_on_surface_variant">#B8B8B8</color>
 </resources>
 

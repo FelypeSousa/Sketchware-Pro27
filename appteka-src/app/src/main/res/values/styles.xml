@@ -9,6 +9,8 @@
     <color name="forge_snackbar_bg">#1C1C1D</color>
     <color name="forge_snackbar_text">#FFFFFF</color>
     <color name="forge_snackbar_action">#FFB26B</color>
+    <color name="forge_on_surface">#161616</color>
+    <color name="forge_on_surface_variant">#666666</color>
     <color name="primary_color">#F96D00</color>
     <color name="primary_dark_color">#D95D00</color>
 
@@ -134,8 +136,11 @@
         <item name="colorErrorContainer">#ffdad6</item>
         <item name="colorOnErrorContainer">#410002</item>
 
-        <item name="colorSurface">@color/surface_color_light</item>
-        <item name="colorOnSurface">@color/text_primary_color_light</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#161616</item>
+        <item name="colorInverseSurface">#1C1C1D</item>
+        <item name="colorInverseOnSurface">#FFFFFF</item>
+        <item name="colorInversePrimary">#FFB26B</item>
         <item name="colorSurfaceVariant">#EEEEEE</item>
         <item name="colorOnSurfaceVariant">#666666</item>
         <item name="colorSurfaceContainer">@color/surface_container_light</item>
@@ -594,12 +599,20 @@
 
     <style name="ForgeAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Large</item>
-        <item name="colorSurfaceContainerHigh">?attr/colorSurface</item>
-        <item name="colorOnSurface">?attr/colorOnSurface</item>
+        <item name="colorSurface">@color/forge_card</item>
+        <item name="colorSurfaceContainerHigh">@color/forge_card</item>
+        <item name="colorOnSurface">@color/forge_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/forge_on_surface_variant</item>
+        <item name="android:textColorPrimary">@color/forge_on_surface</item>
+        <item name="android:textColorSecondary">@color/forge_on_surface_variant</item>
         <item name="android:windowBackground">@drawable/bg_forge_dialog</item>
     </style>
 
     <style name="ForgeSnackbar" parent="Widget.Material3.Snackbar">
+        <item name="colorSurface">@color/forge_card</item>
+        <item name="colorOnSurface">@color/forge_on_surface</item>
+        <item name="colorInverseSurface">@color/forge_snackbar_bg</item>
+        <item name="colorInverseOnSurface">@color/forge_snackbar_text</item>
         <item name="backgroundTint">@color/forge_snackbar_bg</item>
         <item name="android:textColor">@color/forge_snackbar_text</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Medium</item>

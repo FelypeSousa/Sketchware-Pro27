@@ -3,6 +3,7 @@ package com.tomclaw.appsend.screen.edit_profile
 import android.net.Uri
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
@@ -205,11 +206,11 @@ class EditProfileViewImpl(view: View) : EditProfileView {
     }
 
     override fun showError(text: String) {
-        Snackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
+        Snackbar.make(ContextThemeWrapper(scrollView.context, R.style.AppTheme), scrollView, text, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showSuccess(text: String) {
-        Snackbar.make(scrollView, text, Snackbar.LENGTH_SHORT).show()
+        Snackbar.make(ContextThemeWrapper(scrollView.context, R.style.AppTheme), scrollView, text, Snackbar.LENGTH_SHORT).show()
     }
 
     override fun navigationClicks(): Observable<Unit> = navigationRelay

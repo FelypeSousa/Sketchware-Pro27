@@ -106,6 +106,31 @@ class SettingsFragment : PreferenceFragmentCompat(),
                 true
             }
         }
+        // Visible Claro / Escuro / Padrao do sistema rows: the dialog
+        // options were not appearing for the user, so the choices now
+        // live directly in Configuracoes > Aparencia.
+        val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        val key = getString(R.string.pref_theme_mode)
+        val current = sp.getInt(key, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        val rows = listOf(
+            "pref_theme_option_light" to AppCompatDelegate.MODE_NIGHT_NO,
+            "pref_theme_option_dark" to AppCompatDelegate.MODE_NIGHT_YES,
+            "pref_theme_option_system" to AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        )
+        for ((rowKey, mode) in rows) {
+            findPreference<Preference>(rowKey)?.let { row ->
+                row.setSummary(
+                    if (mode == current) R.string.theme_option_selected
+                    else R.string.theme_option_tap
+                )
+                row.setOnPreferenceClickListener {
+                    sp.edit().putInt(key, mode).commit()
+                    themeManager.applyNightMode()
+                    restartActivity()
+                    true
+                }
+            }
+        }
     }
 
     private fun setupErrorReportsPreference() {
