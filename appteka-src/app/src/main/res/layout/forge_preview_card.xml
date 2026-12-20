@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Illustrative preview card for the Forge tab. Not a screenshot:
+     the section header in forge_fragment says so, and real captures
+     replace these cards when they exist. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="220dp"
+    android:layout_height="300dp"
+    android:layout_marginEnd="14dp"
+    android:background="@drawable/bg_forge_banner"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <ImageView
+        android:id="@+id/forge_preview_icon"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:layout_marginTop="24dp"
+        android:background="@drawable/bg_forge_banner_icon"
+        android:contentDescription="@null"
+        android:padding="16dp"
+        android:src="@drawable/ic_forge_code"
+        app:tint="@color/forge_orange" />
+
+    <TextView
+        android:id="@+id/forge_preview_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="@android:color/white"
+        android:textSize="19sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/forge_preview_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:textColor="#D8CFC8"
+        android:textSize="14sp" />
+
+</LinearLayout>

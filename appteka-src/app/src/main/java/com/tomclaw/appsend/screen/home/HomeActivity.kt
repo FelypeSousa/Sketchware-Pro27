@@ -18,6 +18,7 @@ import com.tomclaw.appsend.screen.create_chat.createCreateChatActivityIntent
 import com.tomclaw.appsend.screen.details.createDetailsActivityIntent
 import com.tomclaw.appsend.screen.distro.createDistroActivityIntent
 import com.tomclaw.appsend.screen.feed.createFeedFragment
+import com.tomclaw.appsend.screen.forge.createForgeFragment
 import com.tomclaw.appsend.screen.home.di.HomeModule
 import com.tomclaw.appsend.screen.installed.createInstalledActivityIntent
 import com.tomclaw.appsend.screen.post.createPostActivityIntent
@@ -108,6 +109,11 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
     override fun showProfileFragment() {
         val fragment = getOrCreateFragment(INDEX_PROFILE) { createProfileFragment() }
         replaceFragment(fragment, INDEX_PROFILE)
+    }
+
+    override fun showForgeFragment() {
+        val fragment = getOrCreateFragment(INDEX_FORGE) { createForgeFragment() }
+        replaceFragment(fragment, INDEX_FORGE)
     }
 
     fun invalidateFragment(data: Intent?) {
@@ -280,3 +286,4 @@ private const val INDEX_STORE = 0
 private const val INDEX_FEED = 1
 private const val INDEX_DISCUSS = 2
 private const val INDEX_PROFILE = 3
+private const val INDEX_FORGE = 4

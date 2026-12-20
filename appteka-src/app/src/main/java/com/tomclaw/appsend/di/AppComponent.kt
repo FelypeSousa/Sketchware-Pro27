@@ -36,6 +36,8 @@ import com.tomclaw.appsend.screen.edit_profile.di.EditProfileModule
 import com.tomclaw.appsend.screen.favorite.di.FavoriteComponent
 import com.tomclaw.appsend.screen.favorite.di.FavoriteModule
 import com.tomclaw.appsend.screen.feed.di.FeedComponent
+import com.tomclaw.appsend.screen.forge.di.ForgeComponent
+import com.tomclaw.appsend.screen.forge.di.ForgeModule
 import com.tomclaw.appsend.screen.feed.di.FeedModule
 import com.tomclaw.appsend.screen.gallery.di.GalleryComponent
 import com.tomclaw.appsend.screen.gallery.di.GalleryModule
@@ -151,6 +153,8 @@ interface AppComponent {
     fun subscriptionsComponent(module: SubscriptionsModule): SubscriptionsComponent
 
     fun feedComponent(module: FeedModule): FeedComponent
+
+    fun forgeComponent(module: ForgeModule): ForgeComponent
 
     fun postComponent(module: PostModule): PostComponent
 

@@ -32,6 +32,8 @@ interface HomeView {
 
     fun showProfileToolbar()
 
+    fun showForgeToolbar()
+
     fun selectStoreTab()
 
     fun selectDiscussTab()
@@ -81,6 +83,8 @@ interface HomeView {
     fun discussClicks(): Observable<Unit>
 
     fun profileClicks(): Observable<Unit>
+
+    fun forgeClicks(): Observable<Unit>
 
     fun uploadClicks(): Observable<Unit>
 
@@ -133,6 +137,7 @@ class HomeViewImpl(view: View) : HomeView {
     private val feedRelay = PublishRelay.create<Unit>()
     private val discussRelay = PublishRelay.create<Unit>()
     private val profileRelay = PublishRelay.create<Unit>()
+    private val forgeRelay = PublishRelay.create<Unit>()
     private val uploadRelay = PublishRelay.create<Unit>()
     private val postRelay = PublishRelay.create<Unit>()
     private val createChatRelay = PublishRelay.create<Unit>()
@@ -166,6 +171,7 @@ class HomeViewImpl(view: View) : HomeView {
                 R.id.nav_feed -> feedRelay.accept(Unit)
                 R.id.nav_discuss -> discussRelay.accept(Unit)
                 R.id.nav_profile -> profileRelay.accept(Unit)
+                R.id.nav_forge -> forgeRelay.accept(Unit)
             }
             true
         }
@@ -191,7 +197,7 @@ class HomeViewImpl(view: View) : HomeView {
         // Top inset on the shared app bar: without this the
         // News/Discussions/Profile toolbar title sat under the
         // status bar clock. The store header shares this bar, so
-        // all four tabs now start below the status bar.
+        // all five tabs now start below the status bar.
         appBar.applyTopInsets()
         bottomNavigation.applyBottomInsets()
         frameLayout.applyBottomMarginForView(bottomNavigation)
@@ -248,6 +254,18 @@ class HomeViewImpl(view: View) : HomeView {
             setTitle(R.string.tab_profile)
             menu.clear()
             inflateMenu(R.menu.user_menu)
+            invalidateMenu()
+        }
+        storeFilters.isVisible = false
+    }
+
+    override fun showForgeToolbar() {
+        toolbar.isVisible = true
+        storeHeader.isVisible = false
+        with(toolbar) {
+            setTitle(R.string.forge_create_title)
+            menu.clear()
+            inflateMenu(R.menu.home_menu)
             invalidateMenu()
         }
         storeFilters.isVisible = false
@@ -364,6 +382,8 @@ class HomeViewImpl(view: View) : HomeView {
     override fun discussClicks(): Observable<Unit> = discussRelay
 
     override fun profileClicks(): Observable<Unit> = profileRelay
+
+    override fun forgeClicks(): Observable<Unit> = forgeRelay
 
     override fun uploadClicks(): Observable<Unit> = uploadRelay
 

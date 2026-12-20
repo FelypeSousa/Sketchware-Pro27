@@ -653,6 +653,46 @@
     <string name="developer_reply_hint">Write your reply to users</string>
     <string name="developer_reply_description">Optional. One single developer reply for the app (not a reply to each review). It appears on the app page, under the reviews.</string>
 
+
+    <string name="tab_forge">Forge</string>
+    <string name="forge_create_title">Create your app</string>
+    <string name="forge_banner_label">Official Forge IDE</string>
+    <string name="forge_company">Forge company</string>
+    <string name="forge_verified">Verified</string>
+    <string name="forge_company_tagline">The company behind Sketchware Forge and Appteka Forge</string>
+    <string name="forge_ide_version">v7.0.1</string>
+    <string name="forge_ide_description">Build Android apps right on your phone with visual blocks, Java and Kotlin code, fonts, protection for your project and publishing straight to the Appteka Forge store — no computer needed. Sketchware Forge is made by the Forge company, the same team behind this store.</string>
+    <string name="forge_stat_version_label">Version</string>
+    <string name="forge_stat_platform_value">Android</string>
+    <string name="forge_stat_platform_label">Platform</string>
+    <string name="forge_stat_source_value">GitHub</string>
+    <string name="forge_stat_source_label">Source</string>
+    <string name="forge_stat_price_value">Free</string>
+    <string name="forge_stat_price_label">Price</string>
+    <string name="forge_stats_note">No ratings or download counts are shown here — this page is maintained by Forge, it is not a store listing.</string>
+    <string name="forge_download_now">Download now</string>
+    <string name="forge_download_note">Free • Direct APK from the official Forge release on GitHub</string>
+    <string name="forge_download_no_browser">No browser found to start the download</string>
+    <string name="forge_screenshots_title">Preview</string>
+    <string name="forge_screenshots_note">Illustrative cards — real screenshots coming soon.</string>
+    <string name="forge_preview_blocks_title">Visual blocks</string>
+    <string name="forge_preview_blocks_text">Drag blocks and see your app take shape.</string>
+    <string name="forge_preview_code_title">Java and Kotlin</string>
+    <string name="forge_preview_code_text">Open the code whenever you want full control.</string>
+    <string name="forge_preview_publish_title">Publish to the store</string>
+    <string name="forge_preview_publish_text">Send your app to Appteka Forge from the IDE.</string>
+    <string name="forge_about_title">About</string>
+    <string name="forge_features_title">Features</string>
+    <string name="forge_feature_protect">Forge Protect</string>
+    <string name="forge_feature_fonts">Fonts</string>
+    <string name="forge_feature_designer">Visual designer</string>
+    <string name="forge_feature_components">Components</string>
+    <string name="forge_feature_export">Export APK</string>
+    <string name="forge_whats_new_title">What\'s new</string>
+    <string name="forge_version_line">Sketchware Forge v7.0.1 • by Forge company</string>
+    <string name="forge_whats_new_text">Forge Protect with signed split APKs and a multi-APK installer, font picker for the editor text and the app default font, and fixes. The download button always points to the latest official Forge release on GitHub.</string>
+    <string name="forge_made_loading">Loading apps made with Sketchware Forge…</string>
+
     <string name="forge_developer">Developed by Felipe (Infinyte)</string>
     <string name="forge_contributor_felipe">Felipe — developer</string>
     <string name="forge_updates">Appteka Forge updates</string>

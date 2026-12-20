@@ -44,6 +44,8 @@ interface HomePresenter {
 
         fun showProfileFragment()
 
+        fun showForgeFragment()
+
         fun openUploadScreen()
 
         fun openPostScreen()
@@ -119,6 +121,7 @@ class HomePresenterImpl(
         subscriptions += view.feedClicks().subscribe { bindTab(index = INDEX_FEED) }
         subscriptions += view.discussClicks().subscribe { bindTab(index = INDEX_DISCUSS) }
         subscriptions += view.profileClicks().subscribe { bindTab(index = INDEX_PROFILE) }
+        subscriptions += view.forgeClicks().subscribe { bindTab(index = INDEX_FORGE) }
         subscriptions += view.uploadClicks().subscribe {
             onGuardedAction(CapabilityAction.APP_UPLOAD) { router?.openUploadScreen() }
         }
@@ -176,6 +179,7 @@ class HomePresenterImpl(
             INDEX_FEED -> "Feed"
             INDEX_DISCUSS -> "Discuss"
             INDEX_PROFILE -> "Profile"
+            INDEX_FORGE -> "Forge"
             else -> "Unknown"
         }
         bananalytics.leaveBreadcrumb("Tab: $tabName", BreadcrumbCategory.USER_ACTION)
@@ -220,6 +224,12 @@ class HomePresenterImpl(
             INDEX_PROFILE -> {
                 router?.showProfileFragment()
                 view?.showProfileToolbar()
+                view?.hideFabButtons()
+            }
+
+            INDEX_FORGE -> {
+                router?.showForgeFragment()
+                view?.showForgeToolbar()
                 view?.hideFabButtons()
             }
         }
@@ -451,6 +461,7 @@ private const val INDEX_STORE = 0
 private const val INDEX_FEED = 1
 private const val INDEX_DISCUSS = 2
 private const val INDEX_PROFILE = 3
+private const val INDEX_FORGE = 4
 
 const val ACTION_STORE = "com.tomclaw.appsend.cloud"
 const val ACTION_DISCUSS = "com.tomclaw.appsend.discuss"
