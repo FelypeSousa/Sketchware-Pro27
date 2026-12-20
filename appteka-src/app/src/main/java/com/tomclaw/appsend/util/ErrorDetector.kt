@@ -23,6 +23,8 @@ object ErrorDetector {
     private const val DIR = "error_reports"
     private const val PENDING_CRASH = "pending_crash.txt"
     private const val MAX_REPORTS = 20
+    private const val PREFS = "forge_error_detector"
+    private const val KEY_SHOWN = "shown_report_hashes"
 
     fun init(app: Application) {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
@@ -65,11 +67,44 @@ object ErrorDetector {
         } catch (_: Throwable) {
             null
         }
+        // Consume first, whatever happens next: a pending crash is
+        // shown at most once and Voltar/Fechar dismisses it forever.
         try {
             file.delete()
         } catch (_: Throwable) {
         }
-        return text?.takeIf { it.isNotBlank() }
+        val report = text?.takeIf { it.isNotBlank() } ?: return null
+        // Reports from an older build stay in history only; after an
+        // update the error screen must not reopen with a stale crash.
+        val reportVersion = Regex("\\((\\d+)\\)").find(
+            report.lineSequence().firstOrNull { it.contains("Vers") } ?: ""
+        )?.groupValues?.getOrNull(1)?.toIntOrNull()
+        if (reportVersion != null && reportVersion < BuildConfig.VERSION_CODE) {
+            return null
+        }
+        if (!markShown(context, report)) return null
+        return report
+    }
+
+    /** Returns false when this exact report was already shown. */
+    fun markShown(context: Context, report: String): Boolean {
+        return try {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val shown = prefs.getStringSet(KEY_SHOWN, emptySet())?.toMutableSet()
+                ?: mutableSetOf()
+            val hash = report.hashCode().toString()
+            if (hash in shown) {
+                false
+            } else {
+                shown.add(hash)
+                // Keep only the most recent hashes.
+                val trimmed = shown.toList().takeLast(MAX_REPORTS).toSet()
+                prefs.edit().putStringSet(KEY_SHOWN, trimmed).commit()
+                true
+            }
+        } catch (_: Throwable) {
+            true
+        }
     }
 
     fun latest(context: Context): String? =

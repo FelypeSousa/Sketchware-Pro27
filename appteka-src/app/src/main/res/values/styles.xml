@@ -591,17 +591,47 @@
 
     <style name="ForgeBottomSheetDialog" parent="Theme.Material3.DayNight.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/BottomSheetStyle</item>
+        <item name="colorSurface">@color/forge_card</item>
+        <item name="colorOnSurface">@color/forge_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/forge_on_surface_variant</item>
+        <item name="android:textColorPrimary">@color/forge_on_surface</item>
+        <item name="android:textColorSecondary">@color/forge_on_surface_variant</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
 
     <style name="ForgeAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Forge.Large</item>
+        <item name="colorPrimary">@color/forge_orange</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/primary_container_light</item>
+        <item name="colorOnPrimaryContainer">@color/forge_on_surface</item>
+        <item name="colorSecondary">@color/accent_color</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorError">@color/error_text_color</item>
+        <item name="colorOnError">@android:color/white</item>
+        <item name="colorBackground">@color/forge_card</item>
+        <item name="colorOnBackground">@color/forge_on_surface</item>
         <item name="colorSurface">@color/forge_card</item>
-        <item name="colorSurfaceContainerHigh">@color/forge_card</item>
         <item name="colorOnSurface">@color/forge_on_surface</item>
+        <item name="colorSurfaceVariant">@color/forge_bg</item>
         <item name="colorOnSurfaceVariant">@color/forge_on_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/forge_card</item>
+        <item name="colorSurfaceContainerLow">@color/forge_card</item>
+        <item name="colorSurfaceContainerHigh">@color/forge_card</item>
+        <item name="colorSurfaceContainerHighest">@color/forge_bg</item>
+        <item name="colorOutline">@color/forge_border</item>
+        <item name="colorOutlineVariant">@color/forge_border</item>
+        <item name="android:colorBackground">@color/forge_card</item>
+        <item name="android:textColor">@color/forge_on_surface</item>
         <item name="android:textColorPrimary">@color/forge_on_surface</item>
         <item name="android:textColorSecondary">@color/forge_on_surface_variant</item>
+        <item name="android:textColorTertiary">@color/forge_on_surface_variant</item>
+        <item name="android:textColorHint">@color/forge_on_surface_variant</item>
+        <item name="colorControlNormal">@color/forge_on_surface_variant</item>
+        <item name="colorControlActivated">@color/forge_orange</item>
+        <item name="colorControlHighlight">#26F96D00</item>
+        <item name="android:colorControlNormal">@color/forge_on_surface_variant</item>
+        <item name="android:colorControlActivated">@color/forge_orange</item>
         <item name="android:windowBackground">@drawable/bg_forge_dialog</item>
     </style>
 

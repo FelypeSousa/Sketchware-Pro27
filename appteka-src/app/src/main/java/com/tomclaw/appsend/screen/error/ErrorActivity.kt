@@ -29,6 +29,7 @@ class ErrorActivity : AppCompatActivity() {
             ?: ErrorDetector.latest(this)
             ?: getString(R.string.error_screen_empty)
 
+        ErrorDetector.markShown(this, report)
         findViewById<TextView>(R.id.error_title).text =
             getString(R.string.error_screen_title)
         findViewById<TextView>(R.id.error_message).text = title
