@@ -609,8 +609,6 @@
         <item name="colorOnSecondary">@android:color/white</item>
         <item name="colorError">@color/error_text_color</item>
         <item name="colorOnError">@android:color/white</item>
-        <item name="colorBackground">@color/forge_card</item>
-        <item name="colorOnBackground">@color/forge_on_surface</item>
         <item name="colorSurface">@color/forge_card</item>
         <item name="colorOnSurface">@color/forge_on_surface</item>
         <item name="colorSurfaceVariant">@color/forge_bg</item>
@@ -622,11 +620,8 @@
         <item name="colorOutline">@color/forge_border</item>
         <item name="colorOutlineVariant">@color/forge_border</item>
         <item name="android:colorBackground">@color/forge_card</item>
-        <item name="android:textColor">@color/forge_on_surface</item>
         <item name="android:textColorPrimary">@color/forge_on_surface</item>
         <item name="android:textColorSecondary">@color/forge_on_surface_variant</item>
-        <item name="android:textColorTertiary">@color/forge_on_surface_variant</item>
-        <item name="android:textColorHint">@color/forge_on_surface_variant</item>
         <item name="colorControlNormal">@color/forge_on_surface_variant</item>
         <item name="colorControlActivated">@color/forge_orange</item>
         <item name="colorControlHighlight">#26F96D00</item>
