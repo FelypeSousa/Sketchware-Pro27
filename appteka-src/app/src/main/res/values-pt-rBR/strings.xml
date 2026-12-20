@@ -713,6 +713,5 @@ test.19 (23.0.17) — Tela de envio moderna: card central, ícone com brilho lar
     <string name="group_invite_join">Entrar no grupo</string>
     <string name="group_invite_later">Agora não</string>
     <string name="group_invite_no_app">Não foi possível abrir o link do grupo neste aparelho.</string>
-    <string name="telegram_group">Grupo no Telegram</string>
     <string name="telegram_group_subtitle">Atualizações e comunidade Sketchware Forge</string>
 </resources>

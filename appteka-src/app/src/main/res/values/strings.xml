@@ -746,6 +746,5 @@ test.19 (23.0.17) — Modern sending screen: centered card, app icon with orange
     <string name="group_invite_join">Join the group</string>
     <string name="group_invite_later">Not now</string>
     <string name="group_invite_no_app">Could not open the group link on this device.</string>
-    <string name="telegram_group">Telegram group</string>
     <string name="telegram_group_subtitle">Sketchware Forge updates and community</string>
 </resources>
