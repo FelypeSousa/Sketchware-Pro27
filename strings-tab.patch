@@ -55192,7 +55192,7 @@ index 000000000..fc48e125b
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreDetailsActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreDetailsActivity.java
 new file mode 100644
-index 000000000..ecc3ad20c
+index 000000000..88f010d66
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreDetailsActivity.java
 @@ -0,0 +1,477 @@
@@ -55263,7 +55263,7 @@ index 000000000..ecc3ad20c
 +    private File downloadedApk;
 +
 +    @Override
-+    protected void onCreate(@Nullable Bundle savedInstanceState) {
++    public void onCreate(@Nullable Bundle savedInstanceState) {
 +        super.onCreate(savedInstanceState);
 +        packageName = getIntent().getStringExtra(EXTRA_PACKAGE);
 +        if (packageName == null) packageName = "";
