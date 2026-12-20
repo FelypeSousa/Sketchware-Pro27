@@ -64,6 +64,8 @@ interface UploadView {
 
     fun setAppIcon(url: String?)
 
+    fun setUploadAppInfo(name: String, version: String, size: Long)
+
     fun setUploadProgress(value: Int)
 
     fun scrollToTop()
@@ -105,6 +107,14 @@ class UploadViewImpl(
     private val appIcon: ImageView = view.findViewById(R.id.app_icon)
     private val appIconContainer: View = view.findViewById(R.id.app_icon_container)
     private val cancelButton: View = view.findViewById(R.id.cancel_button)
+    private val uploadAppName: TextView = view.findViewById(R.id.upload_app_name)
+    private val uploadAppMeta: TextView = view.findViewById(R.id.upload_app_meta)
+    private val stageIcons = listOf(R.id.stage1_icon, R.id.stage2_icon, R.id.stage3_icon, R.id.stage4_icon)
+        .map { view.findViewById<android.widget.ImageView>(it) }
+    private val stageSpinners = listOf(R.id.stage1_spinner, R.id.stage2_spinner, R.id.stage3_spinner, R.id.stage4_spinner)
+        .map { view.findViewById<View>(it) }
+    private val stageTexts = listOf(R.id.stage1_text, R.id.stage2_text, R.id.stage3_text, R.id.stage4_text)
+        .map { view.findViewById<TextView>(it) }
 
     private val navigationRelay = PublishRelay.create<Unit>()
     private val retryRelay = PublishRelay.create<Unit>()
@@ -305,6 +315,20 @@ class UploadViewImpl(
         }
     }
 
+    override fun setUploadAppInfo(name: String, version: String, size: Long) {
+        uploadAppName.text = name
+        uploadAppMeta.text = if (version.isNotEmpty() && size > 0) {
+            context.getString(
+                R.string.upload_version_size, version,
+                android.text.format.Formatter.formatFileSize(context, size)
+            )
+        } else if (size > 0) {
+            android.text.format.Formatter.formatFileSize(context, size)
+        } else {
+            version
+        }
+    }
+
     override fun setUploadProgress(value: Int) {
         if (flipper.displayedChild != CHILD_UPLOAD) showUploadProgress()
         uploadProgress.setProgressWithAnimation(value, 500)
@@ -316,6 +340,39 @@ class UploadViewImpl(
                 else -> R.string.upload_stage_preparing
             }
         )
+        // Checklist stages derived from real upload progress:
+        // APK < 30, screenshots 30-54, feature card 55-89,
+        // publishing 90-100 (65% shows card as current, like mockup).
+        val current = when {
+            value >= 90 -> 3
+            value >= 55 -> 2
+            value >= 30 -> 1
+            else -> 0
+        }
+        stageIcons.forEachIndexed { index, icon ->
+            val done = value >= 100 || index < current
+            val active = !done && index == current
+            icon.visibility = if (active) View.INVISIBLE else View.VISIBLE
+            stageSpinners[index].visibility = if (active) View.VISIBLE else View.GONE
+            if (done) {
+                icon.setImageResource(R.drawable.ic_check_circle)
+                icon.setColorFilter(0xFFF96D00.toInt())
+            } else if (!active) {
+                icon.setImageResource(R.drawable.ic_stage_pending)
+                icon.clearColorFilter()
+            }
+            stageTexts[index].setTextColor(
+                if (done || active) {
+                    val tv = android.util.TypedValue()
+                    context.theme.resolveAttribute(R.attr.text_primary_color, tv, true)
+                    tv.data
+                } else {
+                    val tv = android.util.TypedValue()
+                    context.theme.resolveAttribute(R.attr.text_secondary_color, tv, true)
+                    tv.data
+                }
+            )
+        }
     }
 
     override fun scrollToTop() {

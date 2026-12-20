@@ -632,8 +632,13 @@
     <string name="upload_stage_preparing">Preparando envio</string>
     <string name="upload_stage_sending">Enviando aplicativo</string>
     <string name="upload_stage_publishing">Publicando na loja</string>
-    <string name="upload_sending_hint">Mantenha o aplicativo aberto até o envio terminar.</string>
+    <string name="upload_sending_hint">Você pode sair desta tela, o envio continua.</string>
     <string name="upload_cancel_sending">Cancelar envio</string>
     <string name="theme_option_tap">Toque para usar este tema</string>
     <string name="theme_option_selected">Selecionado</string>
+    <string name="upload_check_apk">APK enviado</string>
+    <string name="upload_check_screenshots">Capturas enviadas</string>
+    <string name="upload_check_card">Enviando card de destaque</string>
+    <string name="upload_check_publishing">Publicando na loja</string>
+    <string name="upload_version_size">Versão %1$s • %2$s</string>
 </resources>

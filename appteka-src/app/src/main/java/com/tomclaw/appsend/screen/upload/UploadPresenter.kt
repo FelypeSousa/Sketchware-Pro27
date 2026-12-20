@@ -445,6 +445,12 @@ class UploadPresenterImpl(
             else -> null
         }
         view?.setAppIcon(iconUrl)
+        view?.setUploadAppInfo(
+            name = checkExist?.file?.title?.takeIf { it.isNotEmpty() }
+                ?: pkg?.packageName.orEmpty(),
+            version = apk?.version.orEmpty(),
+            size = apk?.size ?: pkg?.size ?: 0L
+        )
     }
 
     private fun onPackageChanged(pkg: UploadPackage?, apk: UploadApk?) {

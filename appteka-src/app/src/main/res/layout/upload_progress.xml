@@ -32,14 +32,13 @@
 
         <FrameLayout
             android:id="@+id/app_icon_container"
-            android:layout_width="104dp"
-            android:layout_height="104dp"
+            android:layout_width="116dp"
+            android:layout_height="116dp"
             android:background="@drawable/bg_upload_icon_glow">
-
             <ImageView
                 android:id="@+id/app_icon"
-                android:layout_width="76dp"
-                android:layout_height="76dp"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/app_icon"
                 android:importantForAccessibility="no"
@@ -48,58 +47,120 @@
         </FrameLayout>
 
         <TextView
-            android:id="@+id/upload_stage"
+            android:id="@+id/upload_app_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="18dp"
             android:gravity="center"
-            android:text="@string/upload_stage_preparing"
             android:textColor="?attr/text_primary_color"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:textSize="21sp"
+            android:textStyle="bold"
+            tools:text="Sketchware Forge" />
+
+        <TextView
+            android:id="@+id/upload_app_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:textColor="?attr/text_secondary_color"
+            android:textSize="14sp"
+            tools:text="Versão 7.0.1 • 129 MB" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:orientation="vertical">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingVertical="7dp">
+            <FrameLayout android:layout_width="28dp" android:layout_height="28dp">
+                <ImageView android:id="@+id/stage1_icon" android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center" android:contentDescription="@null" android:src="@drawable/ic_stage_pending" />
+                <ProgressBar android:id="@+id/stage1_spinner" android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:indeterminateTint="@color/forge_orange" android:visibility="gone" />
+            </FrameLayout>
+            <TextView android:id="@+id/stage1_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:text="@string/upload_check_apk" android:textColor="?attr/text_secondary_color" android:textSize="16sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingVertical="7dp">
+            <FrameLayout android:layout_width="28dp" android:layout_height="28dp">
+                <ImageView android:id="@+id/stage2_icon" android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center" android:contentDescription="@null" android:src="@drawable/ic_stage_pending" />
+                <ProgressBar android:id="@+id/stage2_spinner" android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:indeterminateTint="@color/forge_orange" android:visibility="gone" />
+            </FrameLayout>
+            <TextView android:id="@+id/stage2_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:text="@string/upload_check_screenshots" android:textColor="?attr/text_secondary_color" android:textSize="16sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingVertical="7dp">
+            <FrameLayout android:layout_width="28dp" android:layout_height="28dp">
+                <ImageView android:id="@+id/stage3_icon" android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center" android:contentDescription="@null" android:src="@drawable/ic_stage_pending" />
+                <ProgressBar android:id="@+id/stage3_spinner" android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:indeterminateTint="@color/forge_orange" android:visibility="gone" />
+            </FrameLayout>
+            <TextView android:id="@+id/stage3_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:text="@string/upload_check_card" android:textColor="?attr/text_secondary_color" android:textSize="16sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingVertical="7dp">
+            <FrameLayout android:layout_width="28dp" android:layout_height="28dp">
+                <ImageView android:id="@+id/stage4_icon" android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center" android:contentDescription="@null" android:src="@drawable/ic_stage_pending" />
+                <ProgressBar android:id="@+id/stage4_spinner" android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:indeterminateTint="@color/forge_orange" android:visibility="gone" />
+            </FrameLayout>
+            <TextView android:id="@+id/stage4_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:text="@string/upload_check_publishing" android:textColor="?attr/text_secondary_color" android:textSize="16sp" />
+        </LinearLayout>
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="18dp"
+            android:background="?attr/divider_color" />
 
         <TextView
             android:id="@+id/upload_percent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="16dp"
             android:gravity="center"
             android:includeFontPadding="false"
-            android:textColor="@color/forge_orange"
-            android:textSize="40sp"
+            android:textColor="?attr/text_primary_color"
+            android:textSize="44sp"
             android:textStyle="bold"
-            tools:text="74%" />
+            tools:text="65%" />
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/upload_progress"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:indeterminate="false"
             android:max="100"
             app:indicatorColor="@color/forge_orange"
             app:trackColor="?attr/colorSurfaceVariant"
             app:trackCornerRadius="8dp"
-            app:trackThickness="12dp"
-            tools:progress="74" />
+            app:trackThickness="14dp"
+            tools:progress="65" />
 
         <TextView
+            android:id="@+id/upload_stage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="12dp"
             android:gravity="center"
-            android:text="@string/upload_sending_hint"
+            android:text="@string/upload_stage_preparing"
             android:textColor="?attr/text_secondary_color"
-            android:textSize="13sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/cancel_button"
-            style="@style/MaterialButtonSecondaryOutline"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="20dp"
-            android:text="@string/upload_cancel_sending"
-            android:textAllCaps="false"
-            android:textSize="16sp" />
+            android:textSize="14sp" />
     </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/cancel_button"
+        style="@style/MaterialButtonSecondaryOutline"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="22dp"
+        android:text="@string/upload_cancel_sending"
+        android:textAllCaps="false"
+        android:textSize="16sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:gravity="center"
+        android:text="@string/upload_sending_hint"
+        android:textColor="?attr/text_secondary_color"
+        android:textSize="13sp" />
 </LinearLayout>
