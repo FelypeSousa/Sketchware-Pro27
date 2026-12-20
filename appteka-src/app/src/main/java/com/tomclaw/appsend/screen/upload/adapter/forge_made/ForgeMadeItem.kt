@@ -1,0 +1,11 @@
+package com.tomclaw.appsend.screen.upload.adapter.forge_made
+
+import android.os.Parcelable
+import com.tomclaw.appsend.util.adapter.Item
+import kotlinx.parcelize.Parcelize
+
+@Parcelize
+data class ForgeMadeItem(
+    override val id: Long,
+    val value: Boolean,
+) : Item, Parcelable

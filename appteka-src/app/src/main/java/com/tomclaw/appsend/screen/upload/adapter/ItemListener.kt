@@ -23,6 +23,10 @@ interface ItemListener {
 
     fun onSupportChanged(email: String, whatsapp: String, site: String)
 
+    fun onForgeMadeChanged(value: Boolean)
+
+    fun onDeveloperReplyChanged(text: String)
+
     fun onSubmitClick()
 
     fun onOtherVersionsClick(items: List<VersionItem>)

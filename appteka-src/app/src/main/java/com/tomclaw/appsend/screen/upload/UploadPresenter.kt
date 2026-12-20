@@ -24,6 +24,9 @@ import com.tomclaw.appsend.upload.UploadManager
 import com.tomclaw.appsend.upload.UploadPackage
 import com.tomclaw.appsend.upload.UploadStatus
 import com.tomclaw.appsend.util.SchedulersFactory
+import com.tomclaw.appsend.util.DeveloperReplyCodec
+import com.tomclaw.appsend.util.ForgeMadeCodec
+import com.tomclaw.appsend.util.ListingDescriptionCodec
 import com.tomclaw.appsend.util.SupportContacts
 import com.tomclaw.appsend.util.SupportContactsCodec
 import com.tomclaw.appsend.util.createApkIconURI
@@ -139,7 +142,7 @@ class UploadPresenterImpl(
         state?.getParcelableCompat(KEY_CATEGORY_ID, CategoryItem::class.java) ?: startInfo?.category
     private var whatsNew: String = state?.getString(KEY_WHATS_NEW) ?: startInfo?.whatsNew.orEmpty()
     private var description: String =
-        SupportContactsCodec.strip(
+        ListingDescriptionCodec.stripAll(
             state?.getString(KEY_DESCRIPTION) ?: startInfo?.description.orEmpty()
         )
     private var support: SupportContacts = SupportContacts(
@@ -152,6 +155,14 @@ class UploadPresenterImpl(
     )
     private var exclusive: Boolean =
         (state?.getBoolean(KEY_EXCLUSIVE) ?: startInfo?.exclusive) == true
+    // The API has no tag-write field: this travels as the
+    // [forge]sketchware-forge[/forge] marker in the description.
+    private var madeWithForge: Boolean =
+        state?.getBoolean(KEY_FORGE_MADE)
+            ?: ForgeMadeCodec.parse(startInfo?.description)
+    private var developerReply: String =
+        state?.getString(KEY_DEVELOPER_REPLY)
+            ?: DeveloperReplyCodec.parse(startInfo?.description)
     private var openSource: Boolean =
         (state?.getBoolean(KEY_OPEN_SOURCE) ?: startInfo?.openSource) == true
     private var sourceUrl: String =
@@ -241,6 +252,8 @@ class UploadPresenterImpl(
         putString(KEY_SUPPORT_EMAIL, support.email)
         putString(KEY_SUPPORT_WHATSAPP, support.whatsapp)
         putString(KEY_SUPPORT_SITE, support.site)
+        putBoolean(KEY_FORGE_MADE, madeWithForge)
+        putString(KEY_DEVELOPER_REPLY, developerReply)
         putBoolean(KEY_HIGHLIGHT_ERRORS, highlightErrors)
         putBoolean(KEY_NEW_VERSION_PREFILLED, newVersionPrefilled)
     }
@@ -391,12 +404,15 @@ class UploadPresenterImpl(
     }
 
     /**
-     * Loads a listing description into the form, moving any support
-     * block out of the text and into the support fields.
+     * Loads a listing description into the form, moving the support,
+     * Sketchware Forge marker and developer-reply blocks out of the
+     * text and into their own fields.
      */
     private fun applyListingDescription(rawDescription: String?) {
         support = SupportContactsCodec.parse(rawDescription)
-        description = SupportContactsCodec.strip(rawDescription)
+        madeWithForge = ForgeMadeCodec.parse(rawDescription)
+        developerReply = DeveloperReplyCodec.parse(rawDescription)
+        description = ListingDescriptionCodec.stripAll(rawDescription)
     }
 
     private fun onCheckExistError() {
@@ -419,6 +435,8 @@ class UploadPresenterImpl(
             openSource,
             sourceUrl,
             support,
+            madeWithForge,
+            developerReply,
             highlightErrors,
             selectedPrefillVersion,
             bypassModerationCapability = capabilitiesProvider.getCapabilities()
@@ -491,6 +509,8 @@ class UploadPresenterImpl(
         openSource = false
         sourceUrl = ""
         support = SupportContacts()
+        madeWithForge = false
+        developerReply = ""
         highlightErrors = false
         selectedPrefillVersion = null
         bindForm()
@@ -572,6 +592,16 @@ class UploadPresenterImpl(
         updateItems()
     }
 
+    override fun onForgeMadeChanged(value: Boolean) {
+        madeWithForge = value
+        updateItems()
+    }
+
+    override fun onDeveloperReplyChanged(text: String) {
+        developerReply = text
+        updateItems()
+    }
+
     override fun onSubmitClick() {
         bananalytics.leaveBreadcrumb("Submit upload clicked", BreadcrumbCategory.USER_ACTION)
         highlightErrors = true
@@ -610,7 +640,12 @@ class UploadPresenterImpl(
             checkExist,
             listOfNotNull(featureCard) + screenshots,
             category,
-            SupportContactsCodec.append(description, support),
+            ListingDescriptionCodec.compose(
+                description = description,
+                support = support,
+                madeWithForge = madeWithForge,
+                developerReply = developerReply,
+            ),
             whatsNew,
             exclusive,
             openSource,
@@ -654,6 +689,8 @@ class UploadPresenterImpl(
             openSource = false
             sourceUrl = ""
             support = SupportContacts()
+            madeWithForge = false
+            developerReply = ""
             bindForm()
             return
         }
@@ -779,3 +816,5 @@ private const val KEY_NEW_VERSION_PREFILLED = "new_version_prefilled"
 private const val KEY_SUPPORT_EMAIL = "support_email"
 private const val KEY_SUPPORT_WHATSAPP = "support_whatsapp"
 private const val KEY_SUPPORT_SITE = "support_site"
+private const val KEY_FORGE_MADE = "forge_made"
+private const val KEY_DEVELOPER_REPLY = "developer_reply"

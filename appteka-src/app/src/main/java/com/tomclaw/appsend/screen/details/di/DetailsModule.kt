@@ -30,6 +30,8 @@ import com.tomclaw.appsend.screen.details.adapter.controls.ControlsItemPresenter
 import com.tomclaw.appsend.screen.details.adapter.description.DescriptionItemBlueprint
 import com.tomclaw.appsend.screen.details.adapter.feature_card.FeatureCardItemBlueprint
 import com.tomclaw.appsend.screen.details.adapter.feature_card.FeatureCardItemPresenter
+import com.tomclaw.appsend.screen.details.adapter.developer_reply.DeveloperReplyItemBlueprint
+import com.tomclaw.appsend.screen.details.adapter.developer_reply.DeveloperReplyItemPresenter
 import com.tomclaw.appsend.screen.details.adapter.support.SupportItemBlueprint
 import com.tomclaw.appsend.screen.details.adapter.support.SupportItemPresenter
 import com.tomclaw.appsend.screen.details.adapter.description.DescriptionItemPresenter
@@ -293,6 +295,17 @@ class DetailsModule(
     internal fun provideSupportItemPresenter(
         presenter: DetailsPresenter
     ) = SupportItemPresenter(presenter)
+
+    @Provides
+    @IntoSet
+    @PerActivity
+    internal fun provideDeveloperReplyItemBlueprint(
+        presenter: DeveloperReplyItemPresenter
+    ): ItemBlueprint<*, *> = DeveloperReplyItemBlueprint(presenter)
+
+    @Provides
+    @PerActivity
+    internal fun provideDeveloperReplyItemPresenter() = DeveloperReplyItemPresenter()
 
     @Provides
     @IntoSet

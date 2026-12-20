@@ -77,6 +77,12 @@ class StorePresenterImpl(
     private var openSource: Boolean = state?.getBoolean(KEY_OPEN_SOURCE) == true
     private var exclusive: Boolean = state?.getBoolean(KEY_EXCLUSIVE) == true
 
+    // "Made with Sketchware Forge" section: loaded once, independent
+    // of category/filters and pagination. Null means not loaded yet.
+    private var forgeApps: List<AppItem>? =
+        state?.getParcelableArrayListCompat(KEY_FORGE_APPS, AppItem::class.java)
+    private var forgeLoadStarted: Boolean = false
+
     /** What the server withheld from this feed, as it reported it. */
     private var contentFilter: List<ContentFlag> =
         state?.getParcelableArrayListCompat(KEY_CONTENT_FILTER, ContentFlag::class.java)
@@ -114,6 +120,8 @@ class StorePresenterImpl(
 
         view.setFilters(openSource = openSource, exclusive = exclusive)
 
+        loadForgeAppsOnce()
+
         if (dropdownItems.isNotEmpty()) {
             // Restore from saved state synchronously
             view.showCategories(dropdownItems)
@@ -131,6 +139,8 @@ class StorePresenterImpl(
 
     override fun detachView() {
         subscriptions.clear()
+        // A load cancelled by detaching may start again on reattach.
+        if (forgeApps == null) forgeLoadStarted = false
         this.view = null
     }
 
@@ -150,6 +160,7 @@ class StorePresenterImpl(
         putBoolean(KEY_OPEN_SOURCE, openSource)
         putBoolean(KEY_EXCLUSIVE, exclusive)
         putParcelableArrayList(KEY_CONTENT_FILTER, ArrayList(contentFilter))
+        putParcelableArrayList(KEY_FORGE_APPS, forgeApps?.let { ArrayList(it) })
     }
 
     override fun invalidateApps() {
@@ -208,7 +219,15 @@ class StorePresenterImpl(
             else -> {
                 // Featured banner + trending title ride at the top of
                 // the catalog and scroll away with it.
-                adapterPresenter.get().onDataSourceChanged(listOf(StoreHeaderItem(bestRecentApps(items))) + items)
+                adapterPresenter.get().onDataSourceChanged(
+                    listOf(
+                        StoreHeaderItem(
+                            bestApps = bestRecentApps(items),
+                            forgeApps = forgeApps.orEmpty(),
+                            forgeLoaded = forgeApps != null,
+                        )
+                    ) + items
+                )
                 view?.let {
                     it.contentUpdated()
                     if (it.isPullRefreshing()) {
@@ -243,6 +262,29 @@ class StorePresenterImpl(
         router?.openAppScreen(appId, title)
     }
 
+    override fun onForgeAppClick(appId: String, title: String) {
+        router?.openAppScreen(appId, title)
+    }
+
+    private fun loadForgeAppsOnce() {
+        if (forgeApps != null || forgeLoadStarted) return
+        forgeLoadStarted = true
+        subscriptions += storeInteractor.loadForgeApps()
+            .observeOn(schedulers.mainThread())
+            .subscribe(
+                { entities ->
+                    forgeApps = entities.map { appConverter.convert(it) }.take(8)
+                    ensureCardImages(forgeApps.orEmpty())
+                    if (!items.isNullOrEmpty()) bindItems()
+                },
+                {
+                    // Honest empty state rather than a broken section.
+                    forgeApps = emptyList()
+                    if (!items.isNullOrEmpty()) bindItems()
+                }
+            )
+    }
+
     /**
      * Best recent apps: real catalog entries scored by rating,
      * downloads and recency (server time). No invented numbers —
@@ -255,7 +297,12 @@ class StorePresenterImpl(
             val recency = 30.0 / (30.0 + ageDays)
             app.rating * 2.0 + kotlin.math.log10(app.downloads + 1.0) + recency * 3.0
         }.take(8)
-        best.filter { it.cardImage == null }.forEach { app ->
+        ensureCardImages(best)
+        return best
+    }
+
+    private fun ensureCardImages(apps: List<AppItem>) {
+        apps.filter { it.cardImage == null }.forEach { app ->
             app.cardImage = "" // in-flight marker, avoids duplicate fetches
             subscriptions += storeInteractor.loadCardImage(app.appId)
                 .observeOn(schedulers.mainThread())
@@ -266,7 +313,6 @@ class StorePresenterImpl(
                     }
                 }, { })
         }
-        return best
     }
 
     override fun onSeeAllClick() {
@@ -355,3 +401,4 @@ private const val KEY_CATEGORY_ID = "category"
 private const val KEY_DROPDOWN_ITEMS = "dropdown_items"
 private const val KEY_OPEN_SOURCE = "open_source"
 private const val KEY_EXCLUSIVE = "exclusive"
+private const val KEY_FORGE_APPS = "forge_apps"

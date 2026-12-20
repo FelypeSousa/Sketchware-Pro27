@@ -643,6 +643,15 @@
     <string name="feature_card_remove">Remove card</string>
     <string name="feature_card_hint">Recommended: 1024 x 500. It appears at the top of your app page.</string>
     <string name="store_see_all">See all</string>
+    <string name="store_forge_made">Made with Sketchware Forge</string>
+    <string name="store_forge_seal">Sketchware Forge</string>
+    <string name="store_forge_empty">No app marked as made with Sketchware Forge yet. Publishing one? Turn on "Made with Sketchware Forge" in the publish form and it will show up here.</string>
+    <string name="upload_forge_made">Made with Sketchware Forge</string>
+    <string name="upload_forge_made_description">Shows the Sketchware Forge seal and puts the app in the "Made with Sketchware Forge" section on the store home.</string>
+    <string name="developer_reply_title">Developer reply to reviews</string>
+    <string name="developer_reply_badge">Developer</string>
+    <string name="developer_reply_hint">Write your reply to users</string>
+    <string name="developer_reply_description">Optional. One single developer reply for the app (not a reply to each review). It appears on the app page, under the reviews.</string>
 
     <string name="forge_developer">Developed by Felipe (Infinyte)</string>
     <string name="forge_contributor_felipe">Felipe — developer</string>

@@ -610,6 +610,15 @@
     <string name="feature_card_remove">Remover card</string>
     <string name="feature_card_hint">Recomendado: 1024 x 500. Ele aparece no topo da página do seu aplicativo.</string>
     <string name="store_see_all">Ver tudo</string>
+    <string name="store_forge_made">Feitos com Sketchware Forge</string>
+    <string name="store_forge_seal">Sketchware Forge</string>
+    <string name="store_forge_empty">Ainda nenhum aplicativo marcado como feito com Sketchware Forge. Vai publicar um? Ative "Feito com Sketchware Forge" no formulário de publicação e ele aparece aqui.</string>
+    <string name="upload_forge_made">Feito com Sketchware Forge</string>
+    <string name="upload_forge_made_description">Mostra o selo Sketchware Forge e coloca o aplicativo na seção "Feitos com Sketchware Forge" da tela inicial da loja.</string>
+    <string name="developer_reply_title">Resposta do desenvolvedor às avaliações</string>
+    <string name="developer_reply_badge">Desenvolvedor</string>
+    <string name="developer_reply_hint">Escreva sua resposta aos usuários</string>
+    <string name="developer_reply_description">Opcional. Uma única resposta do desenvolvedor para o aplicativo (não é resposta a cada avaliação). Aparece na página do aplicativo, junto das avaliações.</string>
 
     <string name="forge_developer">Desenvolvido por Felipe (Infinyte)</string>
     <string name="forge_contributor_felipe">Felipe — desenvolvedor</string>

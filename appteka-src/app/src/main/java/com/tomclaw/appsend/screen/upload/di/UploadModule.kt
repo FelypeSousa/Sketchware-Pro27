@@ -30,8 +30,12 @@ import com.tomclaw.appsend.screen.upload.adapter.category.SelectCategoryItemBlue
 import com.tomclaw.appsend.screen.upload.adapter.category.SelectCategoryItemPresenter
 import com.tomclaw.appsend.screen.upload.adapter.description.DescriptionItemBlueprint
 import com.tomclaw.appsend.screen.upload.adapter.description.DescriptionItemPresenter
+import com.tomclaw.appsend.screen.upload.adapter.developer_reply.DeveloperReplyItemBlueprint
+import com.tomclaw.appsend.screen.upload.adapter.developer_reply.DeveloperReplyItemPresenter
 import com.tomclaw.appsend.screen.upload.adapter.exclusive.ExclusiveItemBlueprint
 import com.tomclaw.appsend.screen.upload.adapter.exclusive.ExclusiveItemPresenter
+import com.tomclaw.appsend.screen.upload.adapter.forge_made.ForgeMadeItemBlueprint
+import com.tomclaw.appsend.screen.upload.adapter.forge_made.ForgeMadeItemPresenter
 import com.tomclaw.appsend.screen.upload.adapter.notice.NoticeItemBlueprint
 import com.tomclaw.appsend.screen.upload.adapter.notice.NoticeItemPresenter
 import com.tomclaw.appsend.screen.upload.adapter.open_source.OpenSourceItemBlueprint
@@ -283,6 +287,32 @@ class UploadModule(
     internal fun provideExclusiveItemPresenter(
         presenter: UploadPresenter
     ) = ExclusiveItemPresenter(presenter)
+
+    @Provides
+    @IntoSet
+    @PerActivity
+    internal fun provideForgeMadeItemBlueprint(
+        presenter: ForgeMadeItemPresenter
+    ): ItemBlueprint<*, *> = ForgeMadeItemBlueprint(presenter)
+
+    @Provides
+    @PerActivity
+    internal fun provideForgeMadeItemPresenter(
+        presenter: UploadPresenter
+    ) = ForgeMadeItemPresenter(presenter)
+
+    @Provides
+    @IntoSet
+    @PerActivity
+    internal fun provideDeveloperReplyItemBlueprint(
+        presenter: DeveloperReplyItemPresenter
+    ): ItemBlueprint<*, *> = DeveloperReplyItemBlueprint(presenter)
+
+    @Provides
+    @PerActivity
+    internal fun provideDeveloperReplyItemPresenter(
+        presenter: UploadPresenter
+    ) = DeveloperReplyItemPresenter(presenter)
 
     @Provides
     @IntoSet

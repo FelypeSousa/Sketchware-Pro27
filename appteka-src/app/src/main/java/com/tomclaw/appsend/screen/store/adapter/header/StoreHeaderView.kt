@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.isVisible
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.store.adapter.app.AppItem
 import com.tomclaw.appsend.util.adapter.BaseItemViewHolder
@@ -18,12 +19,17 @@ import java.util.Locale
 
 interface StoreHeaderView : ItemView {
     fun setBestApps(apps: List<AppItem>, listener: ((AppItem) -> Unit)?)
+    fun setForgeApps(apps: List<AppItem>, loaded: Boolean, listener: ((AppItem) -> Unit)?)
     fun setOnSeeAllClickListener(listener: (() -> Unit)?)
 }
 
 class StoreHeaderViewHolder(view: View) : BaseItemViewHolder(view), StoreHeaderView {
 
     private val container: LinearLayout = view.findViewById(R.id.best_apps_container)
+    private val forgeSection: View = view.findViewById(R.id.forge_section)
+    private val forgeContainer: LinearLayout = view.findViewById(R.id.forge_apps_container)
+    private val forgeScroll: View = view.findViewById(R.id.forge_apps_scroll)
+    private val forgeEmpty: View = view.findViewById(R.id.forge_apps_empty)
     private val seeAll: View = view.findViewById(R.id.store_see_all)
     private val bestSeeAll: View = view.findViewById(R.id.store_best_see_all)
     private var seeAllListener: (() -> Unit)? = null
@@ -34,6 +40,28 @@ class StoreHeaderViewHolder(view: View) : BaseItemViewHolder(view), StoreHeaderV
     }
 
     override fun setBestApps(apps: List<AppItem>, listener: ((AppItem) -> Unit)?) {
+        bindCards(container, apps, showForgeSeal = false, listener)
+    }
+
+    override fun setForgeApps(
+        apps: List<AppItem>,
+        loaded: Boolean,
+        listener: ((AppItem) -> Unit)?
+    ) {
+        // Hidden while loading; once loaded, an empty result shows the
+        // honest empty state instead of invented apps.
+        forgeSection.isVisible = loaded
+        forgeScroll.isVisible = apps.isNotEmpty()
+        forgeEmpty.isVisible = loaded && apps.isEmpty()
+        bindCards(forgeContainer, apps, showForgeSeal = true, listener)
+    }
+
+    private fun bindCards(
+        container: LinearLayout,
+        apps: List<AppItem>,
+        showForgeSeal: Boolean,
+        listener: ((AppItem) -> Unit)?
+    ) {
         container.removeAllViews()
         val inflater = LayoutInflater.from(container.context)
         apps.forEach { app ->
@@ -56,6 +84,7 @@ class StoreHeaderViewHolder(view: View) : BaseItemViewHolder(view), StoreHeaderV
             } else ""
             card.findViewById<TextView>(R.id.best_app_meta).text =
                 listOf(rating, app.size).filter { it.isNotBlank() }.joinToString("  •  ")
+            card.findViewById<View>(R.id.best_forge_seal).isVisible = showForgeSeal
             card.setOnClickListener { listener?.invoke(app) }
             card.findViewById<View>(R.id.best_install_button)
                 .setOnClickListener { listener?.invoke(app) }
@@ -77,6 +106,9 @@ class StoreHeaderPresenter(
 ) : ItemPresenter<StoreHeaderView, StoreHeaderItem> {
     override fun bindView(view: StoreHeaderView, item: StoreHeaderItem, position: Int) {
         view.setBestApps(item.bestApps) { app -> listener.onBestAppClick(app.appId, app.title) }
+        view.setForgeApps(item.forgeApps, item.forgeLoaded) { app ->
+            listener.onForgeAppClick(app.appId, app.title)
+        }
         view.setOnSeeAllClickListener { listener.onSeeAllClick() }
     }
 }

@@ -11,7 +11,10 @@ import com.tomclaw.appsend.screen.details.adapter.all_ratings.AllRatingsItem
 import com.tomclaw.appsend.screen.details.adapter.ai_note.AINoteState
 import com.tomclaw.appsend.screen.details.adapter.controls.ControlsItem
 import com.tomclaw.appsend.screen.details.adapter.description.DescriptionItem
+import com.tomclaw.appsend.screen.details.adapter.developer_reply.DeveloperReplyItem
 import com.tomclaw.appsend.screen.details.adapter.support.SupportItem
+import com.tomclaw.appsend.util.DeveloperReplyCodec
+import com.tomclaw.appsend.util.ListingDescriptionCodec
 import com.tomclaw.appsend.util.SupportContactsCodec
 import com.tomclaw.appsend.screen.details.adapter.discuss.DiscussItem
 import com.tomclaw.appsend.screen.details.adapter.feature_card.FeatureCardItem
@@ -306,12 +309,15 @@ class DetailsConverterImpl(
                 ?: details.meta?.description
             else -> details.meta?.description
         }
-        // Support contacts travel in a block at the end of the
-        // description; hide the block and render it as its own section.
+        // Support contacts, the Sketchware Forge marker and the
+        // developer reply travel in blocks at the end of the
+        // description; hide the blocks and render them as their own
+        // sections.
         val support = SupportContactsCodec.parse(details.meta?.description)
+        val developerReply = DeveloperReplyCodec.parse(details.meta?.description)
         items += DescriptionItem(
             id = id++,
-            text = SupportContactsCodec.strip(descriptionText),
+            text = ListingDescriptionCodec.stripAll(descriptionText),
             versionName = details.info.version,
             versionCode = details.info.versionCode,
             versionsCount = details.versions?.size ?: 0,
@@ -409,6 +415,15 @@ class DetailsConverterImpl(
                     rateCount = rateCount,
                 )
             }
+        }
+
+        // Single developer reply to reviews (the API has no per-review
+        // reply), shown under the reviews area when present.
+        if (developerReply.isNotBlank()) {
+            items += DeveloperReplyItem(
+                id = id++,
+                text = developerReply,
+            )
         }
 
         return items

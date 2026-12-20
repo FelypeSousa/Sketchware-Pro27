@@ -5,7 +5,9 @@ import com.tomclaw.appsend.util.adapter.Item
 import com.tomclaw.appsend.categories.CategoryItem
 import com.tomclaw.appsend.screen.upload.adapter.category.SelectCategoryItem
 import com.tomclaw.appsend.screen.upload.adapter.description.DescriptionItem
+import com.tomclaw.appsend.screen.upload.adapter.developer_reply.DeveloperReplyItem
 import com.tomclaw.appsend.screen.upload.adapter.exclusive.ExclusiveItem
+import com.tomclaw.appsend.screen.upload.adapter.forge_made.ForgeMadeItem
 import com.tomclaw.appsend.screen.upload.adapter.feature_card.FeatureCardItem
 import com.tomclaw.appsend.screen.upload.adapter.notice.NoticeItem
 import com.tomclaw.appsend.screen.upload.adapter.notice.NoticeType
@@ -45,6 +47,8 @@ interface UploadConverter {
         openSource: Boolean,
         sourceUrl: String,
         support: SupportContacts,
+        madeWithForge: Boolean,
+        developerReply: String,
         highlightErrors: Boolean,
         selectedPrefillVersion: VersionItem?,
         bypassModerationCapability: Capability?,
@@ -72,6 +76,8 @@ class UploadConverterImpl(
         openSource: Boolean,
         sourceUrl: String,
         support: SupportContacts,
+        madeWithForge: Boolean,
+        developerReply: String,
         highlightErrors: Boolean,
         selectedPrefillVersion: VersionItem?,
         bypassModerationCapability: Capability?,
@@ -212,6 +218,7 @@ class UploadConverterImpl(
                 errorMinLength = highlightErrors && descriptionTooShort
             )
             items += ExclusiveItem(id++, value = exclusive)
+            items += ForgeMadeItem(id++, value = madeWithForge)
             items += OpenSourceItem(id++, value = openSource, url = sourceUrl)
             items += SupportItem(
                 id++,
@@ -225,6 +232,7 @@ class UploadConverterImpl(
                 errorSite = highlightErrors &&
                     !SupportContactsCodec.isValidSite(support.site)
             )
+            items += DeveloperReplyItem(id++, text = developerReply)
             val newVersionValid = newVersionTarget == null || (
                 apk != null &&
                     apk.packageInfo.packageName == newVersionTarget.packageName &&
