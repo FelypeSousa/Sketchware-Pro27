@@ -741,4 +741,11 @@ test.19 (23.0.17) — Modern sending screen: centered card, app icon with orange
     <string name="update_install_permission_title">Allow installing updates</string>
     <string name="update_install_permission_message">To install the update, allow Appteka Forge to install apps in system settings, then check again.</string>
     <string name="update_open_settings">Open settings</string>
+    <string name="group_invite_title">Join the Sketchware Forge group</string>
+    <string name="group_invite_message">Get Appteka Forge and Sketchware Forge updates, ask questions and follow the news in our Telegram group.</string>
+    <string name="group_invite_join">Join the group</string>
+    <string name="group_invite_later">Not now</string>
+    <string name="group_invite_no_app">Could not open the group link on this device.</string>
+    <string name="telegram_group">Telegram group</string>
+    <string name="telegram_group_subtitle">Sketchware Forge updates and community</string>
 </resources>

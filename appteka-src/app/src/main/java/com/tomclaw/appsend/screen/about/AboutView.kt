@@ -43,6 +43,7 @@ class AboutViewImpl(view: View) : AboutView {
     private val appVersionText: TextView = view.findViewById(R.id.app_version)
     private val feedbackEmailButton: View = view.findViewById(R.id.feedback_email)
     private val forgeUpdatesButton: View = view.findViewById(R.id.forge_updates)
+    private val telegramGroupButton: View = view.findViewById(R.id.telegram_group)
     private val legalInfoButton: View = view.findViewById(R.id.legal_info)
     private val contributorsButton: View = view.findViewById(R.id.contributors)
 
@@ -59,6 +60,7 @@ class AboutViewImpl(view: View) : AboutView {
 
         feedbackEmailButton.clicks(feedbackEmailRelay)
         forgeUpdatesButton.clicks(forgeUpdatesRelay)
+        telegramGroupButton.setOnClickListener { com.tomclaw.appsend.util.GroupInvite.openGroup(context) }
         legalInfoButton.clicks(legalInfoRelay)
         contributorsButton.clicks(contributorsRelay)
     }

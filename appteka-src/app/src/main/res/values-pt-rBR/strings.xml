@@ -708,4 +708,11 @@ test.19 (23.0.17) — Tela de envio moderna: card central, ícone com brilho lar
     <string name="update_install_permission_title">Permitir instalar atualizações</string>
     <string name="update_install_permission_message">Para instalar a atualização, permita que a Appteka Forge instale aplicativos nas configurações do sistema e verifique de novo.</string>
     <string name="update_open_settings">Abrir configurações</string>
+    <string name="group_invite_title">Entre no grupo Sketchware Forge</string>
+    <string name="group_invite_message">Receba as atualizações da Appteka Forge e do Sketchware Forge, tire dúvidas e fique por dentro das novidades no nosso grupo do Telegram.</string>
+    <string name="group_invite_join">Entrar no grupo</string>
+    <string name="group_invite_later">Agora não</string>
+    <string name="group_invite_no_app">Não foi possível abrir o link do grupo neste aparelho.</string>
+    <string name="telegram_group">Grupo no Telegram</string>
+    <string name="telegram_group_subtitle">Atualizações e comunidade Sketchware Forge</string>
 </resources>

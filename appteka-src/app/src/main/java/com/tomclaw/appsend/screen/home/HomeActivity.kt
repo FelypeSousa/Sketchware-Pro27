@@ -31,6 +31,7 @@ import com.tomclaw.appsend.screen.upload.createUploadActivityIntent
 import com.tomclaw.appsend.screen.error.ErrorActivity
 import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ErrorDetector
+import com.tomclaw.appsend.util.GroupInvite
 import com.tomclaw.appsend.util.UpdateChecker
 import javax.inject.Inject
 import kotlin.system.exitProcess
@@ -79,6 +80,7 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
             // Error detector: a crash from the previous run opens the
             // dedicated error screen once, with Copy button.
             UpdateChecker.checkOnStart(this)
+            handler.postDelayed({ if (!isFinishing) GroupInvite.maybeShow(this) }, 900)
             ErrorDetector.pendingCrash(this)?.let { report ->
                 startActivity(
                     ErrorActivity.createIntent(
