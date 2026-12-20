@@ -45494,10 +45494,10 @@ index 000000000..b51a327be
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 000000000..11b92074e
+index 000000000..2085bd499
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,6636 @@
+@@ -0,0 +1,6676 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -45840,7 +45840,7 @@ index 000000000..11b92074e
 +        int displayChars;
 +        long startedAt;
 +        long finishedAt;
-+        boolean expanded;
++        boolean collapsed;
 +
 +        Step(String group, String label) {
 +            this.group = group;
@@ -47920,7 +47920,6 @@ index 000000000..11b92074e
 +            final List<String> invalidPaths = parsedInvalidPaths;
 +            final List<String> warnings = parsedWarnings;
 +            runOnUiThread(() -> {
-+                stopProgressTicker();
 +                sending = false;
 +                updateSendButton();
 +                updateCompileButton();
@@ -48064,14 +48063,32 @@ index 000000000..11b92074e
 +        progressTicker = new Runnable() {
 +            @Override
 +            public void run() {
-+                if (activeProgress == null || activeProgress.finished) return;
++                if (activeProgress == null) return;
++                if (activeProgress.finished) {
++                    boolean stillTyping = false;
++                    for (Step step : activeProgress.steps) {
++                        if (step.displayChars < step.liveText.length()) {
++                            int remaining = step.liveText.length()
++                                    - step.displayChars;
++                            step.displayChars += Math.max(4,
++                                    Math.min(remaining, remaining / 8 + 4));
++                            stillTyping = true;
++                        }
++                    }
++                    if (stillTyping) {
++                        refreshProgress();
++                        progressHandler.postDelayed(this, 50);
++                    }
++                    return;
++                }
 +                long now = System.currentTimeMillis();
 +                // Digitando de verdade: revela o conteudo recebido
 +                // letra por letra, acelerando para acompanhar o
 +                // streaming sem ficar para tras.
 +                boolean typing = false;
 +                for (Step step : activeProgress.steps) {
-+                    if (step.state == Step.RUNNING
++                    if ((step.state == Step.RUNNING
++                            || step.state == Step.DONE)
 +                            && step.displayChars < step.liveText.length()) {
 +                        int remaining = step.liveText.length()
 +                                - step.displayChars;
@@ -48284,7 +48301,6 @@ index 000000000..11b92074e
 +            }
 +            for (Step step : progress.steps) {
 +                step.state = Step.DONE;
-+                step.displayChars = step.liveText.length();
 +                if (step.startedAt == 0) step.startedAt = progress.startedAt;
 +                if (step.finishedAt == 0) {
 +                    step.finishedAt = progress.finishedAt;
@@ -49500,6 +49516,31 @@ index 000000000..11b92074e
 +                        + "by button, number, free text or voice are all "
 +                        + "valid. When everything essential is clear, "
 +                        + "build directly without asking.\n\n")
++                .append("MODERN DESIGN STANDARD (mandatory, apps must look "
++                        + "beautiful and modern by default, never plain/ugly):\n"
++                        + "- Two polished themes in every app: DARK = deep "
++                        + "blue-black background (around #0B1020), slightly "
++                        + "lighter blue-gray surfaces/cards (#151B2E), soft "
++                        + "borders, light text; LIGHT = whitish gray background "
++                        + "(around #F4F6FA), white cards, dark text, subtle "
++                        + "shadows. Define colors in res/values/colors.xml and "
++                        + "res/values-night/colors.xml plus themes in "
++                        + "values/themes.xml and values-night/themes.xml, and "
++                        + "use theme attributes/colors everywhere (never "
++                        + "hardcode white/black backgrounds in layouts).\n"
++                        + "- Modern Material 3 look: rounded cards (20-24dp "
++                        + "radius), generous padding (16-24dp), clear visual "
++                        + "hierarchy (big bold title, muted subtitle), one "
++                        + "harmonious accent color used sparingly on primary "
++                        + "buttons/highlights, pill-shaped primary buttons, "
++                        + "rounded inputs, bottom navigation or top app bar "
++                        + "when it fits, vector icons, empty states with icon "
++                        + "and text, smooth spacing rhythm (8dp grid).\n"
++                        + "- Every screen must look designed: no default "
++                        + "gray buttons stacked on white, no cramped text, no "
++                        + "tiny touch targets (min 48dp), readable contrast in "
++                        + "BOTH themes. When editing an existing ugly screen, "
++                        + "redesign it to this standard.\n\n")
 +                .append("SPEED AND QUALITY: work as fast as possible without "
 +                        + "losing quality. Think briefly internally; never output "
 +                        + "your plan or reasoning. Start directly: at most two short "
@@ -51939,8 +51980,7 @@ index 000000000..11b92074e
 +            body.addView(header);
 +
 +            boolean showCode = !step.liveText.isEmpty()
-+                    && (step.state == Step.RUNNING || step.expanded
-+                            || step.state == Step.ERROR);
++                    && !step.collapsed;
 +            if (showCode) {
 +                TextView code = new TextView(AiGenerationActivity.this);
 +                code.setTypeface(Typeface.MONOSPACE);
@@ -51961,8 +52001,7 @@ index 000000000..11b92074e
 +                code.setText(highlightCode(
 +                        visibleCode(progress, step), step.group));
 +                body.addView(code);
-+            } else if (step.state == Step.DONE
-+                    && !step.liveText.isEmpty()) {
++            } else if (!step.liveText.isEmpty()) {
 +                TextView hint = new TextView(AiGenerationActivity.this);
 +                hint.setTextSize(12);
 +                hint.setTextColor(
@@ -51973,10 +52012,9 @@ index 000000000..11b92074e
 +                body.addView(hint);
 +            }
 +            card.addView(body);
-+            if (!step.liveText.isEmpty()
-+                    && step.state != Step.RUNNING) {
++            if (!step.liveText.isEmpty()) {
 +                card.setOnClickListener(v -> {
-+                    step.expanded = !step.expanded;
++                    step.collapsed = !step.collapsed;
 +                    refreshProgress();
 +                });
 +            }
@@ -52024,11 +52062,13 @@ index 000000000..11b92074e
 +         * com o meio resumido.
 +         */
 +        private String visibleCode(Progress progress, Step step) {
-+            int revealed = step.state == Step.RUNNING
-+                    ? Math.min(step.displayChars, step.liveText.length())
-+                    : step.liveText.length();
++            int revealed = Math.min(step.displayChars,
++                    step.liveText.length());
++            if (step.state != Step.RUNNING && step.state != Step.DONE) {
++                revealed = step.liveText.length();
++            }
 +            String text = step.liveText.substring(0, revealed);
-+            String cursor = step.state == Step.RUNNING
++            String cursor = revealed < step.liveText.length()
 +                    && (System.currentTimeMillis() / 500) % 2 == 0
 +                    ? "\u258C" : "";
 +            if (progress.truncated) {
@@ -52049,11 +52089,11 @@ index 000000000..11b92074e
 +                }
 +                return text + cursor;
 +            }
-+            // Sem truncar: janela das ultimas 18 linhas digitadas.
++            // Sem truncar: janela das ultimas 26 linhas digitadas.
 +            int linesSeen = 0;
 +            int cut = 0;
 +            for (int i = text.length() - 1; i >= 0; i--) {
-+                if (text.charAt(i) == '\n' && ++linesSeen >= 18) {
++                if (text.charAt(i) == '\n' && ++linesSeen >= 26) {
 +                    cut = i + 1;
 +                    break;
 +                }
