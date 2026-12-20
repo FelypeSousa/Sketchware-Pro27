@@ -454,11 +454,11 @@
     <string name="install_date">Installed %s</string>
     <string name="update_date">Updated %s</string>
     <string name="posts">posts</string>
-    <string name="subscribers">subscribers</string>
-    <string name="publishers">publishers</string>
+    <string name="subscribers">followers</string>
+    <string name="publishers">following</string>
     <string name="connections">Connections</string>
-    <string name="subscribe">Subscribe</string>
-    <string name="unsubscribe">Unsubscribe</string>
+    <string name="subscribe">Follow</string>
+    <string name="unsubscribe">Unfollow</string>
     <string name="unable_to_change_subscription_state">Failed to change subscription state</string>
     <string name="subscribed_date">Subscribed %s</string>
     <string name="tab_feed">Feed</string>

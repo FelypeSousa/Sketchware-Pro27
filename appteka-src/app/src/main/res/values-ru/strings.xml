@@ -446,9 +446,9 @@
     <string name="unable_to_change_name">Невозможно поменять имя</string>
     <string name="install_date">Установлено %s</string>
     <string name="update_date">Обновлено %s</string>
-    <string name="posts">Посты</string>
-    <string name="subscribers">Подписчики</string>
-    <string name="publishers">Подписки</string>
+    <string name="posts">постов</string>
+    <string name="subscribers">подписчиков</string>
+    <string name="publishers">подписок</string>
     <string name="connections">Связи</string>
     <string name="subscribe">Подписаться</string>
     <string name="unsubscribe">Отписаться</string>

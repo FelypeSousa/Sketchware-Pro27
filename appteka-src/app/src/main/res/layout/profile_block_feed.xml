@@ -7,7 +7,7 @@
     android:layout_marginTop="10dp"
     android:layout_marginEnd="16dp"
     android:background="@drawable/bg_forge_ripple_card"
-    android:minHeight="64dp"
+    android:minHeight="84dp"
     android:baselineAligned="false"
     android:gravity="center_vertical"
     android:orientation="horizontal"
@@ -32,8 +32,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
-            android:textColor="?colorPrimaryVariant"
-            android:textSize="16sp"
+            android:textColor="?text_primary_color"
+            android:textSize="22sp"
             tools:text="1 426" />
 
         <TextView
@@ -43,7 +43,7 @@
             android:paddingTop="2dp"
             android:text="@string/posts"
             android:textColor="?text_secondary_color"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
     </LinearLayout>
 
@@ -63,8 +63,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
-            android:textColor="?colorPrimaryVariant"
-            android:textSize="16sp"
+            android:textColor="?text_primary_color"
+            android:textSize="22sp"
             tools:text="14" />
 
         <TextView
@@ -74,7 +74,7 @@
             android:paddingTop="2dp"
             android:text="@string/subscribers"
             android:textColor="?text_secondary_color"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
     </LinearLayout>
 
@@ -94,8 +94,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
-            android:textColor="?colorPrimaryVariant"
-            android:textSize="16sp"
+            android:textColor="?text_primary_color"
+            android:textSize="22sp"
             tools:text="145" />
 
         <TextView
@@ -105,7 +105,7 @@
             android:paddingTop="2dp"
             android:text="@string/publishers"
             android:textColor="?text_secondary_color"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
     </LinearLayout>
 

@@ -88,7 +88,7 @@
     <string name="unknown_permission_description">未知权限</string>
     <string name="required_permissions">所需权限</string>
     <string name="app_version_title">版本</string>
-    <string name="uploaded_title">已上传</string>
+    <string name="uploaded_title">已发送</string>
     <string name="checksum_title">校验和 (SHA1)</string>
     <string name="update">更新</string>
     <string name="abuse">举报</string>
@@ -397,11 +397,11 @@
     <string name="install_date">安装日期 %s</string>
     <string name="update_date">更新日期 %s</string>
     <string name="posts">帖子</string>
-    <string name="subscribers">订阅者</string>
-    <string name="publishers">发布者</string>
+    <string name="subscribers">粉丝</string>
+    <string name="publishers">关注中</string>
     <string name="connections">订阅关系</string>
-    <string name="subscribe">订阅</string>
-    <string name="unsubscribe">退订</string>
+    <string name="subscribe">关注</string>
+    <string name="unsubscribe">取消关注</string>
     <string name="unable_to_change_subscription_state">更改订阅状态失败</string>
     <string name="subscribed_date">订阅于 %s</string>
     <string name="tab_feed">摘要</string>

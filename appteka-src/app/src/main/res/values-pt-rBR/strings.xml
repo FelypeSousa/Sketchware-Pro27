@@ -88,7 +88,7 @@
     <string name="unknown_permission_description">Permissão desconhecida</string>
     <string name="required_permissions">Permissões necessárias</string>
     <string name="app_version_title">Versão</string>
-    <string name="uploaded_title">Carregado</string>
+    <string name="uploaded_title">Enviados</string>
     <string name="checksum_title">Checksum (SHA1)</string>
     <string name="update">Atualizar</string>
     <string name="abuse">Abuso</string>
@@ -426,12 +426,12 @@
     <string name="unable_to_change_name">Não é possível alterar o nome do usuário</string>
     <string name="install_date">Instalado %s</string>
     <string name="update_date">Atualizado %s</string>
-    <string name="posts">publicações</string>
-    <string name="subscribers">subscritores</string>
-    <string name="publishers">publicadores</string>
+    <string name="posts">posts</string>
+    <string name="subscribers">inscritos</string>
+    <string name="publishers">seguindo</string>
     <string name="connections">Conexões</string>
-    <string name="subscribe">Subscrever</string>
-    <string name="unsubscribe">Cancelar subscrição</string>
+    <string name="subscribe">Seguir</string>
+    <string name="unsubscribe">Deixar de seguir</string>
     <string name="unable_to_change_subscription_state">Falha ao alterar o estado da Assinatura</string>
     <string name="subscribed_date">Subscrito %s</string>
     <string name="tab_feed">Notícia</string>
