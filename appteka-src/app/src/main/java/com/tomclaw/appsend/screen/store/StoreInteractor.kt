@@ -73,15 +73,15 @@ class StoreInteractorImpl(
         fun search(query: String?, tags: String?) = api.searchApps(
             query = query, tags = tags, offset = 0, locale = locale.language
         ).map { it.result.files }
-        val sources = listOf(
-            search(null, ForgeMadeCodec.TAG),
-            search("Forge", null),
-            search("Sketchware", null),
-        ).map { it.map { files -> files to true }
-            .onErrorReturnItem(emptyList<AppEntity>() to false) }
-        return Single.zip(sources) { results ->
-            @Suppress("UNCHECKED_CAST")
-            val pairs = results.map { it as Pair<List<AppEntity>, Boolean> }
+        return Single.zip(
+            search(null, ForgeMadeCodec.TAG).map { it to true }
+                .onErrorReturnItem(emptyList<AppEntity>() to false),
+            search("Forge", null).map { it to true }
+                .onErrorReturnItem(emptyList<AppEntity>() to false),
+            search("Sketchware", null).map { it to true }
+                .onErrorReturnItem(emptyList<AppEntity>() to false)
+        ) { a, b, c ->
+            val pairs = listOf(a, b, c)
             if (pairs.none { it.second }) {
                 throw IllegalStateException("forge search failed")
             }
@@ -91,19 +91,20 @@ class StoreInteractorImpl(
                 val hay = (app.title + " " + app.packageName).lowercase()
                 "forge" in hay || "sketchware" in hay
             }.take(40)
-            if (likely.isEmpty()) {
-                Single.just(emptyList())
-            } else {
-                Single.zip(likely.map { app ->
+            Observable.fromIterable(likely)
+                .flatMapSingle { app ->
                     api.getInfo(appId = app.appId, packageName = null, locale = locale.language)
                         .map { resp ->
-                            if (ForgeMadeCodec.parse(resp.result.meta?.description)) app else null
+                            if (ForgeMadeCodec.parse(resp.result.meta?.description)) {
+                                listOf(app)
+                            } else {
+                                emptyList()
+                            }
                         }
-                        .onErrorReturnItem(null)
-                }) { verified ->
-                    verified.mapNotNull { it as? AppEntity }
+                        .onErrorReturnItem(emptyList())
                 }
-            }
+                .toList()
+                .map { lists -> lists.flatten() }
         }.toObservable().subscribeOn(schedulers.io())
     }
 
