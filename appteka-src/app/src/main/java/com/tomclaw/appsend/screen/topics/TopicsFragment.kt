@@ -17,6 +17,8 @@ import com.tomclaw.appsend.screen.chat.createChatActivityIntent
 import com.tomclaw.appsend.screen.home.HomeFragment
 import com.tomclaw.appsend.screen.topics.di.TopicsModule
 import com.tomclaw.appsend.util.Analytics
+import com.tomclaw.appsend.util.StatusStrip
+import android.widget.LinearLayout
 import com.tomclaw.appsend.util.ZipParcelable
 import com.tomclaw.appsend.util.getParcelableCompat
 import javax.inject.Inject
@@ -62,6 +64,10 @@ class TopicsFragment : Fragment(), TopicsPresenter.TopicsRouter, HomeFragment {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        StatusStrip.bind(
+            view.findViewById<LinearLayout>(R.id.status_strip),
+            requireActivity(),
+        )
         val adapter = SimpleRecyclerAdapter(adapterPresenter, binder)
         val topicsView = TopicsViewImpl(view, preferences, adapter, adapterPresenter)
 

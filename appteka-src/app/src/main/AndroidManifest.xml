@@ -208,6 +208,9 @@
         <activity android:name=".screen.restrict.RestrictActivity" />
         <activity android:name=".screen.uploads.UploadsActivity" />
         <activity android:name=".screen.bdui.BduiScreenActivity" />
+        <activity
+            android:name=".screen.status.StatusActivity"
+            android:label="@string/status_title" />
 
         <service
             android:name=".download.DownloadService"
