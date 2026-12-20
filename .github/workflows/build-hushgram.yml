@@ -1,0 +1,72 @@
+name: Build HushGram 0.0.26
+permissions:
+  contents: write
+  packages: read
+on:
+  push:
+    branches: [hushgram-build]
+    paths:
+      - 'hushgram/**'
+      - '.github/workflows/build-hushgram.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: build-hushgram
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Download HushGram 0.0.26 source (official tag)
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/SysAdminDoc/HushGram/archive/refs/tags/v0.0.26.zip -o hushgram.zip
+          unzip -q hushgram.zip
+          ls -d HushGram-0.0.26
+          test -f HushGram-0.0.26/gradlew
+
+      - name: Build patch bundle
+        working-directory: HushGram-0.0.26
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :patches:generatePatchesList :patches:buildAndroid --no-daemon --stacktrace
+          find patches/build -name '*.mpp' -ls
+
+      - name: Publish bundle to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mpp=$(find HushGram-0.0.26/patches/build -name '*.mpp' | head -n 1)
+          [ -n "$mpp" ] || { echo "MPP not found"; find HushGram-0.0.26/patches/build -type f | head -50; exit 1; }
+          cp "$mpp" HushGram-0.0.26.mpp
+          sha256sum HushGram-0.0.26.mpp | tee SHA256SUMS.txt
+          gh release create hushgram-0.0.26 HushGram-0.0.26.mpp SHA256SUMS.txt \
+            --target hushgram-build \
+            --title "HushGram 0.0.26 patch bundle" \
+            --notes "Patch bundle (.mpp) built from SysAdminDoc/HushGram v0.0.26 (GPL-3.0) via GitHub Actions. Use with Morphe Manager and your own official Instagram APK. Modified Instagram may violate Meta terms; test only with a spare account." \
+            || gh release upload hushgram-0.0.26 HushGram-0.0.26.mpp SHA256SUMS.txt --clobber
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hushgram-0.0.26-mpp
+          path: HushGram-0.0.26.mpp
+          if-no-files-found: error
