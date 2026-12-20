@@ -101,6 +101,7 @@ class UploadViewImpl(
     private val retryButton: View = view.findViewById(R.id.retry_button)
     private val uploadProgress: ProgressBar = view.findViewById(R.id.upload_progress)
     private val uploadPercent: TextView = view.findViewById(R.id.upload_percent)
+    private val uploadStage: TextView = view.findViewById(R.id.upload_stage)
     private val appIcon: ImageView = view.findViewById(R.id.app_icon)
     private val appIconContainer: View = view.findViewById(R.id.app_icon_container)
     private val cancelButton: View = view.findViewById(R.id.cancel_button)
@@ -276,39 +277,10 @@ class UploadViewImpl(
 
     override fun showUploadProgress() {
         flipper.displayedChild = CHILD_UPLOAD
-
-        appIconContainer.post {
-            val delta = appIconContainer.measuredHeight - appIcon.measuredHeight
-
-            bounceAnimator?.cancel()
-            bounceAnimator = ObjectAnimator.ofInt(0, delta).apply {
-                addUpdateListener { valueAnimator ->
-                    appIconContainer.setPadding(
-                        0,
-                        0,
-                        0,
-                        valueAnimator.animatedValue as Int
-                    )
-                }
-                duration = 750
-                interpolator = DecelerateInterpolator()
-                repeatMode = REVERSE
-                repeatCount = INFINITE
-                start()
-            }
-
-            rotationAnimator?.cancel()
-            rotationAnimator = ObjectAnimator.ofInt(-360, 360).apply {
-                addUpdateListener { valueAnimator ->
-                    appIcon.rotation = (valueAnimator.animatedValue as Int).toFloat()
-                }
-                duration = 1500
-                interpolator = LinearInterpolator()
-                repeatMode = REVERSE
-                repeatCount = INFINITE
-                start()
-            }
-        }
+        // Modern sending screen: icon stays still with an orange glow,
+        // no bouncing/tilting. Stage text follows real progress.
+        appIcon.rotation = 0f
+        appIconContainer.setPadding(0, 0, 0, 0)
     }
 
     override fun resetUploadProgress() {
@@ -337,6 +309,13 @@ class UploadViewImpl(
         if (flipper.displayedChild != CHILD_UPLOAD) showUploadProgress()
         uploadProgress.setProgressWithAnimation(value, 500)
         uploadPercent.bind(context.getString(R.string.percent, value))
+        uploadStage.text = context.getString(
+            when {
+                value >= 100 -> R.string.upload_stage_publishing
+                value > 0 -> R.string.upload_stage_sending
+                else -> R.string.upload_stage_preparing
+            }
+        )
     }
 
     override fun scrollToTop() {
