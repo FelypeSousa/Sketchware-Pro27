@@ -43,6 +43,20 @@ object ForgeStatus {
         val createdAtMs: Long,
         var likeCount: Int,
         var likedByMe: Boolean,
+        val kind: String = "photo",
+        val bgColor: String? = null,
+    )
+
+    data class Comment(
+        val id: String,
+        val statusId: String,
+        val parentId: String?,
+        val authorId: String,
+        val authorName: String,
+        val text: String,
+        val createdAtMs: Long,
+        var likeCount: Int,
+        var likedByMe: Boolean,
     )
 
     class StatusException(message: String, val tablesMissing: Boolean) :
@@ -104,18 +118,31 @@ object ForgeStatus {
                     createdAtMs = parseTime(obj.optString("created_at")),
                     likeCount = counts[id] ?: 0,
                     likedByMe = id in mine,
+                    kind = obj.optString("kind").ifBlank { "photo" },
+                    bgColor = obj.optString("bg_color").takeIf { it.isNotBlank() },
                 )
             )
         }
-        return posts
+        // Status lives 24 hours, like the mockup promises.
+        val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+        return posts.filter { it.createdAtMs >= cutoff }
     }
 
-    fun createPost(authorId: String, authorName: String, text: String, imageUrl: String?) {
+    fun createPost(
+        authorId: String,
+        authorName: String,
+        text: String,
+        imageUrl: String?,
+        kind: String = "photo",
+        bgColor: String? = null,
+    ) {
         val payload = JSONObject()
             .put("author_id", authorId)
             .put("author_name", authorName)
             .put("text", text)
             .put("image_url", imageUrl ?: JSONObject.NULL)
+            .put("kind", kind)
+            .put("bg_color", bgColor ?: JSONObject.NULL)
         request(
             "POST", "$BASE/rest/v1/forge_status",
             payload.toString().toByteArray(Charsets.UTF_8),
@@ -147,6 +174,90 @@ object ForgeStatus {
             request(
                 "DELETE",
                 "$BASE/rest/v1/forge_status_likes?status_id=eq.$postId&device_id=eq.$deviceId",
+                null, null,
+            )
+        }
+    }
+
+    fun fetchComments(statusId: String, myDeviceId: String): List<Comment> {
+        val body = request(
+            "GET",
+            "$BASE/rest/v1/forge_status_comments?select=*&status_id=eq.$statusId" +
+                "&order=created_at.asc&limit=200",
+            null, null,
+        )
+        val likesBody = request(
+            "GET",
+            "$BASE/rest/v1/forge_status_comment_likes?select=comment_id,device_id&limit=2000",
+            null, null,
+        )
+        val counts = HashMap<String, Int>()
+        val mine = HashSet<String>()
+        val likes = JSONArray(likesBody)
+        for (i in 0 until likes.length()) {
+            val like = likes.optJSONObject(i) ?: continue
+            val commentId = like.optString("comment_id")
+            counts[commentId] = (counts[commentId] ?: 0) + 1
+            if (like.optString("device_id") == myDeviceId) mine.add(commentId)
+        }
+        val comments = ArrayList<Comment>()
+        val array = JSONArray(body)
+        for (i in 0 until array.length()) {
+            val obj = array.optJSONObject(i) ?: continue
+            val id = obj.optString("id")
+            if (id.isBlank()) continue
+            comments.add(
+                Comment(
+                    id = id,
+                    statusId = obj.optString("status_id"),
+                    parentId = obj.optString("parent_id").takeIf { it.isNotBlank() },
+                    authorId = obj.optString("author_id"),
+                    authorName = obj.optString("author_name"),
+                    text = obj.optString("text"),
+                    createdAtMs = parseTime(obj.optString("created_at")),
+                    likeCount = counts[id] ?: 0,
+                    likedByMe = id in mine,
+                )
+            )
+        }
+        return comments
+    }
+
+    fun addComment(
+        statusId: String,
+        parentId: String?,
+        authorId: String,
+        authorName: String,
+        text: String,
+    ) {
+        val payload = JSONObject()
+            .put("status_id", statusId)
+            .put("parent_id", parentId ?: JSONObject.NULL)
+            .put("author_id", authorId)
+            .put("author_name", authorName)
+            .put("text", text)
+        request(
+            "POST", "$BASE/rest/v1/forge_status_comments",
+            payload.toString().toByteArray(Charsets.UTF_8),
+            "application/json",
+        )
+    }
+
+    fun setCommentLiked(commentId: String, deviceId: String, liked: Boolean) {
+        if (liked) {
+            val payload = JSONObject()
+                .put("comment_id", commentId)
+                .put("device_id", deviceId)
+            request(
+                "POST", "$BASE/rest/v1/forge_status_comment_likes",
+                payload.toString().toByteArray(Charsets.UTF_8),
+                "application/json",
+            )
+        } else {
+            request(
+                "DELETE",
+                "$BASE/rest/v1/forge_status_comment_likes" +
+                    "?comment_id=eq.$commentId&device_id=eq.$deviceId",
                 null, null,
             )
         }

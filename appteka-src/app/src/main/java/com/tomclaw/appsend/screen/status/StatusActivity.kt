@@ -162,7 +162,24 @@ class StatusActivity : AppCompatActivity() {
         })
         content.addView(noticeCard)
 
-        content.addView(buildComposeCard())
+        content.addView(Button(this).apply {
+            setText(R.string.status_new_title)
+            isAllCaps = false
+            textSize = 16f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            background = StatusUi.orangePill(this@StatusActivity)
+            setOnClickListener {
+                startActivity(
+                    android.content.Intent(
+                        this@StatusActivity, StatusCreateActivity::class.java,
+                    )
+                )
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(54),
+            ).apply { topMargin = dp(12) }
+        })
 
         emptyText = TextView(this).apply {
             setText(R.string.status_empty)
@@ -301,13 +318,21 @@ class StatusActivity : AppCompatActivity() {
         circlesRow.removeAllViews()
         circlesRow.addView(
             StatusUi.circle(this, getString(R.string.status_your_status), own = true) {
-                nameInput.requestFocus()
+                startActivity(
+                    android.content.Intent(this, StatusCreateActivity::class.java)
+                )
             }
         )
         posts.distinctBy { it.authorId }.take(12).forEach { post ->
             circlesRow.addView(
                 StatusUi.circle(this, post.authorName, own = false) {
-                    // Circles are the entry point; posts are right below.
+                    val intent = android.content.Intent(
+                        this, StatusViewerActivity::class.java,
+                    )
+                    intent.putExtra(
+                        StatusViewerActivity.EXTRA_AUTHOR_ID, post.authorId,
+                    )
+                    startActivity(intent)
                 }
             )
         }
@@ -385,7 +410,30 @@ class StatusActivity : AppCompatActivity() {
         }
         card.addView(header)
 
-        if (post.text.isNotBlank()) {
+        if (post.kind == "text" && post.text.isNotBlank()) {
+            card.addView(TextView(this).apply {
+                text = post.text
+                textSize = 24f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(
+                        try {
+                            Color.parseColor(post.bgColor ?: "#F96D00")
+                        } catch (e: Exception) {
+                            StatusUi.ORANGE
+                        }
+                    )
+                    cornerRadius = dp(16).toFloat()
+                }
+                setPadding(dp(20), dp(36), dp(20), dp(36))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp(12) }
+            })
+        } else if (post.text.isNotBlank()) {
             card.addView(TextView(this).apply {
                 text = post.text
                 textSize = 16f

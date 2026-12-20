@@ -211,6 +211,15 @@
         <activity
             android:name=".screen.status.StatusActivity"
             android:label="@string/status_title" />
+        <activity
+            android:name=".screen.status.StatusCreateActivity"
+            android:label="@string/status_new_title" />
+        <activity
+            android:name=".screen.status.StatusViewerActivity"
+            android:label="@string/status_title" />
+        <activity
+            android:name=".screen.status.StatusCommentsActivity"
+            android:label="@string/status_comments" />
 
         <service
             android:name=".download.DownloadService"

@@ -9,6 +9,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.status.StatusActivity
+import com.tomclaw.appsend.screen.status.StatusCreateActivity
+import com.tomclaw.appsend.screen.status.StatusViewerActivity
 
 /**
  * Status circles at the top of Discussions (single screen, no
@@ -50,7 +52,7 @@ object StatusStrip {
                 StatusUi.dp(context, 12), StatusUi.dp(context, 6),
             )
             isClickable = true
-            setOnClickListener { open(activity, compose = false) }
+            setOnClickListener { openFeed(activity) }
         })
         container.addView(titleRow)
         container.addView(TextView(context).apply {
@@ -68,7 +70,7 @@ object StatusStrip {
                 context,
                 context.getString(R.string.status_your_status),
                 own = true,
-            ) { open(activity, compose = true) }
+            ) { openCreate(activity) }
         )
         container.addView(HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
@@ -92,7 +94,7 @@ object StatusStrip {
                     authors.forEach { post ->
                         circlesRow.addView(
                             StatusUi.circle(context, post.authorName, own = false) {
-                                open(activity, compose = false)
+                                openViewer(activity, post.authorId)
                             }
                         )
                     }
@@ -112,9 +114,17 @@ object StatusStrip {
         }.start()
     }
 
-    private fun open(activity: Activity, compose: Boolean) {
-        val intent = Intent(activity, StatusActivity::class.java)
-        intent.putExtra(StatusActivity.EXTRA_COMPOSE, compose)
+    private fun openFeed(activity: Activity) {
+        activity.startActivity(Intent(activity, StatusActivity::class.java))
+    }
+
+    private fun openCreate(activity: Activity) {
+        activity.startActivity(Intent(activity, StatusCreateActivity::class.java))
+    }
+
+    private fun openViewer(activity: Activity, authorId: String) {
+        val intent = Intent(activity, StatusViewerActivity::class.java)
+        intent.putExtra(StatusViewerActivity.EXTRA_AUTHOR_ID, authorId)
         activity.startActivity(intent)
     }
 }
