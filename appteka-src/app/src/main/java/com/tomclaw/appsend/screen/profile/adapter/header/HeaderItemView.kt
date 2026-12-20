@@ -37,6 +37,9 @@ interface HeaderItemView : ItemView {
 
     fun setUserName(name: String)
 
+    /** Orange Selo Forge next to the name + explanation card. */
+    fun setForgeVerified(verified: Boolean)
+
     fun setUserEmail(email: String?)
 
     /**
@@ -92,6 +95,8 @@ class HeaderItemViewHolder(private val view: View) : BaseItemViewHolder(view), H
     private val subscribeButton: View = view.findViewById(R.id.subscribe_button)
     private val unsubscribeButton: View = view.findViewById(R.id.unsubscribe_button)
     private val badgesGroup: ChipGroup = view.findViewById(R.id.user_badges_group)
+    private val forgeSeal: View = view.findViewById(R.id.forge_seal)
+    private val forgeSealCard: View = view.findViewById(R.id.forge_seal_card)
 
     private var nameClickListener: (() -> Unit)? = null
     private var avatarClickListener: (() -> Unit)? = null
@@ -178,6 +183,11 @@ class HeaderItemViewHolder(private val view: View) : BaseItemViewHolder(view), H
 
     override fun setUserName(name: String) {
         userName.bind(name)
+    }
+
+    override fun setForgeVerified(verified: Boolean) {
+        forgeSeal.isVisible = verified
+        forgeSealCard.isVisible = verified
     }
 
     override fun setUserEmail(email: String?) {

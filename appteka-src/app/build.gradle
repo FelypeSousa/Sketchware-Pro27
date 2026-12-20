@@ -15,8 +15,8 @@ android {
         // Only complete languages ship: PT/EN/RU/ZH. Partial upstream
         // locales would mix languages on screen.
         resourceConfigurations += ["en", "pt-rBR", "ru", "zh"]
-        versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1200
-        versionName = "23.0.26"
+        versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1201
+        versionName = "23.0.27"
     }
 
     signingConfigs {

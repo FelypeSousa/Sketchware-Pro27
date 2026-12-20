@@ -626,6 +626,10 @@
     <string name="forge_banner_label">IDE oficial da Forge</string>
     <string name="forge_company">Empresa Forge</string>
     <string name="forge_verified">Verificado</string>
+    <string name="forge_seal_title">Selo Forge: desenvolvedor verificado pela Empresa Forge</string>
+    <string name="forge_seal_description">Este selo é da Appteka Forge: ele marca a conta da Empresa Forge e desenvolvedores com aplicativo feito com o Sketchware Forge. Não é a verificação oficial da Appteka.</string>
+    <string name="forge_seal_content_description">Desenvolvedor verificado pela Empresa Forge</string>
+    <string name="forge_seal_check_failed">Não foi possível verificar o Selo Forge deste perfil</string>
     <string name="forge_company_tagline">A empresa por trás do Sketchware Forge e da Appteka Forge</string>
     <string name="forge_ide_version">v7.0.1</string>
     <string name="forge_ide_description">Crie aplicativos Android direto no celular com blocos visuais, código Java e Kotlin, fontes, proteção para o seu projeto e publicação direto na loja Appteka Forge — sem precisar de computador. O Sketchware Forge é feito pela Empresa Forge, a mesma equipe desta loja.</string>

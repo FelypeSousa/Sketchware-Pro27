@@ -53,6 +53,8 @@ interface ProfileView {
 
     fun showSubscriptionError()
 
+    fun showForgeSealCheckError()
+
     fun showUnauthorizedError()
 
     fun showBadgeDetails(badge: Badge)
@@ -208,6 +210,12 @@ class ProfileViewImpl(
     override fun showSubscriptionError() {
         Snackbar
             .make(recycler, R.string.unable_to_change_subscription_state, Snackbar.LENGTH_LONG)
+            .show()
+    }
+
+    override fun showForgeSealCheckError() {
+        Snackbar
+            .make(recycler, R.string.forge_seal_check_failed, Snackbar.LENGTH_LONG)
             .show()
     }
 

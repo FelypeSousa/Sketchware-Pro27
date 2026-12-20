@@ -45,6 +45,8 @@ interface HeaderItemView : ItemView {
 
     fun setUploaderName(name: String)
 
+    fun setUploaderForgeVerified(verified: Boolean)
+
     fun setOnUploaderClickListener(listener: (() -> Unit)?)
 
 }
@@ -59,6 +61,7 @@ class HeaderItemViewHolder(view: View) : BaseItemViewHolder(view), HeaderItemVie
     private val uploaderContainer: View = view.findViewById(R.id.uploader_container)
     private val uploaderIcon: UserIconView = UserIconViewImpl(view.findViewById(R.id.uploader_icon))
     private val uploaderName: TextView = view.findViewById(R.id.uploader_name)
+    private val uploaderSeal: View = view.findViewById(R.id.uploader_seal)
 
     private var uploaderClickListener: (() -> Unit)? = null
 
@@ -130,6 +133,10 @@ class HeaderItemViewHolder(view: View) : BaseItemViewHolder(view), HeaderItemVie
 
     override fun setUploaderName(name: String) {
         this.uploaderName.bind(name)
+    }
+
+    override fun setUploaderForgeVerified(verified: Boolean) {
+        uploaderSeal.isVisible = verified
     }
 
     override fun setOnUploaderClickListener(listener: (() -> Unit)?) {

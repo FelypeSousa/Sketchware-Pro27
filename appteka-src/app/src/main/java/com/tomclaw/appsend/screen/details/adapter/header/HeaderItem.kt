@@ -13,4 +13,6 @@ data class HeaderItem(
     val label: String,
     val author: UserMark?,
     val downloadState: Int,
+    // Selo Forge next to the developer name (our seal).
+    val forgeVerified: Boolean = false,
 ) : Item, Parcelable

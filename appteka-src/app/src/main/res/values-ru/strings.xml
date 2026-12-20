@@ -649,6 +649,10 @@
     <string name="forge_banner_label">Официальная IDE Forge</string>
     <string name="forge_company">Компания Forge</string>
     <string name="forge_verified">Проверено</string>
+    <string name="forge_seal_title">Значок Forge: разработчик, проверенный компанией Forge</string>
+    <string name="forge_seal_description">Этот значок принадлежит Appteka Forge: он отмечает аккаунт компании Forge и разработчиков с приложением, сделанным в Sketchware Forge. Это не официальная проверка Appteka.</string>
+    <string name="forge_seal_content_description">Разработчик, проверенный компанией Forge</string>
+    <string name="forge_seal_check_failed">Не удалось проверить значок Forge для этого профиля</string>
     <string name="forge_company_tagline">Компания, создавшая Sketchware Forge и Appteka Forge</string>
     <string name="forge_ide_version">v7.0.1</string>
     <string name="forge_ide_description">Создавайте Android-приложения прямо на телефоне: визуальные блоки, код Java и Kotlin, шрифты, защита проекта и публикация прямо в магазин Appteka Forge — компьютер не нужен. Sketchware Forge создан компанией Forge, той же командой, что и этот магазин.</string>

@@ -6,7 +6,9 @@ import com.tomclaw.appsend.screen.profile.api.ProfileResponse
 import com.tomclaw.appsend.screen.profile.api.SubscribeResponse
 import com.tomclaw.appsend.screen.profile.api.UnsubscribeResponse
 import com.tomclaw.appsend.screen.profile.api.UserAppsResponse
+import com.tomclaw.appsend.util.ForgeMadeCodec
 import com.tomclaw.appsend.util.SchedulersFactory
+import java.util.Locale
 import io.reactivex.rxjava3.core.Observable
 
 interface ProfileInteractor {
@@ -21,10 +23,19 @@ interface ProfileInteractor {
 
     fun eliminateUser(userId: Int): Observable<EliminateUserResponse>
 
+    /**
+     * True when at least one of these apps carries the [forge]
+     * marker in its real description. Errors only when every check
+     * failed, so the caller can say so instead of silently
+     * withholding the seal.
+     */
+    fun hasForgeMadeApp(appIds: List<String>): Observable<Boolean>
+
 }
 
 class ProfileInteractorImpl(
     private val api: StoreApi,
+    private val locale: Locale,
     private val schedulers: SchedulersFactory
 ) : ProfileInteractor {
 
@@ -65,6 +76,29 @@ class ProfileInteractorImpl(
             .subscribeOn(schedulers.io())
     }
 
+    override fun hasForgeMadeApp(appIds: List<String>): Observable<Boolean> {
+        val ids = appIds.distinct().take(MAX_SEAL_CHECKS)
+        if (ids.isEmpty()) return Observable.just(false)
+        return Observable.fromIterable(ids)
+            .flatMapSingle { appId ->
+                api.getInfo(appId = appId, packageName = null, locale = locale.language)
+                    .map { resp ->
+                        // (checked ok, carries the marker)
+                        true to ForgeMadeCodec.parse(resp.result.meta?.description)
+                    }
+                    .onErrorReturnItem(false to false)
+            }
+            .toList()
+            .map { results ->
+                if (results.none { it.first }) {
+                    throw IllegalStateException("forge seal check failed")
+                }
+                results.any { it.second }
+            }
+            .toObservable()
+            .subscribeOn(schedulers.io())
+    }
+
     override fun eliminateUser(userId: Int): Observable<EliminateUserResponse> {
         return api
             .eliminateUser(userId)
@@ -74,3 +108,5 @@ class ProfileInteractorImpl(
     }
 
 }
+
+private const val MAX_SEAL_CHECKS = 20

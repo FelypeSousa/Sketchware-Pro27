@@ -14,6 +14,7 @@ import com.tomclaw.appsend.screen.details.adapter.description.DescriptionItem
 import com.tomclaw.appsend.screen.details.adapter.developer_reply.DeveloperReplyItem
 import com.tomclaw.appsend.screen.details.adapter.support.SupportItem
 import com.tomclaw.appsend.util.DeveloperReplyCodec
+import com.tomclaw.appsend.util.ForgeVerified
 import com.tomclaw.appsend.util.ListingDescriptionCodec
 import com.tomclaw.appsend.util.SupportContactsCodec
 import com.tomclaw.appsend.screen.details.adapter.discuss.DiscussItem
@@ -185,6 +186,10 @@ class DetailsConverterImpl(
             label = details.info.label.orEmpty(),
             author = details.info.author,
             downloadState = downloadState,
+            forgeVerified = ForgeVerified.forApp(
+                details.info.author.id,
+                details.meta?.description,
+            ),
         )
         items += PlayItem(
             id = id++,

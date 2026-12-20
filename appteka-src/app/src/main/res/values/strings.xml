@@ -659,6 +659,10 @@
     <string name="forge_banner_label">Official Forge IDE</string>
     <string name="forge_company">Forge company</string>
     <string name="forge_verified">Verified</string>
+    <string name="forge_seal_title">Forge seal: developer verified by the Forge company</string>
+    <string name="forge_seal_description">This seal belongs to Appteka Forge: it marks the Forge company account and developers with an app made with Sketchware Forge. It is not Appteka\'s official verification.</string>
+    <string name="forge_seal_content_description">Developer verified by the Forge company</string>
+    <string name="forge_seal_check_failed">Could not check the Forge seal for this profile</string>
     <string name="forge_company_tagline">The company behind Sketchware Forge and Appteka Forge</string>
     <string name="forge_ide_version">v7.0.1</string>
     <string name="forge_ide_description">Build Android apps right on your phone with visual blocks, Java and Kotlin code, fonts, protection for your project and publishing straight to the Appteka Forge store — no computer needed. Sketchware Forge is made by the Forge company, the same team behind this store.</string>

@@ -12,6 +12,7 @@ import com.tomclaw.appsend.screen.profile.adapter.ItemListener
 import com.tomclaw.appsend.screen.profile.adapter.app.AppItem
 import com.tomclaw.appsend.screen.profile.api.ProfileResponse
 import com.tomclaw.appsend.user.ModerationProvider
+import com.tomclaw.appsend.util.ForgeVerified
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.filterUnauthorizedErrors
 import com.tomclaw.appsend.util.getParcelableArrayListCompat
@@ -95,6 +96,8 @@ class ProfilePresenterImpl(
         state?.getParcelableCompat(KEY_PROFILE, ProfileResponse::class.java)
     private var uploads: ArrayList<AppEntity>? =
         state?.getParcelableArrayListCompat(KEY_UPLOADS, AppEntity::class.java)
+    private var hasForgeMadeApp: Boolean =
+        state?.getBoolean(KEY_FORGE_MADE) ?: false
 
     private val items = ArrayList<Item>()
 
@@ -146,6 +149,7 @@ class ProfilePresenterImpl(
     override fun saveState() = Bundle().apply {
         putParcelable(KEY_PROFILE, profile)
         putParcelableArrayList(KEY_UPLOADS, uploads)
+        putBoolean(KEY_FORGE_MADE, hasForgeMadeApp)
     }
 
     override fun onAuthorized() {
@@ -297,7 +301,31 @@ class ProfilePresenterImpl(
     private fun onProfileLoaded(profile: ProfileResponse?, uploads: List<AppEntity>) {
         this.profile = profile
         this.uploads = ArrayList(uploads)
+        hasForgeMadeApp = false
         bindProfile()
+        checkForgeSeal(profile, uploads)
+    }
+
+    /**
+     * Selo Forge for developers with a [forge]-marked app: the
+     * uploads list carries no descriptions, so verify the marker
+     * in the real listings, then rebind. The Empresa Forge account
+     * already shows the seal synchronously in bindProfile.
+     */
+    private fun checkForgeSeal(profile: ProfileResponse?, uploads: List<AppEntity>) {
+        val userId = profile?.profile?.userId ?: return
+        if (ForgeVerified.isEmpresaForge(userId) || uploads.isEmpty()) return
+        subscriptions += interactor.hasForgeMadeApp(uploads.map { it.appId })
+            .observeOn(schedulers.mainThread())
+            .subscribe(
+                { found ->
+                    if (found && !hasForgeMadeApp) {
+                        hasForgeMadeApp = true
+                        bindProfile()
+                    }
+                },
+                { view?.showForgeSealCheckError() }
+            )
     }
 
     private fun onLoadingError(ex: Throwable) {
@@ -352,6 +380,7 @@ class ProfilePresenterImpl(
             moderation = moderationProvider.getModerationData(),
             isSelf = isSelf,
             userCapabilities = capabilities,
+            hasForgeMadeApp = hasForgeMadeApp,
         )
 
         bindItems()
@@ -389,3 +418,4 @@ class ProfilePresenterImpl(
 
 private const val KEY_PROFILE = "profile"
 private const val KEY_UPLOADS = "uploads"
+private const val KEY_FORGE_MADE = "forge_made"

@@ -22,6 +22,7 @@ class HeaderItemPresenter(
             ?: item.userIcon.label?.get(locale.language)
             ?: item.userIcon.label?.get(DEFAULT_LOCALE).orEmpty()
         view.setUserName(name)
+        view.setForgeVerified(item.forgeVerified)
         view.setUserEmail(item.userEmail)
         view.setUserBio(item.userBio)
 

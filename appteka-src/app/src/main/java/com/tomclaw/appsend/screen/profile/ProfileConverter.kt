@@ -18,6 +18,7 @@ import com.tomclaw.appsend.screen.profile.adapter.reviews.ReviewsItem
 import com.tomclaw.appsend.screen.profile.adapter.unauthorized.UnauthorizedItem
 import com.tomclaw.appsend.screen.profile.adapter.uploads.UploadsItem
 import com.tomclaw.appsend.screen.profile.api.Profile
+import com.tomclaw.appsend.util.ForgeVerified
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
@@ -29,6 +30,7 @@ interface ProfileConverter {
         moderation: ModerationData?,
         isSelf: Boolean,
         userCapabilities: Map<String, Capability>?,
+        hasForgeMadeApp: Boolean = false,
     ): List<Item>
 
     fun unauthorizedProfile(): List<Item>
@@ -47,6 +49,7 @@ class ProfileConverterImpl : ProfileConverter {
         moderation: ModerationData?,
         isSelf: Boolean,
         userCapabilities: Map<String, Capability>?,
+        hasForgeMadeApp: Boolean,
     ): List<Item> {
         val items = mutableListOf<Item>()
         var isInactive = true
@@ -67,6 +70,10 @@ class ProfileConverterImpl : ProfileConverter {
                 nameRegex = profile.nameRegex,
                 primaryBadge = profile.primaryBadge,
                 badges = profile.badges,
+                forgeVerified = ForgeVerified.forProfile(
+                    profile.userId,
+                    hasForgeMadeApp,
+                ),
             )
         )
         if (profile.feedCount + profile.subsCount + profile.pubsCount > 0) {

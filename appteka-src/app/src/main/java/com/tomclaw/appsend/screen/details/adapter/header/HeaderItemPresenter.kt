@@ -38,6 +38,7 @@ class HeaderItemPresenter(
                 ?: icon.label?.get(locale.language)
                 ?: icon.label?.get(DEFAULT_LOCALE).orEmpty()
             view.setUploaderName(name)
+            view.setUploaderForgeVerified(item.forgeVerified)
 
             view.setOnUploaderClickListener { listener.onProfileClick(author.id) }
         } else {

@@ -23,5 +23,7 @@ data class HeaderItem(
     val isSubscribed: Boolean,
     val nameRegex: String?,
     val primaryBadge: BadgeMark? = null,
+    // Selo Forge (our seal, not Appteka official verification).
+    val forgeVerified: Boolean = false,
     val badges: List<Badge>? = null,
 ) : Item, Parcelable

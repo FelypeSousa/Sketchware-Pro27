@@ -40,6 +40,12 @@
             android:paddingStart="16dp"
             android:paddingEnd="0dp">
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
             <TextView
                 android:id="@+id/user_name"
                 android:layout_width="wrap_content"
@@ -59,6 +65,18 @@
                 android:textSize="24sp"
                 app:drawableTint="?android:textColorPrimary"
                 tools:text="Zibuhoker" />
+
+            <ImageView
+                android:id="@+id/forge_seal"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@string/forge_seal_content_description"
+                android:src="@drawable/ic_forge_seal"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/user_email"
@@ -189,6 +207,62 @@
             android:textColor="?attr/text_primary_color"
             android:textSize="16sp"
             tools:text="Senior software engineer in Berlin. Open-source enthusiast." />
+
+    </LinearLayout>
+
+    <!--
+        Selo Forge explanation: our seal, in plain words, so nobody
+        mistakes it for Appteka's official verification. Single
+        scroll screen, no tabs. Hidden unless the developer carries
+        the seal (see ForgeVerified).
+    -->
+    <LinearLayout
+        android:id="@+id/forge_seal_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/profile_bio_container"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="14dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="@string/forge_seal_content_description"
+            android:src="@drawable/ic_forge_seal" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/forge_seal_title"
+                android:textColor="?attr/text_primary_color"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="sans-serif"
+                android:lineSpacingMultiplier="1.25"
+                android:text="@string/forge_seal_description"
+                android:textColor="?attr/text_secondary_color"
+                android:textSize="14sp" />
+
+        </LinearLayout>
 
     </LinearLayout>
 
