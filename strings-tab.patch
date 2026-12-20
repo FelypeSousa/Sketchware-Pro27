@@ -86510,7 +86510,7 @@ index 4044a2d12..0ace16245 100644
      <color name="md_theme_dark_scrim">#ff000000</color>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a14..206cd0a50 100644
+index 8d0ca8a14..d4d695b52 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,5 +1,6 @@
@@ -88445,7 +88445,7 @@ index 8d0ca8a14..206cd0a50 100644
 +    <string name="forge_store_downloaded">Download complete</string>
 +    <string name="forge_store_open_in_appteka">Open in Appteka Forge</string>
 +    <string name="forge_store_screenshots">Screenshots</string>
-+    <string name="forge_store_whats_new">What's new</string>
++    <string name="forge_store_whats_new">What\'s new</string>
 +    <string name="forge_store_description">Description</string>
 +    <string name="forge_store_info">Information</string>
 +    <string name="forge_store_version">Version</string>
