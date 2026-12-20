@@ -43,6 +43,7 @@ import com.tomclaw.appsend.download.ApkStorage
 import com.tomclaw.appsend.screen.settings.di.SettingsModule
 import com.tomclaw.appsend.screen.error.ErrorActivity
 import com.tomclaw.appsend.util.ErrorDetector
+import com.tomclaw.appsend.util.UpdateChecker
 import com.tomclaw.appsend.util.ThemeManager
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.Disposable
@@ -91,6 +92,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
 
         setupThemePreference()
         setupErrorReportsPreference()
+        setupUpdatePreference()
         setupDynamicColorsPreference()
         setupSeedColorPreference()
         setupSortOrderPreference()
@@ -147,6 +149,13 @@ class SettingsFragment : PreferenceFragmentCompat(),
                 )
                 true
             }
+        }
+    }
+
+    private fun setupUpdatePreference() {
+        findPreference<Preference>("pref_check_updates")?.setOnPreferenceClickListener {
+            UpdateChecker.check(requireActivity(), manual = true)
+            true
         }
     }
 

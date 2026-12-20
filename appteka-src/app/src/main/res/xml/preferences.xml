@@ -43,6 +43,13 @@
             android:icon="@drawable/ic_dynamic_color" />
 
         <Preference
+            android:key="pref_check_updates"
+            android:title="@string/update_check_title"
+            android:summary="@string/update_check_summary"
+            app:useMaterialThemeColors="true"
+            android:icon="@drawable/ic_alert_circle" />
+
+        <Preference
             android:key="pref_error_reports"
             android:title="@string/error_reports_title"
             android:summary="@string/error_reports_summary"

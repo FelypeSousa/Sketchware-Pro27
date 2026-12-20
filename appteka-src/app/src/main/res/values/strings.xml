@@ -649,7 +649,8 @@
     <string name="forge_updates">Appteka Forge updates</string>
     <string name="forge_updates_subtitle">What\'s new in each version</string>
     <string name="forge_upstream_credit">Based on Appteka (GPL v3) by TomClaw Software. Appteka Forge is a modified version developed by Felipe.</string>
-    <string name="forge_updates_history">test.21 (23.0.19) — Error detector no longer reshows an old report on open; theme dialog fixed.
+    <string name="forge_updates_history">test.22 (23.0.20) — In-app update system: automatic and manual check, download and install new version.
+test.21 (23.0.19) — Error detector no longer reshows an old report on open; theme dialog fixed.
 test.20 (23.0.18) — Fixed profile/photo save error; Light/Dark/System visible in Settings → Appearance; sending screen matching the approved design.
 test.19 (23.0.17) — Modern sending screen: centered card, app icon with orange glow, stage, big percent, thick orange progress, Cancel upload; light and dark.\ntest.18 (23.0.16) — Error detector: any failure opens a dedicated error screen with Copy error button; crash report on next launch; Error reports in Settings; profile photo errors no longer bounce silently.\ntest.17 (23.0.15) — Light theme fixed: theme selector applies Claro/Escuro/System immediately and stays in Settings; theme follows the phone by default.\ntest.16 (23.0.14) — Details light theme toolbar and rounded feature card banner.\ntest.15 (23.0.13) — Best recent apps on the store, select feature card when publishing/updating, card banner on details.\ntest.14 (23.0.12) — Fix: remove from publication (reason optional for the author) and delete from store with clear confirmation and feedback.\ntest.13 (23.0.11) — Full redesign finished: remaining screens, dialogs and sheets; new About with this history; toolbar fix on News, Discussions and Profile.\n\ntest.12 (23.0.10) — Publish/edit form, Settings, Installed, Feed and Discussions in the Forge design.\n\ntest.11 (23.0.9) — Global light-orange / dark-orange theme, Profile, Search and Login; the official Appteka update prompt no longer appears.\n\ntest.10 (23.0.8) — Removed the Chucker network inspector.\n\ntest.9 (23.0.7) — New app details screen, light and dark orange.\n\ntest.8 (23.0.6) — New store home.\n\ntest.7 (23.0.5) — Splash screen and support contacts (email, WhatsApp, link) on app pages.\n\ntest.6 (23.0.4) — Fixed signing key: new versions install over the previous one.\n\ntest.5 — Fixed being asked to log in when publishing while already logged in.\n\ntest.4 — Installs side by side with the official Appteka.\n\ntest.3 — Send a new version with screenshots and description already filled in.\n\ntest.2 — Edit pencil on your published apps.\n\ntest.1 — First Appteka Forge build.</string>
 
@@ -676,4 +677,19 @@ test.19 (23.0.17) — Modern sending screen: centered card, app icon with orange
     <string name="upload_check_card">Sending feature card</string>
     <string name="upload_check_publishing">Publishing to the store</string>
     <string name="upload_version_size">Version %1$s • %2$s</string>
+    <string name="update_check_title">Check for updates</string>
+    <string name="update_check_summary">See if a new Appteka Forge version is available</string>
+    <string name="update_available_title">New version available</string>
+    <string name="update_available_message">Appteka Forge %1$s is available.</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_up_to_date">You already have the latest version.</string>
+    <string name="update_check_failed">Could not check for updates</string>
+    <string name="update_downloading">Downloading update</string>
+    <string name="update_download_failed">Could not download the update</string>
+    <string name="update_install_failed">Could not start the installer</string>
+    <string name="update_no_url">Update link is not available yet</string>
+    <string name="update_install_permission_title">Allow installing updates</string>
+    <string name="update_install_permission_message">To install the update, allow Appteka Forge to install apps in system settings, then check again.</string>
+    <string name="update_open_settings">Open settings</string>
 </resources>

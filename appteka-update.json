@@ -1,0 +1,8 @@
+{
+  "versionCode": 1194,
+  "versionName": "23.0.20",
+  "apkUrl": "",
+  "sha256": "",
+  "notesPt": "Sistema de atualização do aplicativo, detector de erros sem repetir relatório antigo e diálogo de tema corrigido.",
+  "notesEn": "In-app update system, error detector no longer reshows old reports, and theme dialog fixed."
+}
