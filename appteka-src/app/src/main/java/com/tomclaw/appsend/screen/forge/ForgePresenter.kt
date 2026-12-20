@@ -153,8 +153,10 @@ class ForgePresenterImpl(
                     bindForgeApps()
                 },
                 {
-                    // Honest empty state rather than a broken section.
-                    forgeApps = emptyList()
+                    // Network failure is NOT an empty section: stay
+                    // unloaded so re-entering/refreshing retries.
+                    forgeLoadStarted = false
+                    forgeApps = null
                     bindForgeApps()
                 }
             )

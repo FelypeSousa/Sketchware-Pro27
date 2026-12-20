@@ -278,8 +278,10 @@ class StorePresenterImpl(
                     if (!items.isNullOrEmpty()) bindItems()
                 },
                 {
-                    // Honest empty state rather than a broken section.
-                    forgeApps = emptyList()
+                    // Network failure is NOT an empty section: stay
+                    // unloaded so re-entering/refreshing retries.
+                    forgeLoadStarted = false
+                    forgeApps = null
                     if (!items.isNullOrEmpty()) bindItems()
                 }
             )

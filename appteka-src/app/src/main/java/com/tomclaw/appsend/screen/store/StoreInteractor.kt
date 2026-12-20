@@ -64,37 +64,45 @@ class StoreInteractorImpl(
     }
 
     override fun loadForgeApps(): Observable<List<AppEntity>> {
-        val byTag = api.searchApps(
-            query = null,
-            tags = ForgeMadeCodec.TAG,
-            offset = 0,
-            locale = locale.language
-        )
-            .map { it.result.files }
-            .onErrorReturnItem(emptyList())
-        val byName = api.searchApps(
-            query = "Sketchware Forge",
-            tags = null,
-            offset = 0,
-            locale = locale.language
-        )
-            .map { it.result.files }
-            .onErrorReturnItem(emptyList())
-        // The marker itself, for servers whose text search matches it
-        // as a substring instead of tokenizing the hyphen.
-        val byMarker = api.searchApps(
-            query = ForgeMadeCodec.TAG,
-            tags = null,
-            offset = 0,
-            locale = locale.language
-        )
-            .map { it.result.files }
-            .onErrorReturnItem(emptyList())
-        return Single.zip(byTag, byName, byMarker) { tagged, named, marked ->
-            (tagged + named + marked).distinctBy { it.appId }
-        }
-            .toObservable()
-            .subscribeOn(schedulers.io())
+        // The server search does NOT index the description marker and
+        // the "sketchware-forge" tag does not exist server-side
+        // (verified 20/12/2026: tag/name/marker searches return 0
+        // while marked apps exist). Discovery therefore searches
+        // broad terms that surface the marked listings, then verifies
+        // the [forge] marker in each candidate's real description.
+        fun search(query: String?, tags: String?) = api.searchApps(
+            query = query, tags = tags, offset = 0, locale = locale.language
+        ).map { it.result.files }
+        val sources = listOf(
+            search(null, ForgeMadeCodec.TAG),
+            search("Forge", null),
+            search("Sketchware", null),
+        ).map { it.map { files -> Result.success(files) }
+            .onErrorReturn { e -> Result.failure(e) } }
+        return Single.zip(sources) { results ->
+            val lists = results.map { (it as Result<List<AppEntity>>).getOrNull() }
+            if (lists.all { it == null }) {
+                throw (results.first() as Result<*>).exceptionOrNull()
+                    ?: IllegalStateException("forge search failed")
+            }
+            lists.filterNotNull().flatten().distinctBy { it.appId }
+        }.flatMap { candidates ->
+            val likely = candidates.filter { app ->
+                val hay = (app.title + " " + app.packageName).lowercase()
+                "forge" in hay || "sketchware" in hay
+            }.take(40)
+            if (likely.isEmpty()) {
+                Single.just(emptyList())
+            } else {
+                Single.zip(likely.map { app ->
+                    api.getInfo(appId = app.appId, packageName = null, locale = locale.language)
+                        .map { resp ->
+                            if (ForgeMadeCodec.parse(resp.result.meta?.description)) app else null
+                        }
+                        .onErrorReturnItem(null)
+                }) { verified -> verified.filterNotNull() }
+            }
+        }.toObservable().subscribeOn(schedulers.io())
     }
 
     override fun loadCardImage(appId: String): Observable<String> {
