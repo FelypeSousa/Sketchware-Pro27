@@ -77,15 +77,15 @@ class StoreInteractorImpl(
             search(null, ForgeMadeCodec.TAG),
             search("Forge", null),
             search("Sketchware", null),
-        ).map { it.map { files -> Result.success(files) }
-            .onErrorReturn { e -> Result.failure(e) } }
+        ).map { it.map { files -> files to true }
+            .onErrorReturnItem(emptyList<AppEntity>() to false) }
         return Single.zip(sources) { results ->
-            val lists = results.map { (it as Result<List<AppEntity>>).getOrNull() }
-            if (lists.all { it == null }) {
-                throw (results.first() as Result<*>).exceptionOrNull()
-                    ?: IllegalStateException("forge search failed")
+            @Suppress("UNCHECKED_CAST")
+            val pairs = results.map { it as Pair<List<AppEntity>, Boolean> }
+            if (pairs.none { it.second }) {
+                throw IllegalStateException("forge search failed")
             }
-            lists.filterNotNull().flatten().distinctBy { it.appId }
+            pairs.flatMap { it.first }.distinctBy { it.appId }
         }.flatMap { candidates ->
             val likely = candidates.filter { app ->
                 val hay = (app.title + " " + app.packageName).lowercase()
@@ -100,7 +100,9 @@ class StoreInteractorImpl(
                             if (ForgeMadeCodec.parse(resp.result.meta?.description)) app else null
                         }
                         .onErrorReturnItem(null)
-                }) { verified -> verified.filterNotNull() }
+                }) { verified ->
+                    verified.mapNotNull { it as? AppEntity }
+                }
             }
         }.toObservable().subscribeOn(schedulers.io())
     }
