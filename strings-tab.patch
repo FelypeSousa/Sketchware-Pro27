@@ -45494,10 +45494,10 @@ index 000000000..b51a327be
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 000000000..5535c79bb
+index 000000000..c06a115b2
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,7561 @@
+@@ -0,0 +1,8133 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -45513,6 +45513,10 @@ index 000000000..5535c79bb
 +import android.animation.ValueAnimator;
 +import android.content.res.ColorStateList;
 +import android.graphics.Color;
++import android.media.AudioFormat;
++import android.media.AudioRecord;
++import android.media.MediaRecorder;
++import android.media.audiofx.AcousticEchoCanceler;
 +import android.graphics.Typeface;
 +import android.graphics.drawable.GradientDrawable;
 +import android.text.Spannable;
@@ -45751,6 +45755,7 @@ index 000000000..5535c79bb
 +    private com.google.android.material.button.MaterialButton callMuteButton;
 +    private com.google.android.material.button.MaterialButton callInterruptButton;
 +    private com.google.android.material.button.MaterialButton callRetryButton;
++    private com.google.android.material.button.MaterialButton callSendButton;
 +    private final java.util.List<View> callWaveDots = new ArrayList<>();
 +    private SpeechRecognizer callRecognizer;
 +    private TextToSpeech callTts;
@@ -45766,7 +45771,24 @@ index 000000000..5535c79bb
 +    private int callHardErrorCount;
 +    private volatile float callRmsLevel;
 +    private String callBrief = "";
++    // Fala acumulada da mensagem atual: segmentos ja fechados pelo
++    // reconhecedor + parcial digitando. Pausa curta ou erro nunca
++    // apaga; continuar falando continua a MESMA mensagem.
++    private String callHeardText = "";
 +    private String callPartialText = "";
++    private String callAiPartialText = "";
++    private boolean callRecognizerActive;
++    private long callLastVoiceAt;
++    private long callThinkingStartedAt;
++    private boolean callSlowWarned;
++    private boolean callStreamActive;
++    private int callSpeechQueue;
++    private int callUtteranceSeq;
++    private final StringBuilder callAiRaw = new StringBuilder();
++    private int callAiSpokenChars;
++    private volatile boolean callBargeRunning;
++    private volatile AudioRecord callBargeRecorder;
++    private Thread callBargeThread;
 +    private final StringBuilder callTranscript = new StringBuilder();
 +    private final java.util.List<String[]> callHistory = new ArrayList<>();
 +    private final Handler callHandler = new Handler(Looper.getMainLooper());
@@ -45775,6 +45797,55 @@ index 000000000..5535c79bb
 +            if (!callActive) return;
 +            animateCallWave();
 +            callHandler.postDelayed(this, 120);
++        }
++    };
++    // So envia apos ~2,8s de silencio claro depois de comecar a
++    // falar; cada parcial/nivel de audio renova o prazo.
++    private final Runnable callSendRunnable = () -> {
++        if (!callActive || callState != CALL_LISTENING) return;
++        String text = combinedCallSpeech();
++        if (text.isEmpty()) return;
++        long quiet = SystemClock.elapsedRealtime() - callLastVoiceAt;
++        if (quiet >= 2750) {
++            submitCallSpeech();
++        } else {
++            callHandler.postDelayed(callSendRunnable, 2800 - quiet);
++        }
++    };
++    private final Runnable callRestartRunnable = () -> {
++        if (!callActive || callMuted || callState != CALL_LISTENING) return;
++        // Cancela a sessao anterior e espera um pouco antes de
++        // abrir outra: religar na hora gera "reconhecedor ocupado"
++        // e era isso que desligava o microfone.
++        if (callRecognizer != null) {
++            try {
++                callRecognizer.cancel();
++            } catch (Exception ignored) {
++            }
++        }
++        callRecognizerActive = false;
++        callHandler.postDelayed(() -> {
++            if (callActive && !callMuted
++                    && callState == CALL_LISTENING) {
++                startCallListening();
++            }
++        }, 300);
++    };
++    private final Runnable callThinkingRunnable = new Runnable() {
++        @Override public void run() {
++            if (!callActive || !callThinking) return;
++            updateCallUi();
++            long elapsed = SystemClock.elapsedRealtime()
++                    - callThinkingStartedAt;
++            if (elapsed > 20000 && !callSlowWarned
++                    && callState == CALL_THINKING) {
++                callSlowWarned = true;
++                String message = getString(
++                        R.string.infinyte_ai_call_slow);
++                appendCallTranscript(false, message);
++                speakCallNotice(message);
++            }
++            callHandler.postDelayed(this, 500);
 +        }
 +    };
 +    // Conexão da geração em andamento, para o botão parar
@@ -49073,7 +49144,12 @@ index 000000000..5535c79bb
 +        callThinking = false;
 +        callHardErrorCount = 0;
 +        callBrief = "";
++        callHeardText = "";
 +        callPartialText = "";
++        callAiPartialText = "";
++        callRecognizerActive = false;
++        callSpeechQueue = 0;
++        callStreamActive = false;
 +        callTranscript.setLength(0);
 +        callHistory.clear();
 +        callTurnSeq++;
@@ -49106,12 +49182,14 @@ index 000000000..5535c79bb
 +
 +                                @Override
 +                                public void onDone(String utteranceId) {
-+                                    callHandler.post(() -> onCallSpeechDone());
++                                    callHandler.post(() ->
++                                            onCallUtteranceDone(utteranceId));
 +                                }
 +
 +                                @Override
 +                                public void onError(String utteranceId) {
-+                                    callHandler.post(() -> onCallSpeechDone());
++                                    callHandler.post(() ->
++                                            onCallUtteranceDone(utteranceId));
 +                                }
 +                            });
 +                    if (callTtsReady && callActive
@@ -49158,6 +49236,7 @@ index 000000000..5535c79bb
 +            callMuteButton = callDialog.findViewById(R.id.ai_call_mute);
 +            callInterruptButton = callDialog.findViewById(R.id.ai_call_interrupt);
 +            callRetryButton = callDialog.findViewById(R.id.ai_call_retry);
++            callSendButton = callDialog.findViewById(R.id.ai_call_send);
 +            callDialog.findViewById(R.id.ai_call_minimize)
 +                    .setOnClickListener(v -> minimizeVoiceCall());
 +            callDialog.findViewById(R.id.ai_call_end)
@@ -49168,8 +49247,24 @@ index 000000000..5535c79bb
 +            callRetryButton.setOnClickListener(v -> {
 +                callHardErrorCount = 0;
 +                callRetryButton.setVisibility(View.GONE);
++                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
++                        != PackageManager.PERMISSION_GRANTED) {
++                    try {
++                        requestPermissions(new String[]{
++                                Manifest.permission.RECORD_AUDIO},
++                                REQUEST_CALL_AUDIO);
++                    } catch (Exception ignored) {
++                    }
++                    return;
++                }
++                if (callState != CALL_LISTENING) {
++                    setCallState(CALL_IDLE);
++                }
 +                startCallListening();
 +            });
++            if (callSendButton != null) {
++                callSendButton.setOnClickListener(v -> submitCallSpeech());
++            }
 +            LinearLayout wave = callDialog.findViewById(R.id.ai_call_wave);
 +            if (wave != null && callWaveDots.isEmpty()) {
 +                float density = getResources().getDisplayMetrics().density;
@@ -49231,7 +49326,13 @@ index 000000000..5535c79bb
 +        callThinking = false;
 +        callState = CALL_IDLE;
 +        callTurnSeq++;
++        callStreamActive = false;
++        callSpeechQueue = 0;
 +        callHandler.removeCallbacks(callWaveRunnable);
++        callHandler.removeCallbacks(callSendRunnable);
++        callHandler.removeCallbacks(callRestartRunnable);
++        callHandler.removeCallbacks(callThinkingRunnable);
++        stopCallBargeMonitor();
 +        if (callRecognizer != null) {
 +            try {
 +                callRecognizer.cancel();
@@ -49290,7 +49391,15 @@ index 000000000..5535c79bb
 +            } else {
 +                status = R.string.infinyte_ai_call_connecting;
 +            }
-+            callStatusText.setText(status);
++            if (callState == CALL_THINKING && callThinkingStartedAt > 0) {
++                long seconds = Math.max(0,
++                        (SystemClock.elapsedRealtime()
++                                - callThinkingStartedAt) / 1000);
++                callStatusText.setText(getString(
++                        R.string.infinyte_ai_call_reasoning, seconds));
++            } else {
++                callStatusText.setText(status);
++            }
 +        }
 +        if (callAcceptButton != null) {
 +            callAcceptButton.setVisibility(callActive
@@ -49300,7 +49409,15 @@ index 000000000..5535c79bb
 +        }
 +        if (callInterruptButton != null) {
 +            callInterruptButton.setVisibility(
-+                    callState == CALL_SPEAKING ? View.VISIBLE : View.GONE);
++                    callState == CALL_SPEAKING
++                            || callState == CALL_THINKING
++                            ? View.VISIBLE : View.GONE);
++        }
++        if (callSendButton != null) {
++            callSendButton.setVisibility(callActive
++                    && callState == CALL_LISTENING
++                    && !combinedCallSpeech().isEmpty()
++                    ? View.VISIBLE : View.GONE);
 +        }
 +        if (callMuteButton != null) {
 +            callMuteButton.setContentDescription(getString(callMuted
@@ -49329,17 +49446,29 @@ index 000000000..5535c79bb
 +                ? R.string.infinyte_ai_call_you
 +                : R.string.infinyte_ai_call_ai)).append(": ")
 +                .append(text.trim());
-+        callPartialText = "";
++        if (user) {
++            callHeardText = "";
++            callPartialText = "";
++        } else {
++            callAiPartialText = "";
++        }
 +        renderCallTranscript();
++        updateCallUi();
 +    }
 +
 +    private void renderCallTranscript() {
 +        if (callTranscriptText == null) return;
 +        String text = callTranscript.toString();
-+        if (!callPartialText.isEmpty()) {
++        String heard = combinedCallSpeech();
++        if (!heard.isEmpty()) {
 +            if (!text.isEmpty()) text += "\n\n";
 +            text += getString(R.string.infinyte_ai_call_you)
-+                    + ": " + callPartialText;
++                    + ": " + heard;
++        }
++        if (!callAiPartialText.isEmpty()) {
++            if (!text.isEmpty()) text += "\n\n";
++            text += getString(R.string.infinyte_ai_call_ai)
++                    + ": " + callAiPartialText;
 +        }
 +        callTranscriptText.setText(text);
 +        if (callScroll != null) {
@@ -49362,14 +49491,75 @@ index 000000000..5535c79bb
 +        }
 +    }
 +
++    private String combinedCallSpeech() {
++        String heard = callHeardText == null ? "" : callHeardText.trim();
++        String partial = callPartialText == null ? ""
++                : callPartialText.trim();
++        if (heard.isEmpty()) return partial;
++        if (partial.isEmpty() || heard.endsWith(partial)) return heard;
++        return heard + " " + partial;
++    }
++
++    private String normalizeCallVocabulary(String text) {
++        if (text == null) return "";
++        String result = text.trim();
++        result = result.replaceAll("(?i)\bskate\s*ware\b", "Sketchware");
++        result = result.replaceAll("(?i)\bskate\s+war\b", "Sketchware");
++        result = result.replaceAll("(?i)\bsketch\s+war\b", "Sketchware");
++        result = result.replaceAll("(?i)\besquete\s*ware\b", "Sketchware");
++        result = result.replaceAll("(?i)\bapp\s*teka\b", "Appteka");
++        result = result.replaceAll("(?i)\bapteka\b", "Appteka");
++        result = result.replaceAll("(?i)\bmono\s+play\b", "MonoPlay");
++        return result.replaceAll("\s+", " ").trim();
++    }
++
++    private void foldCallSegment(String segment) {
++        String clean = normalizeCallVocabulary(segment);
++        if (clean.isEmpty()) return;
++        if (callHeardText.isEmpty()) {
++            callHeardText = clean;
++        } else if (!callHeardText.endsWith(clean)) {
++            callHeardText = callHeardText + " " + clean;
++        }
++        callPartialText = "";
++    }
++
++    private void scheduleCallSend() {
++        callHandler.removeCallbacks(callSendRunnable);
++        if (!combinedCallSpeech().isEmpty()) {
++            callHandler.postDelayed(callSendRunnable, 2800);
++        }
++        updateCallUi();
++    }
++
++    private void scheduleCallRestart(long delayMs) {
++        callHandler.removeCallbacks(callRestartRunnable);
++        callHandler.postDelayed(callRestartRunnable, delayMs);
++    }
++
++    private void submitCallSpeech() {
++        if (!callActive || callState != CALL_LISTENING) return;
++        String text = combinedCallSpeech();
++        if (text.isEmpty()) return;
++        callHandler.removeCallbacks(callSendRunnable);
++        callHandler.removeCallbacks(callRestartRunnable);
++        stopCallListening();
++        handleCallUserSpeech(text);
++    }
++
 +    private void startCallListening() {
 +        if (!callActive || callMuted || isFinishing() || isDestroyed()) return;
 +        if (callState == CALL_THINKING || callState == CALL_SPEAKING
 +                || callState == CALL_DEVELOPING) return;
++        if (callRecognizerActive) return;
 +        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-+            Toast.makeText(this, R.string.infinyte_ai_call_unavailable,
-+                    Toast.LENGTH_LONG).show();
-+            endVoiceCall();
++            appendCallTranscript(false,
++                    getString(R.string.infinyte_ai_call_unavailable));
++            setCallState(CALL_IDLE);
++            if (callRetryButton != null) {
++                callRetryButton.setVisibility(View.VISIBLE);
++            }
++            updateCallUi();
 +            return;
 +        }
 +        if (callRecognizer == null) {
@@ -49377,9 +49567,13 @@ index 000000000..5535c79bb
 +                callRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
 +                callRecognizer.setRecognitionListener(callListener);
 +            } catch (Exception e) {
-+                Toast.makeText(this, R.string.infinyte_ai_call_unavailable,
-+                        Toast.LENGTH_LONG).show();
-+                endVoiceCall();
++                appendCallTranscript(false,
++                        getString(R.string.infinyte_ai_call_unavailable));
++                setCallState(CALL_IDLE);
++                if (callRetryButton != null) {
++                    callRetryButton.setVisibility(View.VISIBLE);
++                }
++                updateCallUi();
 +                return;
 +            }
 +        }
@@ -49391,22 +49585,45 @@ index 000000000..5535c79bb
 +        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
 +        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
 +        intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
++        // Janela generosa: da tempo de comecar a falar sem pressa.
++        // O envio de verdade e controlado pelo prazo proprio de
++        // 2,8s de silencio, renovado a cada parcial/nivel.
 +        intent.putExtra(RecognizerIntent
-+                .EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
++                .EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L);
 +        intent.putExtra(RecognizerIntent
-+                .EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
++                .EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,
++                3000L);
++        intent.putExtra(RecognizerIntent
++                .EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500L);
++        if (Build.VERSION.SDK_INT >= 33) {
++            ArrayList<String> biasing = new ArrayList<>();
++            biasing.add("Sketchware Forge");
++            biasing.add("Appteka Forge");
++            biasing.add("MonoPlay Pro");
++            biasing.add("Forge Bateria");
++            biasing.add("Forge Tempo");
++            biasing.add("Forge Notas");
++            biasing.add("Sketch_Code_Flash");
++            biasing.add("Code_Forge_Pro");
++            biasing.add("Sk_Meta_Premium");
++            intent.putStringArrayListExtra(
++                    "android.speech.extra.BIASING_STRINGS", biasing);
++        }
 +        if (callRetryButton != null) {
 +            callRetryButton.setVisibility(View.GONE);
 +        }
 +        setCallState(CALL_LISTENING);
 +        try {
++            callRecognizerActive = true;
 +            callRecognizer.startListening(intent);
 +        } catch (Exception e) {
++            callRecognizerActive = false;
 +            onCallRecognizerError(SpeechRecognizer.ERROR_CLIENT);
 +        }
 +    }
 +
 +    private void stopCallListening() {
++        callRecognizerActive = false;
 +        if (callRecognizer != null) {
 +            try {
 +                callRecognizer.cancel();
@@ -49423,11 +49640,15 @@ index 000000000..5535c79bb
 +        @Override
 +        public void onBeginningOfSpeech() {
 +            callHardErrorCount = 0;
++            callLastVoiceAt = SystemClock.elapsedRealtime();
 +        }
 +
 +        @Override
 +        public void onRmsChanged(float rmsdB) {
 +            callRmsLevel = Math.max(0f, Math.min(1f, (rmsdB + 2f) / 12f));
++            if (rmsdB > 1.5f && !combinedCallSpeech().isEmpty()) {
++                callLastVoiceAt = SystemClock.elapsedRealtime();
++            }
 +        }
 +
 +        @Override
@@ -49445,23 +49666,32 @@ index 000000000..5535c79bb
 +
 +        @Override
 +        public void onResults(Bundle results) {
++            callRecognizerActive = false;
 +            if (!callActive || callState != CALL_LISTENING) return;
 +            String spoken = firstVoiceResult(results).trim();
-+            callPartialText = "";
-+            if (spoken.isEmpty()) {
++            if (!spoken.isEmpty()) {
++                foldCallSegment(spoken);
++                callHardErrorCount = 0;
++                callLastVoiceAt = SystemClock.elapsedRealtime();
 +                renderCallTranscript();
-+                callHandler.postDelayed(() -> startCallListening(), 400);
-+                return;
++                scheduleCallSend();
 +            }
-+            callHardErrorCount = 0;
-+            handleCallUserSpeech(spoken);
++            // Continua ouvindo: se ele pausou e continuar falando,
++            // a mesma mensagem continua sendo digitada.
++            scheduleCallRestart(450);
 +        }
 +
 +        @Override
 +        public void onPartialResults(Bundle partialResults) {
 +            if (!callActive || callState != CALL_LISTENING) return;
-+            callPartialText = firstVoiceResult(partialResults).trim();
-+            renderCallTranscript();
++            String partial = normalizeCallVocabulary(
++                    firstVoiceResult(partialResults));
++            if (!partial.isEmpty()) {
++                callPartialText = partial;
++                callLastVoiceAt = SystemClock.elapsedRealtime();
++                renderCallTranscript();
++                scheduleCallSend();
++            }
 +        }
 +
 +        @Override
@@ -49470,37 +49700,75 @@ index 000000000..5535c79bb
 +    };
 +
 +    private void onCallRecognizerError(int error) {
++        callRecognizerActive = false;
 +        if (!callActive || callMuted || callState != CALL_LISTENING) return;
 +        if (isFinishing() || isDestroyed()) return;
-+        callPartialText = "";
++        // Nunca apaga o que ele ja falou: parcial vira acumulado.
++        if (!callPartialText.isEmpty()) {
++            foldCallSegment(callPartialText);
++            callLastVoiceAt = SystemClock.elapsedRealtime();
++            scheduleCallSend();
++        }
 +        renderCallTranscript();
 +        switch (error) {
 +            case SpeechRecognizer.ERROR_NO_MATCH:
 +            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
-+                callHandler.postDelayed(() -> startCallListening(), 500);
++                // Silencio nao e erro grave: continua ouvindo sem
++                // desligar, esperando ele falar sem pressa.
++                scheduleCallRestart(600);
 +                break;
 +            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
-+                Toast.makeText(this,
-+                        R.string.infinyte_ai_call_permission_denied,
-+                        Toast.LENGTH_LONG).show();
-+                endVoiceCall();
++                appendCallTranscript(false, getString(
++                        R.string.infinyte_ai_call_permission_denied));
++                setCallState(CALL_IDLE);
++                if (callRetryButton != null) {
++                    callRetryButton.setVisibility(View.VISIBLE);
++                }
++                updateCallUi();
 +                break;
-+            default:
++            case SpeechRecognizer.ERROR_AUDIO:
 +                callHardErrorCount++;
 +                if (callHardErrorCount >= 3) {
-+                    setCallState(CALL_IDLE);
-+                    appendCallTranscript(false,
-+                            getString(R.string.infinyte_ai_call_no_hear));
-+                    if (callRetryButton != null) {
-+                        callRetryButton.setVisibility(View.VISIBLE);
-+                    }
-+                    updateCallUi();
++                    showCallListenProblem(
++                            R.string.infinyte_ai_call_mic_busy);
 +                } else {
-+                    callHandler.postDelayed(() -> startCallListening(),
-+                            800L * callHardErrorCount);
++                    scheduleCallRestart(900L * callHardErrorCount);
++                }
++                break;
++            case SpeechRecognizer.ERROR_NETWORK:
++            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
++            case SpeechRecognizer.ERROR_SERVER:
++                callHardErrorCount++;
++                if (callHardErrorCount >= 3) {
++                    showCallListenProblem(
++                            R.string.infinyte_ai_call_mic_network);
++                } else {
++                    scheduleCallRestart(1200L * callHardErrorCount);
++                }
++                break;
++            default:
++                // Ocupado/cliente: cancela, espera com backoff e
++                // tenta de novo; so desiste apos 5 vezes seguidas.
++                callHardErrorCount++;
++                if (callHardErrorCount >= 5) {
++                    showCallListenProblem(
++                            R.string.infinyte_ai_call_no_hear);
++                } else {
++                    long[] backoff = {600, 1200, 2400, 3600};
++                    scheduleCallRestart(
++                            backoff[Math.min(callHardErrorCount - 1, 3)]);
 +                }
 +                break;
 +        }
++    }
++
++    private void showCallListenProblem(int messageRes) {
++        setCallState(CALL_IDLE);
++        appendCallTranscript(false, getString(messageRes));
++        if (callRetryButton != null) {
++            callRetryButton.setVisibility(View.VISIBLE);
++        }
++        updateCallUi();
 +    }
 +
 +    private String normalizeCallSpeech(String text) {
@@ -49592,12 +49860,12 @@ index 000000000..5535c79bb
 +        // Contexto recente do chat do projeto, enxuto.
 +        int added = 0;
 +        StringBuilder context = new StringBuilder();
-+        for (int i = messages.size() - 1; i >= 0 && added < 6; i--) {
++        for (int i = messages.size() - 1; i >= 0 && added < 3; i--) {
 +            Message message = messages.get(i);
 +            if (message.progress != null || message.text.isEmpty()
 +                    || message.text.contains("<<<FILE:")) continue;
-+            String text = message.text.length() > 400
-+                    ? message.text.substring(0, 400) : message.text;
++            String text = message.text.length() > 200
++                    ? message.text.substring(0, 200) : message.text;
 +            context.insert(0, (message.user ? "User: " : "AI: ")
 +                    + text + "\n");
 +            added++;
@@ -49622,7 +49890,15 @@ index 000000000..5535c79bb
 +        String apiKey = AiProviderStore.loadKey(this, provider);
 +        int turn = ++callTurnSeq;
 +        callThinking = true;
++        callStreamActive = true;
++        callSlowWarned = false;
++        callAiRaw.setLength(0);
++        callAiSpokenChars = 0;
++        callAiPartialText = "";
++        callThinkingStartedAt = SystemClock.elapsedRealtime();
 +        setCallState(CALL_THINKING);
++        callHandler.removeCallbacks(callThinkingRunnable);
++        callHandler.postDelayed(callThinkingRunnable, 500);
 +        executor.execute(() -> {
 +            String reply = null;
 +            String error = null;
@@ -49630,22 +49906,36 @@ index 000000000..5535c79bb
 +                JSONArray apiMessages = new JSONArray();
 +                apiMessages.put(new JSONObject().put("role", "system")
 +                        .put("content", callSystemPrompt()));
-+                int start = Math.max(0, callHistory.size() - 12);
++                int start = Math.max(0, callHistory.size() - 8);
 +                for (int i = start; i < callHistory.size(); i++) {
++                    String content = callHistory.get(i)[1];
++                    if (content.length() > 300) {
++                        content = content.substring(0, 300);
++                    }
 +                    apiMessages.put(new JSONObject()
 +                            .put("role", callHistory.get(i)[0])
-+                            .put("content", callHistory.get(i)[1]));
++                            .put("content", content));
 +                }
 +                String endpoint = AiProviderStore.endpoint(
 +                        AiProviderStore.baseUrl(this, provider),
 +                        "/chat/completions");
 +                try {
 +                    reply = executeChat(provider, endpoint, apiKey, model,
-+                            apiMessages, false, temperatureSafe(model));
++                            apiMessages, true, temperatureSafe(model),
++                            220, "voice",
++                            () -> !callActive || turn != callTurnSeq,
++                            piece -> runOnUiThread(() ->
++                                    onCallStreamPiece(turn, piece)));
 +                } catch (Exception e) {
-+                    if (!canFallback(e)) throw e;
++                    boolean nothingArrived;
++                    synchronized (callAiRaw) {
++                        nothingArrived = callAiRaw.length() == 0;
++                    }
++                    if (!nothingArrived || !canFallback(e)
++                            || turn != callTurnSeq) throw e;
 +                    reply = executeChat(provider, endpoint, apiKey, model,
-+                            apiMessages, false, false);
++                            apiMessages, false, false,
++                            null, null, null, null);
 +                }
 +            } catch (Exception e) {
 +                error = String.valueOf(e.getMessage());
@@ -49656,9 +49946,13 @@ index 000000000..5535c79bb
 +                if (!callActive || turn != callTurnSeq
 +                        || callState == CALL_DEVELOPING) return;
 +                callThinking = false;
++                callStreamActive = false;
++                callHandler.removeCallbacks(callThinkingRunnable);
 +                if (finalError != null || finalReply == null
 +                        || finalReply.trim().isEmpty()) {
-+                    String message = getString(R.string.infinyte_ai_call_error);
++                    callAiPartialText = "";
++                    String message = getString(
++                            R.string.infinyte_ai_call_error);
 +                    appendCallTranscript(false, message);
 +                    speakCall(message);
 +                    return;
@@ -49675,8 +49969,7 @@ index 000000000..5535c79bb
 +                if (fileBlock >= 0) {
 +                    spokenReply = spokenReply.substring(0, fileBlock).trim();
 +                }
-+                spokenReply = spokenReply.replace("**", "")
-+                        .replace("`", "").replace("#", "").trim();
++                spokenReply = cleanCallSpoken(spokenReply);
 +                if (spokenReply.length() > 900) {
 +                    spokenReply = spokenReply.substring(0, 900).trim();
 +                }
@@ -49689,9 +49982,64 @@ index 000000000..5535c79bb
 +                addMessage(false, spokenReply);
 +                callHistory.add(new String[]{"assistant", spokenReply});
 +                updateCallUi();
-+                speakCall(spokenReply);
++                // Fala o que ainda nao foi falado no streaming.
++                String remainder = callAiSpokenChars > 0
++                        && callAiSpokenChars < spokenReply.length()
++                        ? spokenReply.substring(callAiSpokenChars).trim()
++                        : callAiSpokenChars == 0 ? spokenReply : "";
++                if (!remainder.isEmpty()) {
++                    queueCallSpeech(remainder, false);
++                } else if (callSpeechQueue <= 0) {
++                    onCallSpeechDone();
++                }
 +            });
 +        });
++    }
++
++    private String cleanCallSpoken(String text) {
++        return text.replace("**", "").replace("`", "")
++                .replace("#", "").trim();
++    }
++
++    /** Streaming da resposta: legenda digita e TTS fala por frases. */
++    private void onCallStreamPiece(int turn, String piece) {
++        if (!callActive || turn != callTurnSeq || piece == null) return;
++        String speakable;
++        synchronized (callAiRaw) {
++            callAiRaw.append(piece);
++            speakable = callAiRaw.toString();
++        }
++        int marker = speakable.indexOf("[[FORGE_READY]]");
++        if (marker >= 0) speakable = speakable.substring(0, marker);
++        int fileBlock = speakable.indexOf("<<<FILE:");
++        if (fileBlock >= 0) speakable = speakable.substring(0, fileBlock);
++        speakable = cleanCallSpoken(speakable);
++        if (speakable.length() > 900) {
++            speakable = speakable.substring(0, 900);
++        }
++        callAiPartialText = speakable;
++        renderCallTranscript();
++        // Fala frases completas conforme chegam, sem esperar o fim.
++        while (callAiSpokenChars < speakable.length()) {
++            String rest = speakable.substring(callAiSpokenChars);
++            int end = -1;
++            for (int i = 0; i < rest.length(); i++) {
++                char c = rest.charAt(i);
++                if ((c == '.' || c == '!' || c == '?' || c == '\n')
++                        && i >= 11) {
++                    end = i;
++                    break;
++                }
++            }
++            if (end < 0) break;
++            String sentence = rest.substring(0, end + 1).trim();
++            callAiSpokenChars += end + 1;
++            while (callAiSpokenChars < speakable.length()
++                    && speakable.charAt(callAiSpokenChars) == ' ') {
++                callAiSpokenChars++;
++            }
++            if (!sentence.isEmpty()) queueCallSpeech(sentence, false);
++        }
 +    }
 +
 +    private void speakCall(String text) {
@@ -49710,33 +50058,101 @@ index 000000000..5535c79bb
 +            }, 2500);
 +            return;
 +        }
-+        speakCallNow(text);
++        queueCallSpeech(text, true);
 +    }
 +
 +    private void speakCallNow(String text) {
++        queueCallSpeech(text, true);
++    }
++
++    private void queueCallSpeech(String text, boolean flush) {
++        if (!callActive || text == null || text.trim().isEmpty()) return;
++        if (callTts == null || !callTtsReady) {
++            if (!callStreamActive && callSpeechQueue <= 0) {
++                callHandler.postDelayed(() -> {
++                    if (callActive && !callStreamActive
++                            && callSpeechQueue <= 0
++                            && callState == CALL_SPEAKING) {
++                        onCallSpeechDone();
++                    }
++                }, 600);
++            }
++            return;
++        }
++        setCallState(CALL_SPEAKING);
 +        try {
-+            Bundle params = new Bundle();
-+            int result = callTts.speak(text, TextToSpeech.QUEUE_FLUSH,
-+                    params, "forge_call_" + SystemClock.elapsedRealtime());
-+            if (result == TextToSpeech.ERROR) onCallSpeechDone();
++            if (flush) callSpeechQueue = 0;
++            callSpeechQueue++;
++            String utteranceId = "forge_call_" + (++callUtteranceSeq);
++            int result = callTts.speak(text.trim(),
++                    flush ? TextToSpeech.QUEUE_FLUSH
++                            : TextToSpeech.QUEUE_ADD,
++                    new Bundle(), utteranceId);
++            if (result == TextToSpeech.ERROR) {
++                callSpeechQueue = Math.max(0, callSpeechQueue - 1);
++                if (callSpeechQueue <= 0 && !callStreamActive) {
++                    onCallSpeechDone();
++                }
++                return;
++            }
++            startCallBargeMonitor();
 +        } catch (Exception e) {
++            callSpeechQueue = Math.max(0, callSpeechQueue - 1);
++            if (callSpeechQueue <= 0 && !callStreamActive) {
++                onCallSpeechDone();
++            }
++        }
++    }
++
++    private void speakCallNotice(String text) {
++        if (callTts == null || !callTtsReady) return;
++        try {
++            callTts.speak(text, TextToSpeech.QUEUE_ADD, new Bundle(),
++                    "forge_call_notice_" + (++callUtteranceSeq));
++        } catch (Exception ignored) {
++        }
++    }
++
++    private void onCallUtteranceDone(String utteranceId) {
++        if (utteranceId != null
++                && (utteranceId.startsWith("forge_call_notice")
++                || utteranceId.equals("forge_call_accept"))) {
++            return;
++        }
++        callSpeechQueue = Math.max(0, callSpeechQueue - 1);
++        if (callSpeechQueue <= 0 && !callStreamActive) {
 +            onCallSpeechDone();
 +        }
 +    }
 +
 +    private void onCallSpeechDone() {
-+        if (!callActive || callState != CALL_SPEAKING) return;
++        if (!callActive) return;
++        if (callState != CALL_SPEAKING && callState != CALL_THINKING) return;
 +        callPendingSpeech = "";
++        callSpeechQueue = 0;
++        stopCallBargeMonitor();
 +        if (callMuted) {
 +            setCallState(CALL_LISTENING);
 +            updateCallUi();
 +            return;
 +        }
++        // Microfone volta a ouvir sozinho.
 +        setCallState(CALL_IDLE);
 +        startCallListening();
 +    }
 +
 +    private void interruptCallSpeech() {
++        if (callState == CALL_THINKING && !callStreamActive) return;
++        if (callState != CALL_SPEAKING && callState != CALL_THINKING) return;
++        // Interromper vale para pensando e falando: cancela o
++        // pedido, cala a IA e volta a escutar ele.
++        callTurnSeq++;
++        callThinking = false;
++        callStreamActive = false;
++        callHandler.removeCallbacks(callThinkingRunnable);
++        HttpURLConnection connection = activeConnection;
++        if (connection != null) connection.disconnect();
++        stopCallBargeMonitor();
 +        if (callTts != null) {
 +            try {
 +                callTts.stop();
@@ -49744,30 +50160,150 @@ index 000000000..5535c79bb
 +            }
 +        }
 +        callPendingSpeech = "";
-+        if (callState == CALL_SPEAKING) {
-+            if (callMuted) {
-+                setCallState(CALL_LISTENING);
-+                updateCallUi();
-+            } else {
-+                setCallState(CALL_IDLE);
-+                startCallListening();
++        callSpeechQueue = 0;
++        callAiPartialText = "";
++        renderCallTranscript();
++        if (callMuted) {
++            setCallState(CALL_LISTENING);
++            updateCallUi();
++        } else {
++            setCallState(CALL_IDLE);
++            startCallListening();
++        }
++    }
++
++    // Barge-in: ele comeca a falar enquanto a IA fala e ela para
++    // na hora para escutar, sem botao. Monitor de nivel com limiar
++    // acima do eco esperado do TTS para a IA nao se interromper.
++    private void startCallBargeMonitor() {
++        if (!callActive || callMuted || callBargeRunning) return;
++        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
++                != PackageManager.PERMISSION_GRANTED) return;
++        callBargeRunning = true;
++        callBargeThread = new Thread(() -> {
++            AudioRecord recorder = null;
++            AcousticEchoCanceler echoCanceler = null;
++            try {
++                int sampleRate = 16000;
++                int minBuffer = AudioRecord.getMinBufferSize(sampleRate,
++                        AudioFormat.CHANNEL_IN_MONO,
++                        AudioFormat.ENCODING_PCM_16BIT);
++                if (minBuffer <= 0) return;
++                recorder = new AudioRecord(
++                        MediaRecorder.AudioSource.VOICE_COMMUNICATION,
++                        sampleRate, AudioFormat.CHANNEL_IN_MONO,
++                        AudioFormat.ENCODING_PCM_16BIT,
++                        Math.max(minBuffer, sampleRate));
++                if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
++                    return;
++                }
++                callBargeRecorder = recorder;
++                try {
++                    if (AcousticEchoCanceler.isAvailable()) {
++                        echoCanceler = AcousticEchoCanceler.create(
++                                recorder.getAudioSessionId());
++                        if (echoCanceler != null) {
++                            echoCanceler.setEnabled(true);
++                        }
++                    }
++                } catch (Exception ignored) {
++                }
++                recorder.startRecording();
++                short[] buffer = new short[1600];
++                long startedAt = SystemClock.elapsedRealtime();
++                double baseline = -60;
++                long loudSince = 0;
++                while (callBargeRunning && callActive
++                        && callState == CALL_SPEAKING) {
++                    int read = recorder.read(buffer, 0, buffer.length);
++                    if (read <= 0) continue;
++                    double sum = 0;
++                    for (int i = 0; i < read; i++) {
++                        double sample = buffer[i] / 32768.0;
++                        sum += sample * sample;
++                    }
++                    double rms = Math.sqrt(sum / read);
++                    double db = rms > 0 ? 20 * Math.log10(rms) : -90;
++                    callRmsLevel = (float) Math.max(0,
++                            Math.min(1, (db + 50) / 40));
++                    long elapsed = SystemClock.elapsedRealtime() - startedAt;
++                    if (elapsed < 900) {
++                        baseline = Math.max(baseline, db);
++                        continue;
++                    }
++                    double threshold = Math.max(-23, baseline + 10);
++                    if (db > threshold) {
++                        if (loudSince == 0) {
++                            loudSince = SystemClock.elapsedRealtime();
++                        } else if (SystemClock.elapsedRealtime()
++                                - loudSince >= 350) {
++                            callHandler.post(this::bargeInCall);
++                            break;
++                        }
++                    } else {
++                        loudSince = 0;
++                    }
++                }
++            } catch (Exception ignored) {
++            } finally {
++                callBargeRunning = false;
++                callBargeRecorder = null;
++                if (echoCanceler != null) {
++                    try {
++                        echoCanceler.release();
++                    } catch (Exception ignored) {
++                    }
++                }
++                if (recorder != null) {
++                    try {
++                        recorder.stop();
++                    } catch (Exception ignored) {
++                    }
++                    try {
++                        recorder.release();
++                    } catch (Exception ignored) {
++                    }
++                }
++            }
++        }, "forge-call-barge");
++        callBargeThread.setDaemon(true);
++        callBargeThread.start();
++    }
++
++    private void stopCallBargeMonitor() {
++        callBargeRunning = false;
++        AudioRecord recorder = callBargeRecorder;
++        if (recorder != null) {
++            try {
++                recorder.stop();
++            } catch (Exception ignored) {
 +            }
 +        }
++    }
++
++    private void bargeInCall() {
++        if (!callActive || callState != CALL_SPEAKING || callMuted) return;
++        interruptCallSpeech();
 +    }
 +
 +    private void toggleCallMute() {
 +        callMuted = !callMuted;
 +        if (callMuted) {
++            callHandler.removeCallbacks(callSendRunnable);
++            callHandler.removeCallbacks(callRestartRunnable);
 +            stopCallListening();
-+            callPartialText = "";
++            stopCallBargeMonitor();
 +            renderCallTranscript();
 +        }
 +        updateCallUi();
 +        if (!callMuted && callState == CALL_LISTENING) {
 +            setCallState(CALL_IDLE);
 +            startCallListening();
++            scheduleCallSend();
 +        } else if (!callMuted && callState == CALL_IDLE) {
 +            startCallListening();
++        } else if (!callMuted && callState == CALL_SPEAKING) {
++            startCallBargeMonitor();
 +        }
 +    }
 +
@@ -49809,6 +50345,12 @@ index 000000000..5535c79bb
 +        String accepted = getString(R.string.infinyte_ai_call_accepted);
 +        appendCallTranscript(false, accepted);
 +        stopCallListening();
++        stopCallBargeMonitor();
++        callHandler.removeCallbacks(callSendRunnable);
++        callHandler.removeCallbacks(callRestartRunnable);
++        callHandler.removeCallbacks(callThinkingRunnable);
++        callStreamActive = false;
++        callSpeechQueue = 0;
 +        if (callTts != null && callTtsReady) {
 +            try {
 +                callTts.speak(accepted, TextToSpeech.QUEUE_FLUSH,
@@ -50030,15 +50572,36 @@ index 000000000..5535c79bb
 +        return apiMessages;
 +    }
 +
++    private interface ChatDeltaListener {
++        void onDelta(String piece);
++    }
++
++    private interface ChatCancelCheck {
++        boolean isCanceled();
++    }
++
 +    private String executeChat(AiProviderStore.Provider provider, String endpoint,
 +                               String apiKey, String model,
 +                               JSONArray apiMessages, boolean stream,
 +                               boolean temperature) throws Exception {
++        return executeChat(provider, endpoint, apiKey, model, apiMessages,
++                stream, temperature, null, null, null, null);
++    }
++
++    private String executeChat(AiProviderStore.Provider provider, String endpoint,
++                               String apiKey, String model,
++                               JSONArray apiMessages, boolean stream,
++                               boolean temperature, Integer maxTokens,
++                               String forgeKind, ChatCancelCheck cancelCheck,
++                               ChatDeltaListener deltaListener)
++            throws Exception {
 +        JSONObject body = new JSONObject()
 +                .put("model", model)
 +                .put("messages", apiMessages);
 +        if (stream) body.put("stream", true);
 +        if (temperature) body.put("temperature", 0.2);
++        if (maxTokens != null) body.put("max_tokens", maxTokens);
++        if (forgeKind != null) body.put("forge_kind", forgeKind);
 +
 +        HttpURLConnection connection =
 +                (HttpURLConnection) new URL(endpoint).openConnection();
@@ -50067,7 +50630,8 @@ index 000000000..5535c79bb
 +                        "HTTP " + code + ": " + shorten(response, 300));
 +            }
 +            String content = stream
-+                    ? readStreamedContent(connection, startedAt)
++                    ? readStreamedContent(connection, startedAt,
++                            cancelCheck, deltaListener)
 +                    : readPlainContent(connection);
 +            if (content.trim().isEmpty()) {
 +                throw new ApiException(code, "HTTP " + code + ": empty reply");
@@ -50104,14 +50668,18 @@ index 000000000..5535c79bb
 +     * ignorado: só o conteúdo final entra no chat.
 +     */
 +    private String readStreamedContent(HttpURLConnection connection,
-+                                       long startedAt) throws Exception {
++                                       long startedAt,
++                                       ChatCancelCheck cancelCheck,
++                                       ChatDeltaListener deltaListener)
++            throws Exception {
 +        StringBuilder content = new StringBuilder();
 +        StringBuilder plainJson = null;
 +        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
 +                connection.getInputStream(), StandardCharsets.UTF_8))) {
 +            String line;
 +            while ((line = reader.readLine()) != null) {
-+                if (generationCanceled) {
++                if (generationCanceled
++                        || (cancelCheck != null && cancelCheck.isCanceled())) {
 +                    throw new Exception(
 +                            getString(R.string.infinyte_ai_generation_stopped));
 +                }
@@ -50136,8 +50704,12 @@ index 000000000..5535c79bb
 +                String piece = streamDelta(data);
 +                if (!piece.isEmpty()) {
 +                    content.append(piece);
-+                    streamedCharsReceived = content.length();
-+                    reportStreamProgress(content);
++                    if (deltaListener != null) {
++                        deltaListener.onDelta(piece);
++                    } else {
++                        streamedCharsReceived = content.length();
++                        reportStreamProgress(content);
++                    }
 +                }
 +            }
 +        }
@@ -69496,10 +70068,10 @@ index 000000000..7307d2c74
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/layout_ai_voice_call.xml b/app/src/main/res/layout/layout_ai_voice_call.xml
 new file mode 100644
-index 000000000..f979f07f7
+index 000000000..62135625f
 --- /dev/null
 +++ b/app/src/main/res/layout/layout_ai_voice_call.xml
-@@ -0,0 +1,195 @@
+@@ -0,0 +1,214 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!-- Chamada de voz com a IA: conversa natural primeiro, criar so
 +     depois do aceite. Visual Forge: fundo claro, card branco,
@@ -69654,6 +70226,25 @@ index 000000000..f979f07f7
 +            app:iconTint="#E65100"
 +            app:strokeColor="?attr/colorPrimary"
 +            app:strokeWidth="1dp" />
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/ai_call_send"
++            android:layout_width="60dp"
++            android:layout_height="60dp"
++            android:layout_marginStart="20dp"
++            android:contentDescription="@string/infinyte_ai_call_send"
++            android:insetLeft="0dp"
++            android:insetTop="0dp"
++            android:insetRight="0dp"
++            android:insetBottom="0dp"
++            android:visibility="gone"
++            app:backgroundTint="#FB8C00"
++            app:cornerRadius="30dp"
++            app:icon="@drawable/ic_mtrl_send"
++            app:iconGravity="textStart"
++            app:iconPadding="0dp"
++            app:iconSize="26dp"
++            app:iconTint="@android:color/white" />
 +
 +        <com.google.android.material.button.MaterialButton
 +            android:id="@+id/ai_call_interrupt"
@@ -77545,10 +78136,10 @@ index 468f29289..c5e5b1094 100644
          <item name="android:windowLightNavigationBar">true</item>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 000000000..aff097edd
+index 000000000..2ce1250f5
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4217 @@
+@@ -0,0 +1,4222 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -81158,8 +81749,8 @@ index 000000000..aff097edd
 +    <string name="infinyte_ai_call_start">Chamada de voz com a IA</string>
 +    <string name="infinyte_ai_call_title">Chamada de voz</string>
 +    <string name="infinyte_ai_call_connecting">Conectando...</string>
-+    <string name="infinyte_ai_call_listening">Ouvindo... pode falar</string>
-+    <string name="infinyte_ai_call_thinking">Pensando...</string>
++    <string name="infinyte_ai_call_listening">Ouvindo... pode falar sem pressa</string>
++    <string name="infinyte_ai_call_thinking">Raciocinando...</string>
 +    <string name="infinyte_ai_call_speaking">Falando...</string>
 +    <string name="infinyte_ai_call_muted">Microfone mudo</string>
 +    <string name="infinyte_ai_call_developing">Criando no chat...</string>
@@ -81182,6 +81773,11 @@ index 000000000..aff097edd
 +    <string name="infinyte_ai_call_accepted">Perfeito, vou criar agora. Acompanha o progresso no chat.</string>
 +    <string name="infinyte_ai_call_accept_bubble">Sim, pode criar (chamada de voz)</string>
 +    <string name="infinyte_ai_call_no_hear">Não ouvi direito. Fala perto do celular e tenta de novo.</string>
++    <string name="infinyte_ai_call_reasoning">Raciocinando... %1$ds</string>
++    <string name="infinyte_ai_call_send">Enviar o que eu falei</string>
++    <string name="infinyte_ai_call_slow">Tô pensando, já te respondo.</string>
++    <string name="infinyte_ai_call_mic_busy">Não consegui usar o microfone. Outro aplicativo pode estar usando ele; fecha ele e toca em Ouvir de novo.</string>
++    <string name="infinyte_ai_call_mic_network">O reconhecimento de voz perdeu a conexão. Confere a internet e toca em Ouvir de novo.</string>
 +    <string name="infinyte_ai_models_empty_off">Este provedor está OFF. Conecte na aba Configuração (cole sua chave de API e teste a conexão) e os modelos da API vão aparecer aqui.</string>
 +    <string name="infinyte_ai_models_empty_on">Nenhum modelo ainda. Teste a conexão de novo na aba Configuração para carregar os modelos da API.</string>
 +    <string name="infinyte_ai_import_provider">Importar provedor</string>
@@ -82165,7 +82761,7 @@ index 4044a2d12..0ace16245 100644
 +    <color name="md_theme_dark_outline_variant">#ff2e333e</color>
      <color name="md_theme_dark_scrim">#ff000000</color>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a14..8b503986e 100644
+index 8d0ca8a14..0d0b84951 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,3 +1,4 @@
@@ -82196,7 +82792,7 @@ index 8d0ca8a14..8b503986e 100644
 -    <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
 +    <string name="link_github_commits_url" formatted="false"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2290,2 +2292,1941 @@ Please try again later"</string>
+@@ -2290,2 +2292,1946 @@ Please try again later"</string>
  
 +    <string name="infinyte_search_projects">Search for projects...</string>
 +    <string name="infinyte_new_project">New project</string>
@@ -83530,8 +84126,8 @@ index 8d0ca8a14..8b503986e 100644
 +    <string name="infinyte_ai_call_start">Voice call with the AI</string>
 +    <string name="infinyte_ai_call_title">Voice call</string>
 +    <string name="infinyte_ai_call_connecting">Connecting...</string>
-+    <string name="infinyte_ai_call_listening">Listening... speak now</string>
-+    <string name="infinyte_ai_call_thinking">Thinking...</string>
++    <string name="infinyte_ai_call_listening">Listening... take your time</string>
++    <string name="infinyte_ai_call_thinking">Reasoning...</string>
 +    <string name="infinyte_ai_call_speaking">Speaking...</string>
 +    <string name="infinyte_ai_call_muted">Microphone muted</string>
 +    <string name="infinyte_ai_call_developing">Creating in the chat...</string>
@@ -83554,6 +84150,11 @@ index 8d0ca8a14..8b503986e 100644
 +    <string name="infinyte_ai_call_accepted">Perfect, I will create it now. Follow the progress in the chat.</string>
 +    <string name="infinyte_ai_call_accept_bubble">Yes, create it (voice call)</string>
 +    <string name="infinyte_ai_call_no_hear">I did not hear that. Speak close to the phone and try again.</string>
++    <string name="infinyte_ai_call_reasoning">Reasoning... %1$ds</string>
++    <string name="infinyte_ai_call_send">Send what I said</string>
++    <string name="infinyte_ai_call_slow">I am thinking, I will answer you in a moment.</string>
++    <string name="infinyte_ai_call_mic_busy">I could not use the microphone. Another app may be using it; close it and tap Listen again.</string>
++    <string name="infinyte_ai_call_mic_network">Voice recognition lost its connection. Check the internet and tap Listen again.</string>
 +    <string name="infinyte_ai_models_empty_off">This provider is OFF. Connect it in the Configuration tab (paste your API key and test the connection) and the models from the API will appear here.</string>
 +    <string name="infinyte_ai_models_empty_on">No models yet. Test the connection again in the Configuration tab to load the models from the API.</string>
 +    <string name="infinyte_ai_import_provider">Import provider</string>
