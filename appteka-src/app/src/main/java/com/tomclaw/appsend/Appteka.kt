@@ -11,6 +11,8 @@ import com.tomclaw.appsend.util.ApkIconLoader
 import com.tomclaw.appsend.util.AppIconLoader
 import com.tomclaw.appsend.util.EdgeToEdgeActivityCallback
 import com.tomclaw.appsend.util.ErrorDetector
+import com.tomclaw.appsend.util.ForgeScale
+import com.tomclaw.appsend.util.ForgeScaleCallback
 import com.tomclaw.appsend.util.SvgDecoder
 import com.tomclaw.appsend.util.ThemeManager
 import com.tomclaw.imageloader.SimpleImageLoader.initImageLoader
@@ -36,8 +38,15 @@ class Appteka : Application() {
     lateinit var themeManager: ThemeManager
         private set
 
+    override fun attachBaseContext(base: Context) {
+        // Keep the whole app at a normal visual scale even when the
+        // phone's font / display size is turned way up (see ForgeScale).
+        super.attachBaseContext(ForgeScale.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
+        registerActivityLifecycleCallbacks(ForgeScaleCallback())
         initRxErrorHandler()
         themeManager = ThemeManager(this)
         themeManager.init()
