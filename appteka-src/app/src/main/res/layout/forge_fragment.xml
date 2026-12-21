@@ -71,7 +71,7 @@
                 android:includeFontPadding="false"
                 android:text="@string/forge_create_title"
                 android:textColor="@android:color/white"
-                android:textSize="26sp"
+                android:textSize="21sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -118,7 +118,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/store_featured_title"
                     android:textColor="?attr/colorOnSurface"
-                    android:textSize="24sp"
+                    android:textSize="20sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
@@ -194,7 +194,7 @@
                     android:id="@+id/forge_ide_version_value"
                     android:text="@string/forge_ide_version"
                     android:textColor="?attr/colorOnSurface"
-                    android:textSize="17sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -225,7 +225,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/forge_stat_platform_value"
                     android:textColor="?attr/colorOnSurface"
-                    android:textSize="17sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -256,7 +256,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/forge_stat_source_value"
                     android:textColor="?attr/colorOnSurface"
-                    android:textSize="17sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -287,7 +287,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/forge_stat_price_value"
                     android:textColor="@color/forge_orange"
-                    android:textSize="17sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -323,7 +323,7 @@
             android:insetBottom="0dp"
             android:text="@string/forge_download_now"
             android:textAllCaps="false"
-            android:textSize="17sp"
+            android:textSize="15sp"
             app:backgroundTint="@color/forge_orange"
             app:cornerRadius="28dp"
             app:icon="@drawable/ic_download"
@@ -354,7 +354,7 @@
             android:paddingEnd="16dp"
             android:text="@string/forge_screenshots_title"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="22sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <HorizontalScrollView
@@ -384,7 +384,7 @@
             android:paddingEnd="16dp"
             android:text="@string/forge_about_title"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="22sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView
@@ -408,7 +408,7 @@
             android:paddingEnd="16dp"
             android:text="@string/forge_features_title"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="22sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <com.google.android.material.chip.ChipGroup
@@ -496,7 +496,7 @@
             android:paddingEnd="16dp"
             android:text="@string/forge_whats_new_title"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="22sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -540,7 +540,7 @@
             android:paddingEnd="16dp"
             android:text="@string/store_forge_made"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="22sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView

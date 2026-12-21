@@ -25,7 +25,7 @@
             android:fontFamily="sans-serif-black"
             android:text="@string/developer_reply_title"
             android:textColor="?attr/text_primary_color"
-            android:textSize="17sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:layout_width="wrap_content"

@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:textColor="?text_primary_color"
-            android:textSize="22sp"
+            android:textSize="18sp"
             tools:text="1 426" />
 
         <TextView
@@ -64,7 +64,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:textColor="?text_primary_color"
-            android:textSize="22sp"
+            android:textSize="18sp"
             tools:text="14" />
 
         <TextView
@@ -95,7 +95,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:textColor="?text_primary_color"
-            android:textSize="22sp"
+            android:textSize="18sp"
             tools:text="145" />
 
         <TextView

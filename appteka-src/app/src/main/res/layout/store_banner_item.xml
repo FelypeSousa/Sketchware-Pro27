@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingTop="10dp">
+    android:paddingTop="6dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -17,17 +17,19 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:text="@string/store_best_recent"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="22sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/store_best_see_all"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
@@ -36,7 +38,7 @@
             android:paddingEnd="4dp"
             android:text="@string/store_see_all"
             android:textColor="@color/forge_orange"
-            android:textSize="15sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -45,7 +47,7 @@
         android:layout_height="wrap_content"
         android:clipToPadding="false"
         android:paddingStart="16dp"
-        android:paddingTop="12dp"
+        android:paddingTop="8dp"
         android:paddingEnd="16dp"
         android:scrollbars="none">
 
@@ -69,11 +71,11 @@
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:paddingStart="16dp"
-            android:paddingTop="20dp"
+            android:paddingTop="14dp"
             android:paddingEnd="16dp"
             android:text="@string/store_forge_made"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="22sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <HorizontalScrollView
@@ -82,7 +84,7 @@
             android:layout_height="wrap_content"
             android:clipToPadding="false"
             android:paddingStart="16dp"
-            android:paddingTop="12dp"
+            android:paddingTop="8dp"
             android:paddingEnd="16dp"
             android:scrollbars="none"
             android:visibility="gone">
@@ -103,7 +105,7 @@
             android:paddingEnd="16dp"
             android:text="@string/store_forge_empty"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="15sp"
+            android:textSize="13sp"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -113,7 +115,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="20dp"
+        android:paddingTop="14dp"
         android:paddingEnd="16dp"
         android:paddingBottom="4dp">
 
@@ -121,17 +123,19 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:text="@string/store_trending"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="22sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/store_see_all"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
@@ -140,7 +144,7 @@
             android:paddingEnd="4dp"
             android:text="@string/store_see_all"
             android:textColor="@color/forge_orange"
-            android:textSize="15sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

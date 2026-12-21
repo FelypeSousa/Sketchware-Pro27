@@ -20,7 +20,7 @@
         android:paddingTop="4dp"
         android:textAllCaps="true"
         android:textColor="?text_primary_color"
-        android:textSize="48sp"
+        android:textSize="36sp"
         tools:text="4.7" />
 
     <RelativeLayout

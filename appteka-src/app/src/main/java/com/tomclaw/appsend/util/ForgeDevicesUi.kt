@@ -89,7 +89,7 @@ object ForgeDevicesUi {
         })
         content.addView(TextView(activity).apply {
             setText(R.string.devices_sheet_title)
-            textSize = 24f
+            textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(palette.text)
         })
@@ -351,7 +351,7 @@ object ForgeDevicesUi {
         // Phone glyph tile, like the mockup.
         card.addView(TextView(activity).apply {
             text = "▯"
-            textSize = 26f
+            textSize = 20f
             setTextColor(palette.orange)
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {

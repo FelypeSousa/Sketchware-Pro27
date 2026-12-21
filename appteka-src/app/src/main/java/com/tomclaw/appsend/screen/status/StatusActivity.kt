@@ -92,7 +92,7 @@ class StatusActivity : AppCompatActivity() {
         }
         titles.addView(TextView(this).apply {
             setText(R.string.status_title)
-            textSize = 26f
+            textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(StatusUi.text(this@StatusActivity))
         })
@@ -364,7 +364,7 @@ class StatusActivity : AppCompatActivity() {
         }
         header.addView(TextView(this).apply {
             text = post.authorName.trim().take(1).uppercase().ifBlank { "?" }
-            textSize = 18f
+            textSize = 16f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(StatusUi.text(this@StatusActivity))
             gravity = Gravity.CENTER
@@ -415,7 +415,7 @@ class StatusActivity : AppCompatActivity() {
         if (post.kind == "text" && post.text.isNotBlank()) {
             card.addView(TextView(this).apply {
                 text = post.text
-                textSize = 24f
+                textSize = 20f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(Color.WHITE)
                 gravity = Gravity.CENTER

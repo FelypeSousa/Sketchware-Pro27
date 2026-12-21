@@ -72,7 +72,7 @@
                     android:layout_gravity="start|center_vertical"
                     android:singleLine="true"
                     android:textColor="?text_primary_color"
-                    android:textSize="17sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     tools:text="@string/topic_common_qna_title" />
 

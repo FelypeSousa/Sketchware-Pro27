@@ -62,7 +62,7 @@ class StatusCommentsActivity : AppCompatActivity() {
         })
         topBar.addView(TextView(this).apply {
             setText(R.string.status_comments)
-            textSize = 24f
+            textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(StatusUi.text(this@StatusCommentsActivity))
         })
@@ -123,7 +123,7 @@ class StatusCommentsActivity : AppCompatActivity() {
         bottom.addView(input)
         bottom.addView(TextView(this).apply {
             text = "➤"
-            textSize = 19f
+            textSize = 16f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {

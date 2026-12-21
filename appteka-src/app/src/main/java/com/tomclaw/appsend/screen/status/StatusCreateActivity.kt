@@ -87,7 +87,7 @@ class StatusCreateActivity : AppCompatActivity() {
         }
         titles.addView(TextView(this).apply {
             setText(R.string.status_new_title)
-            textSize = 30f
+            textSize = 22f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(StatusUi.text(this@StatusCreateActivity))
         })
@@ -232,7 +232,7 @@ class StatusCreateActivity : AppCompatActivity() {
         })
         card.addView(TextView(this).apply {
             setText(titleRes)
-            textSize = 26f
+            textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(StatusUi.text(this@StatusCreateActivity))
             setPadding(0, dp(18), 0, 0)

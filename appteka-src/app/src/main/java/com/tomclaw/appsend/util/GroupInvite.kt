@@ -76,7 +76,7 @@ object GroupInvite {
         })
         root.addView(TextView(activity).apply {
             setText(R.string.group_invite_title)
-            textSize = 22f
+            textSize = 19f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(text)
             gravity = Gravity.CENTER

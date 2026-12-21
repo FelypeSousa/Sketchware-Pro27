@@ -44,7 +44,7 @@
                     android:paddingEnd="6dp"
                     android:text="@string/discuss_app"
                     android:textColor="?text_primary_color"
-                    android:textSize="18sp" />
+                    android:textSize="16sp" />
 
                 <TextView
                     android:id="@+id/msg_count"

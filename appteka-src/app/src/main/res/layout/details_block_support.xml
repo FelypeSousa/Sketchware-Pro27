@@ -16,7 +16,7 @@
         android:paddingBottom="8dp"
         android:text="@string/support_title"
         android:textColor="?attr/text_primary_color"
-        android:textSize="20sp" />
+        android:textSize="17sp" />
 
     <LinearLayout
         android:id="@+id/support_email_row"

@@ -17,15 +17,15 @@
 
         <androidx.cardview.widget.CardView
             android:id="@+id/icon_back"
-            android:layout_width="88dp"
-            android:layout_height="88dp"
-            app:cardCornerRadius="22dp"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            app:cardCornerRadius="18dp"
             app:cardElevation="3dp">
 
             <ImageView
                 android:id="@+id/app_icon"
-                android:layout_width="88dp"
-                android:layout_height="88dp"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
                 android:layout_gravity="center_vertical"
                 android:contentDescription="@string/app_icon"
                 android:scaleType="centerCrop"
@@ -36,12 +36,12 @@
         <com.google.android.material.progressindicator.CircularProgressIndicator
             android:id="@+id/progress_bar"
             style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
-            android:layout_width="96dp"
-            android:layout_height="96dp"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
             android:layout_gravity="center"
             android:max="100"
             android:progress="0"
-            app:indicatorSize="80dp"
+            app:indicatorSize="64dp"
             tools:progress="60" />
 
     </FrameLayout>
@@ -66,7 +66,7 @@
             android:includeFontPadding="false"
             android:maxLines="2"
             android:textColor="?text_primary_color"
-            android:textSize="26sp"
+            android:textSize="20sp"
             android:textStyle="bold"
             tools:text="Sample Application Name" />
 

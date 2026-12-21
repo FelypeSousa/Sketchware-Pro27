@@ -17,7 +17,7 @@
         android:paddingBottom="13dp"
         android:text="@string/whats_new"
         android:textColor="?text_primary_color"
-        android:textSize="20sp" />
+        android:textSize="17sp" />
 
     <TextView
         android:id="@+id/whats_new"

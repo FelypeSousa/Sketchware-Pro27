@@ -62,7 +62,7 @@
                 android:padding="2dp"
                 android:singleLine="false"
                 android:textColor="?text_primary_color"
-                android:textSize="24sp"
+                android:textSize="20sp"
                 app:drawableTint="?android:textColorPrimary"
                 tools:text="Zibuhoker" />
 

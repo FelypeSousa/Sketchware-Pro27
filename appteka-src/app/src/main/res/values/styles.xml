@@ -252,8 +252,26 @@
         <item name="colorControlHighlight">#26F96D00</item>
         <item name="android:listDivider">?attr/divider_color</item>
         <item name="android:dividerHeight">1dp</item>
-        <item name="listPreferredItemHeight">56dp</item>
-        <item name="dropdownListPreferredItemHeight">52dp</item>
+        <item name="listPreferredItemHeight">52dp</item>
+        <item name="dropdownListPreferredItemHeight">48dp</item>
+        <!-- Compact type scale (test.34): normal store sizes on large-font
+             phones (Xiaomi Redmi etc.) across every screen/dialog/sheet. -->
+        <item name="textAppearanceDisplayLarge">@style/ForgeType.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/ForgeType.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/ForgeType.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/ForgeType.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/ForgeType.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/ForgeType.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/ForgeType.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/ForgeType.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/ForgeType.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/ForgeType.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/ForgeType.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/ForgeType.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/ForgeType.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/ForgeType.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/ForgeType.LabelSmall</item>
+
 
     </style>
 
@@ -357,7 +375,7 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:padding">2dp</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">15sp</item>
         <item name="android:layout_gravity">left|center_vertical</item>
         <item name="android:singleLine">false</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
@@ -558,7 +576,7 @@
     </style>
 
     <style name="ForgeChip" parent="@style/Widget.Material3.Chip.Assist">
-        <item name="chipMinHeight">48dp</item>
+        <item name="chipMinHeight">38dp</item>
         <item name="chipBackgroundColor">@color/forge_chip_background</item>
         <item name="chipStrokeColor">@color/forge_chip_stroke</item>
         <item name="chipStrokeWidth">1dp</item>
@@ -690,4 +708,20 @@
         <item name="android:background">?attr/colorSurfaceContainer</item>
     </style>
 
+
+    <style name="ForgeType.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge"><item name="android:textSize">40sp</item></style>
+    <style name="ForgeType.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium"><item name="android:textSize">34sp</item></style>
+    <style name="ForgeType.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall"><item name="android:textSize">28sp</item></style>
+    <style name="ForgeType.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge"><item name="android:textSize">26sp</item></style>
+    <style name="ForgeType.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium"><item name="android:textSize">23sp</item></style>
+    <style name="ForgeType.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall"><item name="android:textSize">20sp</item></style>
+    <style name="ForgeType.TitleLarge" parent="TextAppearance.Material3.TitleLarge"><item name="android:textSize">19sp</item></style>
+    <style name="ForgeType.TitleMedium" parent="TextAppearance.Material3.TitleMedium"><item name="android:textSize">15sp</item></style>
+    <style name="ForgeType.TitleSmall" parent="TextAppearance.Material3.TitleSmall"><item name="android:textSize">13sp</item></style>
+    <style name="ForgeType.BodyLarge" parent="TextAppearance.Material3.BodyLarge"><item name="android:textSize">15sp</item></style>
+    <style name="ForgeType.BodyMedium" parent="TextAppearance.Material3.BodyMedium"><item name="android:textSize">13sp</item></style>
+    <style name="ForgeType.BodySmall" parent="TextAppearance.Material3.BodySmall"><item name="android:textSize">12sp</item></style>
+    <style name="ForgeType.LabelLarge" parent="TextAppearance.Material3.LabelLarge"><item name="android:textSize">13sp</item></style>
+    <style name="ForgeType.LabelMedium" parent="TextAppearance.Material3.LabelMedium"><item name="android:textSize">12sp</item></style>
+    <style name="ForgeType.LabelSmall" parent="TextAppearance.Material3.LabelSmall"><item name="android:textSize">11sp</item></style>
 </resources>
