@@ -136,6 +136,15 @@ interface DetailsPresenter : ItemListener {
 
         fun openLoginScreen()
 
+        fun openDevicesSheet(
+            accountId: Int?,
+            appId: String,
+            packageName: String,
+            label: String,
+            versionName: String,
+            versionCode: Long,
+        )
+
         fun openGallery(items: List<GalleryItem>, current: Int)
 
     }
@@ -946,6 +955,37 @@ class DetailsPresenterImpl(
 
     override fun onSupportSiteClick(site: String) {
         router?.openSupportContact(SupportContactsCodec.normalizeSite(site))
+    }
+
+    override fun onDevicesClick() {
+        val info = details?.info ?: return
+        subscriptions += interactor.getUserBrief()
+            .toObservable()
+            .observeOn(schedulers.mainThread())
+            .subscribe(
+                { userBrief ->
+                    router?.openDevicesSheet(
+                        accountId = userBrief.id.takeIf { userBrief.isRegistered },
+                        appId = info.appId,
+                        packageName = info.packageName,
+                        label = info.label.orEmpty().ifBlank { info.packageName },
+                        versionName = info.version,
+                        versionCode = info.versionCode.toLong(),
+                    )
+                },
+                {
+                    // No session at all: the sheet explains and
+                    // offers sign-in instead of failing silently.
+                    router?.openDevicesSheet(
+                        accountId = null,
+                        appId = info.appId,
+                        packageName = info.packageName,
+                        label = info.label.orEmpty().ifBlank { info.packageName },
+                        versionName = info.version,
+                        versionCode = info.versionCode.toLong(),
+                    )
+                }
+            )
     }
 
     override fun onGooglePlayClick() {

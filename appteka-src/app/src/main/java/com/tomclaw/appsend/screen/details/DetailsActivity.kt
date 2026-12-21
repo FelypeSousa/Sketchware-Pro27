@@ -45,6 +45,7 @@ import com.tomclaw.appsend.screen.upload.createUploadActivityIntent
 import com.tomclaw.appsend.upload.UploadPackage
 import com.tomclaw.appsend.user.api.UserBrief
 import com.tomclaw.appsend.util.Analytics
+import com.tomclaw.appsend.util.ForgeDevicesUi
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -548,6 +549,29 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
     override fun openLoginScreen() {
         val intent = createRequestCodeActivityIntent(context = this)
         startActivity(intent)
+    }
+
+    override fun openDevicesSheet(
+        accountId: Int?,
+        appId: String,
+        packageName: String,
+        label: String,
+        versionName: String,
+        versionCode: Long,
+    ) {
+        ForgeDevicesUi.show(
+            activity = this,
+            accountId = accountId,
+            app = ForgeDevicesUi.AppTarget(
+                appId = appId,
+                packageName = packageName,
+                label = label,
+                versionName = versionName,
+                versionCode = versionCode,
+            ),
+            onLoginClick = { openLoginScreen() },
+        )
+        analytics.trackEvent("details-devices-sheet")
     }
 
     override fun openGallery(items: List<GalleryItem>, current: Int) {

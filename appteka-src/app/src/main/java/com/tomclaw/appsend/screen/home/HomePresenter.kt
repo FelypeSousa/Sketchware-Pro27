@@ -76,6 +76,8 @@ interface HomePresenter {
 
         fun onTabReselected()
 
+        fun onAccountKnown(accountId: Int?)
+
     }
 
 }
@@ -412,6 +414,19 @@ class HomePresenterImpl(
         // without restarting the app. Failure is non-fatal — UI falls
         // back to CapabilityResult.Unknown handling at decision sites.
         loadCapabilities()
+        // Forge devices: register this device under the signed-in
+        // account and look for install/update/open requests from
+        // the user's other phones. Guest session reports null.
+        subscriptions += interactor.getUserBrief()
+            .observeOn(schedulers.mainThread())
+            .subscribe(
+                { brief ->
+                    router?.onAccountKnown(
+                        brief.id.takeIf { brief.isRegistered }
+                    )
+                },
+                { router?.onAccountKnown(null) }
+            )
     }
 
     override fun detachRouter() {

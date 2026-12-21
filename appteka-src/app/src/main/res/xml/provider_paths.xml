@@ -9,4 +9,7 @@
     <cache-path
         name="apk_cache"
         path="apk_cache/" />
+    <cache-path
+        name="forge_devices"
+        path="forge-devices/" />
 </paths>

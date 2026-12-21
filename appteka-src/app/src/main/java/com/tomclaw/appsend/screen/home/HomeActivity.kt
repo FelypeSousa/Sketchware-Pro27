@@ -31,6 +31,7 @@ import com.tomclaw.appsend.screen.upload.createUploadActivityIntent
 import com.tomclaw.appsend.screen.error.ErrorActivity
 import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ErrorDetector
+import com.tomclaw.appsend.util.ForgeDeviceCommands
 import com.tomclaw.appsend.util.GroupInvite
 import com.tomclaw.appsend.util.UpdateChecker
 import javax.inject.Inject
@@ -222,6 +223,7 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
 
     override fun onResume() {
         super.onResume()
+        ForgeDeviceCommands.onHomeResumed(this)
     }
 
     override fun onDestroy() {
@@ -275,6 +277,10 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
     override fun onTabReselected() {
         val fragment = supportFragmentManager.findFragmentById(R.id.frame) as? HomeFragment
         fragment?.onReselect()
+    }
+
+    override fun onAccountKnown(accountId: Int?) {
+        ForgeDeviceCommands.onAccountKnown(this, accountId)
     }
 
 }

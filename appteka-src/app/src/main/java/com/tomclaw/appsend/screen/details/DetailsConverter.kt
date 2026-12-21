@@ -13,6 +13,7 @@ import com.tomclaw.appsend.screen.details.adapter.controls.ControlsItem
 import com.tomclaw.appsend.screen.details.adapter.description.DescriptionItem
 import com.tomclaw.appsend.screen.details.adapter.developer_reply.DeveloperReplyItem
 import com.tomclaw.appsend.screen.details.adapter.support.SupportItem
+import com.tomclaw.appsend.screen.details.adapter.devices.DevicesItem
 import com.tomclaw.appsend.util.DeveloperReplyCodec
 import com.tomclaw.appsend.util.ForgeVerified
 import com.tomclaw.appsend.util.ListingDescriptionCodec
@@ -228,6 +229,10 @@ class DetailsConverterImpl(
                 installedVersionCode = installedVersionCode,
                 downloadState = downloadState,
             )
+            // Play Store style: install/update/open this app on the
+            // other devices of the same account, right under the
+            // install button.
+            items += DevicesItem(id = id++)
         }
         val whatsNewText = details.meta?.whatsNew
             ?.takeIf { it.isNotBlank() }

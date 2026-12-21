@@ -52,4 +52,6 @@ interface ItemListener {
 
     fun onSupportSiteClick(site: String)
 
+    fun onDevicesClick()
+
 }
