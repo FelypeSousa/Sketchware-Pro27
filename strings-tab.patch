@@ -45494,10 +45494,10 @@ index 000000000..b51a327be
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 000000000..c06a115b2
+index 000000000..f5be84b9c
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,8133 @@
+@@ -0,0 +1,8135 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -45801,15 +45801,17 @@ index 000000000..c06a115b2
 +    };
 +    // So envia apos ~2,8s de silencio claro depois de comecar a
 +    // falar; cada parcial/nivel de audio renova o prazo.
-+    private final Runnable callSendRunnable = () -> {
-+        if (!callActive || callState != CALL_LISTENING) return;
-+        String text = combinedCallSpeech();
-+        if (text.isEmpty()) return;
-+        long quiet = SystemClock.elapsedRealtime() - callLastVoiceAt;
-+        if (quiet >= 2750) {
-+            submitCallSpeech();
-+        } else {
-+            callHandler.postDelayed(callSendRunnable, 2800 - quiet);
++    private final Runnable callSendRunnable = new Runnable() {
++        @Override public void run() {
++            if (!callActive || callState != CALL_LISTENING) return;
++            String text = combinedCallSpeech();
++            if (text.isEmpty()) return;
++            long quiet = SystemClock.elapsedRealtime() - callLastVoiceAt;
++            if (quiet >= 2750) {
++                submitCallSpeech();
++            } else {
++                callHandler.postDelayed(this, 2800 - quiet);
++            }
 +        }
 +    };
 +    private final Runnable callRestartRunnable = () -> {
