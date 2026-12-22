@@ -45494,10 +45494,10 @@ index 000000000..b51a327be
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 000000000..345a7423c
+index 000000000..710f0c035
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,8190 @@
+@@ -0,0 +1,8206 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -46015,8 +46015,9 @@ index 000000000..345a7423c
 +        packageName = value(getIntent().getStringExtra("package_name"));
 +
 +        MaterialToolbar toolbar = findViewById(R.id.ai_toolbar);
-+        toolbar.setTitle(R.string.infinyte_ai_generation_title);
-+        toolbar.setSubtitle(projectName.isEmpty() ? appName : projectName);
++        toolbar.setTitle("Sketchware Forge");
++        toolbar.setSubtitle(getString(R.string.infinyte_ai_header_status)
++                + " \u2022 " + (projectName.isEmpty() ? appName : projectName));
 +        // Menu lateral (arquivos do projeto) no lugar da setinha de voltar;
 +        // sair do chat continua pelo botão/gesto voltar do Android.
 +        toolbar.setNavigationOnClickListener(v -> { stopVoiceInput(); showProjectFiles(); });
@@ -46067,6 +46068,12 @@ index 000000000..345a7423c
 +        findViewById(R.id.ai_suggest_explain).setOnClickListener(v ->
 +                prefill(getString(R.string.infinyte_ai_prompt_explain)));
 +        updateSuggestionsVisibility();
++        findViewById(R.id.ai_chip_chart).setOnClickListener(v ->
++                prefill(getString(R.string.infinyte_ai_prompt_chart)));
++        findViewById(R.id.ai_chip_screen).setOnClickListener(v ->
++                prefill(getString(R.string.infinyte_ai_prompt_screen)));
++        findViewById(R.id.ai_chip_explain).setOnClickListener(v ->
++                prefill(getString(R.string.infinyte_ai_prompt_explain)));
 +
 +        // Opcao de truncar: economiza token (contexto/historico
 +        // menores e resposta enxuta) e resume os cards ao vivo.
@@ -46855,7 +46862,8 @@ index 000000000..345a7423c
 +        pendingActions = null;
 +        MaterialToolbar toolbar = findViewById(R.id.ai_toolbar);
 +        if (toolbar != null) {
-+            toolbar.setSubtitle(projectName.isEmpty() ? appName : projectName);
++            toolbar.setSubtitle(getString(R.string.infinyte_ai_header_status)
++                + " \u2022 " + (projectName.isEmpty() ? appName : projectName));
 +        }
 +        loadTree();
 +        loadHistory();
@@ -53363,6 +53371,9 @@ index 000000000..345a7423c
 +            }
 +            int percent = progress.finished && done == total
 +                    ? 100 : Math.min(99, done * 100 / total);
++            if (holder.progressPercent != null) {
++                holder.progressPercent.setText(percent + "%");
++            }
 +            holder.progressBar.setIndeterminate(false);
 +            holder.progressBar.setProgressCompat(percent, true);
 +            long elapsed = (progress.finishedAt > 0
@@ -53488,7 +53499,9 @@ index 000000000..345a7423c
 +            status.setTextSize(12);
 +            status.setTextColor(step.state == Step.DONE
 +                    ? 0xFF2E7D32
-+                    : themeColorByName("colorOnSurfaceVariant"));
++                    : step.state == Step.RUNNING
++                            ? 0xFFFB8C00
++                            : themeColorByName("colorOnSurfaceVariant"));
 +            status.setText(statusText(step));
 +            header.addView(status);
 +            body.addView(header);
@@ -53499,10 +53512,10 @@ index 000000000..345a7423c
 +                TextView code = new TextView(AiGenerationActivity.this);
 +                code.setTypeface(Typeface.MONOSPACE);
 +                code.setTextSize(11);
-+                code.setTextColor(themeColorByName("colorOnSurface"));
++                code.setTextColor(0xFFE8ECF5);
 +                GradientDrawable bg = new GradientDrawable();
 +                bg.setCornerRadius(12 * density);
-+                bg.setColor(themeColorByName("colorSurfaceVariant"));
++                bg.setColor(0xFF141B2D);
 +                code.setBackground(bg);
 +                int codePad = (int) (10 * density);
 +                code.setPadding(codePad, codePad, codePad, codePad);
@@ -53619,8 +53632,8 @@ index 000000000..345a7423c
 +        /** Destaque de sintaxe leve, so na janela visivel. */
 +        private CharSequence highlightCode(String text, String group) {
 +            SpannableStringBuilder out = new SpannableStringBuilder(text);
-+            int keyword = 0xFFE65100;
-+            int string = 0xFF2E7D32;
++            int keyword = 0xFFFF8A65;
++            int string = 0xFFA5D6A7;
 +            int comment = themeColorByName("colorOnSurfaceVariant");
 +            applySpan(out, Pattern.compile(
 +                    "\\b(package|import|public|private|protected|class|"
@@ -53673,6 +53686,7 @@ index 000000000..345a7423c
 +            final TextView text;
 +            final TextView progressTitle;
 +            final TextView progressMeta;
++            final TextView progressPercent;
 +            final com.google.android.material.progressindicator
 +                    .LinearProgressIndicator progressBar;
 +            final LinearLayout progressSteps;
@@ -53682,6 +53696,8 @@ index 000000000..345a7423c
 +                text = itemView.findViewById(R.id.ai_message_text);
 +                progressTitle = itemView.findViewById(R.id.ai_progress_title);
 +                progressMeta = itemView.findViewById(R.id.ai_progress_meta);
++                progressPercent = itemView.findViewById(
++                        R.id.ai_progress_percent);
 +                progressBar = itemView.findViewById(R.id.ai_progress_bar);
 +                progressSteps = itemView.findViewById(R.id.ai_progress_steps);
 +            }
@@ -65513,10 +65529,10 @@ index 8e05695b4..dc68db96c 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
 new file mode 100644
-index 000000000..3fb60c6ff
+index 000000000..6c851e130
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_generation.xml
-@@ -0,0 +1,443 @@
+@@ -0,0 +1,486 @@
 +<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -65860,7 +65876,7 @@ index 000000000..3fb60c6ff
 +            android:insetRight="0dp"
 +            android:insetBottom="0dp"
 +            app:backgroundTint="#FB8C00"
-+            app:cornerRadius="28dp"
++            app:cornerRadius="16dp"
 +            app:icon="@drawable/ic_mtrl_send"
 +            app:iconGravity="textStart"
 +            app:iconPadding="0dp"
@@ -65868,6 +65884,49 @@ index 000000000..3fb60c6ff
 +            app:iconTint="@android:color/white"
 +            app:strokeWidth="1dp" />
 +    </LinearLayout>
++
++    <HorizontalScrollView
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:paddingHorizontal="12dp"
++        android:paddingBottom="10dp"
++        android:scrollbars="none">
++
++        <LinearLayout
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:orientation="horizontal">
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_chip_chart"
++                style="@style/Widget.Material3.Button.TonalButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginEnd="8dp"
++                android:minHeight="40dp"
++                android:text="@string/infinyte_ai_chip_chart"
++                app:cornerRadius="14dp" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_chip_screen"
++                style="@style/Widget.Material3.Button.TonalButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginEnd="8dp"
++                android:minHeight="40dp"
++                android:text="@string/infinyte_ai_chip_screen"
++                app:cornerRadius="14dp" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_chip_explain"
++                style="@style/Widget.Material3.Button.TonalButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:minHeight="40dp"
++                android:text="@string/infinyte_ai_chip_explain"
++                app:cornerRadius="14dp" />
++        </LinearLayout>
++    </HorizontalScrollView>
 +
 +    </LinearLayout>
 +
@@ -69593,10 +69652,10 @@ index 000000000..d19501e43
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/item_ai_message_user.xml b/app/src/main/res/layout/item_ai_message_user.xml
 new file mode 100644
-index 000000000..ce66b0ccd
+index 000000000..d9f5b6a1e
 --- /dev/null
 +++ b/app/src/main/res/layout/item_ai_message_user.xml
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,37 @@
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    android:layout_width="match_parent"
@@ -69609,10 +69668,11 @@ index 000000000..ce66b0ccd
 +        android:layout_width="wrap_content"
 +        android:layout_height="wrap_content"
 +        android:layout_marginStart="48dp"
-+        app:cardBackgroundColor="#FB8C00"
++        app:cardBackgroundColor="?attr/colorSurface"
 +        app:cardCornerRadius="22dp"
 +        app:cardElevation="0dp"
-+        app:strokeWidth="0dp">
++        app:strokeColor="?attr/colorOutlineVariant"
++        app:strokeWidth="1dp">
 +
 +        <TextView
 +            android:id="@+id/ai_message_text"
@@ -69621,9 +69681,17 @@ index 000000000..ce66b0ccd
 +            android:paddingHorizontal="16dp"
 +            android:paddingVertical="12dp"
 +            android:textAppearance="?attr/textAppearanceBodyMedium"
-+            android:textColor="@android:color/white"
++            android:textColor="?attr/colorOnSurface"
 +            android:textIsSelectable="true" />
 +    </com.google.android.material.card.MaterialCardView>
++
++    <ImageView
++        android:layout_width="36dp"
++        android:layout_height="36dp"
++        android:layout_marginStart="8dp"
++        android:contentDescription="@null"
++        android:src="@drawable/ic_mtrl_profile"
++        app:tint="?attr/colorOnSurfaceVariant" />
 +</LinearLayout>
 diff --git a/app/src/main/res/layout/item_ai_model.xml b/app/src/main/res/layout/item_ai_model.xml
 new file mode 100644
@@ -69753,10 +69821,10 @@ index 000000000..70453738a
 +</com.google.android.material.card.MaterialCardView>
 diff --git a/app/src/main/res/layout/item_ai_progress.xml b/app/src/main/res/layout/item_ai_progress.xml
 new file mode 100644
-index 000000000..e1a895e3d
+index 000000000..7c412b350
 --- /dev/null
 +++ b/app/src/main/res/layout/item_ai_progress.xml
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,88 @@
 +<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    android:layout_width="match_parent"
@@ -69776,7 +69844,7 @@ index 000000000..e1a895e3d
 +    <com.google.android.material.card.MaterialCardView
 +        android:layout_width="0dp"
 +        android:layout_height="wrap_content"
-+        android:layout_marginEnd="24dp"
++        android:layout_marginEnd="8dp"
 +        android:layout_weight="1"
 +        app:cardBackgroundColor="?attr/colorSurface"
 +        app:cardCornerRadius="20dp"
@@ -69791,12 +69859,28 @@ index 000000000..e1a895e3d
 +            android:paddingHorizontal="16dp"
 +            android:paddingVertical="12dp">
 +
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:gravity="center_vertical"
++                android:orientation="horizontal">
++
 +            <TextView
 +                android:id="@+id/ai_progress_title"
-+                android:layout_width="wrap_content"
++                android:layout_width="0dp"
++                android:layout_weight="1"
 +                android:layout_height="wrap_content"
 +                android:textAppearance="?attr/textAppearanceTitleSmall"
-+                android:textColor="?attr/colorPrimary" />
++                android:textColor="?attr/colorOnSurface" />
++
++            <TextView
++                android:id="@+id/ai_progress_percent"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:textColor="#FB8C00"
++                android:textSize="26sp"
++                android:textStyle="bold" />
++            </LinearLayout>
 +
 +            <TextView
 +                android:id="@+id/ai_progress_meta"
@@ -69814,7 +69898,7 @@ index 000000000..e1a895e3d
 +                android:layout_marginTop="8dp"
 +                android:indeterminate="false"
 +                android:max="100"
-+                app:indicatorColor="?attr/colorPrimary"
++                app:indicatorColor="#FB8C00"
 +                app:trackColor="?attr/colorPrimaryContainer"
 +                app:trackCornerRadius="3dp"
 +                app:waveAmplitude="2dp"
@@ -78250,10 +78334,10 @@ index 468f29289..c5e5b1094 100644
          <item name="android:windowLightNavigationBar">true</item>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 000000000..de118e5b4
+index 000000000..6733df441
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4232 @@
+@@ -0,0 +1,4238 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -80593,7 +80677,7 @@ index 000000000..de118e5b4
 +    <string name="infinyte_ai_prompt_create">Crie um novo recurso neste projeto: </string>
 +    <string name="infinyte_ai_prompt_fix">Encontre e corrija este erro no projeto: </string>
 +    <string name="infinyte_ai_prompt_continue">Continue este projeto de onde ele parou. Primeiro me diga o que já existe e o que falta.</string>
-+    <string name="infinyte_ai_input_hint">Peça algo ao agente deste projeto...</string>
++    <string name="infinyte_ai_input_hint">Descreva o que quer criar...</string>
 +    <string name="infinyte_ai_send">Enviar</string>
 +    <string name="infinyte_ai_voice_input">Entrada por voz</string>
 +    <string name="infinyte_ai_voice_stop">Parar entrada por voz</string>
@@ -82485,6 +82569,12 @@ index 000000000..de118e5b4
 +    <string name="infinyte_ai_error_title">Algo deu errado</string>
 +    <string name="infinyte_ai_error_copy">Copiar erro</string>
 +    <string name="infinyte_ai_error_copied">Erro copiado</string>
++    <string name="infinyte_ai_header_status">Novo chat de IA</string>
++    <string name="infinyte_ai_chip_chart">Adicionar gráfico</string>
++    <string name="infinyte_ai_chip_screen">Nova tela</string>
++    <string name="infinyte_ai_chip_explain">Explicar código</string>
++    <string name="infinyte_ai_prompt_chart">Adicione um gráfico neste projeto: </string>
++    <string name="infinyte_ai_prompt_screen">Crie uma nova tela neste projeto: </string>
 +</resources>
 diff --git a/app/src/main/res/values-v31/m3_schemes.xml b/app/src/main/res/values-v31/m3_schemes.xml
 index 9e20b4d85..903d89ef9 100644
@@ -82885,7 +82975,7 @@ index 4044a2d12..0ace16245 100644
 +    <color name="md_theme_dark_outline_variant">#ff2e333e</color>
      <color name="md_theme_dark_scrim">#ff000000</color>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a14..6c3e2ab74 100644
+index 8d0ca8a14..ca8644fe7 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,3 +1,4 @@
@@ -82916,7 +83006,7 @@ index 8d0ca8a14..6c3e2ab74 100644
 -    <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
 +    <string name="link_github_commits_url" formatted="false"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2290,2 +2292,1956 @@ Please try again later"</string>
+@@ -2290,2 +2292,1962 @@ Please try again later"</string>
  
 +    <string name="infinyte_search_projects">Search for projects...</string>
 +    <string name="infinyte_new_project">New project</string>
@@ -82980,7 +83070,7 @@ index 8d0ca8a14..6c3e2ab74 100644
 +    <string name="infinyte_ai_prompt_create">Create a new feature in this project: </string>
 +    <string name="infinyte_ai_prompt_fix">Find and fix this error in the project: </string>
 +    <string name="infinyte_ai_prompt_continue">Continue this project from where it stopped. First tell me what already exists and what is missing.</string>
-+    <string name="infinyte_ai_input_hint">Ask the agent for this project...</string>
++    <string name="infinyte_ai_input_hint">Describe what you want to create...</string>
 +    <string name="infinyte_ai_send">Send</string>
 +    <string name="infinyte_ai_voice_input">Voice input</string>
 +    <string name="infinyte_ai_voice_stop">Stop voice input</string>
@@ -84872,6 +84962,12 @@ index 8d0ca8a14..6c3e2ab74 100644
 +    <string name="infinyte_ai_error_title">Something went wrong</string>
 +    <string name="infinyte_ai_error_copy">Copy error</string>
 +    <string name="infinyte_ai_error_copied">Error copied</string>
++    <string name="infinyte_ai_header_status">New AI chat</string>
++    <string name="infinyte_ai_chip_chart">Add chart</string>
++    <string name="infinyte_ai_chip_screen">New screen</string>
++    <string name="infinyte_ai_chip_explain">Explain code</string>
++    <string name="infinyte_ai_prompt_chart">Add a chart to this project: </string>
++    <string name="infinyte_ai_prompt_screen">Create a new screen in this project: </string>
  </resources>
 diff --git a/app/src/main/res/values/styles.xml b/app/src/main/res/values/styles.xml
 index 1fafaf40d..d7c248987 100644
