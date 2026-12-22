@@ -1,22 +1,14 @@
 {
   "version": 1,
   "app": "sketchware-forge",
-  "updatedAt": "2026-12-18T20:11:54-03:00",
+  "updatedAt": "2026-12-21T21:40:00-03:00",
   "news": [
     {
-      "id": "agora-mxtlrrxo",
+      "id": "mapa-do-aplicativo-2026-12-21",
       "tag": "Novo",
-      "title": "Agora",
-      "body": "Nssnsn",
-      "date": "2026-12-18",
-      "sound": true
-    },
-    {
-      "id": "novo-sistema-de-notificacao-mxtlrhte",
-      "tag": "Novo",
-      "title": "Novo sistema de notificação",
-      "body": "Aproveite",
-      "date": "2026-12-18",
+      "title": "Mapa do Aplicativo",
+      "body": "Novo sistema no editor: veja todas as telas do projeto como um mapa, com setas mostrando para onde cada botão leva. Toque no ícone de mapa ao lado do Executar.",
+      "date": "2026-12-21",
       "sound": true
     },
     {

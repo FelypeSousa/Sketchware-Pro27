@@ -85545,3 +85545,1118 @@ index 0ad30611d..80534fbff 100644
 +        }
 +    }
 +}
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index f32bfb72e..8c08c6e6c 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -385,6 +385,11 @@
+             android:name=".activities.editor.view.Xml2BlockActivity"
+             android:configChanges="orientation|screenSize" />
+ 
++        <activity
++            android:name=".activities.editor.view.ForgeAppMapActivity"
++            android:configChanges="orientation|screenSize"
++            android:exported="false" />
++
+         <activity
+             android:name=".activities.editor.view.WirelessDebuggingActivity"
+             android:configChanges="orientation|screenSize" />
+diff --git a/app/src/main/java/com/besome/sketch/design/DesignActivity.java b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
+index c2790ff02..cd2052d14 100644
+--- a/app/src/main/java/com/besome/sketch/design/DesignActivity.java
++++ b/app/src/main/java/com/besome/sketch/design/DesignActivity.java
+@@ -504,6 +504,8 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+         btnRun = findViewById(R.id.btn_run);
+         btnOptions = findViewById(R.id.btn_options);
+         // Infinyte: Design/Blueprint menu button beside Run.
++        // Forge Mapa do Aplicativo: every screen and navigation arrow.
++        findViewById(R.id.btn_app_map).setOnClickListener(view -> openForgeAppMap());
+         findViewById(R.id.btn_manifest_manager).setOnClickListener(view -> openAndroidManifestManager());
+         findViewById(R.id.btn_design_mode).setOnClickListener(view -> {
+             if (viewPager != null && viewPager.getCurrentItem() != 0) {
+@@ -566,6 +568,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+             startActivity(wirelessIntent);
+             return true;
+         });
++        bottomMenu.add(Menu.NONE, 10, Menu.NONE, R.string.forge_app_map_title).setOnMenuItemClickListener(item -> {
++            openForgeAppMap();
++            return true;
++        });
+         bottomPopupMenu.setOnDismissListener(menu -> btnOptions.setChecked(false));
+ 
+         xmlLayoutOrientation = findViewById(R.id.img_orientation);
+@@ -659,6 +665,17 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
+         return false;
+     }
+ 
++    private void openForgeAppMap() {
++        try {
++            android.content.Intent mapIntent = new android.content.Intent(this,
++                    pro.sketchware.activities.editor.view.ForgeAppMapActivity.class);
++            mapIntent.putExtra("sc_id", sc_id);
++            changeOpenFile.launch(mapIntent);
++        } catch (Throwable error) {
++            new CompileErrorSaver(sc_id).writeLogsToFile(error.toString());
++        }
++    }
++
+     private void updateBottomMenu() {
+         if (bottomMenu != null) {
+             handler.post(() -> {
+diff --git a/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java b/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
+index ea0704b50..05be0eddb 100644
+--- a/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
++++ b/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
+@@ -307,7 +307,19 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+         binding.switchAiIcon.setOnCheckedChangeListener((button, checked) -> {
+             binding.layoutAiIconOptions.setVisibility(checked ? View.VISIBLE : View.GONE);
+             if (checked && aiIconModel.isEmpty()) {
+-                selectAiIconModel();
++                // Forge: pick the image model automatically (e.g.
++                // Sketch_Image_Forge) instead of forcing a dialog or
++                // silently using a code model for the icon.
++                AiIconChoice preferred = preferredAiIconChoice(aiIconChoices());
++                if (preferred != null) {
++                    aiIconProvider = preferred.provider;
++                    aiIconModel = preferred.model;
++                    binding.btnAiIconModel.setText(getString(
++                            R.string.infinyte_ai_icon_model_selected,
++                            preferred.provider.name + " - " + preferred.model));
++                } else {
++                    selectAiIconModel();
++                }
+             }
+         });
+         binding.btnAiIconModel.setOnClickListener(v -> selectAiIconModel());
+@@ -328,11 +340,21 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+         List<AiIconChoice> choices = new ArrayList<>();
+         for (AiProviderStore.Provider provider : AiProviderStore.providers(this)) {
+             if (!AiProviderStore.isEnabled(this, provider)) continue;
+-            List<String> models = AiProviderStore.selectedModels(this, provider);
++            List<String> models = new ArrayList<>(
++                    AiProviderStore.selectedModels(this, provider));
++            // Image models known from GET /models belong here even when
++            // they were not ticked in the Models tab (Sketch_Image_Forge).
++            for (String known : AiProviderStore.allModels(this, provider)) {
++                if (isAiImageModel(known) && !models.contains(known)) {
++                    models.add(known);
++                }
++            }
+             if (models.isEmpty() && "openai".equals(provider.id)) {
+-                models = new ArrayList<>();
+                 models.add("gpt-image-1");
+             }
++            // Image models first so the automatic pick is the right one.
++            models.sort((a, b) -> Boolean.compare(
++                    isAiImageModel(b), isAiImageModel(a)));
+             for (String model : models) {
+                 choices.add(new AiIconChoice(provider, model));
+             }
+@@ -340,6 +362,29 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+         return choices;
+     }
+ 
++    private static boolean isAiImageModel(String model) {
++        if (model == null) return false;
++        String lower = model.toLowerCase();
++        return lower.contains("image") || lower.contains("dall-e")
++                || lower.contains("flux") || lower.contains("imagen");
++    }
++
++    /** Image model of the active provider first, then any image model. */
++    private AiIconChoice preferredAiIconChoice(List<AiIconChoice> choices) {
++        if (choices == null || choices.isEmpty()) return null;
++        AiProviderStore.Provider active = AiProviderStore.activeProvider(this);
++        for (AiIconChoice choice : choices) {
++            if (isAiImageModel(choice.model)
++                    && (active == null || choice.provider.id.equals(active.id))) {
++                return choice;
++            }
++        }
++        for (AiIconChoice choice : choices) {
++            if (isAiImageModel(choice.model)) return choice;
++        }
++        return choices.get(0);
++    }
++
+     private void selectAiIconModel() {
+         List<AiIconChoice> choices = aiIconChoices();
+         if (choices.isEmpty()) {
+@@ -353,22 +398,7 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+                     .show();
+             return;
+         }
+-        // Prefere modelo de imagem do provedor ativo, senao o primeiro.
+-        AiIconChoice preferred = choices.get(0);
+-        AiProviderStore.Provider active = AiProviderStore.activeProvider(this);
+-        for (AiIconChoice choice : choices) {
+-            String lower = choice.model.toLowerCase();
+-            boolean imageModel = lower.contains("image") || lower.contains("dall-e")
+-                    || lower.contains("flux") || lower.contains("imagen");
+-            if (imageModel && (active == null || choice.provider.id.equals(active.id))) {
+-                preferred = choice;
+-                break;
+-            }
+-            if (active != null && choice.provider.id.equals(active.id)
+-                    && choice.model.equals(AiProviderStore.currentModel(this, active))) {
+-                preferred = choice;
+-            }
+-        }
++        AiIconChoice preferred = preferredAiIconChoice(choices);
+         String[] labels = new String[choices.size()];
+         int checked = 0;
+         for (int i = 0; i < choices.size(); i++) {
+diff --git a/app/src/main/java/pro/sketchware/activities/editor/view/ForgeAppMapActivity.java b/app/src/main/java/pro/sketchware/activities/editor/view/ForgeAppMapActivity.java
+new file mode 100644
+index 000000000..afe7c7af2
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/editor/view/ForgeAppMapActivity.java
+@@ -0,0 +1,872 @@
++package pro.sketchware.activities.editor.view;
++
++import android.content.ClipData;
++import android.content.ClipboardManager;
++import android.content.Context;
++import android.content.Intent;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.RectF;
++import android.graphics.Typeface;
++import android.graphics.drawable.GradientDrawable;
++import android.os.Bundle;
++import android.text.Editable;
++import android.text.TextWatcher;
++import android.view.Gravity;
++import android.view.MotionEvent;
++import android.view.ScaleGestureDetector;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.EditText;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++
++import androidx.annotation.Nullable;
++
++import com.besome.sketch.beans.BlockBean;
++import com.besome.sketch.beans.ProjectFileBean;
++import com.besome.sketch.beans.ViewBean;
++import com.besome.sketch.editor.LogicEditorActivity;
++import com.besome.sketch.lib.base.BaseAppCompatActivity;
++import com.google.android.material.appbar.MaterialToolbar;
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++
++import java.util.ArrayDeque;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Locale;
++import java.util.Map;
++import java.util.Set;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++import a.a.a.jC;
++import pro.sketchware.R;
++
++/**
++ * Forge Mapa do Aplicativo: the whole project as a living map.
++ * Every screen is a card, every real navigation block (intentSetScreen)
++ * is an arrow, and problems (no way out, unreachable, broken target)
++ * light up in plain language. Tapping a card opens that screen in the
++ * editor; tapping a connection opens the event blocks that navigate.
++ */
++public class ForgeAppMapActivity extends BaseAppCompatActivity {
++
++    private static final int ORANGE = 0xFFFF7A1A;
++    private static final int INK = 0xFF1B1E23;
++    private static final int MUTED = 0xFF6B7280;
++    private static final int PAGE_BG = 0xFFF1F2F4;
++    private static final int CARD_BG = 0xFFFFFFFF;
++    private static final int BORDER = 0xFFD8DCE2;
++    private static final int GREEN = 0xFF1E9E5A;
++    private static final int RED = 0xFFD64545;
++    private static final int AMBER = 0xFFE8A13A;
++    private static final Pattern CLASS_PATTERN =
++            Pattern.compile("([A-Za-z_][A-Za-z0-9_]*Activity)\\.class");
++
++    private String scId;
++    private final List<ScreenNode> screens = new ArrayList<>();
++    private final List<Edge> edges = new ArrayList<>();
++    private final List<Edge> brokenEdges = new ArrayList<>();
++    private MapView mapView;
++    private TextView summaryView;
++    private LinearLayout connectionsBox;
++
++    private static class ScreenNode {
++        ProjectFileBean bean;
++        String fileName;
++        String javaName;
++        String activityName;
++        String xmlName;
++        List<ViewBean> views = new ArrayList<>();
++        boolean start;
++        boolean reachable;
++        boolean hasFinish;
++        int depth = -1;
++        int row;
++        float x;
++        float y;
++    }
++
++    private static class Edge {
++        ScreenNode from;
++        ScreenNode to;
++        String targetName;
++        String eventKey;
++        String targetId;
++        String eventName;
++        boolean broken;
++        float labelX;
++        float labelY;
++    }
++
++    @Override
++    public void onCreate(@Nullable Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        scId = getIntent() != null ? getIntent().getStringExtra("sc_id") : null;
++        if (scId == null && savedInstanceState != null) {
++            scId = savedInstanceState.getString("sc_id");
++        }
++        try {
++            loadProject();
++            buildUi();
++        } catch (Throwable error) {
++            showCopyableError(error);
++        }
++    }
++
++    @Override
++    protected void onSaveInstanceState(Bundle outState) {
++        super.onSaveInstanceState(outState);
++        outState.putString("sc_id", scId);
++    }
++
++    // ---------------------------------------------------------------- data
++
++    private void loadProject() {
++        screens.clear();
++        edges.clear();
++        brokenEdges.clear();
++        ArrayList<ProjectFileBean> activities = jC.b(scId).b();
++        Map<String, ScreenNode> byActivity = new LinkedHashMap<>();
++        if (activities != null) {
++            for (ProjectFileBean bean : activities) {
++                if (bean == null || bean.fileName == null) continue;
++                ScreenNode node = new ScreenNode();
++                node.bean = bean;
++                node.fileName = bean.fileName;
++                node.javaName = bean.getJavaName();
++                node.activityName = bean.getActivityName();
++                node.xmlName = bean.getXmlName();
++                node.start = "main".equals(bean.fileName)
++                        || ProjectFileBean.DEFAULT_JAVA_NAME.equals(node.javaName);
++                try {
++                    ArrayList<ViewBean> views = jC.a(scId).d(node.xmlName);
++                    if (views != null) node.views = views;
++                } catch (Throwable ignored) {
++                    // A screen without readable views still belongs on the map.
++                }
++                screens.add(node);
++                if (node.activityName != null && !node.activityName.isEmpty()) {
++                    byActivity.put(node.activityName, node);
++                }
++            }
++        }
++        if (!screens.isEmpty() && screens.stream().noneMatch(n -> n.start)) {
++            screens.get(0).start = true;
++        }
++
++        Set<String> seen = new HashSet<>();
++        for (ScreenNode from : screens) {
++            Map<String, ArrayList<BlockBean>> blocksByEvent = null;
++            try {
++                blocksByEvent = jC.a(scId).b(from.javaName);
++            } catch (Throwable ignored) {
++                // Keep the screen on the map even if its logic cannot be read.
++            }
++            if (blocksByEvent == null) continue;
++            for (Map.Entry<String, ArrayList<BlockBean>> entry : blocksByEvent.entrySet()) {
++                String eventKey = entry.getKey() == null ? "" : entry.getKey();
++                if (entry.getValue() == null) continue;
++                for (BlockBean block : entry.getValue()) {
++                    if (block == null || block.opCode == null) continue;
++                    if ("finishActivity".equals(block.opCode)) {
++                        from.hasFinish = true;
++                        continue;
++                    }
++                    String target = navigationTarget(block);
++                    if (target == null || target.isEmpty()) continue;
++                    String dedupe = from.javaName + "|" + eventKey + "|" + target;
++                    if (!seen.add(dedupe)) continue;
++                    Edge edge = new Edge();
++                    edge.from = from;
++                    edge.targetName = target;
++                    edge.eventKey = eventKey;
++                    splitEventKey(edge, eventKey);
++                    edge.to = byActivity.get(target);
++                    edge.broken = edge.to == null;
++                    if (edge.broken) brokenEdges.add(edge);
++                    else edges.add(edge);
++                }
++            }
++        }
++        computeReachability();
++        layoutNodes();
++    }
++
++    @Nullable
++    private String navigationTarget(BlockBean block) {
++        if ("intentSetScreen".equals(block.opCode)) {
++            if (block.parameters != null && block.parameters.size() >= 2) {
++                return cleanTarget(block.parameters.get(1));
++            }
++            return null;
++        }
++        // Custom code that really opens a screen, e.g. setClass(..., XActivity.class).
++        if (block.parameters != null) {
++            for (String parameter : block.parameters) {
++                if (parameter == null) continue;
++                if (parameter.contains("setClass") || parameter.contains("new Intent")) {
++                    Matcher matcher = CLASS_PATTERN.matcher(parameter);
++                    if (matcher.find()) return matcher.group(1);
++                }
++            }
++        }
++        return null;
++    }
++
++    private String cleanTarget(String raw) {
++        if (raw == null) return null;
++        String target = raw.trim().replace("\"", "").replace("'", "");
++        if (target.endsWith(".class")) {
++            target = target.substring(0, target.length() - ".class".length());
++        }
++        int dot = target.lastIndexOf('.');
++        if (dot >= 0) target = target.substring(dot + 1);
++        return target.trim();
++    }
++
++    private void splitEventKey(Edge edge, String eventKey) {
++        String[] knownEvents = {"onClick", "onLongClick", "onCreate", "onStart",
++                "onResume", "onPause", "onStop", "onDestroy", "onBackPressed",
++                "onCheckedChange", "onTextChanged", "onItemClicked", "onItemSelected",
++                "onBindCustomView", "onActivityResult", "onRequestPermissionsResult",
++                "onProgressChanged", "onDateChange", "onTouch", "moreBlock"};
++        for (String known : knownEvents) {
++            if (eventKey.endsWith("_" + known)) {
++                edge.targetId = eventKey.substring(0, eventKey.length() - known.length() - 1);
++                edge.eventName = known;
++                return;
++            }
++        }
++        int split = eventKey.lastIndexOf('_');
++        if (split > 0 && split < eventKey.length() - 1) {
++            edge.targetId = eventKey.substring(0, split);
++            edge.eventName = eventKey.substring(split + 1);
++        } else {
++            edge.targetId = eventKey;
++            edge.eventName = "";
++        }
++    }
++
++    private void computeReachability() {
++        ScreenNode start = null;
++        for (ScreenNode node : screens) {
++            if (node.start) { start = node; break; }
++        }
++        if (start == null) return;
++        ArrayDeque<ScreenNode> queue = new ArrayDeque<>();
++        start.reachable = true;
++        start.depth = 0;
++        queue.add(start);
++        while (!queue.isEmpty()) {
++            ScreenNode current = queue.poll();
++            for (Edge edge : edges) {
++                if (edge.from == current && edge.to != null && !edge.to.reachable) {
++                    edge.to.reachable = true;
++                    edge.to.depth = current.depth + 1;
++                    queue.add(edge.to);
++                }
++            }
++        }
++    }
++
++    private int outCount(ScreenNode node) {
++        int count = 0;
++        for (Edge edge : edges) if (edge.from == node) count++;
++        for (Edge edge : brokenEdges) if (edge.from == node) count++;
++        return count;
++    }
++
++    private boolean noWayOut(ScreenNode node) {
++        return screens.size() > 1 && outCount(node) == 0 && !node.hasFinish;
++    }
++
++    private void layoutNodes() {
++        int maxDepth = 0;
++        for (ScreenNode node : screens) {
++            if (node.depth > maxDepth) maxDepth = node.depth;
++        }
++        Map<Integer, Integer> rowsByDepth = new HashMap<>();
++        List<ScreenNode> ordered = new ArrayList<>(screens);
++        ordered.sort((a, b) -> {
++            int da = a.depth < 0 ? maxDepth + 1 : a.depth;
++            int db = b.depth < 0 ? maxDepth + 1 : b.depth;
++            if (da != db) return Integer.compare(da, db);
++            return a.fileName.compareToIgnoreCase(b.fileName);
++        });
++        for (ScreenNode node : ordered) {
++            int column = node.depth < 0 ? maxDepth + 1 : node.depth;
++            int row = rowsByDepth.containsKey(column) ? rowsByDepth.get(column) : 0;
++            rowsByDepth.put(column, row + 1);
++            node.row = row;
++            node.x = dp(24 + column * 232);
++            node.y = dp(24 + row * 196);
++        }
++    }
++
++    // ------------------------------------------------------------------ ui
++
++    private int dp(float value) {
++        return (int) (value * getResources().getDisplayMetrics().density);
++    }
++
++    private GradientDrawable rounded(int color, float radiusDp, int strokeColor) {
++        GradientDrawable drawable = new GradientDrawable();
++        drawable.setColor(color);
++        drawable.setCornerRadius(dp(radiusDp));
++        if (strokeColor != 0) drawable.setStroke(Math.max(1, dp(1)), strokeColor);
++        return drawable;
++    }
++
++    private TextView text(String value, float sizeSp, int color, boolean bold) {
++        TextView view = new TextView(this);
++        view.setText(value);
++        view.setTextSize(Math.min(sizeSp, sizeSp * 1.15f));
++        view.setTextColor(color);
++        if (bold) view.setTypeface(Typeface.DEFAULT_BOLD);
++        return view;
++    }
++
++    private void buildUi() {
++        LinearLayout root = new LinearLayout(this);
++        root.setOrientation(LinearLayout.VERTICAL);
++        root.setBackgroundColor(PAGE_BG);
++
++        MaterialToolbar toolbar = new MaterialToolbar(this);
++        toolbar.setTitle(R.string.forge_app_map_title);
++        toolbar.setSubtitle(R.string.forge_app_map_subtitle);
++        toolbar.setBackgroundColor(CARD_BG);
++        toolbar.setTitleTextColor(INK);
++        toolbar.setSubtitleTextColor(MUTED);
++        toolbar.setNavigationIcon(R.drawable.ic_mtrl_arrow_left);
++        toolbar.setNavigationOnClickListener(v -> finish());
++        root.addView(toolbar, new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++
++        LinearLayout header = new LinearLayout(this);
++        header.setOrientation(LinearLayout.VERTICAL);
++        header.setPadding(dp(16), dp(12), dp(16), dp(8));
++
++        EditText search = new EditText(this);
++        search.setHint(R.string.forge_app_map_search_hint);
++        search.setSingleLine(true);
++        search.setTextSize(15f);
++        search.setTextColor(INK);
++        search.setHintTextColor(MUTED);
++        search.setBackground(rounded(CARD_BG, 16, BORDER));
++        search.setPadding(dp(16), dp(12), dp(16), dp(12));
++        search.setMinHeight(dp(52));
++        header.addView(search, new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++
++        summaryView = text(summaryText(), 13.5f, MUTED, false);
++        summaryView.setPadding(dp(2), dp(10), dp(2), 0);
++        header.addView(summaryView);
++
++        TextView hint = text(getString(R.string.forge_app_map_hint), 13f, MUTED, false);
++        hint.setPadding(dp(2), dp(4), dp(2), 0);
++        header.addView(hint);
++        root.addView(header);
++
++        ScrollView scroll = new ScrollView(this);
++        LinearLayout content = new LinearLayout(this);
++        content.setOrientation(LinearLayout.VERTICAL);
++        content.setPadding(dp(12), dp(4), dp(12), dp(24));
++
++        mapView = new MapView(this);
++        mapView.setBackground(rounded(CARD_BG, 20, BORDER));
++        content.addView(mapView, new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, dp(520)));
++
++        if (screens.size() <= 1) {
++            TextView empty = text(getString(R.string.forge_app_map_single_screen), 14f, MUTED, false);
++            empty.setBackground(rounded(CARD_BG, 16, BORDER));
++            empty.setPadding(dp(16), dp(14), dp(16), dp(14));
++            LinearLayout.LayoutParams emptyParams = new LinearLayout.LayoutParams(
++                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
++            emptyParams.topMargin = dp(12);
++            content.addView(empty, emptyParams);
++        }
++
++        TextView connectionsTitle = text(getString(R.string.forge_app_map_connections),
++                17f, INK, true);
++        connectionsTitle.setPadding(dp(4), dp(18), dp(4), dp(8));
++        content.addView(connectionsTitle);
++
++        connectionsBox = new LinearLayout(this);
++        connectionsBox.setOrientation(LinearLayout.VERTICAL);
++        content.addView(connectionsBox);
++        buildConnectionRows("");
++
++        scroll.addView(content);
++        root.addView(scroll, new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
++        setContentView(root);
++
++        search.addTextChangedListener(new TextWatcher() {
++            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
++            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {
++                String query = s == null ? "" : s.toString().trim().toLowerCase(Locale.ROOT);
++                mapView.setQuery(query);
++                buildConnectionRows(query);
++            }
++            @Override public void afterTextChanged(Editable s) {}
++        });
++    }
++
++    private String summaryText() {
++        int warnings = brokenEdges.size();
++        for (ScreenNode node : screens) {
++            if (noWayOut(node)) warnings++;
++            if (!node.reachable && !node.start && screens.size() > 1) warnings++;
++        }
++        return getString(R.string.forge_app_map_summary,
++                screens.size(), edges.size() + brokenEdges.size(), warnings);
++    }
++
++    private boolean matches(ScreenNode node, String query) {
++        if (query.isEmpty()) return true;
++        return node.fileName.toLowerCase(Locale.ROOT).contains(query)
++                || node.xmlName.toLowerCase(Locale.ROOT).contains(query)
++                || node.activityName.toLowerCase(Locale.ROOT).contains(query);
++    }
++
++    private void buildConnectionRows(String query) {
++        if (connectionsBox == null) return;
++        connectionsBox.removeAllViews();
++        List<Edge> all = new ArrayList<>(edges);
++        all.addAll(brokenEdges);
++        int shown = 0;
++        for (Edge edge : all) {
++            if (!query.isEmpty() && !matches(edge.from, query)
++                    && !edge.targetName.toLowerCase(Locale.ROOT).contains(query)) {
++                continue;
++            }
++            shown++;
++            connectionsBox.addView(connectionRow(edge));
++        }
++        if (shown == 0) {
++            TextView empty = text(getString(all.isEmpty()
++                    ? R.string.forge_app_map_no_connections
++                    : R.string.forge_app_map_no_results), 14f, MUTED, false);
++            empty.setBackground(rounded(CARD_BG, 16, BORDER));
++            empty.setPadding(dp(16), dp(14), dp(16), dp(14));
++            connectionsBox.addView(empty);
++        }
++    }
++
++    private View connectionRow(Edge edge) {
++        LinearLayout row = new LinearLayout(this);
++        row.setOrientation(LinearLayout.HORIZONTAL);
++        row.setGravity(Gravity.CENTER_VERTICAL);
++        row.setBackground(rounded(CARD_BG, 16, edge.broken ? RED : BORDER));
++        row.setPadding(dp(14), dp(12), dp(14), dp(12));
++        row.setMinHeight(dp(56));
++        row.setClickable(true);
++        row.setFocusable(true);
++
++        ImageView icon = new ImageView(this);
++        icon.setImageResource(edge.broken
++                ? R.drawable.ic_mtrl_warning : R.drawable.ic_mtrl_arrow_right);
++        icon.setColorFilter(edge.broken ? RED : ORANGE);
++        row.addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
++
++        LinearLayout texts = new LinearLayout(this);
++        texts.setOrientation(LinearLayout.VERTICAL);
++        LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(
++                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
++        textsParams.setMarginStart(dp(12));
++        String origin = edge.targetId == null || edge.targetId.isEmpty()
++                ? edge.eventKey : edge.targetId;
++        if (edge.eventName != null && !edge.eventName.isEmpty()) {
++            origin = origin + " · " + edge.eventName;
++        }
++        texts.addView(text(edge.from.fileName + "  →  "
++                + (edge.to != null ? edge.to.fileName : edge.targetName), 15f, INK, true));
++        texts.addView(text(edge.broken
++                ? getString(R.string.forge_app_map_broken_detail, origin)
++                : origin, 13f, edge.broken ? RED : MUTED, false));
++        row.addView(texts, textsParams);
++
++        row.setOnClickListener(v -> openEdge(edge));
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
++        params.bottomMargin = dp(8);
++        row.setLayoutParams(params);
++        return row;
++    }
++
++    private void openScreen(ScreenNode node) {
++        Intent result = new Intent();
++        result.putExtra("project_file", node.bean);
++        setResult(RESULT_OK, result);
++        finish();
++    }
++
++    private void openEdge(Edge edge) {
++        try {
++            Intent intent = new Intent(this, LogicEditorActivity.class);
++            intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
++            intent.putExtra("sc_id", scId);
++            intent.putExtra("id", edge.targetId);
++            intent.putExtra("event", edge.eventName);
++            intent.putExtra("project_file", edge.from.bean);
++            intent.putExtra("event_text", edge.targetId + " " + edge.eventName);
++            startActivity(intent);
++        } catch (Throwable error) {
++            showCopyableError(error);
++        }
++    }
++
++    private void showCopyableError(Throwable error) {
++        String detail = error.getClass().getSimpleName() + ": "
++                + (error.getMessage() == null ? "" : error.getMessage());
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.forge_app_map_error_title)
++                .setMessage(getString(R.string.forge_app_map_error_body) + "\n\n" + detail)
++                .setPositiveButton(R.string.forge_app_map_copy_error, (dialog, which) -> {
++                    ClipboardManager clipboard =
++                            (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
++                    if (clipboard != null) {
++                        clipboard.setPrimaryClip(ClipData.newPlainText("Forge App Map", detail));
++                    }
++                })
++                .setNegativeButton(android.R.string.ok, null)
++                .show();
++    }
++
++    // ------------------------------------------------------------- map view
++
++    private class MapView extends View {
++        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
++        private final ScaleGestureDetector scaleDetector;
++        private float scale = 0.72f;
++        private float offsetX = 0f;
++        private float offsetY = 0f;
++        private float lastX;
++        private float lastY;
++        private float downX;
++        private float downY;
++        private boolean moved;
++        private String query = "";
++
++        MapView(Context context) {
++            super(context);
++            setClickable(true);
++            setFocusable(true);
++            setContentDescription(getString(R.string.forge_app_map_title));
++            scaleDetector = new ScaleGestureDetector(context,
++                    new ScaleGestureDetector.SimpleOnScaleGestureListener() {
++                        @Override
++                        public boolean onScale(ScaleGestureDetector detector) {
++                            float newScale = Math.max(0.35f,
++                                    Math.min(2.2f, scale * detector.getScaleFactor()));
++                            float focusX = detector.getFocusX();
++                            float focusY = detector.getFocusY();
++                            offsetX = focusX - (focusX - offsetX) * (newScale / scale);
++                            offsetY = focusY - (focusY - offsetY) * (newScale / scale);
++                            scale = newScale;
++                            invalidate();
++                            return true;
++                        }
++                    });
++        }
++
++        void setQuery(String value) {
++            query = value == null ? "" : value;
++            invalidate();
++        }
++
++        private float cardW() { return dp(196); }
++        private float cardH() { return dp(168); }
++
++        @Override
++        protected void onDraw(Canvas canvas) {
++            super.onDraw(canvas);
++            canvas.save();
++            canvas.translate(offsetX, offsetY);
++            canvas.scale(scale, scale);
++            for (Edge edge : edges) drawEdge(canvas, edge);
++            for (Edge edge : brokenEdges) drawBrokenEdge(canvas, edge);
++            for (ScreenNode node : screens) drawCard(canvas, node);
++            canvas.restore();
++        }
++
++        private void drawEdge(Canvas canvas, Edge edge) {
++            float startX = edge.from.x + cardW();
++            float startY = edge.from.y + cardH() / 2f;
++            float endX = edge.to.x;
++            float endY = edge.to.y + cardH() / 2f;
++            paint.setStyle(Paint.Style.STROKE);
++            paint.setStrokeWidth(dp(2.2f));
++            paint.setColor(ORANGE);
++            Path path = new Path();
++            if (edge.from == edge.to) {
++                float cx = edge.from.x + cardW() / 2f;
++                float top = edge.from.y;
++                path.moveTo(cx - dp(30), top);
++                path.cubicTo(cx - dp(46), top - dp(54), cx + dp(46), top - dp(54), cx + dp(30), top);
++                edge.labelX = cx;
++                edge.labelY = top - dp(46);
++            } else {
++                float bend = Math.max(dp(42), Math.abs(endX - startX) / 2.4f);
++                path.moveTo(startX, startY);
++                path.cubicTo(startX + bend, startY, endX - bend, endY, endX, endY);
++                edge.labelX = (startX + endX) / 2f;
++                edge.labelY = (startY + endY) / 2f;
++            }
++            canvas.drawPath(path, paint);
++            drawArrowHead(canvas, endX, endY, edge.from == edge.to ? 90f : 0f);
++            drawEdgeLabel(canvas, edge);
++        }
++
++        private void drawBrokenEdge(Canvas canvas, Edge edge) {
++            float startX = edge.from.x + cardW();
++            float startY = edge.from.y + cardH() / 2f;
++            float endX = startX + dp(88);
++            float endY = startY;
++            paint.setStyle(Paint.Style.STROKE);
++            paint.setStrokeWidth(dp(2.2f));
++            paint.setColor(RED);
++            canvas.drawLine(startX, startY, endX, endY, paint);
++            drawArrowHead(canvas, endX, endY, 0f);
++            edge.labelX = (startX + endX) / 2f;
++            edge.labelY = startY - dp(10);
++            paint.setStyle(Paint.Style.FILL);
++            paint.setTextAlign(Paint.Align.CENTER);
++            paint.setTextSize(dp(11));
++            paint.setTypeface(Typeface.DEFAULT_BOLD);
++            canvas.drawText("✕ " + edge.targetName, endX + dp(6), endY + dp(4), paint);
++        }
++
++        private void drawArrowHead(Canvas canvas, float x, float y, float angleDeg) {
++            paint.setStyle(Paint.Style.FILL);
++            Path head = new Path();
++            float size = dp(9);
++            head.moveTo(0, 0);
++            head.lineTo(-size, -size * 0.55f);
++            head.lineTo(-size, size * 0.55f);
++            head.close();
++            canvas.save();
++            canvas.translate(x, y);
++            canvas.rotate(angleDeg);
++            canvas.drawPath(head, paint);
++            canvas.restore();
++        }
++
++        private void drawEdgeLabel(Canvas canvas, Edge edge) {
++            String label = edge.targetId == null ? "" : edge.targetId;
++            if (label.isEmpty()) return;
++            if (label.length() > 18) label = label.substring(0, 17) + "…";
++            paint.setTextSize(dp(10.5f));
++            paint.setTypeface(Typeface.DEFAULT);
++            float width = paint.measureText(label) + dp(12);
++            RectF box = new RectF(edge.labelX - width / 2f, edge.labelY - dp(10),
++                    edge.labelX + width / 2f, edge.labelY + dp(10));
++            paint.setStyle(Paint.Style.FILL);
++            paint.setColor(0xFFFFF1E6);
++            canvas.drawRoundRect(box, dp(10), dp(10), paint);
++            paint.setStyle(Paint.Style.STROKE);
++            paint.setStrokeWidth(Math.max(1f, dp(1)));
++            paint.setColor(ORANGE);
++            canvas.drawRoundRect(box, dp(10), dp(10), paint);
++            paint.setStyle(Paint.Style.FILL);
++            paint.setColor(INK);
++            paint.setTextAlign(Paint.Align.CENTER);
++            canvas.drawText(label, edge.labelX, edge.labelY + dp(3.5f), paint);
++        }
++
++        private void drawCard(Canvas canvas, ScreenNode node) {
++            boolean dim = !query.isEmpty() && !matches(node, query);
++            int alpha = dim ? 90 : 255;
++            RectF card = new RectF(node.x, node.y, node.x + cardW(), node.y + cardH());
++            int border = BORDER;
++            if (node.start) border = GREEN;
++            else if (noWayOut(node)) border = RED;
++            else if (!node.reachable && screens.size() > 1) border = AMBER;
++
++            paint.setStyle(Paint.Style.FILL);
++            paint.setColor(CARD_BG);
++            paint.setAlpha(alpha);
++            canvas.drawRoundRect(card, dp(18), dp(18), paint);
++            paint.setStyle(Paint.Style.STROKE);
++            paint.setStrokeWidth(dp(node.start ? 2.6f : 1.6f));
++            paint.setColor(border);
++            paint.setAlpha(alpha);
++            canvas.drawRoundRect(card, dp(18), dp(18), paint);
++            paint.setAlpha(255);
++
++            // Faithful mini preview: the real components of this screen,
++            // drawn in order as simple shapes. Nothing invented.
++            RectF preview = new RectF(node.x + dp(12), node.y + dp(12),
++                    node.x + cardW() - dp(12), node.y + dp(96));
++            paint.setStyle(Paint.Style.FILL);
++            paint.setColor(0xFFF6F7F9);
++            paint.setAlpha(alpha);
++            canvas.drawRoundRect(preview, dp(12), dp(12), paint);
++            paint.setAlpha(255);
++            if (node.bean.hasActivityOption(ProjectFileBean.OPTION_ACTIVITY_TOOLBAR)) {
++                paint.setColor(0xFFE8EAEE);
++                paint.setAlpha(alpha);
++                canvas.drawRoundRect(new RectF(preview.left, preview.top,
++                        preview.right, preview.top + dp(16)), dp(12), dp(12), paint);
++                paint.setAlpha(255);
++            }
++            float cursorY = preview.top + dp(22);
++            int drawn = 0;
++            for (ViewBean view : node.views) {
++                if (view == null || drawn >= 4 || cursorY > preview.bottom - dp(14)) break;
++                if (view.type == ViewBean.VIEW_TYPE_LAYOUT_LINEAR
++                        || view.type == ViewBean.VIEW_TYPE_LAYOUT_RELATIVE
++                        || view.type == ViewBean.VIEW_TYPE_LAYOUT_HSCROLLVIEW
++                        || view.type == ViewBean.VIEW_TYPE_LAYOUT_VSCROLLVIEW) {
++                    continue;
++                }
++                drawn++;
++                boolean button = view.type == ViewBean.VIEW_TYPE_WIDGET_BUTTON
++                        || view.type == ViewBean.VIEW_TYPE_WIDGET_FAB;
++                float width = button ? preview.width() * 0.62f : preview.width() - dp(20);
++                RectF item = new RectF(preview.left + dp(10), cursorY,
++                        preview.left + dp(10) + width, cursorY + dp(15));
++                paint.setColor(button ? ORANGE : 0xFFDDE3EA);
++                paint.setAlpha(alpha);
++                canvas.drawRoundRect(item, dp(7), dp(7), paint);
++                paint.setAlpha(255);
++                if (view.id != null && !view.id.isEmpty()) {
++                    paint.setColor(button ? Color.WHITE : MUTED);
++                    paint.setAlpha(alpha);
++                    paint.setTextAlign(Paint.Align.LEFT);
++                    paint.setTextSize(dp(8.5f));
++                    paint.setTypeface(Typeface.DEFAULT);
++                    String label = view.id.length() > 22 ? view.id.substring(0, 21) + "…" : view.id;
++                    canvas.drawText(label, item.left + dp(7), item.top + dp(11), paint);
++                    paint.setAlpha(255);
++                }
++                cursorY += dp(19);
++            }
++            if (drawn == 0) {
++                paint.setColor(MUTED);
++                paint.setAlpha(alpha);
++                paint.setTextAlign(Paint.Align.CENTER);
++                paint.setTextSize(dp(10.5f));
++                paint.setTypeface(Typeface.DEFAULT);
++                canvas.drawText(getString(R.string.forge_app_map_empty_screen),
++                        preview.centerX(), preview.centerY() + dp(4), paint);
++                paint.setAlpha(255);
++            }
++
++            paint.setTextAlign(Paint.Align.LEFT);
++            paint.setColor(INK);
++            paint.setAlpha(alpha);
++            paint.setTextSize(dp(15));
++            paint.setTypeface(Typeface.DEFAULT_BOLD);
++            String name = node.fileName.length() > 20
++                    ? node.fileName.substring(0, 19) + "…" : node.fileName;
++            canvas.drawText(name, node.x + dp(14), node.y + dp(120), paint);
++            paint.setColor(MUTED);
++            paint.setTextSize(dp(11));
++            paint.setTypeface(Typeface.DEFAULT);
++            canvas.drawText(node.xmlName, node.x + dp(14), node.y + dp(138), paint);
++            paint.setAlpha(255);
++
++            String badge = null;
++            int badgeColor = GREEN;
++            if (node.start) {
++                badge = getString(R.string.forge_app_map_badge_start);
++                badgeColor = GREEN;
++            } else if (noWayOut(node)) {
++                badge = getString(R.string.forge_app_map_badge_no_exit);
++                badgeColor = RED;
++            } else if (!node.reachable && screens.size() > 1) {
++                badge = getString(R.string.forge_app_map_badge_unreachable);
++                badgeColor = AMBER;
++            }
++            if (badge != null) {
++                paint.setTextSize(dp(9.5f));
++                paint.setTypeface(Typeface.DEFAULT_BOLD);
++                float badgeWidth = paint.measureText(badge) + dp(16);
++                RectF badgeBox = new RectF(node.x + dp(14), node.y + cardH() - dp(24),
++                        node.x + dp(14) + badgeWidth, node.y + cardH() - dp(7));
++                paint.setStyle(Paint.Style.FILL);
++                paint.setColor(badgeColor);
++                paint.setAlpha(alpha);
++                canvas.drawRoundRect(badgeBox, dp(9), dp(9), paint);
++                paint.setColor(Color.WHITE);
++                paint.setTextAlign(Paint.Align.CENTER);
++                canvas.drawText(badge, badgeBox.centerX(), badgeBox.centerY() + dp(3.5f), paint);
++                paint.setAlpha(255);
++            }
++        }
++
++        @Override
++        public boolean onTouchEvent(MotionEvent event) {
++            scaleDetector.onTouchEvent(event);
++            switch (event.getActionMasked()) {
++                case MotionEvent.ACTION_DOWN:
++                    downX = lastX = event.getX();
++                    downY = lastY = event.getY();
++                    moved = false;
++                    return true;
++                case MotionEvent.ACTION_MOVE:
++                    if (event.getPointerCount() == 1 && !scaleDetector.isInProgress()) {
++                        float dx = event.getX() - lastX;
++                        float dy = event.getY() - lastY;
++                        if (Math.abs(event.getX() - downX) > dp(8)
++                                || Math.abs(event.getY() - downY) > dp(8)) {
++                            moved = true;
++                        }
++                        if (moved) {
++                            offsetX += dx;
++                            offsetY += dy;
++                            invalidate();
++                        }
++                        lastX = event.getX();
++                        lastY = event.getY();
++                    }
++                    return true;
++                case MotionEvent.ACTION_UP:
++                    if (!moved) handleTap(event.getX(), event.getY());
++                    performClick();
++                    return true;
++                default:
++                    return true;
++            }
++        }
++
++        @Override
++        public boolean performClick() {
++            return super.performClick();
++        }
++
++        private void handleTap(float viewX, float viewY) {
++            float mapX = (viewX - offsetX) / scale;
++            float mapY = (viewY - offsetY) / scale;
++            List<Edge> all = new ArrayList<>(edges);
++            all.addAll(brokenEdges);
++            for (Edge edge : all) {
++                if (Math.abs(mapX - edge.labelX) < dp(52)
++                        && Math.abs(mapY - edge.labelY) < dp(26)) {
++                    openEdge(edge);
++                    return;
++                }
++            }
++            for (int i = screens.size() - 1; i >= 0; i--) {
++                ScreenNode node = screens.get(i);
++                if (mapX >= node.x && mapX <= node.x + cardW()
++                        && mapY >= node.y && mapY <= node.y + cardH()) {
++                    openScreen(node);
++                    return;
++                }
++            }
++        }
++    }
++}
+diff --git a/app/src/main/res/layout/design.xml b/app/src/main/res/layout/design.xml
+index da583f474..590bfb188 100644
+--- a/app/src/main/res/layout/design.xml
++++ b/app/src/main/res/layout/design.xml
+@@ -174,6 +174,15 @@
+                 </com.google.android.material.card.MaterialCardView>
+ 
+ 
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/btn_app_map"
++                    style="?attr/materialIconButtonFilledTonalStyle"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginEnd="8dp"
++                    android:contentDescription="@string/forge_app_map_title"
++                    app:icon="@drawable/ic_mtrl_map" />
++
+                 <com.google.android.material.button.MaterialButton
+                     android:id="@+id/btn_manifest_manager"
+                     style="?attr/materialIconButtonFilledTonalStyle"
+diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
+index 2ce1250f5..1c58b06e3 100644
+--- a/app/src/main/res/values-pt/strings.xml
++++ b/app/src/main/res/values-pt/strings.xml
+@@ -4088,6 +4088,23 @@
+     <string name="forge_xml2block_custom_off">Coleção personalizada desligada.</string>
+     <string name="forge_xml2block_saved_editor">Blocos adicionados no editor de blocos e salvos no projeto.</string>
+     <string name="forge_xml2block_custom_block">Use custom block collection</string>
++    <string name="forge_app_map_title">Mapa do Aplicativo</string>
++    <string name="forge_app_map_subtitle">Todas as telas e para onde cada botão leva</string>
++    <string name="forge_app_map_search_hint">Buscar tela</string>
++    <string name="forge_app_map_summary">%1$d telas · %2$d ligações · %3$d avisos</string>
++    <string name="forge_app_map_hint">Toque num card para abrir a tela. Toque numa ligação para abrir os blocos dela. Pinça para zoom, arraste para mover.</string>
++    <string name="forge_app_map_single_screen">Este projeto tem só uma tela por enquanto. Adicione outra tela e ligue com os blocos de intent para ver as setas aqui.</string>
++    <string name="forge_app_map_connections">Ligações</string>
++    <string name="forge_app_map_no_connections">Nenhuma navegação ainda. Use os blocos de intent para abrir outra tela e a ligação aparece aqui.</string>
++    <string name="forge_app_map_no_results">Nenhuma tela encontrada com esse nome.</string>
++    <string name="forge_app_map_broken_detail">Quebrada: esta tela não existe mais (%1$s)</string>
++    <string name="forge_app_map_empty_screen">Tela vazia</string>
++    <string name="forge_app_map_badge_start">INICIAL</string>
++    <string name="forge_app_map_badge_no_exit">SEM SAÍDA</string>
++    <string name="forge_app_map_badge_unreachable">INALCANÇÁVEL</string>
++    <string name="forge_app_map_error_title">O Mapa não conseguiu abrir</string>
++    <string name="forge_app_map_error_body">Algo deu errado lendo este projeto. Copie o erro e envie para ser corrigido.</string>
++    <string name="forge_app_map_copy_error">Copiar erro</string>
+     <string name="forge_wireless_title">Depuração sem fio</string>
+     <string name="forge_wireless_test_device">Aparelho de teste</string>
+     <string name="forge_wireless_no_device">Nenhum aparelho selecionado</string>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 0d0b84951..72d29110b 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -4103,6 +4103,23 @@ Please try again later"</string>
+     <string name="forge_xml2block_custom_off">Custom block collection off.</string>
+     <string name="forge_xml2block_saved_editor">Blocks added to the block editor and saved to the project.</string>
+     <string name="forge_xml2block_custom_block">Use custom block collection</string>
++    <string name="forge_app_map_title">App Map</string>
++    <string name="forge_app_map_subtitle">Every screen and where each button goes</string>
++    <string name="forge_app_map_search_hint">Search screen</string>
++    <string name="forge_app_map_summary">%1$d screens · %2$d connections · %3$d warnings</string>
++    <string name="forge_app_map_hint">Tap a card to open the screen. Tap a connection to open its blocks. Pinch to zoom, drag to move.</string>
++    <string name="forge_app_map_single_screen">This project has only one screen for now. Add another screen and connect it with the intent blocks to see the arrows here.</string>
++    <string name="forge_app_map_connections">Connections</string>
++    <string name="forge_app_map_no_connections">No navigation yet. Use the intent blocks to open another screen and the connection will appear here.</string>
++    <string name="forge_app_map_no_results">No screen found with that name.</string>
++    <string name="forge_app_map_broken_detail">Broken: this screen does not exist anymore (%1$s)</string>
++    <string name="forge_app_map_empty_screen">Empty screen</string>
++    <string name="forge_app_map_badge_start">START</string>
++    <string name="forge_app_map_badge_no_exit">NO WAY OUT</string>
++    <string name="forge_app_map_badge_unreachable">UNREACHABLE</string>
++    <string name="forge_app_map_error_title">App Map could not open</string>
++    <string name="forge_app_map_error_body">Something went wrong reading this project. Copy the error and send it so it can be fixed.</string>
++    <string name="forge_app_map_copy_error">Copy error</string>
+     <string name="forge_wireless_title">Wireless debugging</string>
+     <string name="forge_wireless_test_device">Test device</string>
+     <string name="forge_wireless_no_device">No device selected</string>
