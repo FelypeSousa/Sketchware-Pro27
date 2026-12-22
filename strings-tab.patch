@@ -56,19 +56,21 @@ index c13ebca3b..d11d3303e 100644
 +    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
      implementation "com.madgag:scpkix-jdk15on:1.47.0.2"
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043c2..f32bfb72e 100644
+index e8c8043c2..5ad9c8079 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -6,2 +6,3 @@
      <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 +    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
      <uses-permission android:name="android.permission.VIBRATE" />
-@@ -16,2 +17,14 @@
+@@ -16,2 +17,16 @@
      <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 +    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 +    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 +    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 +    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
++    <!-- Bolha flutuante SKF: progresso da IA sobre outros apps, so com permissao do usuario -->
++    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 +    <!-- Ditado por voz no chat IA (SpeechRecognizer do Android) -->
 +    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 +
@@ -78,19 +80,19 @@ index e8c8043c2..f32bfb72e 100644
 +        </intent>
 +    </queries>
  
-@@ -28,2 +41,6 @@
+@@ -28,2 +43,6 @@
          tools:targetApi="p">
 +        <!-- Google AdMob App ID (string infinyte_admob_app_id; real ID). -->
 +        <meta-data
 +            android:name="com.google.android.gms.ads.APPLICATION_ID"
 +            android:value="@string/infinyte_admob_app_id" />
          <activity
-@@ -87,3 +104,3 @@
+@@ -87,3 +106,3 @@
          <activity
 -            android:name="pro.sketchware.activities.main.activities.MainActivity"
 +            android:name="pro.sketchware.activities.main.activities.SplashActivity"
              android:configChanges="orientation|screenSize"
-@@ -96,2 +113,14 @@
+@@ -96,2 +115,14 @@
              </intent-filter>
 +        </activity>
 +        <activity
@@ -105,7 +107,7 @@ index e8c8043c2..f32bfb72e 100644
 +            android:exported="true"
 +            android:theme="@style/Theme.SketchwarePro.Main">
              <intent-filter>
-@@ -211,2 +240,41 @@
+@@ -211,2 +242,41 @@
              android:configChanges="orientation|screenSize" />
 +        <activity
 +            android:name="com.besome.sketch.editor.manage.library.supabase.ManageSupabaseActivity"
@@ -147,7 +149,7 @@ index e8c8043c2..f32bfb72e 100644
 +            android:name="pro.sketchware.webview.WebViewAdvancedActivity"
 +            android:configChanges="orientation|screenSize" />
          <activity
-@@ -315,2 +383,14 @@
+@@ -315,2 +385,14 @@
  
 +        <activity
 +            android:name=".activities.editor.view.Xml2BlockActivity"
@@ -162,7 +164,7 @@ index e8c8043c2..f32bfb72e 100644
 +            android:configChanges="orientation|screenSize" />
 +
          <activity
-@@ -327,2 +407,11 @@
+@@ -327,2 +409,11 @@
  
 +        <receiver
 +            android:name="pro.sketchware.utility.ForgeNotificationsReceiver"
@@ -174,7 +176,7 @@ index e8c8043c2..f32bfb72e 100644
 +        </receiver>
 +
          <service
-@@ -334,2 +423,6 @@
+@@ -334,2 +425,6 @@
          </service>
 +
 +        <receiver
@@ -34931,10 +34933,10 @@ index 000000000..19a8c874a
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/AiGenerationService.java b/app/src/main/java/pro/sketchware/activities/ai/AiGenerationService.java
 new file mode 100644
-index 000000000..1c6a7b272
+index 000000000..3daa80f5d
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/AiGenerationService.java
-@@ -0,0 +1,320 @@
+@@ -0,0 +1,438 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.app.Notification;
@@ -34989,8 +34991,13 @@ index 000000000..1c6a7b272
 +    private static String stage = "";
 +    private static long startedAt;
 +    private static Runnable stopAction;
++    private static volatile int percent = -1;
++    private static volatile boolean bubbleDismissed;
 +
 +    private PowerManager.WakeLock wakeLock;
++    private ForgeBubble bubble;
++    private final Handler mainHandler = new Handler(Looper.getMainLooper());
++    private Runnable pendingStop;
 +
 +    /** Inicia (ou atualiza) o trabalho em segundo plano. */
 +    public static void start(Context context, String projectScId,
@@ -35002,7 +35009,11 @@ index 000000000..1c6a7b272
 +        packageName = pkg == null ? "" : pkg;
 +        stage = stageLabel == null ? "" : stageLabel;
 +        stopAction = onStop;
-+        if (!running) startedAt = System.currentTimeMillis();
++        if (!running) {
++            startedAt = System.currentTimeMillis();
++            percent = -1;
++            bubbleDismissed = false;
++        }
 +        running = true;
 +        Intent intent = new Intent(context, AiGenerationService.class);
 +        intent.setAction(ACTION_START);
@@ -35013,7 +35024,11 @@ index 000000000..1c6a7b272
 +            // em primeiro plano como antes.
 +        }
 +        AiGenerationService service = instance;
-+        if (service != null) service.refreshNotification();
++        if (service != null) {
++            service.cancelPendingStop();
++            service.refreshNotification();
++            service.syncBubble(ForgeBubble.STATE_WORKING);
++        }
 +    }
 +
 +    /** Atualiza a etapa mostrada na notificação persistente. */
@@ -35021,7 +35036,31 @@ index 000000000..1c6a7b272
 +        if (!running || stageLabel == null || stageLabel.equals(stage)) return;
 +        stage = stageLabel;
 +        AiGenerationService service = instance;
-+        if (service != null) service.refreshNotification();
++        if (service != null) {
++            service.refreshNotification();
++            service.syncBubble(ForgeBubble.STATE_WORKING);
++        }
++    }
++
++    /** Progresso em tempo real para a bolha flutuante SKF. */
++    public static void updateProgress(int percentValue, String stageLabel) {
++        if (!running) return;
++        boolean changed = percentValue != percent
++                || (stageLabel != null && !stageLabel.isEmpty()
++                && !stageLabel.equals(stage));
++        percent = percentValue;
++        if (stageLabel != null && !stageLabel.isEmpty()) stage = stageLabel;
++        if (!changed) return;
++        AiGenerationService service = instance;
++        if (service != null) service.syncBubble(ForgeBubble.STATE_WORKING);
++    }
++
++    public static boolean canDrawBubble(Context context) {
++        return ForgeBubble.canDraw(context);
++    }
++
++    public static void openBubbleSettings(Context context) {
++        ForgeBubble.openSettings(context);
 +    }
 +
 +    public static boolean isRunning() {
@@ -35035,6 +35074,17 @@ index 000000000..1c6a7b272
 +    /** O chat está na tela? Então não precisa notificar o fim. */
 +    public static void setChatResumed(boolean resumed) {
 +        chatResumed = resumed;
++        AiGenerationService service = instance;
++        if (service == null) return;
++        if (resumed) {
++            // De volta ao chat: a bolha some da frente.
++            service.mainHandler.post(() -> {
++                if (service.bubble != null) service.bubble.hide();
++            });
++        } else if (running) {
++            // Saiu do Forge com a IA trabalhando: bolha sobre os apps.
++            service.syncBubble(ForgeBubble.STATE_WORKING);
++        }
 +    }
 +
 +    /**
@@ -35045,12 +35095,26 @@ index 000000000..1c6a7b272
 +        boolean wasRunning = running;
 +        running = false;
 +        stopAction = null;
++        if (wasRunning && !chatResumed && message != null && !message.isEmpty()) {
++            postDoneNotification(context, success, message);
++        }
++        AiGenerationService service = instance;
++        boolean showDoneBubble = wasRunning && !chatResumed
++                && !bubbleDismissed && service != null
++                && ForgeBubble.canDraw(context);
++        if (showDoneBubble) {
++            // Avisa na bolha (concluido/erro) e encerra em seguida,
++            // sem deixar servico rodando a toa.
++            if (success) percent = 100;
++            if (message != null && !message.isEmpty()) stage = message;
++            service.syncBubble(success
++                    ? ForgeBubble.STATE_DONE : ForgeBubble.STATE_ERROR);
++            service.scheduleStop(10000L);
++            return;
++        }
 +        try {
 +            context.stopService(new Intent(context, AiGenerationService.class));
 +        } catch (Exception ignored) {
-+        }
-+        if (wasRunning && !chatResumed && message != null && !message.isEmpty()) {
-+            postDoneNotification(context, success, message);
 +        }
 +    }
 +
@@ -35125,6 +35189,8 @@ index 000000000..1c6a7b272
 +
 +    @Override
 +    public void onDestroy() {
++        cancelPendingStop();
++        if (bubble != null) bubble.hide();
 +        if (instance == this) {
 +            running = false;
 +            startedAt = 0L;
@@ -35137,6 +35203,60 @@ index 000000000..1c6a7b272
 +    @Override
 +    public IBinder onBind(Intent intent) {
 +        return null;
++    }
++
++    // ---------- bolha flutuante SKF ----------
++
++    private void syncBubble(int state) {
++        mainHandler.post(() -> {
++            if (chatResumed || bubbleDismissed) return;
++            if (!running && state == ForgeBubble.STATE_WORKING) return;
++            if (!ForgeBubble.canDraw(this)) return;
++            if (bubble == null) {
++                bubble = new ForgeBubble(this, new ForgeBubble.Listener() {
++                    @Override
++                    public void onOpenChat() {
++                        Intent intent = new Intent(AiGenerationService.this,
++                                AiGenerationActivity.class);
++                        intent.putExtra("sc_id", scId);
++                        intent.putExtra("project_name", projectName);
++                        intent.putExtra("app_name", appName);
++                        intent.putExtra("package_name", packageName);
++                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
++                                | Intent.FLAG_ACTIVITY_SINGLE_TOP
++                                | Intent.FLAG_ACTIVITY_CLEAR_TOP);
++                        try {
++                            startActivity(intent);
++                        } catch (Exception ignored) {
++                        }
++                    }
++
++                    @Override
++                    public void onDismissed() {
++                        // Esconder nao cancela o desenvolvimento.
++                        bubbleDismissed = true;
++                        if (!running) stopSelf();
++                    }
++                });
++            }
++            bubble.show(displayProject(), stage, percent, state);
++        });
++    }
++
++    private void scheduleStop(long delayMs) {
++        cancelPendingStop();
++        pendingStop = () -> {
++            if (bubble != null) bubble.hide();
++            stopSelf();
++        };
++        mainHandler.postDelayed(pendingStop, delayMs);
++    }
++
++    private void cancelPendingStop() {
++        if (pendingStop != null) {
++            mainHandler.removeCallbacks(pendingStop);
++            pendingStop = null;
++        }
 +    }
 +
 +    private void acquireWakeLock() {
@@ -39779,6 +39899,448 @@ index 000000000..39b46051d
 +            startActivity(new Intent(this, MainActivity.class));
 +        }
 +        finish();
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeBubble.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeBubble.java
+new file mode 100644
+index 000000000..02259c4d3
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeBubble.java
+@@ -0,0 +1,436 @@
++package pro.sketchware.activities.ai;
++
++import android.content.Context;
++import android.content.Intent;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.Paint;
++import android.graphics.PixelFormat;
++import android.graphics.RectF;
++import android.graphics.Typeface;
++import android.graphics.drawable.GradientDrawable;
++import android.net.Uri;
++import android.os.Build;
++import android.provider.Settings;
++import android.view.Gravity;
++import android.view.MotionEvent;
++import android.view.View;
++import android.view.WindowManager;
++import android.widget.FrameLayout;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.ProgressBar;
++import android.widget.TextView;
++
++import pro.sketchware.R;
++
++/**
++ * Bolha flutuante SKF: bolha pequena (54dp, sem exagero) sobre
++ * outros aplicativos enquanto a IA trabalha, com anel de
++ * progresso e porcentagem. Tocar expande um card compacto com
++ * etapa atual, barra de progresso e botao para voltar ao Forge;
++ * arrastar move; fechar no card esconde a bolha sem cancelar o
++ * trabalho. So aparece com a permissao de desenhar sobre outros
++ * aplicativos concedida pelo usuario.
++ */
++class ForgeBubble {
++
++    static final int STATE_WORKING = 0;
++    static final int STATE_DONE = 1;
++    static final int STATE_ERROR = 2;
++
++    interface Listener {
++        void onOpenChat();
++
++        void onDismissed();
++    }
++
++    private static final int ORANGE = 0xFFFB8C00;
++    private static final int ORANGE_DARK = 0xFFEF6C00;
++    private static final int GREEN = 0xFF2E7D32;
++    private static final int RED = 0xFFC62828;
++
++    private final Context context;
++    private final Listener listener;
++    private final float density;
++
++    private WindowManager windowManager;
++    private FrameLayout root;
++    private FrameLayout bubble;
++    private RingView ring;
++    private TextView percentText;
++    private ImageView bubbleIcon;
++    private LinearLayout card;
++    private TextView cardTitle;
++    private TextView cardStage;
++    private ProgressBar cardBar;
++    private TextView cardPercent;
++    private WindowManager.LayoutParams params;
++    private boolean expanded;
++    private boolean showing;
++    private int state = STATE_WORKING;
++    private int percent = -1;
++    private String stage = "";
++    private String project = "";
++
++    ForgeBubble(Context context, Listener listener) {
++        this.context = context.getApplicationContext();
++        this.listener = listener;
++        this.density = context.getResources().getDisplayMetrics().density;
++    }
++
++    static boolean canDraw(Context context) {
++        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M
++                || Settings.canDrawOverlays(context);
++    }
++
++    static void openSettings(Context context) {
++        try {
++            Intent intent = new Intent(
++                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
++                    Uri.parse("package:" + context.getPackageName()));
++            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++            context.startActivity(intent);
++            return;
++        } catch (Exception ignored) {
++        }
++        try {
++            Intent intent = new Intent(
++                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
++            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++            context.startActivity(intent);
++        } catch (Exception ignored) {
++        }
++    }
++
++    boolean isShowing() {
++        return showing;
++    }
++
++    void show(String projectName, String stageLabel, int percentValue,
++              int stateValue) {
++        project = projectName == null ? "" : projectName;
++        stage = stageLabel == null ? "" : stageLabel;
++        percent = percentValue;
++        state = stateValue;
++        if (!canDraw(context)) return;
++        if (root == null) buildViews();
++        refresh();
++        if (showing) return;
++        try {
++            windowManager = (WindowManager)
++                    context.getSystemService(Context.WINDOW_SERVICE);
++            if (windowManager == null) return;
++            windowManager.addView(root, params);
++            showing = true;
++        } catch (Exception ignored) {
++            showing = false;
++        }
++    }
++
++    void update(String stageLabel, int percentValue, int stateValue) {
++        if (stageLabel != null && !stageLabel.isEmpty()) stage = stageLabel;
++        if (percentValue >= 0) percent = percentValue;
++        state = stateValue;
++        if (root != null) refresh();
++    }
++
++    void hide() {
++        if (showing && windowManager != null && root != null) {
++            try {
++                windowManager.removeView(root);
++            } catch (Exception ignored) {
++            }
++        }
++        showing = false;
++        expanded = false;
++        if (card != null) card.setVisibility(View.GONE);
++        if (bubble != null) bubble.setVisibility(View.VISIBLE);
++    }
++
++    private int dp(int value) {
++        return Math.round(value * density);
++    }
++
++    private void buildViews() {
++        root = new FrameLayout(context);
++        root.setContentDescription(
++                context.getString(R.string.infinyte_ai_bubble_desc));
++
++        // Bolha pequena: 54dp no total, anel + circulo laranja.
++        bubble = new FrameLayout(context);
++        FrameLayout.LayoutParams bubbleParams = new FrameLayout.LayoutParams(
++                dp(54), dp(54));
++        bubble.setLayoutParams(bubbleParams);
++        ring = new RingView(context);
++        bubble.addView(ring, new FrameLayout.LayoutParams(
++                FrameLayout.LayoutParams.MATCH_PARENT,
++                FrameLayout.LayoutParams.MATCH_PARENT));
++        FrameLayout circle = new FrameLayout(context);
++        GradientDrawable circleBg = new GradientDrawable(
++                GradientDrawable.Orientation.TOP_BOTTOM,
++                new int[]{ORANGE, ORANGE_DARK});
++        circleBg.setShape(GradientDrawable.OVAL);
++        circle.setBackground(circleBg);
++        circle.setElevation(dp(4));
++        FrameLayout.LayoutParams circleParams = new FrameLayout.LayoutParams(
++                dp(46), dp(46), Gravity.CENTER);
++        bubble.addView(circle, circleParams);
++        bubbleIcon = new ImageView(context);
++        bubbleIcon.setImageResource(R.drawable.ic_mtrl_ai);
++        bubbleIcon.setColorFilter(Color.WHITE);
++        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
++                dp(20), dp(20), Gravity.CENTER_HORIZONTAL | Gravity.TOP);
++        iconParams.topMargin = dp(7);
++        circle.addView(bubbleIcon, iconParams);
++        percentText = new TextView(context);
++        percentText.setTextColor(Color.WHITE);
++        percentText.setTextSize(10);
++        percentText.setTypeface(null, Typeface.BOLD);
++        percentText.setGravity(Gravity.CENTER);
++        FrameLayout.LayoutParams percentParams = new FrameLayout.LayoutParams(
++                FrameLayout.LayoutParams.MATCH_PARENT,
++                FrameLayout.LayoutParams.WRAP_CONTENT,
++                Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
++        percentParams.bottomMargin = dp(5);
++        circle.addView(percentText, percentParams);
++        bubble.setOnTouchListener(new DragTouchListener(true));
++        root.addView(bubble);
++
++        card = buildCard();
++        card.setVisibility(View.GONE);
++        root.addView(card);
++
++        int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
++                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
++                : WindowManager.LayoutParams.TYPE_PHONE;
++        params = new WindowManager.LayoutParams(
++                WindowManager.LayoutParams.WRAP_CONTENT,
++                WindowManager.LayoutParams.WRAP_CONTENT,
++                type,
++                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
++                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
++                PixelFormat.TRANSLUCENT);
++        params.gravity = Gravity.TOP | Gravity.START;
++        params.x = dp(12);
++        params.y = dp(140);
++    }
++
++    private LinearLayout buildCard() {
++        LinearLayout layout = new LinearLayout(context);
++        layout.setOrientation(LinearLayout.VERTICAL);
++        layout.setLayoutParams(new FrameLayout.LayoutParams(
++                dp(238), FrameLayout.LayoutParams.WRAP_CONTENT));
++        GradientDrawable bg = new GradientDrawable();
++        bg.setColor(Color.WHITE);
++        bg.setCornerRadius(dp(18));
++        bg.setStroke(dp(1), 0xFFE3E6EA);
++        layout.setBackground(bg);
++        layout.setElevation(dp(6));
++        layout.setPadding(dp(12), dp(10), dp(12), dp(12));
++
++        LinearLayout header = new LinearLayout(context);
++        header.setOrientation(LinearLayout.HORIZONTAL);
++        header.setGravity(Gravity.CENTER_VERTICAL);
++        ImageView icon = new ImageView(context);
++        icon.setImageResource(R.drawable.ic_mtrl_ai);
++        icon.setColorFilter(ORANGE_DARK);
++        header.addView(icon, new LinearLayout.LayoutParams(dp(20), dp(20)));
++        cardTitle = new TextView(context);
++        cardTitle.setTextColor(0xFF1B1F24);
++        cardTitle.setTextSize(14);
++        cardTitle.setTypeface(null, Typeface.BOLD);
++        cardTitle.setSingleLine(true);
++        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
++                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
++        titleParams.leftMargin = dp(8);
++        header.addView(cardTitle, titleParams);
++        ImageView close = new ImageView(context);
++        close.setImageResource(R.drawable.ic_mtrl_close);
++        close.setColorFilter(0xFF5F6B7A);
++        close.setContentDescription(
++                context.getString(R.string.infinyte_ai_bubble_close));
++        close.setPadding(dp(6), dp(6), dp(6), dp(6));
++        close.setOnClickListener(v -> {
++            hide();
++            if (listener != null) listener.onDismissed();
++        });
++        header.addView(close, new LinearLayout.LayoutParams(dp(32), dp(32)));
++        header.setOnTouchListener(new DragTouchListener(false));
++        layout.addView(header);
++
++        cardStage = new TextView(context);
++        cardStage.setTextColor(0xFF5F6B7A);
++        cardStage.setTextSize(12);
++        cardStage.setMaxLines(2);
++        LinearLayout.LayoutParams stageParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        stageParams.topMargin = dp(4);
++        layout.addView(cardStage, stageParams);
++
++        cardBar = new ProgressBar(context, null,
++                android.R.attr.progressBarStyleHorizontal);
++        cardBar.setMax(100);
++        cardBar.getProgressDrawable().setColorFilter(ORANGE,
++                android.graphics.PorterDuff.Mode.SRC_IN);
++        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, dp(6));
++        barParams.topMargin = dp(8);
++        layout.addView(cardBar, barParams);
++
++        LinearLayout footer = new LinearLayout(context);
++        footer.setOrientation(LinearLayout.HORIZONTAL);
++        footer.setGravity(Gravity.CENTER_VERTICAL);
++        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        footerParams.topMargin = dp(8);
++        cardPercent = new TextView(context);
++        cardPercent.setTextColor(ORANGE_DARK);
++        cardPercent.setTextSize(16);
++        cardPercent.setTypeface(null, Typeface.BOLD);
++        footer.addView(cardPercent, new LinearLayout.LayoutParams(
++                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
++        TextView open = new TextView(context);
++        open.setText(R.string.infinyte_ai_bubble_open);
++        open.setTextColor(Color.WHITE);
++        open.setTextSize(13);
++        open.setTypeface(null, Typeface.BOLD);
++        open.setGravity(Gravity.CENTER);
++        GradientDrawable openBg = new GradientDrawable();
++        openBg.setColor(ORANGE_DARK);
++        openBg.setCornerRadius(dp(20));
++        open.setBackground(openBg);
++        open.setPadding(dp(14), dp(8), dp(14), dp(8));
++        open.setOnClickListener(v -> {
++            hide();
++            if (listener != null) listener.onOpenChat();
++        });
++        footer.addView(open);
++        layout.addView(footer, footerParams);
++        return layout;
++    }
++
++    private void refresh() {
++        int shownPercent = state == STATE_DONE ? 100
++                : Math.max(0, Math.min(99, percent));
++        if (percentText != null) {
++            percentText.setText(state == STATE_ERROR ? "!"
++                    : shownPercent + "%");
++        }
++        if (ring != null) {
++            ring.setProgress(shownPercent,
++                    state == STATE_DONE ? GREEN
++                            : state == STATE_ERROR ? RED : ORANGE);
++        }
++        if (cardTitle != null) {
++            String title = state == STATE_DONE
++                    ? context.getString(R.string.infinyte_ai_bubble_done)
++                    : state == STATE_ERROR
++                    ? context.getString(R.string.infinyte_ai_bubble_error)
++                    : context.getString(R.string.infinyte_ai_bubble_working);
++            cardTitle.setText(project.isEmpty() ? title
++                    : title + " \u2022 " + project);
++        }
++        if (cardStage != null) cardStage.setText(stage);
++        if (cardBar != null) cardBar.setProgress(shownPercent);
++        if (cardPercent != null) {
++            cardPercent.setTextColor(state == STATE_DONE ? GREEN
++                    : state == STATE_ERROR ? RED : ORANGE_DARK);
++            cardPercent.setText(shownPercent + "%");
++        }
++    }
++
++    private void setExpanded(boolean value) {
++        expanded = value;
++        if (card != null) card.setVisibility(value ? View.VISIBLE : View.GONE);
++        if (bubble != null) {
++            bubble.setVisibility(value ? View.GONE : View.VISIBLE);
++        }
++        refresh();
++    }
++
++    /** Arrastar move a bolha/card; toque curto alterna expandido. */
++    private class DragTouchListener implements View.OnTouchListener {
++        private final boolean toggleOnTap;
++        private float downX;
++        private float downY;
++        private int startX;
++        private int startY;
++        private boolean moved;
++
++        DragTouchListener(boolean toggleOnTap) {
++            this.toggleOnTap = toggleOnTap;
++        }
++
++        @Override
++        public boolean onTouch(View view, MotionEvent event) {
++            switch (event.getActionMasked()) {
++                case MotionEvent.ACTION_DOWN:
++                    downX = event.getRawX();
++                    downY = event.getRawY();
++                    startX = params.x;
++                    startY = params.y;
++                    moved = false;
++                    return true;
++                case MotionEvent.ACTION_MOVE:
++                    int dx = Math.round(event.getRawX() - downX);
++                    int dy = Math.round(event.getRawY() - downY);
++                    if (Math.abs(dx) > dp(6) || Math.abs(dy) > dp(6)) {
++                        moved = true;
++                    }
++                    if (moved && showing && windowManager != null) {
++                        params.x = Math.max(0, startX + dx);
++                        params.y = Math.max(0, startY + dy);
++                        try {
++                            windowManager.updateViewLayout(root, params);
++                        } catch (Exception ignored) {
++                        }
++                    }
++                    return true;
++                case MotionEvent.ACTION_UP:
++                    if (!moved && toggleOnTap) setExpanded(!expanded);
++                    return true;
++                default:
++                    return true;
++            }
++        }
++    }
++
++    /** Anel de progresso ao redor da bolha. */
++    private static class RingView extends View {
++        private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
++        private final Paint arc = new Paint(Paint.ANTI_ALIAS_FLAG);
++        private int progress;
++        private int color = ORANGE;
++
++        RingView(Context context) {
++            super(context);
++            track.setStyle(Paint.Style.STROKE);
++            track.setColor(0x55FFFFFF);
++            arc.setStyle(Paint.Style.STROKE);
++            arc.setStrokeCap(Paint.Cap.ROUND);
++        }
++
++        void setProgress(int value, int arcColor) {
++            progress = value;
++            color = arcColor;
++            invalidate();
++        }
++
++        @Override
++        protected void onDraw(Canvas canvas) {
++            super.onDraw(canvas);
++            float stroke = Math.max(3f, getWidth() * 0.07f);
++            track.setStrokeWidth(stroke);
++            arc.setStrokeWidth(stroke);
++            arc.setColor(color);
++            float inset = stroke / 2f + 1f;
++            RectF rect = new RectF(inset, inset,
++                    getWidth() - inset, getHeight() - inset);
++            canvas.drawArc(rect, 0, 360, false, track);
++            canvas.drawArc(rect, -90, progress * 3.6f, false, arc);
++        }
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeIaStore.java
@@ -45494,10 +46056,10 @@ index 000000000..b51a327be
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 000000000..710f0c035
+index 000000000..3bec02781
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,8206 @@
+@@ -0,0 +1,8332 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -45860,6 +46422,11 @@ index 000000000..710f0c035
 +    private String appName = "";
 +    private String packageName = "";
 +    private boolean sending;
++    // Rolagem livre sempre: acompanhar o fim so se o usuario ja
++    // estiver no fim; rolou para cima, para de puxar e mostra
++    // o botao discreto de voltar ao fim.
++    private boolean followChatEnd = true;
++    private android.view.View backToEndButton;
 +    private volatile boolean compiling;
 +    private volatile boolean compileCanceled;
 +    // Loop automático: compilar -> erro -> IA corrige -> compilar de novo.
@@ -46029,6 +46596,7 @@ index 000000000..710f0c035
 +        chatView.setLayoutManager(new LinearLayoutManager(this));
 +        adapter = new ChatAdapter();
 +        chatView.setAdapter(adapter);
++        setupChatScroll();
 +
 +        input = findViewById(R.id.ai_input);
 +        sendButton = findViewById(R.id.ai_send);
@@ -46146,6 +46714,64 @@ index 000000000..710f0c035
 +        truncateButton.setText(truncateMode
 +                ? R.string.infinyte_ai_truncate_on
 +                : R.string.infinyte_ai_truncate_off);
++    }
++
++    private void setupChatScroll() {
++        backToEndButton = findViewById(R.id.ai_back_to_end);
++        if (backToEndButton != null) {
++            backToEndButton.setOnClickListener(v -> {
++                followChatEnd = true;
++                updateBackToEndVisibility();
++                scrollChatToEnd();
++            });
++        }
++        chatView.addOnScrollListener(
++                new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
++            @Override
++            public void onScrollStateChanged(
++                    androidx.recyclerview.widget.RecyclerView recyclerView,
++                    int newState) {
++                if (newState == androidx.recyclerview.widget
++                        .RecyclerView.SCROLL_STATE_DRAGGING
++                        && !isChatAtEnd()) {
++                    followChatEnd = false;
++                }
++                if (isChatAtEnd()) followChatEnd = true;
++                updateBackToEndVisibility();
++            }
++
++            @Override
++            public void onScrolled(
++                    androidx.recyclerview.widget.RecyclerView recyclerView,
++                    int dx, int dy) {
++                if (dy < 0 && !isChatAtEnd()) {
++                    // Usuario rolando para cima: nao puxar de volta.
++                    followChatEnd = false;
++                } else if (isChatAtEnd()) {
++                    followChatEnd = true;
++                }
++                updateBackToEndVisibility();
++            }
++        });
++    }
++
++    private boolean isChatAtEnd() {
++        return chatView == null || !chatView.canScrollVertically(1);
++    }
++
++    private void updateBackToEndVisibility() {
++        if (backToEndButton == null) return;
++        backToEndButton.setVisibility(!followChatEnd && !isChatAtEnd()
++                ? android.view.View.VISIBLE : android.view.View.GONE);
++    }
++
++    /** Vai ao fim de verdade (item de progresso pode ser maior que a tela). */
++    private void scrollChatToEnd() {
++        if (chatView == null || messages.isEmpty()) return;
++        chatView.post(() -> {
++            chatView.scrollToPosition(messages.size() - 1);
++            chatView.post(() -> chatView.scrollBy(0, Integer.MAX_VALUE / 4));
++        });
 +    }
 +
 +    @Override
@@ -46999,7 +47625,8 @@ index 000000000..710f0c035
 +        messages.add(new Message(false, "", progress));
 +        activeProgressIndex = messages.size() - 1;
 +        adapter.notifyItemInserted(activeProgressIndex);
-+        chatView.scrollToPosition(activeProgressIndex);
++        followChatEnd = true;
++        scrollChatToEnd();
 +        saveHistory();
 +
 +        BuildProgressReceiver receiver = (text, step) -> runOnUiThread(() -> {
@@ -47798,13 +48425,19 @@ index 000000000..710f0c035
 +        messages.add(new Message(user, text));
 +        updateSuggestionsVisibility();
 +        adapter.notifyItemInserted(messages.size() - 1);
-+        chatView.scrollToPosition(messages.size() - 1);
++        if (user) followChatEnd = true;
++        if (followChatEnd) {
++            scrollChatToEnd();
++        } else {
++            updateBackToEndVisibility();
++        }
 +        saveHistory();
 +    }
 +
 +    // ---------- segundo plano: bateria, notificação, serviço ----------
 +
 +    private static final String KEY_BATTERY_DISMISSED_AT = "ai_battery_dismissed_at";
++    private static final String KEY_BUBBLE_DISMISSED_AT = "ai_bubble_dismissed_at";
 +    private static final String KEY_NOTIFICATION_ASKED = "ai_notification_asked";
 +    private static final long BATTERY_DIALOG_QUIET_MS = 7L * 24L * 60L * 60L * 1000L;
 +
@@ -47817,6 +48450,50 @@ index 000000000..710f0c035
 +     */
 +    private void ensureBackgroundReady(Runnable proceed) {
 +        maybeRequestNotificationPermission();
++        maybeAskBubblePermission(() -> ensureBatteryReady(proceed));
++    }
++
++    /**
++     * Bolha flutuante SKF: pede a permissao de desenhar sobre
++     * outros aplicativos uma vez, com explicacao. Sem ela o app
++     * continua normal (progresso na notificacao); recusar
++     * dispensa o aviso por 7 dias.
++     */
++    private void maybeAskBubblePermission(Runnable proceed) {
++        if (AiGenerationService.canDrawBubble(this)) {
++            proceed.run();
++            return;
++        }
++        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
++        long dismissedAt = prefs.getLong(KEY_BUBBLE_DISMISSED_AT, 0L);
++        if (System.currentTimeMillis() - dismissedAt
++                < BATTERY_DIALOG_QUIET_MS || !canShowDialog()) {
++            proceed.run();
++            return;
++        }
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(R.string.infinyte_ai_bubble_title)
++                .setMessage(R.string.infinyte_ai_bubble_message)
++                .setPositiveButton(R.string.infinyte_ai_bubble_allow,
++                        (d, w) -> {
++                            AiGenerationService.openBubbleSettings(this);
++                            proceed.run();
++                        })
++                .setNeutralButton(R.string.infinyte_ai_battery_continue,
++                        (d, w) -> {
++                            prefs.edit().putLong(KEY_BUBBLE_DISMISSED_AT,
++                                    System.currentTimeMillis()).apply();
++                            proceed.run();
++                        })
++                .setNegativeButton(R.string.common_word_cancel, (d, w) -> {
++                    prefs.edit().putLong(KEY_BUBBLE_DISMISSED_AT,
++                            System.currentTimeMillis()).apply();
++                    proceed.run();
++                })
++                .show();
++    }
++
++    private void ensureBatteryReady(Runnable proceed) {
 +        if (AiGenerationService.isBatteryUnrestricted(this)) {
 +            proceed.run();
 +            return;
@@ -48012,7 +48689,8 @@ index 000000000..710f0c035
 +        messages.add(new Message(false, "", progress));
 +        activeProgressIndex = messages.size() - 1;
 +        adapter.notifyItemInserted(activeProgressIndex);
-+        chatView.scrollToPosition(activeProgressIndex);
++        followChatEnd = true;
++        scrollChatToEnd();
 +        saveHistory();
 +        startProgressTicker();
 +
@@ -48418,18 +49096,26 @@ index 000000000..710f0c035
 +    private void refreshProgress() {
 +        if (activeProgressIndex >= 0 && activeProgressIndex < messages.size()) {
 +            adapter.notifyItemChanged(activeProgressIndex);
-+            // So acompanha o fim se o usuario ja esta no fim: quem
-+            // rolou para cima reler nao e puxado de volta a cada
-+            // letra digitada.
-+            if (chatView.getLayoutManager()
-+                    instanceof LinearLayoutManager) {
-+                int lastVisible = ((LinearLayoutManager)
-+                        chatView.getLayoutManager())
-+                        .findLastVisibleItemPosition();
-+                if (lastVisible >= messages.size() - 2) {
-+                    chatView.scrollToPosition(messages.size() - 1);
-+                }
++            // Rolagem livre: so acompanha se o usuario estiver no fim.
++            // Quem rolou para cima nao e puxado de volta a cada letra.
++            if (followChatEnd) {
++                scrollChatToEnd();
++            } else {
++                updateBackToEndVisibility();
 +            }
++        }
++        // Bolha flutuante SKF em tempo real (porcentagem + etapa).
++        if (activeProgress != null && !activeProgress.finished) {
++            int total = Math.max(1, activeProgress.steps.size());
++            int done = 0;
++            String current = "";
++            for (Step step : activeProgress.steps) {
++                if (step.state == Step.DONE) done++;
++                if (step.state == Step.RUNNING) current = step.label;
++            }
++            int percent = Math.min(99, done * 100 / total);
++            AiGenerationService.updateProgress(percent,
++                    current.isEmpty() ? activeProgress.title : current);
 +        }
 +    }
 +
@@ -52997,7 +53683,8 @@ index 000000000..710f0c035
 +                        }
 +                    }
 +                    adapter.notifyDataSetChanged();
-+                    chatView.scrollToPosition(messages.size() - 1);
++                    followChatEnd = true;
++                    scrollChatToEnd();
 +                    saveHistory();
 +                    Toast.makeText(this, R.string.infinyte_ai_tree_branched,
 +                            Toast.LENGTH_SHORT).show();
@@ -53302,7 +53989,8 @@ index 000000000..710f0c035
 +            }
 +            adapter.notifyDataSetChanged();
 +            if (!messages.isEmpty()) {
-+                chatView.scrollToPosition(messages.size() - 1);
++                followChatEnd = true;
++                scrollChatToEnd();
 +            }
 +        } catch (Exception ignored) {
 +        }
@@ -65529,10 +66217,10 @@ index 8e05695b4..dc68db96c 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
 new file mode 100644
-index 000000000..6c851e130
+index 000000000..071f01abd
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_generation.xml
-@@ -0,0 +1,486 @@
+@@ -0,0 +1,504 @@
 +<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -65706,17 +66394,35 @@ index 000000000..6c851e130
 +        </LinearLayout>
 +    </LinearLayout>
 +
-+    <androidx.recyclerview.widget.RecyclerView
-+        android:id="@+id/ai_chat"
++    <FrameLayout
 +        android:layout_width="match_parent"
 +        android:layout_height="0dp"
-+        android:layout_weight="1"
-+        android:clipToPadding="false"
-+        android:paddingHorizontal="12dp"
-+        android:paddingTop="8dp"
-+        android:paddingBottom="12dp"
-+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-+        tools:listitem="@layout/item_ai_message_assistant" />
++        android:layout_weight="1">
++
++        <androidx.recyclerview.widget.RecyclerView
++            android:id="@+id/ai_chat"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:clipToPadding="false"
++            android:paddingHorizontal="12dp"
++            android:paddingTop="8dp"
++            android:paddingBottom="12dp"
++            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
++            tools:listitem="@layout/item_ai_message_assistant" />
++
++        <com.google.android.material.button.MaterialButton
++            android:id="@+id/ai_back_to_end"
++            style="@style/Widget.Material3.Button.TonalButton"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_gravity="bottom|end"
++            android:layout_marginEnd="16dp"
++            android:layout_marginBottom="12dp"
++            android:minHeight="40dp"
++            android:text="@string/infinyte_ai_back_to_end"
++            android:visibility="gone"
++            app:cornerRadius="20dp" />
++    </FrameLayout>
 +
 +    <pro.sketchware.utility.ForgeAdBannerView
 +        android:layout_width="match_parent"
@@ -78334,10 +79040,10 @@ index 468f29289..c5e5b1094 100644
          <item name="android:windowLightNavigationBar">true</item>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 000000000..6733df441
+index 000000000..4ef0d7bbc
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4238 @@
+@@ -0,0 +1,4248 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -80748,6 +81454,16 @@ index 000000000..6733df441
 +    <string name="infinyte_ai_bg_done_message">Geração concluída. Toque para abrir o chat do projeto.</string>
 +    <string name="infinyte_ai_bg_proposal_ready">A proposta da IA está pronta para sua confirmação. Toque para abrir o chat do projeto.</string>
 +    <string name="infinyte_ai_bg_compile_done">Compilação concluída, APK pronto. Toque para abrir o chat do projeto.</string>
++    <string name="infinyte_ai_bubble_title">Bolha flutuante SKF</string>
++    <string name="infinyte_ai_bubble_message">Enquanto a IA estiver trabalhando, uma bolha SKF pequena pode flutuar sobre outros aplicativos mostrando o progresso em tempo real. O Android pede permissão para desenhar sobre outros aplicativos, uma vez só. Sem ela, o aplicativo funciona normalmente e o progresso fica na notificação.</string>
++    <string name="infinyte_ai_bubble_allow">Permitir bolha flutuante</string>
++    <string name="infinyte_ai_bubble_working">IA trabalhando</string>
++    <string name="infinyte_ai_bubble_done">Concluído</string>
++    <string name="infinyte_ai_bubble_error">Parou com erro</string>
++    <string name="infinyte_ai_bubble_open">Voltar ao Forge</string>
++    <string name="infinyte_ai_bubble_close">Esconder bolha</string>
++    <string name="infinyte_ai_bubble_desc">Bolha de progresso da IA do Sketchware Forge</string>
++    <string name="infinyte_ai_back_to_end">Voltar ao fim</string>
 +    <string name="infinyte_ai_bg_background_toast">A IA continua trabalhando em segundo plano. Acompanhe pela notificação.</string>
 +    <string name="infinyte_ai_battery_title">Permitir bateria sem restrição</string>
 +    <string name="infinyte_ai_battery_message">Para a IA continuar gerando em segundo plano por até 30 minutos, o Sketchware Forge precisa de bateria sem restrição. Sem isso, o Android pode matar a geração ao minimizar o app ou apagar a tela.</string>
@@ -82975,7 +83691,7 @@ index 4044a2d12..0ace16245 100644
 +    <color name="md_theme_dark_outline_variant">#ff2e333e</color>
      <color name="md_theme_dark_scrim">#ff000000</color>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a14..ca8644fe7 100644
+index 8d0ca8a14..a98c14f26 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,3 +1,4 @@
@@ -83006,7 +83722,7 @@ index 8d0ca8a14..ca8644fe7 100644
 -    <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
 +    <string name="link_github_commits_url" formatted="false"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2290,2 +2292,1962 @@ Please try again later"</string>
+@@ -2290,2 +2292,1972 @@ Please try again later"</string>
  
 +    <string name="infinyte_search_projects">Search for projects...</string>
 +    <string name="infinyte_new_project">New project</string>
@@ -83141,6 +83857,16 @@ index 8d0ca8a14..ca8644fe7 100644
 +    <string name="infinyte_ai_bg_done_message">Generation finished. Tap to open the project chat.</string>
 +    <string name="infinyte_ai_bg_proposal_ready">The AI proposal is ready for your confirmation. Tap to open the project chat.</string>
 +    <string name="infinyte_ai_bg_compile_done">Compilation finished, APK ready. Tap to open the project chat.</string>
++    <string name="infinyte_ai_bubble_title">Floating SKF bubble</string>
++    <string name="infinyte_ai_bubble_message">While the AI is working, a small SKF bubble can float over other apps showing progress in real time. Android asks for permission to draw over other apps, only once. Without it, the app works normally and progress stays in the notification.</string>
++    <string name="infinyte_ai_bubble_allow">Allow floating bubble</string>
++    <string name="infinyte_ai_bubble_working">AI working</string>
++    <string name="infinyte_ai_bubble_done">Finished</string>
++    <string name="infinyte_ai_bubble_error">Stopped with an error</string>
++    <string name="infinyte_ai_bubble_open">Back to Forge</string>
++    <string name="infinyte_ai_bubble_close">Hide bubble</string>
++    <string name="infinyte_ai_bubble_desc">Sketchware Forge AI progress bubble</string>
++    <string name="infinyte_ai_back_to_end">Back to end</string>
 +    <string name="infinyte_ai_bg_background_toast">The AI keeps working in the background. Follow it in the notification.</string>
 +    <string name="infinyte_ai_battery_title">Allow unrestricted battery</string>
 +    <string name="infinyte_ai_battery_message">For the AI to keep generating in the background for up to 30 minutes, Sketchware Forge needs unrestricted battery. Without it, Android may kill the generation when you minimize the app or turn off the screen.</string>
