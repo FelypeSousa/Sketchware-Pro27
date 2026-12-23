@@ -57693,7 +57693,7 @@ new file mode 100644
 index 000000000..fd4a3c673
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/forge1h/ForgeGame2DEditorActivity.java
-@@ -0,0 +1,420 @@
+@@ -0,0 +1,426 @@
 +package pro.sketchware.forge1h;
 +
 +import android.app.Activity;
@@ -57866,6 +57866,9 @@ index 000000000..fd4a3c673
 +
 +    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 +    private void updateScore() {
++        // loadTemplate() runs from onCreate before the UI exists; the
++        // score is painted again at the end of onCreate.
++        if (scoreView == null) return;
 +        scoreView.setText(ForgeUi.t("Pontos ", "Score ") + score + "  •  " + ForgeUi.t("Recorde ", "Best ") + best);
 +    }
 +
@@ -57959,6 +57962,7 @@ index 000000000..fd4a3c673
 +        objects.add(player);
 +    }
 +    private void loadTemplate(String kind) {
++        if (kind == null) kind = "platform";
 +        objects.clear(); score = 0;
 +        addPlayer();
 +        objects.add(new Obj("platform", 20, 440, 300, 24, Color.rgb(121, 85, 72)));
@@ -58023,7 +58027,8 @@ index 000000000..fd4a3c673
 +            for (Obj o : objects) arr.put(new JSONObject().put("t", o.type).put("x", o.x).put("y", o.y)
 +                    .put("w", o.w).put("h", o.h).put("c", o.color));
 +            prefs().edit().putString("scene", arr.toString()).putInt("phase", phase)
-+                    .putString("name", nameInput.getText().toString()).apply();
++                    .putString("name", nameInput == null ? prefs().getString("name", "")
++                            : nameInput.getText().toString()).apply();
 +        } catch (Exception ignored) {}
 +    }
 +    private boolean loadScene() {
@@ -58046,7 +58051,8 @@ index 000000000..fd4a3c673
 +
 +    private void exportCode() {
 +        StringBuilder sb = new StringBuilder();
-+        sb.append("// ").append(nameInput.getText()).append(" — Sketchware Forge 2D\n");
++        sb.append("// ").append(nameInput == null ? "" : nameInput.getText())
++                .append(" — Sketchware Forge 2D\n");
 +        sb.append("public class Game2D {\n  int score = 0; int phase = ").append(phase).append(";\n");
 +        for (Obj o : objects) sb.append("  // ").append(o.type).append(" at (")
 +                .append((int) o.x).append(",").append((int) o.y).append(") size ")
