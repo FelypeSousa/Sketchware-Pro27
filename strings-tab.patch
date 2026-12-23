@@ -58116,7 +58116,7 @@ index 000000000..111111111
 +    case "cube":{paint.setShader(new LinearGradient(0,0,w,h,ORANGE,ORANGE2,Shader.TileMode.CLAMP));canvas.drawRoundRect(r,w*0.24f,w*0.24f,paint);paint.setShader(null);
 +     paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(w*0.055f);paint.setColor(Color.WHITE);float cx=w/2,cy=h/2,s=w*0.26f;Path p=new Path();
 +     p.moveTo(cx,cy-s);p.lineTo(cx+s,cy-s*0.5f);p.lineTo(cx+s,cy+s*0.5f);p.lineTo(cx,cy+s);p.lineTo(cx-s,cy+s*0.5f);p.lineTo(cx-s,cy-s*0.5f);p.close();canvas.drawPath(p,paint);
-+     canvas.drawLine(cx-s,cy-s*0.5f,cx,cy);canvas.drawLine(cx+s,cy-s*0.5f,cx,cy);canvas.drawLine(cx,cy,cx,cy+s);paint.setStyle(Paint.Style.FILL);break;}
++     canvas.drawLine(cx-s,cy-s*0.5f,cx,cy,paint);canvas.drawLine(cx+s,cy-s*0.5f,cx,cy,paint);canvas.drawLine(cx,cy,cx,cy+s,paint);paint.setStyle(Paint.Style.FILL);break;}
 +    case "coin":paint.setColor(Color.rgb(255,160,0));canvas.drawOval(r,paint);paint.setColor(Color.rgb(255,213,79));
 +     canvas.drawOval(new RectF(r.left+w*0.1f,r.top+h*0.1f,r.right-w*0.1f,r.bottom-h*0.1f),paint);paint.setColor(Color.rgb(255,160,0));
 +     paint.setTextSize(h*0.5f);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.DEFAULT_BOLD);canvas.drawText("★",w/2,h*0.68f,paint);paint.setTextAlign(Paint.Align.LEFT);break;
