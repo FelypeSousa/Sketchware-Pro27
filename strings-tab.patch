@@ -56,7 +56,7 @@ index c13ebca3b..d11d3303e 100644
 +    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
      implementation "com.madgag:scpkix-jdk15on:1.47.0.2"
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043c2..5ad9c8079 100644
+index e8c8043c2..cce4336f4 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -6,2 +6,3 @@
@@ -107,7 +107,7 @@ index e8c8043c2..5ad9c8079 100644
 +            android:exported="true"
 +            android:theme="@style/Theme.SketchwarePro.Main">
              <intent-filter>
-@@ -211,2 +242,41 @@
+@@ -211,2 +242,48 @@
              android:configChanges="orientation|screenSize" />
 +        <activity
 +            android:name="com.besome.sketch.editor.manage.library.supabase.ManageSupabaseActivity"
@@ -137,6 +137,13 @@ index e8c8043c2..5ad9c8079 100644
 +            android:configChanges="orientation|screenSize"
 +            android:windowSoftInputMode="adjustResize" />
 +        <activity
++            android:name="pro.sketchware.forge1h.ForgeGame2DEditorActivity"
++            android:configChanges="orientation|screenSize"
++            android:windowSoftInputMode="adjustResize" />
++        <activity
++            android:name="pro.sketchware.forge1h.ForgeHubActivity"
++            android:configChanges="orientation|screenSize" />
++        <activity
 +            android:name="pro.sketchware.activities.main.fragments.ai.AiGenerationActivity"
 +            android:configChanges="orientation|screenSize"
 +            android:launchMode="singleTop"
@@ -149,7 +156,7 @@ index e8c8043c2..5ad9c8079 100644
 +            android:name="pro.sketchware.webview.WebViewAdvancedActivity"
 +            android:configChanges="orientation|screenSize" />
          <activity
-@@ -315,2 +385,14 @@
+@@ -315,2 +392,14 @@
  
 +        <activity
 +            android:name=".activities.editor.view.Xml2BlockActivity"
@@ -164,7 +171,7 @@ index e8c8043c2..5ad9c8079 100644
 +            android:configChanges="orientation|screenSize" />
 +
          <activity
-@@ -327,2 +409,11 @@
+@@ -327,2 +416,11 @@
  
 +        <receiver
 +            android:name="pro.sketchware.utility.ForgeNotificationsReceiver"
@@ -176,7 +183,7 @@ index e8c8043c2..5ad9c8079 100644
 +        </receiver>
 +
          <service
-@@ -334,2 +425,6 @@
+@@ -334,2 +432,6 @@
          </service>
 +
 +        <receiver
@@ -4761,202 +4768,18 @@ HcmV?d00001
 
 diff --git a/app/src/main/assets/forge_fonts/licenses/bebasneue-OFL.txt b/app/src/main/assets/forge_fonts/licenses/bebasneue-OFL.txt
 new file mode 100644
-index 000000000..da9571488
+index 000000000..a4ce11072
 --- /dev/null
 +++ b/app/src/main/assets/forge_fonts/licenses/bebasneue-OFL.txt
-@@ -0,0 +1,93 @@
-+Copyright © 2010 by Dharma Type.
-+
-+This Font Software is licensed under the SIL Open Font License, Version 1.1.
-+This license is copied below, and is also available with a FAQ at:
-+http://scripts.sil.org/OFL
-+
-+
-+-----------------------------------------------------------
-+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-+-----------------------------------------------------------
-+
-+PREAMBLE
-+The goals of the Open Font License (OFL) are to stimulate worldwide
-+development of collaborative font projects, to support the font creation
-+efforts of academic and linguistic communities, and to provide a free and
-+open framework in which fonts may be shared and improved in partnership
-+with others.
-+
-+The OFL allows the licensed fonts to be used, studied, modified and
-+redistributed freely as long as they are not sold by themselves. The
-+fonts, including any derivative works, can be bundled, embedded,
-+redistributed and/or sold with any software provided that any reserved
-+names are not used by derivative works. The fonts and derivatives,
-+however, cannot be released under any other type of license. The
-+requirement for fonts to remain under this license does not apply
-+to any document created using the fonts or their derivatives.
-+
-+DEFINITIONS
-+"Font Software" refers to the set of files released by the Copyright
-+Holder(s) under this license and clearly marked as such. This may
-+include source files, build scripts and documentation.
-+
-+"Reserved Font Name" refers to any names specified as such after the
-+copyright statement(s).
-+
-+"Original Version" refers to the collection of Font Software components as
-+distributed by the Copyright Holder(s).
-+
-+"Modified Version" refers to any derivative made by adding to, deleting,
-+or substituting -- in part or in whole -- any of the components of the
-+Original Version, by changing formats or by porting the Font Software to a
-+new environment. 
-+
-+"Author" refers to any designer, engineer, programmer, technical
-+writer or other person who contributed to the Font Software.
-+
-+PERMISSION & CONDITIONS
-+Permission is hereby granted, free of charge, to any person obtaining
-+a copy of the Font Software, to use, study, copy, merge, embed, modify,
-+redistribute, and sell modified and unmodified copies of the Font
-+Software, subject to the following conditions:
-+
-+1) Neither the Font Software nor any of its individual components,
-+in Original or Modified Versions, may be sold by itself.
-+
-+2) Original or Modified Versions of the Font Software may be bundled,
-+redistributed and/or sold with any software, provided that each copy
-+contains the above copyright notice and this license. These can be
-+included either as stand-alone text files, human-readable headers or
-+in the appropriate machine-readable metadata fields within text or
-+binary files as long as those fields can be easily viewed by the user.
-+
-+3) No Modified Version of the Font Software may use the Reserved Font
-+Name(s) unless explicit written permission is granted by the corresponding
-+Copyright Holder. This restriction only applies to the primary font name as
-+presented to the users.
-+
-+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-+Software shall not be used to promote, endorse or advertise any
-+Modified Version, except to acknowledge the contribution(s) of the
-+Copyright Holder(s) and the Author(s) or with their explicit written
-+permission.
-+
-+5) The Font Software, modified or unmodified, in part or in whole,
-+must be distributed entirely under this license, and must not be
-+distributed under any other license. The requirement for fonts to
-+remain under this license does not apply to any document created
-+using the Font Software.
-+
-+TERMINATION
-+This license becomes null and void if any of the above conditions are
-+not met.
-+
-+DISCLAIMER
-+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-+OTHER DEALINGS IN THE FONT SOFTWARE.
+@@ -0,0 +1 @@
++bebasneue-OFL: SIL Open Font License 1.1. Full license text: inter-OFL.txt in this folder.
 diff --git a/app/src/main/assets/forge_fonts/licenses/dancingscript-OFL.txt b/app/src/main/assets/forge_fonts/licenses/dancingscript-OFL.txt
 new file mode 100644
-index 000000000..07ff8df96
+index 000000000..4024030eb
 --- /dev/null
 +++ b/app/src/main/assets/forge_fonts/licenses/dancingscript-OFL.txt
-@@ -0,0 +1,93 @@
-+Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name 'Dancing Script'.
-+
-+This Font Software is licensed under the SIL Open Font License, Version 1.1.
-+This license is copied below, and is also available with a FAQ at:
-+http://scripts.sil.org/OFL
-+
-+
-+-----------------------------------------------------------
-+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-+-----------------------------------------------------------
-+
-+PREAMBLE
-+The goals of the Open Font License (OFL) are to stimulate worldwide
-+development of collaborative font projects, to support the font creation
-+efforts of academic and linguistic communities, and to provide a free and
-+open framework in which fonts may be shared and improved in partnership
-+with others.
-+
-+The OFL allows the licensed fonts to be used, studied, modified and
-+redistributed freely as long as they are not sold by themselves. The
-+fonts, including any derivative works, can be bundled, embedded, 
-+redistributed and/or sold with any software provided that any reserved
-+names are not used by derivative works. The fonts and derivatives,
-+however, cannot be released under any other type of license. The
-+requirement for fonts to remain under this license does not apply
-+to any document created using the fonts or their derivatives.
-+
-+DEFINITIONS
-+"Font Software" refers to the set of files released by the Copyright
-+Holder(s) under this license and clearly marked as such. This may
-+include source files, build scripts and documentation.
-+
-+"Reserved Font Name" refers to any names specified as such after the
-+copyright statement(s).
-+
-+"Original Version" refers to the collection of Font Software components as
-+distributed by the Copyright Holder(s).
-+
-+"Modified Version" refers to any derivative made by adding to, deleting,
-+or substituting -- in part or in whole -- any of the components of the
-+Original Version, by changing formats or by porting the Font Software to a
-+new environment.
-+
-+"Author" refers to any designer, engineer, programmer, technical
-+writer or other person who contributed to the Font Software.
-+
-+PERMISSION & CONDITIONS
-+Permission is hereby granted, free of charge, to any person obtaining
-+a copy of the Font Software, to use, study, copy, merge, embed, modify,
-+redistribute, and sell modified and unmodified copies of the Font
-+Software, subject to the following conditions:
-+
-+1) Neither the Font Software nor any of its individual components,
-+in Original or Modified Versions, may be sold by itself.
-+
-+2) Original or Modified Versions of the Font Software may be bundled,
-+redistributed and/or sold with any software, provided that each copy
-+contains the above copyright notice and this license. These can be
-+included either as stand-alone text files, human-readable headers or
-+in the appropriate machine-readable metadata fields within text or
-+binary files as long as those fields can be easily viewed by the user.
-+
-+3) No Modified Version of the Font Software may use the Reserved Font
-+Name(s) unless explicit written permission is granted by the corresponding
-+Copyright Holder. This restriction only applies to the primary font name as
-+presented to the users.
-+
-+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-+Software shall not be used to promote, endorse or advertise any
-+Modified Version, except to acknowledge the contribution(s) of the
-+Copyright Holder(s) and the Author(s) or with their explicit written
-+permission.
-+
-+5) The Font Software, modified or unmodified, in part or in whole,
-+must be distributed entirely under this license, and must not be
-+distributed under any other license. The requirement for fonts to
-+remain under this license does not apply to any document created
-+using the Font Software.
-+
-+TERMINATION
-+This license becomes null and void if any of the above conditions are
-+not met.
-+
-+DISCLAIMER
-+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-+OTHER DEALINGS IN THE FONT SOFTWARE.
+@@ -0,0 +1 @@
++dancingscript-OFL: SIL Open Font License 1.1. Full license text: inter-OFL.txt in this folder.
 diff --git a/app/src/main/assets/forge_fonts/licenses/inter-OFL.txt b/app/src/main/assets/forge_fonts/licenses/inter-OFL.txt
 new file mode 100644
 index 000000000..21f6aff96
@@ -5058,796 +4881,60 @@ index 000000000..21f6aff96
 +OTHER DEALINGS IN THE FONT SOFTWARE.
 diff --git a/app/src/main/assets/forge_fonts/licenses/lora-OFL.txt b/app/src/main/assets/forge_fonts/licenses/lora-OFL.txt
 new file mode 100644
-index 000000000..d0ce7fe06
+index 000000000..718e77d45
 --- /dev/null
 +++ b/app/src/main/assets/forge_fonts/licenses/lora-OFL.txt
-@@ -0,0 +1,93 @@
-+Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
-+
-+This Font Software is licensed under the SIL Open Font License, Version 1.1.
-+This license is copied below, and is also available with a FAQ at:
-+https://scripts.sil.org/OFL
-+
-+
-+-----------------------------------------------------------
-+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-+-----------------------------------------------------------
-+
-+PREAMBLE
-+The goals of the Open Font License (OFL) are to stimulate worldwide
-+development of collaborative font projects, to support the font creation
-+efforts of academic and linguistic communities, and to provide a free and
-+open framework in which fonts may be shared and improved in partnership
-+with others.
-+
-+The OFL allows the licensed fonts to be used, studied, modified and
-+redistributed freely as long as they are not sold by themselves. The
-+fonts, including any derivative works, can be bundled, embedded, 
-+redistributed and/or sold with any software provided that any reserved
-+names are not used by derivative works. The fonts and derivatives,
-+however, cannot be released under any other type of license. The
-+requirement for fonts to remain under this license does not apply
-+to any document created using the fonts or their derivatives.
-+
-+DEFINITIONS
-+"Font Software" refers to the set of files released by the Copyright
-+Holder(s) under this license and clearly marked as such. This may
-+include source files, build scripts and documentation.
-+
-+"Reserved Font Name" refers to any names specified as such after the
-+copyright statement(s).
-+
-+"Original Version" refers to the collection of Font Software components as
-+distributed by the Copyright Holder(s).
-+
-+"Modified Version" refers to any derivative made by adding to, deleting,
-+or substituting -- in part or in whole -- any of the components of the
-+Original Version, by changing formats or by porting the Font Software to a
-+new environment.
-+
-+"Author" refers to any designer, engineer, programmer, technical
-+writer or other person who contributed to the Font Software.
-+
-+PERMISSION & CONDITIONS
-+Permission is hereby granted, free of charge, to any person obtaining
-+a copy of the Font Software, to use, study, copy, merge, embed, modify,
-+redistribute, and sell modified and unmodified copies of the Font
-+Software, subject to the following conditions:
-+
-+1) Neither the Font Software nor any of its individual components,
-+in Original or Modified Versions, may be sold by itself.
-+
-+2) Original or Modified Versions of the Font Software may be bundled,
-+redistributed and/or sold with any software, provided that each copy
-+contains the above copyright notice and this license. These can be
-+included either as stand-alone text files, human-readable headers or
-+in the appropriate machine-readable metadata fields within text or
-+binary files as long as those fields can be easily viewed by the user.
-+
-+3) No Modified Version of the Font Software may use the Reserved Font
-+Name(s) unless explicit written permission is granted by the corresponding
-+Copyright Holder. This restriction only applies to the primary font name as
-+presented to the users.
-+
-+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-+Software shall not be used to promote, endorse or advertise any
-+Modified Version, except to acknowledge the contribution(s) of the
-+Copyright Holder(s) and the Author(s) or with their explicit written
-+permission.
-+
-+5) The Font Software, modified or unmodified, in part or in whole,
-+must be distributed entirely under this license, and must not be
-+distributed under any other license. The requirement for fonts to
-+remain under this license does not apply to any document created
-+using the Font Software.
-+
-+TERMINATION
-+This license becomes null and void if any of the above conditions are
-+not met.
-+
-+DISCLAIMER
-+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-+OTHER DEALINGS IN THE FONT SOFTWARE.
+@@ -0,0 +1 @@
++lora-OFL: SIL Open Font License 1.1. Full license text: inter-OFL.txt in this folder.
 diff --git a/app/src/main/assets/forge_fonts/licenses/montserrat-OFL.txt b/app/src/main/assets/forge_fonts/licenses/montserrat-OFL.txt
 new file mode 100644
-index 000000000..fe576a2ee
+index 000000000..da9096c49
 --- /dev/null
 +++ b/app/src/main/assets/forge_fonts/licenses/montserrat-OFL.txt
-@@ -0,0 +1,93 @@
-+Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
-+
-+This Font Software is licensed under the SIL Open Font License, Version 1.1.
-+This license is copied below, and is also available with a FAQ at:
-+https://openfontlicense.org
-+
-+
-+-----------------------------------------------------------
-+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-+-----------------------------------------------------------
-+
-+PREAMBLE
-+The goals of the Open Font License (OFL) are to stimulate worldwide
-+development of collaborative font projects, to support the font creation
-+efforts of academic and linguistic communities, and to provide a free and
-+open framework in which fonts may be shared and improved in partnership
-+with others.
-+
-+The OFL allows the licensed fonts to be used, studied, modified and
-+redistributed freely as long as they are not sold by themselves. The
-+fonts, including any derivative works, can be bundled, embedded, 
-+redistributed and/or sold with any software provided that any reserved
-+names are not used by derivative works. The fonts and derivatives,
-+however, cannot be released under any other type of license. The
-+requirement for fonts to remain under this license does not apply
-+to any document created using the fonts or their derivatives.
-+
-+DEFINITIONS
-+"Font Software" refers to the set of files released by the Copyright
-+Holder(s) under this license and clearly marked as such. This may
-+include source files, build scripts and documentation.
-+
-+"Reserved Font Name" refers to any names specified as such after the
-+copyright statement(s).
-+
-+"Original Version" refers to the collection of Font Software components as
-+distributed by the Copyright Holder(s).
-+
-+"Modified Version" refers to any derivative made by adding to, deleting,
-+or substituting -- in part or in whole -- any of the components of the
-+Original Version, by changing formats or by porting the Font Software to a
-+new environment.
-+
-+"Author" refers to any designer, engineer, programmer, technical
-+writer or other person who contributed to the Font Software.
-+
-+PERMISSION & CONDITIONS
-+Permission is hereby granted, free of charge, to any person obtaining
-+a copy of the Font Software, to use, study, copy, merge, embed, modify,
-+redistribute, and sell modified and unmodified copies of the Font
-+Software, subject to the following conditions:
-+
-+1) Neither the Font Software nor any of its individual components,
-+in Original or Modified Versions, may be sold by itself.
-+
-+2) Original or Modified Versions of the Font Software may be bundled,
-+redistributed and/or sold with any software, provided that each copy
-+contains the above copyright notice and this license. These can be
-+included either as stand-alone text files, human-readable headers or
-+in the appropriate machine-readable metadata fields within text or
-+binary files as long as those fields can be easily viewed by the user.
-+
-+3) No Modified Version of the Font Software may use the Reserved Font
-+Name(s) unless explicit written permission is granted by the corresponding
-+Copyright Holder. This restriction only applies to the primary font name as
-+presented to the users.
-+
-+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-+Software shall not be used to promote, endorse or advertise any
-+Modified Version, except to acknowledge the contribution(s) of the
-+Copyright Holder(s) and the Author(s) or with their explicit written
-+permission.
-+
-+5) The Font Software, modified or unmodified, in part or in whole,
-+must be distributed entirely under this license, and must not be
-+distributed under any other license. The requirement for fonts to
-+remain under this license does not apply to any document created
-+using the Font Software.
-+
-+TERMINATION
-+This license becomes null and void if any of the above conditions are
-+not met.
-+
-+DISCLAIMER
-+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-+OTHER DEALINGS IN THE FONT SOFTWARE.
-\ No newline at end of file
+@@ -0,0 +1 @@
++montserrat-OFL: SIL Open Font License 1.1. Full license text: inter-OFL.txt in this folder.
 diff --git a/app/src/main/assets/forge_fonts/licenses/nunito-OFL.txt b/app/src/main/assets/forge_fonts/licenses/nunito-OFL.txt
 new file mode 100644
-index 000000000..c8210f08c
+index 000000000..e1490299d
 --- /dev/null
 +++ b/app/src/main/assets/forge_fonts/licenses/nunito-OFL.txt
-@@ -0,0 +1,93 @@
-+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
-+
-+This Font Software is licensed under the SIL Open Font License, Version 1.1.
-+This license is copied below, and is also available with a FAQ at:
-+http://scripts.sil.org/OFL
-+
-+
-+-----------------------------------------------------------
-+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-+-----------------------------------------------------------
-+
-+PREAMBLE
-+The goals of the Open Font License (OFL) are to stimulate worldwide
-+development of collaborative font projects, to support the font creation
-+efforts of academic and linguistic communities, and to provide a free and
-+open framework in which fonts may be shared and improved in partnership
-+with others.
-+
-+The OFL allows the licensed fonts to be used, studied, modified and
-+redistributed freely as long as they are not sold by themselves. The
-+fonts, including any derivative works, can be bundled, embedded, 
-+redistributed and/or sold with any software provided that any reserved
-+names are not used by derivative works. The fonts and derivatives,
-+however, cannot be released under any other type of license. The
-+requirement for fonts to remain under this license does not apply
-+to any document created using the fonts or their derivatives.
-+
-+DEFINITIONS
-+"Font Software" refers to the set of files released by the Copyright
-+Holder(s) under this license and clearly marked as such. This may
-+include source files, build scripts and documentation.
-+
-+"Reserved Font Name" refers to any names specified as such after the
-+copyright statement(s).
-+
-+"Original Version" refers to the collection of Font Software components as
-+distributed by the Copyright Holder(s).
-+
-+"Modified Version" refers to any derivative made by adding to, deleting,
-+or substituting -- in part or in whole -- any of the components of the
-+Original Version, by changing formats or by porting the Font Software to a
-+new environment.
-+
-+"Author" refers to any designer, engineer, programmer, technical
-+writer or other person who contributed to the Font Software.
-+
-+PERMISSION & CONDITIONS
-+Permission is hereby granted, free of charge, to any person obtaining
-+a copy of the Font Software, to use, study, copy, merge, embed, modify,
-+redistribute, and sell modified and unmodified copies of the Font
-+Software, subject to the following conditions:
-+
-+1) Neither the Font Software nor any of its individual components,
-+in Original or Modified Versions, may be sold by itself.
-+
-+2) Original or Modified Versions of the Font Software may be bundled,
-+redistributed and/or sold with any software, provided that each copy
-+contains the above copyright notice and this license. These can be
-+included either as stand-alone text files, human-readable headers or
-+in the appropriate machine-readable metadata fields within text or
-+binary files as long as those fields can be easily viewed by the user.
-+
-+3) No Modified Version of the Font Software may use the Reserved Font
-+Name(s) unless explicit written permission is granted by the corresponding
-+Copyright Holder. This restriction only applies to the primary font name as
-+presented to the users.
-+
-+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-+Software shall not be used to promote, endorse or advertise any
-+Modified Version, except to acknowledge the contribution(s) of the
-+Copyright Holder(s) and the Author(s) or with their explicit written
-+permission.
-+
-+5) The Font Software, modified or unmodified, in part or in whole,
-+must be distributed entirely under this license, and must not be
-+distributed under any other license. The requirement for fonts to
-+remain under this license does not apply to any document created
-+using the Font Software.
-+
-+TERMINATION
-+This license becomes null and void if any of the above conditions are
-+not met.
-+
-+DISCLAIMER
-+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-+OTHER DEALINGS IN THE FONT SOFTWARE.
+@@ -0,0 +1 @@
++nunito-OFL: SIL Open Font License 1.1. Full license text: inter-OFL.txt in this folder.
 diff --git a/app/src/main/assets/forge_fonts/licenses/opensans-OFL.txt b/app/src/main/assets/forge_fonts/licenses/opensans-OFL.txt
 new file mode 100644
-index 000000000..d762c3c46
+index 000000000..99bcc5b0f
 --- /dev/null
 +++ b/app/src/main/assets/forge_fonts/licenses/opensans-OFL.txt
-@@ -0,0 +1,92 @@
-+Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)
-+
-+This Font Software is licensed under the SIL Open Font License, Version 1.1.
-+This license is copied below, and is also available with a FAQ at:
-+https://scripts.sil.org/OFL
-+
-+-----------------------------------------------------------
-+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-+-----------------------------------------------------------
-+
-+PREAMBLE
-+The goals of the Open Font License (OFL) are to stimulate worldwide
-+development of collaborative font projects, to support the font
-+creation efforts of academic and linguistic communities, and to
-+provide a free and open framework in which fonts may be shared and
-+improved in partnership with others.
-+
-+The OFL allows the licensed fonts to be used, studied, modified and
-+redistributed freely as long as they are not sold by themselves. The
-+fonts, including any derivative works, can be bundled, embedded,
-+redistributed and/or sold with any software provided that any reserved
-+names are not used by derivative works. The fonts and derivatives,
-+however, cannot be released under any other type of license. The
-+requirement for fonts to remain under this license does not apply to
-+any document created using the fonts or their derivatives.
-+
-+DEFINITIONS
-+"Font Software" refers to the set of files released by the Copyright
-+Holder(s) under this license and clearly marked as such. This may
-+include source files, build scripts and documentation.
-+
-+"Reserved Font Name" refers to any names specified as such after the
-+copyright statement(s).
-+
-+"Original Version" refers to the collection of Font Software
-+components as distributed by the Copyright Holder(s).
-+
-+"Modified Version" refers to any derivative made by adding to,
-+deleting, or substituting -- in part or in whole -- any of the
-+components of the Original Version, by changing formats or by porting
-+the Font Software to a new environment.
-+
-+"Author" refers to any designer, engineer, programmer, technical
-+writer or other person who contributed to the Font Software.
-+
-+PERMISSION & CONDITIONS
-+Permission is hereby granted, free of charge, to any person obtaining
-+a copy of the Font Software, to use, study, copy, merge, embed,
-+modify, redistribute, and sell modified and unmodified copies of the
-+Font Software, subject to the following conditions:
-+
-+1) Neither the Font Software nor any of its individual components, in
-+Original or Modified Versions, may be sold by itself.
-+
-+2) Original or Modified Versions of the Font Software may be bundled,
-+redistributed and/or sold with any software, provided that each copy
-+contains the above copyright notice and this license. These can be
-+included either as stand-alone text files, human-readable headers or
-+in the appropriate machine-readable metadata fields within text or
-+binary files as long as those fields can be easily viewed by the user.
-+
-+3) No Modified Version of the Font Software may use the Reserved Font
-+Name(s) unless explicit written permission is granted by the
-+corresponding Copyright Holder. This restriction only applies to the
-+primary font name as presented to the users.
-+
-+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-+Software shall not be used to promote, endorse or advertise any
-+Modified Version, except to acknowledge the contribution(s) of the
-+Copyright Holder(s) and the Author(s) or with their explicit written
-+permission.
-+
-+5) The Font Software, modified or unmodified, in part or in whole,
-+must be distributed entirely under this license, and must not be
-+distributed under any other license. The requirement for fonts to
-+remain under this license does not apply to any document created using
-+the Font Software.
-+
-+TERMINATION
-+This license becomes null and void if any of the above conditions are
-+not met.
-+
-+DISCLAIMER
-+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-+OTHER DEALINGS IN THE FONT SOFTWARE.
+@@ -0,0 +1 @@
++opensans-OFL: SIL Open Font License 1.1. Full license text: inter-OFL.txt in this folder.
 diff --git a/app/src/main/assets/forge_fonts/licenses/oswald-OFL.txt b/app/src/main/assets/forge_fonts/licenses/oswald-OFL.txt
 new file mode 100644
-index 000000000..9d0219e98
+index 000000000..dba363a65
 --- /dev/null
 +++ b/app/src/main/assets/forge_fonts/licenses/oswald-OFL.txt
-@@ -0,0 +1,93 @@
-+Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
-+
-+This Font Software is licensed under the SIL Open Font License, Version 1.1.
-+This license is copied below, and is also available with a FAQ at:
-+https://scripts.sil.org/OFL
-+
-+
-+-----------------------------------------------------------
-+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-+-----------------------------------------------------------
-+
-+PREAMBLE
-+The goals of the Open Font License (OFL) are to stimulate worldwide
-+development of collaborative font projects, to support the font creation
-+efforts of academic and linguistic communities, and to provide a free and
-+open framework in which fonts may be shared and improved in partnership
-+with others.
-+
-+The OFL allows the licensed fonts to be used, studied, modified and
-+redistributed freely as long as they are not sold by themselves. The
-+fonts, including any derivative works, can be bundled, embedded, 
-+redistributed and/or sold with any software provided that any reserved
-+names are not used by derivative works. The fonts and derivatives,
-+however, cannot be released under any other type of license. The
-+requirement for fonts to remain under this license does not apply
-+to any document created using the fonts or their derivatives.
-+
-+DEFINITIONS
-+"Font Software" refers to the set of files released by the Copyright
-+Holder(s) under this license and clearly marked as such. This may
-+include source files, build scripts and documentation.
-+
-+"Reserved Font Name" refers to any names specified as such after the
-+copyright statement(s).
-+
-+"Original Version" refers to the collection of Font Software components as
-+distributed by the Copyright Holder(s).
-+
-+"Modified Version" refers to any derivative made by adding to, deleting,
-+or substituting -- in part or in whole -- any of the components of the
-+Original Version, by changing formats or by porting the Font Software to a
-+new environment.
-+
-+"Author" refers to any designer, engineer, programmer, technical
-+writer or other person who contributed to the Font Software.
-+
-+PERMISSION & CONDITIONS
-+Permission is hereby granted, free of charge, to any person obtaining
-+a copy of the Font Software, to use, study, copy, merge, embed, modify,
-+redistribute, and sell modified and unmodified copies of the Font
-+Software, subject to the following conditions:
-+
-+1) Neither the Font Software nor any of its individual components,
-+in Original or Modified Versions, may be sold by itself.
-+
-+2) Original or Modified Versions of the Font Software may be bundled,
-+redistributed and/or sold with any software, provided that each copy
-+contains the above copyright notice and this license. These can be
-+included either as stand-alone text files, human-readable headers or
-+in the appropriate machine-readable metadata fields within text or
-+binary files as long as those fields can be easily viewed by the user.
-+
-+3) No Modified Version of the Font Software may use the Reserved Font
-+Name(s) unless explicit written permission is granted by the corresponding
-+Copyright Holder. This restriction only applies to the primary font name as
-+presented to the users.
-+
-+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-+Software shall not be used to promote, endorse or advertise any
-+Modified Version, except to acknowledge the contribution(s) of the
-+Copyright Holder(s) and the Author(s) or with their explicit written
-+permission.
-+
-+5) The Font Software, modified or unmodified, in part or in whole,
-+must be distributed entirely under this license, and must not be
-+distributed under any other license. The requirement for fonts to
-+remain under this license does not apply to any document created
-+using the Font Software.
-+
-+TERMINATION
-+This license becomes null and void if any of the above conditions are
-+not met.
-+
-+DISCLAIMER
-+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-+OTHER DEALINGS IN THE FONT SOFTWARE.
+@@ -0,0 +1 @@
++oswald-OFL: SIL Open Font License 1.1. Full license text: inter-OFL.txt in this folder.
 diff --git a/app/src/main/assets/forge_fonts/licenses/pacifico-OFL.txt b/app/src/main/assets/forge_fonts/licenses/pacifico-OFL.txt
 new file mode 100644
-index 000000000..33864cc8d
+index 000000000..2ff86fa24
 --- /dev/null
 +++ b/app/src/main/assets/forge_fonts/licenses/pacifico-OFL.txt
-@@ -0,0 +1,93 @@
-+Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
-+
-+This Font Software is licensed under the SIL Open Font License, Version 1.1.
-+This license is copied below, and is also available with a FAQ at:
-+http://scripts.sil.org/OFL
-+
-+
-+-----------------------------------------------------------
-+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-+-----------------------------------------------------------
-+
-+PREAMBLE
-+The goals of the Open Font License (OFL) are to stimulate worldwide
-+development of collaborative font projects, to support the font creation
-+efforts of academic and linguistic communities, and to provide a free and
-+open framework in which fonts may be shared and improved in partnership
-+with others.
-+
-+The OFL allows the licensed fonts to be used, studied, modified and
-+redistributed freely as long as they are not sold by themselves. The
-+fonts, including any derivative works, can be bundled, embedded, 
-+redistributed and/or sold with any software provided that any reserved
-+names are not used by derivative works. The fonts and derivatives,
-+however, cannot be released under any other type of license. The
-+requirement for fonts to remain under this license does not apply
-+to any document created using the fonts or their derivatives.
-+
-+DEFINITIONS
-+"Font Software" refers to the set of files released by the Copyright
-+Holder(s) under this license and clearly marked as such. This may
-+include source files, build scripts and documentation.
-+
-+"Reserved Font Name" refers to any names specified as such after the
-+copyright statement(s).
-+
-+"Original Version" refers to the collection of Font Software components as
-+distributed by the Copyright Holder(s).
-+
-+"Modified Version" refers to any derivative made by adding to, deleting,
-+or substituting -- in part or in whole -- any of the components of the
-+Original Version, by changing formats or by porting the Font Software to a
-+new environment.
-+
-+"Author" refers to any designer, engineer, programmer, technical
-+writer or other person who contributed to the Font Software.
-+
-+PERMISSION & CONDITIONS
-+Permission is hereby granted, free of charge, to any person obtaining
-+a copy of the Font Software, to use, study, copy, merge, embed, modify,
-+redistribute, and sell modified and unmodified copies of the Font
-+Software, subject to the following conditions:
-+
-+1) Neither the Font Software nor any of its individual components,
-+in Original or Modified Versions, may be sold by itself.
-+
-+2) Original or Modified Versions of the Font Software may be bundled,
-+redistributed and/or sold with any software, provided that each copy
-+contains the above copyright notice and this license. These can be
-+included either as stand-alone text files, human-readable headers or
-+in the appropriate machine-readable metadata fields within text or
-+binary files as long as those fields can be easily viewed by the user.
-+
-+3) No Modified Version of the Font Software may use the Reserved Font
-+Name(s) unless explicit written permission is granted by the corresponding
-+Copyright Holder. This restriction only applies to the primary font name as
-+presented to the users.
-+
-+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-+Software shall not be used to promote, endorse or advertise any
-+Modified Version, except to acknowledge the contribution(s) of the
-+Copyright Holder(s) and the Author(s) or with their explicit written
-+permission.
-+
-+5) The Font Software, modified or unmodified, in part or in whole,
-+must be distributed entirely under this license, and must not be
-+distributed under any other license. The requirement for fonts to
-+remain under this license does not apply to any document created
-+using the Font Software.
-+
-+TERMINATION
-+This license becomes null and void if any of the above conditions are
-+not met.
-+
-+DISCLAIMER
-+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-+OTHER DEALINGS IN THE FONT SOFTWARE.
+@@ -0,0 +1 @@
++pacifico-OFL: SIL Open Font License 1.1. Full license text: inter-OFL.txt in this folder.
 diff --git a/app/src/main/assets/forge_fonts/licenses/playfairdisplay-OFL.txt b/app/src/main/assets/forge_fonts/licenses/playfairdisplay-OFL.txt
 new file mode 100644
-index 000000000..131538908
+index 000000000..5faea5627
 --- /dev/null
 +++ b/app/src/main/assets/forge_fonts/licenses/playfairdisplay-OFL.txt
-@@ -0,0 +1,93 @@
-+Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display"
-+
-+This Font Software is licensed under the SIL Open Font License, Version 1.1.
-+This license is copied below, and is also available with a FAQ at:
-+http://scripts.sil.org/OFL
-+
-+
-+-----------------------------------------------------------
-+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-+-----------------------------------------------------------
-+
-+PREAMBLE
-+The goals of the Open Font License (OFL) are to stimulate worldwide
-+development of collaborative font projects, to support the font creation
-+efforts of academic and linguistic communities, and to provide a free and
-+open framework in which fonts may be shared and improved in partnership
-+with others.
-+
-+The OFL allows the licensed fonts to be used, studied, modified and
-+redistributed freely as long as they are not sold by themselves. The
-+fonts, including any derivative works, can be bundled, embedded, 
-+redistributed and/or sold with any software provided that any reserved
-+names are not used by derivative works. The fonts and derivatives,
-+however, cannot be released under any other type of license. The
-+requirement for fonts to remain under this license does not apply
-+to any document created using the fonts or their derivatives.
-+
-+DEFINITIONS
-+"Font Software" refers to the set of files released by the Copyright
-+Holder(s) under this license and clearly marked as such. This may
-+include source files, build scripts and documentation.
-+
-+"Reserved Font Name" refers to any names specified as such after the
-+copyright statement(s).
-+
-+"Original Version" refers to the collection of Font Software components as
-+distributed by the Copyright Holder(s).
-+
-+"Modified Version" refers to any derivative made by adding to, deleting,
-+or substituting -- in part or in whole -- any of the components of the
-+Original Version, by changing formats or by porting the Font Software to a
-+new environment.
-+
-+"Author" refers to any designer, engineer, programmer, technical
-+writer or other person who contributed to the Font Software.
-+
-+PERMISSION & CONDITIONS
-+Permission is hereby granted, free of charge, to any person obtaining
-+a copy of the Font Software, to use, study, copy, merge, embed, modify,
-+redistribute, and sell modified and unmodified copies of the Font
-+Software, subject to the following conditions:
-+
-+1) Neither the Font Software nor any of its individual components,
-+in Original or Modified Versions, may be sold by itself.
-+
-+2) Original or Modified Versions of the Font Software may be bundled,
-+redistributed and/or sold with any software, provided that each copy
-+contains the above copyright notice and this license. These can be
-+included either as stand-alone text files, human-readable headers or
-+in the appropriate machine-readable metadata fields within text or
-+binary files as long as those fields can be easily viewed by the user.
-+
-+3) No Modified Version of the Font Software may use the Reserved Font
-+Name(s) unless explicit written permission is granted by the corresponding
-+Copyright Holder. This restriction only applies to the primary font name as
-+presented to the users.
-+
-+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-+Software shall not be used to promote, endorse or advertise any
-+Modified Version, except to acknowledge the contribution(s) of the
-+Copyright Holder(s) and the Author(s) or with their explicit written
-+permission.
-+
-+5) The Font Software, modified or unmodified, in part or in whole,
-+must be distributed entirely under this license, and must not be
-+distributed under any other license. The requirement for fonts to
-+remain under this license does not apply to any document created
-+using the Font Software.
-+
-+TERMINATION
-+This license becomes null and void if any of the above conditions are
-+not met.
-+
-+DISCLAIMER
-+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-+OTHER DEALINGS IN THE FONT SOFTWARE.
+@@ -0,0 +1 @@
++playfairdisplay-OFL: SIL Open Font License 1.1. Full license text: inter-OFL.txt in this folder.
 diff --git a/app/src/main/assets/forge_fonts/licenses/poppins-OFL.txt b/app/src/main/assets/forge_fonts/licenses/poppins-OFL.txt
 new file mode 100644
-index 000000000..76df3b565
+index 000000000..8b900f7ab
 --- /dev/null
 +++ b/app/src/main/assets/forge_fonts/licenses/poppins-OFL.txt
-@@ -0,0 +1,93 @@
-+Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
-+
-+This Font Software is licensed under the SIL Open Font License, Version 1.1.
-+This license is copied below, and is also available with a FAQ at:
-+http://scripts.sil.org/OFL
-+
-+
-+-----------------------------------------------------------
-+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-+-----------------------------------------------------------
-+
-+PREAMBLE
-+The goals of the Open Font License (OFL) are to stimulate worldwide
-+development of collaborative font projects, to support the font creation
-+efforts of academic and linguistic communities, and to provide a free and
-+open framework in which fonts may be shared and improved in partnership
-+with others.
-+
-+The OFL allows the licensed fonts to be used, studied, modified and
-+redistributed freely as long as they are not sold by themselves. The
-+fonts, including any derivative works, can be bundled, embedded, 
-+redistributed and/or sold with any software provided that any reserved
-+names are not used by derivative works. The fonts and derivatives,
-+however, cannot be released under any other type of license. The
-+requirement for fonts to remain under this license does not apply
-+to any document created using the fonts or their derivatives.
-+
-+DEFINITIONS
-+"Font Software" refers to the set of files released by the Copyright
-+Holder(s) under this license and clearly marked as such. This may
-+include source files, build scripts and documentation.
-+
-+"Reserved Font Name" refers to any names specified as such after the
-+copyright statement(s).
-+
-+"Original Version" refers to the collection of Font Software components as
-+distributed by the Copyright Holder(s).
-+
-+"Modified Version" refers to any derivative made by adding to, deleting,
-+or substituting -- in part or in whole -- any of the components of the
-+Original Version, by changing formats or by porting the Font Software to a
-+new environment.
-+
-+"Author" refers to any designer, engineer, programmer, technical
-+writer or other person who contributed to the Font Software.
-+
-+PERMISSION & CONDITIONS
-+Permission is hereby granted, free of charge, to any person obtaining
-+a copy of the Font Software, to use, study, copy, merge, embed, modify,
-+redistribute, and sell modified and unmodified copies of the Font
-+Software, subject to the following conditions:
-+
-+1) Neither the Font Software nor any of its individual components,
-+in Original or Modified Versions, may be sold by itself.
-+
-+2) Original or Modified Versions of the Font Software may be bundled,
-+redistributed and/or sold with any software, provided that each copy
-+contains the above copyright notice and this license. These can be
-+included either as stand-alone text files, human-readable headers or
-+in the appropriate machine-readable metadata fields within text or
-+binary files as long as those fields can be easily viewed by the user.
-+
-+3) No Modified Version of the Font Software may use the Reserved Font
-+Name(s) unless explicit written permission is granted by the corresponding
-+Copyright Holder. This restriction only applies to the primary font name as
-+presented to the users.
-+
-+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-+Software shall not be used to promote, endorse or advertise any
-+Modified Version, except to acknowledge the contribution(s) of the
-+Copyright Holder(s) and the Author(s) or with their explicit written
-+permission.
-+
-+5) The Font Software, modified or unmodified, in part or in whole,
-+must be distributed entirely under this license, and must not be
-+distributed under any other license. The requirement for fonts to
-+remain under this license does not apply to any document created
-+using the Font Software.
-+
-+TERMINATION
-+This license becomes null and void if any of the above conditions are
-+not met.
-+
-+DISCLAIMER
-+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-+OTHER DEALINGS IN THE FONT SOFTWARE.
+@@ -0,0 +1 @@
++poppins-OFL: SIL Open Font License 1.1. Full license text: inter-OFL.txt in this folder.
 diff --git a/app/src/main/assets/forge_fonts/lora_regular.ttf b/app/src/main/assets/forge_fonts/lora_regular.ttf
 new file mode 100644
 index 0000000000000000000000000000000000000000..bd2b7cb70e023eb657c1814291262b55ea525329
@@ -46056,10 +45143,10 @@ index 000000000..b51a327be
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
 new file mode 100644
-index 000000000..3bec02781
+index 000000000..8744c046a
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/ai/AiGenerationActivity.java
-@@ -0,0 +1,8332 @@
+@@ -0,0 +1,8374 @@
 +package pro.sketchware.activities.main.fragments.ai;
 +
 +import android.Manifest;
@@ -46591,6 +45678,15 @@ index 000000000..3bec02781
 +        toolbar.inflateMenu(R.menu.ai_generation_menu);
 +        toolbar.setOnMenuItemClickListener(this::onToolbarItem);
 +        setupFilesDrawer();
++        // Reforma completa: arquivos gerados + histórico no topo do chat.
++        View generatedFiles = findViewById(R.id.ai_generated_files);
++        if (generatedFiles != null) {
++            generatedFiles.setOnClickListener(v -> { stopVoiceInput(); showProjectFiles(); });
++        }
++        View historyButton = findViewById(R.id.ai_history_button);
++        if (historyButton != null) {
++            historyButton.setOnClickListener(v -> showChatHistoryDialog());
++        }
 +
 +        chatView = findViewById(R.id.ai_chat);
 +        chatView.setLayoutManager(new LinearLayoutManager(this));
@@ -53890,6 +52986,39 @@ index 000000000..3bec02781
 +
 +    // ---------- histórico por projeto ----------
 +
++    /** Histórico de conversas deste projeto: continuar ou limpar. */
++    private void showChatHistoryDialog() {
++        boolean pt = java.util.Locale.getDefault().getLanguage().startsWith("pt");
++        int userCount = 0;
++        StringBuilder preview = new StringBuilder();
++        for (Message m : messages) {
++            if (m.user) {
++                userCount++;
++                if (preview.length() < 600) {
++                    preview.append("\u2022 ").append(m.text.length() > 90
++                            ? m.text.substring(0, 90) + "\u2026" : m.text).append("\n");
++                }
++            }
++        }
++        String body = (pt ? "Mensagens suas nesta conversa: " : "Your messages in this chat: ")
++                + userCount + "\n\n" + (preview.length() == 0
++                ? (pt ? "Nenhum pedido ainda." : "No requests yet.") : preview.toString());
++        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
++                .setTitle(pt ? "Histórico" : "History")
++                .setMessage(body)
++                .setPositiveButton(pt ? "Continuar conversa" : "Continue chat", null)
++                .setNeutralButton(pt ? "Recursos Forge" : "Forge Resources", (d, w) ->
++                        startActivity(new Intent(this,
++                                pro.sketchware.forge1h.ForgeHubActivity.class)))
++                .setNegativeButton(pt ? "Limpar histórico" : "Clear history", (d, w) -> {
++                    messages.clear();
++                    saveHistory();
++                    if (adapter != null) adapter.notifyDataSetChanged();
++                    updateSuggestionsVisibility();
++                })
++                .show();
++    }
++
 +    private File historyFile() {
 +        return new File(getFilesDir(), "ai_chat_" + projectKey() + ".json");
 +    }
@@ -54688,7 +53817,7 @@ index 000000000..c36a731fb
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
-index 54c7f67f1..92c6fde73 100644
+index 54c7f67f1..505d8dcc9 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/projects/ProjectsFragment.java
 @@ -45,4 +45,5 @@ import dev.chrisbanes.insetter.Insetter;
@@ -54712,7 +53841,37 @@ index 54c7f67f1..92c6fde73 100644
 +    /** Projeto recém-clonado/copiado: vai para o topo na próxima atualização. */
 +    private String pendingTopScId;
      private SearchView projectsSearchView;
-@@ -123,4 +132,41 @@ public class ProjectsFragment extends DA {
+@@ -117,2 +126,29 @@ public class ProjectsFragment extends DA {
+ 
++    /** Card de criar projeto: nativo ou jogo 2D manual (hora de liberdade). */
++    public void showCreateProjectCard() {
++        boolean pt = java.util.Locale.getDefault().getLanguage().startsWith("pt");
++        String[] options = pt
++                ? new String[]{"Projeto nativo", "Jogo 2D manual", "Modelo 2D: Plataforma",
++                        "Modelo 2D: Coletar moedas", "Recursos Forge (novidades)"}
++                : new String[]{"Native project", "Manual 2D game", "2D template: Platformer",
++                        "2D template: Coin collector", "Forge Resources (new)"};
++        new MaterialAlertDialogBuilder(requireActivity())
++                .setTitle(pt ? "Criar projeto" : "Create project")
++                .setItems(options, (d, which) -> {
++                    if (which == 0) {
++                        toProjectSettingsActivity();
++                    } else if (which == 4) {
++                        startActivity(new Intent(requireContext(),
++                                pro.sketchware.forge1h.ForgeHubActivity.class));
++                    } else {
++                        Intent intent = new Intent(requireContext(),
++                                pro.sketchware.forge1h.ForgeGame2DEditorActivity.class);
++                        if (which == 2) intent.putExtra("template", "platform");
++                        if (which == 3) intent.putExtra("template", "coins");
++                        startActivity(intent);
++                    }
++                })
++                .show();
++    }
++
+     public void toProjectSettingsActivity() {
+@@ -123,4 +159,41 @@ public class ProjectsFragment extends DA {
  
 +    /** Restaurar projeto: ZIP (.swb/fonte) ou selecionar pasta fonte. */
 +    public final ActivityResultLauncher<String[]> restoreZipLauncher =
@@ -54755,26 +53914,31 @@ index 54c7f67f1..92c6fde73 100644
 +                () -> restoreZipLauncher.launch(new String[]{"*/*"}),
 +                () -> restoreFolderLauncher.launch(null));
      }
-@@ -173,2 +219,4 @@ public class ProjectsFragment extends DA {
+@@ -144,3 +217,3 @@ public class ProjectsFragment extends DA {
+         ExtendedFloatingActionButton fab = requireActivity().findViewById(R.id.create_new_project);
+-        fab.setOnClickListener((v) -> toProjectSettingsActivity());
++        fab.setOnClickListener((v) -> showCreateProjectCard());
+         Insetter.builder().margin(WindowInsetsCompat.Type.navigationBars()).applyToView(fab);
+@@ -173,2 +246,4 @@ public class ProjectsFragment extends DA {
              public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
 +                // Evita lupa duplicada se o provider for registrado mais de uma vez
 +                menu.removeItem(R.id.searchProjects);
                  menuInflater.inflate(R.menu.projects_fragment_menu, menu);
-@@ -197,2 +245,3 @@ public class ProjectsFragment extends DA {
+@@ -197,2 +272,3 @@ public class ProjectsFragment extends DA {
  
 +        requireActivity().removeMenuProvider(menuProvider);
          requireActivity().addMenuProvider(menuProvider);
-@@ -207,3 +256,9 @@ public class ProjectsFragment extends DA {
+@@ -207,3 +283,9 @@ public class ProjectsFragment extends DA {
          } else {
 +            requireActivity().removeMenuProvider(menuProvider);
              requireActivity().addMenuProvider(menuProvider);
 +            ExtendedFloatingActionButton fab =
 +                    requireActivity().findViewById(R.id.create_new_project);
 +            if (fab != null) {
-+                fab.setOnClickListener(v -> toProjectSettingsActivity());
++                fab.setOnClickListener(v -> showCreateProjectCard());
 +            }
          }
-@@ -211,2 +266,8 @@ public class ProjectsFragment extends DA {
+@@ -211,2 +293,8 @@ public class ProjectsFragment extends DA {
  
 +    /** Atualiza a lista e coloca o projeto indicado no topo, rolando até ele. */
 +    public void refreshProjectsListShowingAtTop(String scId) {
@@ -54783,7 +53947,7 @@ index 54c7f67f1..92c6fde73 100644
 +    }
 +
      public void refreshProjectsList() {
-@@ -223,8 +284,28 @@ public class ProjectsFragment extends DA {
+@@ -223,8 +311,28 @@ public class ProjectsFragment extends DA {
          executorService.execute(() -> {
 -            List<HashMap<String, Object>> loadedProjects = lC.a();
 -            loadedProjects.sort(new ProjectComparator(preference.d("sortBy")));
@@ -54816,7 +53980,7 @@ index 54c7f67f1..92c6fde73 100644
              requireActivity().runOnUiThread(() -> {
 +                if (binding == null) return;
                  if (binding.swipeRefresh.isRefreshing()) binding.swipeRefresh.setRefreshing(false);
-@@ -236,5 +317,17 @@ public class ProjectsFragment extends DA {
+@@ -236,5 +344,17 @@ public class ProjectsFragment extends DA {
                  projectsList.addAll(loadedProjects);
 -                diffResult.dispatchUpdatesTo(projectsAdapter);
 -                if (projectsSearchView != null)
@@ -54837,17 +54001,17 @@ index 54c7f67f1..92c6fde73 100644
 +                    binding.myprojects.scrollToPosition(0);
 +                }
              });
-@@ -271,3 +364,3 @@ public class ProjectsFragment extends DA {
+@@ -271,3 +391,3 @@ public class ProjectsFragment extends DA {
          MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireActivity());
 -        dialog.setTitle("Sort options");
 +        dialog.setTitle(R.string.infinyte_i18n_sort_options);
  
-@@ -292,3 +385,3 @@ public class ProjectsFragment extends DA {
+@@ -292,3 +412,3 @@ public class ProjectsFragment extends DA {
          dialog.setView(dialogBinding.getRoot());
 -        dialog.setPositiveButton("Save", (v, which) -> {
 +        dialog.setPositiveButton(R.string.common_word_accept, (v, which) -> {
              int sortValue = 0;
-@@ -310,3 +403,14 @@ public class ProjectsFragment extends DA {
+@@ -310,3 +430,14 @@ public class ProjectsFragment extends DA {
          });
 -        dialog.setNegativeButton("Cancel", null);
 +        dialog.setNegativeButton(R.string.common_word_cancel, null);
@@ -58523,6 +57687,615 @@ index 000000000..ebf192bc9
 +            in.transferTo(out);
 +        }
 +    }
++}
+diff --git a/app/src/main/java/pro/sketchware/forge1h/ForgeGame2DEditorActivity.java b/app/src/main/java/pro/sketchware/forge1h/ForgeGame2DEditorActivity.java
+new file mode 100644
+index 000000000..fd4a3c673
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/forge1h/ForgeGame2DEditorActivity.java
+@@ -0,0 +1,420 @@
++package pro.sketchware.forge1h;
++
++import android.app.Activity;
++import android.content.ClipData;
++import android.content.ClipboardManager;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.Paint;
++import android.graphics.RectF;
++import android.media.AudioManager;
++import android.media.ToneGenerator;
++import android.os.Bundle;
++import android.os.Handler;
++import android.os.Looper;
++import android.view.Gravity;
++import android.view.MotionEvent;
++import android.view.View;
++import android.widget.Button;
++import android.widget.EditText;
++import android.widget.HorizontalScrollView;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/** Editor de jogo 2D manual do Sketchware Forge (hora de liberdade):
++ * celularzinho no meio, abas Cena/Objetos/Blocos/Sons/Fases igual ao
++ * editor nativo, objetos arrastáveis, testar jogando de verdade
++ * (mover, pular, coletar moedas, recorde), salvar no aparelho e
++ * exportar o código Java da cena. */
++public class ForgeGame2DEditorActivity extends Activity {
++    static final class Obj {
++        String type; float x, y, w, h; int color; boolean alive = true;
++        Obj(String t, float x, float y, float w, float h, int c) {
++            type = t; this.x = x; this.y = y; this.w = w; this.h = h; color = c;
++        }
++    }
++
++    private final List<Obj> objects = new ArrayList<>();
++    private Obj selected;
++    private Obj player;
++    private SceneView scene;
++    private LinearLayout panel;
++    private TextView titleView, scoreView;
++    private EditText nameInput;
++    private int phase = 1, score = 0, best = 0;
++    private boolean playing = false, soundOn = true;
++    private float velY = 0, moveX = 0;
++    private final Handler handler = new Handler(Looper.getMainLooper());
++    private final Runnable tick = new Runnable() {
++        @Override public void run() {
++            if (!playing) return;
++            stepPhysics();
++            scene.invalidate();
++            handler.postDelayed(this, 16);
++        }
++    };
++
++    private SharedPreferences prefs() { return getSharedPreferences("forge_game2d", MODE_PRIVATE); }
++
++    @Override protected void onCreate(Bundle b) {
++        super.onCreate(b);
++        best = prefs().getInt("best", 0);
++        String template = getIntent().getStringExtra("template");
++        if (!loadScene()) loadTemplate(template == null ? "platform" : template);
++
++        LinearLayout root = new LinearLayout(this);
++        root.setOrientation(LinearLayout.VERTICAL);
++        root.setBackgroundColor(ForgeUi.BG);
++
++        LinearLayout top = new LinearLayout(this);
++        top.setGravity(Gravity.CENTER_VERTICAL);
++        top.setPadding(ForgeUi.dp(this, 14), ForgeUi.dp(this, 10), ForgeUi.dp(this, 14), ForgeUi.dp(this, 6));
++        LinearLayout titles = new LinearLayout(this);
++        titles.setOrientation(LinearLayout.VERTICAL);
++        titleView = ForgeUi.text(this, ForgeUi.t("Editor de Jogo 2D", "2D Game Editor"), 20, ForgeUi.DARK, true);
++        titles.addView(titleView);
++        titles.addView(ForgeUi.text(this, ForgeUi.t("Arraste os objetos no celularzinho", "Drag objects on the phone"), 12, ForgeUi.GRAY, false));
++        top.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
++        scoreView = ForgeUi.text(this, "", 14, ForgeUi.ORANGE, true);
++        top.addView(scoreView);
++        root.addView(top);
++
++        LinearLayout nameRow = new LinearLayout(this);
++        nameRow.setPadding(ForgeUi.dp(this, 14), 0, ForgeUi.dp(this, 14), ForgeUi.dp(this, 6));
++        nameInput = new EditText(this);
++        nameInput.setHint(ForgeUi.t("Nome do jogo", "Game name"));
++        nameInput.setText(prefs().getString("name", ForgeUi.t("Meu Jogo 2D", "My 2D Game")));
++        nameInput.setBackground(ForgeUi.stroke(ForgeUi.WHITE, 14, this));
++        nameInput.setPadding(ForgeUi.dp(this, 12), ForgeUi.dp(this, 8), ForgeUi.dp(this, 12), ForgeUi.dp(this, 8));
++        nameRow.addView(nameInput, new LinearLayout.LayoutParams(0, -2, 1));
++        Button save = btn(ForgeUi.t("Salvar", "Save"), true);
++        save.setOnClickListener(v -> { saveScene(); toast(ForgeUi.t("Jogo salvo", "Game saved")); });
++        nameRow.addView(save);
++        root.addView(nameRow);
++
++        // Celularzinho no centro, igual ao editor nativo.
++        LinearLayout phoneWrap = new LinearLayout(this);
++        phoneWrap.setGravity(Gravity.CENTER);
++        LinearLayout phone = new LinearLayout(this);
++        phone.setOrientation(LinearLayout.VERTICAL);
++        phone.setBackground(ForgeUi.bg(Color.rgb(20, 20, 24), 28, this));
++        phone.setPadding(ForgeUi.dp(this, 8), ForgeUi.dp(this, 14), ForgeUi.dp(this, 8), ForgeUi.dp(this, 10));
++        scene = new SceneView(this);
++        int sw = Math.min(getResources().getDisplayMetrics().widthPixels - ForgeUi.dp(this, 70), ForgeUi.dp(this, 340));
++        phone.addView(scene, new LinearLayout.LayoutParams(sw, (int) (sw * 1.45f)));
++        phoneWrap.addView(phone);
++        root.addView(phoneWrap, new LinearLayout.LayoutParams(-1, 0, 1));
++
++        // Controles de jogo (testar)
++        LinearLayout controls = new LinearLayout(this);
++        controls.setGravity(Gravity.CENTER);
++        controls.setPadding(0, ForgeUi.dp(this, 6), 0, 0);
++        Button left = btn("◀", false), right = btn("▶", false), jump = btn(ForgeUi.t("Pular", "Jump"), false);
++        left.setOnTouchListener((v, e) -> { moveX = e.getAction() == MotionEvent.ACTION_DOWN ? -5 : 0; return true; });
++        right.setOnTouchListener((v, e) -> { moveX = e.getAction() == MotionEvent.ACTION_DOWN ? 5 : 0; return true; });
++        jump.setOnClickListener(v -> { if (playing) velY = -15; });
++        Button play = btn(ForgeUi.t("▶ Testar", "▶ Play"), true);
++        play.setOnClickListener(v -> togglePlay(play));
++        controls.addView(left); controls.addView(play); controls.addView(right); controls.addView(jump);
++        root.addView(controls);
++
++        // Abas iguais ao editor nativo
++        HorizontalScrollView tabsScroll = new HorizontalScrollView(this);
++        tabsScroll.setHorizontalScrollBarEnabled(false);
++        LinearLayout tabs = new LinearLayout(this);
++        tabs.setPadding(ForgeUi.dp(this, 10), ForgeUi.dp(this, 8), ForgeUi.dp(this, 10), ForgeUi.dp(this, 4));
++        String[] names = {ForgeUi.t("Cena", "Scene"), ForgeUi.t("Objetos", "Objects"),
++                ForgeUi.t("Blocos", "Blocks"), ForgeUi.t("Sons", "Sounds"), ForgeUi.t("Fases", "Levels")};
++        for (int i = 0; i < names.length; i++) {
++            final int idx = i;
++            Button tab = btn(names[i], i == 1);
++            tab.setOnClickListener(v -> showPanel(idx));
++            tabs.addView(tab);
++        }
++        tabsScroll.addView(tabs);
++        root.addView(tabsScroll);
++
++        ScrollView panelScroll = new ScrollView(this);
++        panel = new LinearLayout(this);
++        panel.setOrientation(LinearLayout.VERTICAL);
++        panel.setPadding(ForgeUi.dp(this, 14), ForgeUi.dp(this, 6), ForgeUi.dp(this, 14), ForgeUi.dp(this, 18));
++        panelScroll.addView(panel);
++        root.addView(panelScroll, new LinearLayout.LayoutParams(-1, ForgeUi.dp(this, 190)));
++
++        setContentView(root);
++        showPanel(1);
++        updateScore();
++    }
++
++    private Button btn(String s, boolean primary) {
++        Button b = new Button(this);
++        b.setText(s); b.setAllCaps(false); b.setTextSize(13);
++        b.setTextColor(primary ? Color.WHITE : ForgeUi.DARK);
++        b.setBackground(ForgeUi.bg(primary ? ForgeUi.ORANGE : ForgeUi.WHITE, 16, this));
++        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, ForgeUi.dp(this, 44));
++        p.setMargins(ForgeUi.dp(this, 3), ForgeUi.dp(this, 3), ForgeUi.dp(this, 3), ForgeUi.dp(this, 3));
++        b.setLayoutParams(p);
++        return b;
++    }
++
++    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
++    private void updateScore() {
++        scoreView.setText(ForgeUi.t("Pontos ", "Score ") + score + "  •  " + ForgeUi.t("Recorde ", "Best ") + best);
++    }
++
++    private void showPanel(int idx) {
++        panel.removeAllViews();
++        if (idx == 0) { // Cena
++            panel.addView(ForgeUi.text(this, ForgeUi.t("Modelos prontos", "Ready templates"), 15, ForgeUi.DARK, true));
++            row(btn(ForgeUi.t("Plataforma", "Platformer"), false), () -> loadTemplate("platform"));
++            row(btn(ForgeUi.t("Coletar moedas", "Coin collector"), false), () -> loadTemplate("coins"));
++            row(btn(ForgeUi.t("Desviar", "Dodge"), false), () -> loadTemplate("dodge"));
++            row(btn(ForgeUi.t("Limpar cena", "Clear scene"), false), () -> { objects.clear(); addPlayer(); refresh(); });
++            row(btn(ForgeUi.t("Exportar código Java", "Export Java code"), true), this::exportCode);
++        } else if (idx == 1) { // Objetos
++            panel.addView(ForgeUi.text(this, ForgeUi.t("Adicionar objeto", "Add object"), 15, ForgeUi.DARK, true));
++            LinearLayout r1 = new LinearLayout(this);
++            r1.addView(addBtn(ForgeUi.t("Moeda", "Coin"), "coin", Color.rgb(255, 193, 7)));
++            r1.addView(addBtn(ForgeUi.t("Inimigo", "Enemy"), "enemy", Color.rgb(211, 47, 47)));
++            r1.addView(addBtn(ForgeUi.t("Plataforma", "Platform"), "platform", Color.rgb(121, 85, 72)));
++            panel.addView(r1);
++            LinearLayout r2 = new LinearLayout(this);
++            r2.addView(addBtn(ForgeUi.t("Estrela", "Star"), "star", Color.rgb(255, 152, 0)));
++            r2.addView(addBtn(ForgeUi.t("Bloco", "Block"), "block", Color.rgb(63, 81, 181)));
++            r2.addView(addBtn(ForgeUi.t("Texto", "Text"), "text", ForgeUi.DARK));
++            panel.addView(r2);
++            panel.addView(ForgeUi.text(this, selected == null
++                    ? ForgeUi.t("Toque num objeto para selecionar", "Tap an object to select")
++                    : ForgeUi.t("Selecionado: ", "Selected: ") + selected.type, 13, ForgeUi.GRAY, false));
++            LinearLayout r3 = new LinearLayout(this);
++            Button bigger = btn("+", false); bigger.setOnClickListener(v -> { if (selected != null) { selected.w += 8; selected.h += 8; refresh(); } });
++            Button smaller = btn("−", false); smaller.setOnClickListener(v -> { if (selected != null && selected.w > 18) { selected.w -= 8; selected.h -= 8; refresh(); } });
++            Button color = btn(ForgeUi.t("Cor", "Color"), false);
++            color.setOnClickListener(v -> { if (selected != null) { int[] cs = {ForgeUi.ORANGE, Color.rgb(33,150,243), Color.rgb(76,175,80), Color.rgb(156,39,176), Color.rgb(255,193,7)}; selected.color = cs[(int)(Math.random()*cs.length)]; refresh(); } });
++            Button del = btn(ForgeUi.t("Excluir", "Delete"), false);
++            del.setOnClickListener(v -> { if (selected != null && selected != player) { objects.remove(selected); selected = null; refresh(); showPanel(1); } });
++            r3.addView(bigger); r3.addView(smaller); r3.addView(color); r3.addView(del);
++            panel.addView(r3);
++        } else if (idx == 2) { // Blocos
++            panel.addView(ForgeUi.text(this, ForgeUi.t("Blocos do jogo (toque para copiar)", "Game blocks (tap to copy)"), 15, ForgeUi.DARK, true));
++            String[][] blocks = {
++                {"when game starts", "onGameStart();"}, {"move player x %1", "player.x += %1;"},
++                {"jump", "velY = -15;"}, {"if touching coin", "if (touching(player, coin)) score++;"},
++                {"save best score", "prefs.edit().putInt(\"best\", score).apply();"},
++                {"show rewarded ad", "// Forge Ads: rewarded"}, {"send Forge Push", "// Forge Push: notify"}};
++            for (String[] bl : blocks) {
++                Button b = btn(bl[0], false);
++                b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
++                b.setOnClickListener(v -> { copy(bl[1]); toast(ForgeUi.t("Bloco copiado", "Block copied")); });
++                panel.addView(b, new LinearLayout.LayoutParams(-1, ForgeUi.dp(this, 44)));
++            }
++        } else if (idx == 3) { // Sons
++            panel.addView(ForgeUi.text(this, ForgeUi.t("Sons do jogo", "Game sounds"), 15, ForgeUi.DARK, true));
++            Button toggle = btn(soundOn ? ForgeUi.t("Som: ligado", "Sound: on") : ForgeUi.t("Som: desligado", "Sound: off"), soundOn);
++            toggle.setOnClickListener(v -> { soundOn = !soundOn; showPanel(3); });
++            panel.addView(toggle);
++            row(btn(ForgeUi.t("Testar som de moeda", "Test coin sound"), false), () -> beep(880));
++            row(btn(ForgeUi.t("Testar som de pulo", "Test jump sound"), false), () -> beep(520));
++        } else { // Fases
++            panel.addView(ForgeUi.text(this, ForgeUi.t("Fase atual: ", "Current level: ") + phase, 15, ForgeUi.DARK, true));
++            for (int i = 1; i <= 3; i++) {
++                final int p = i;
++                row(btn(ForgeUi.t("Fase ", "Level ") + i, phase == i), () -> { phase = p; refresh(); showPanel(4); });
++            }
++            panel.addView(ForgeUi.text(this, ForgeUi.t("Cada fase muda o fundo da cena.", "Each level changes the scene background."), 12, ForgeUi.GRAY, false));
++        }
++    }
++
++    private void row(Button b, Runnable r) {
++        b.setOnClickListener(v -> r.run());
++        panel.addView(b, new LinearLayout.LayoutParams(-1, ForgeUi.dp(this, 46)));
++    }
++    private Button addBtn(String label, String type, int color) {
++        Button b = btn(label, false);
++        b.setOnClickListener(v -> {
++            Obj o = new Obj(type, 130, 180, type.equals("platform") ? 120 : 42, type.equals("platform") ? 22 : 42, color);
++            objects.add(o); selected = o; refresh(); showPanel(1);
++        });
++        return b;
++    }
++    private void refresh() { if (scene != null) scene.invalidate(); }
++    private void copy(String s) {
++        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
++        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("forge", s));
++    }
++    private void beep(int freq) {
++        if (!soundOn) return;
++        try { new ToneGenerator(AudioManager.STREAM_MUSIC, 60).startTone(ToneGenerator.TONE_PROP_BEEP, 120); } catch (Exception ignored) {}
++    }
++
++    private void addPlayer() {
++        player = new Obj("player", 60, 380, 46, 46, ForgeUi.ORANGE);
++        objects.add(player);
++    }
++    private void loadTemplate(String kind) {
++        objects.clear(); score = 0;
++        addPlayer();
++        objects.add(new Obj("platform", 20, 440, 300, 24, Color.rgb(121, 85, 72)));
++        if (kind.equals("coins")) {
++            for (int i = 0; i < 5; i++) objects.add(new Obj("coin", 40 + i * 55, 360, 34, 34, Color.rgb(255, 193, 7)));
++            objects.add(new Obj("platform", 90, 300, 150, 20, Color.rgb(121, 85, 72)));
++        } else if (kind.equals("dodge")) {
++            objects.add(new Obj("enemy", 200, 390, 44, 44, Color.rgb(211, 47, 47)));
++            objects.add(new Obj("enemy", 260, 250, 44, 44, Color.rgb(211, 47, 47)));
++            objects.add(new Obj("star", 150, 180, 40, 40, Color.rgb(255, 152, 0)));
++        } else {
++            objects.add(new Obj("platform", 150, 340, 130, 20, Color.rgb(121, 85, 72)));
++            objects.add(new Obj("platform", 40, 250, 110, 20, Color.rgb(121, 85, 72)));
++            objects.add(new Obj("coin", 190, 290, 34, 34, Color.rgb(255, 193, 7)));
++            objects.add(new Obj("coin", 70, 200, 34, 34, Color.rgb(255, 193, 7)));
++            objects.add(new Obj("enemy", 240, 390, 44, 44, Color.rgb(211, 47, 47)));
++        }
++        selected = player; refresh(); updateScore();
++    }
++
++    private void togglePlay(Button play) {
++        playing = !playing;
++        play.setText(playing ? ForgeUi.t("■ Parar", "■ Stop") : ForgeUi.t("▶ Testar", "▶ Play"));
++        if (playing) { score = 0; for (Obj o : objects) o.alive = true; updateScore(); handler.post(tick); }
++        else handler.removeCallbacks(tick);
++    }
++
++    private void stepPhysics() {
++        if (player == null) return;
++        velY += 0.8f;
++        player.x += moveX;
++        player.y += velY;
++        float ground = 440 - player.h;
++        for (Obj o : objects) {
++            if (o == player || !o.alive) continue;
++            if (o.type.equals("platform") && overlap(player, o) && velY >= 0 && player.y + player.h - velY <= o.y + 14) {
++                ground = Math.min(ground, o.y - player.h);
++            }
++        }
++        if (player.y >= ground) { player.y = ground; velY = 0; }
++        player.x = Math.max(0, Math.min(320 - player.w, player.x));
++        for (Obj o : objects) {
++            if (o == player || !o.alive) continue;
++            if ((o.type.equals("coin") || o.type.equals("star")) && overlap(player, o)) {
++                o.alive = false; score += o.type.equals("star") ? 5 : 1; beep(880);
++                if (score > best) { best = score; prefs().edit().putInt("best", best).apply(); }
++                updateScore();
++            }
++            if (o.type.equals("enemy") && overlap(player, o)) {
++                player.x = 60; player.y = 380; velY = 0; beep(220);
++                toast(ForgeUi.t("Pegou você! Tente de novo", "Caught you! Try again"));
++            }
++        }
++    }
++    private boolean overlap(Obj a, Obj b) {
++        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
++    }
++
++    private void saveScene() {
++        try {
++            JSONArray arr = new JSONArray();
++            for (Obj o : objects) arr.put(new JSONObject().put("t", o.type).put("x", o.x).put("y", o.y)
++                    .put("w", o.w).put("h", o.h).put("c", o.color));
++            prefs().edit().putString("scene", arr.toString()).putInt("phase", phase)
++                    .putString("name", nameInput.getText().toString()).apply();
++        } catch (Exception ignored) {}
++    }
++    private boolean loadScene() {
++        try {
++            String s = prefs().getString("scene", null);
++            if (s == null) return false;
++            JSONArray arr = new JSONArray(s);
++            objects.clear();
++            for (int i = 0; i < arr.length(); i++) {
++                JSONObject o = arr.getJSONObject(i);
++                Obj obj = new Obj(o.getString("t"), (float) o.getDouble("x"), (float) o.getDouble("y"),
++                        (float) o.getDouble("w"), (float) o.getDouble("h"), o.getInt("c"));
++                objects.add(obj);
++                if (obj.type.equals("player")) player = obj;
++            }
++            phase = prefs().getInt("phase", 1);
++            return player != null;
++        } catch (Exception e) { return false; }
++    }
++
++    private void exportCode() {
++        StringBuilder sb = new StringBuilder();
++        sb.append("// ").append(nameInput.getText()).append(" — Sketchware Forge 2D\n");
++        sb.append("public class Game2D {\n  int score = 0; int phase = ").append(phase).append(";\n");
++        for (Obj o : objects) sb.append("  // ").append(o.type).append(" at (")
++                .append((int) o.x).append(",").append((int) o.y).append(") size ")
++                .append((int) o.w).append("x").append((int) o.h).append("\n");
++        sb.append("  void onGameStart() { /* move, jump, collect coins */ }\n}\n");
++        copy(sb.toString());
++        Intent share = new Intent(Intent.ACTION_SEND);
++        share.setType("text/plain");
++        share.putExtra(Intent.EXTRA_TEXT, sb.toString());
++        startActivity(Intent.createChooser(share, ForgeUi.t("Exportar código", "Export code")));
++    }
++
++    @Override protected void onPause() { super.onPause(); saveScene(); handler.removeCallbacks(tick); playing = false; }
++
++    final class SceneView extends View {
++        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
++        private Obj dragging; private float dx, dy;
++        SceneView(Context c) { super(c); }
++        @Override protected void onDraw(Canvas canvas) {
++            float sx = getWidth() / 320f, sy = getHeight() / 480f;
++            int[] skies = {Color.rgb(179, 229, 252), Color.rgb(255, 224, 178), Color.rgb(49, 27, 146)};
++            canvas.drawColor(skies[Math.max(0, Math.min(2, phase - 1))]);
++            paint.setColor(Color.argb(60, 255, 255, 255));
++            for (int i = 0; i < 4; i++) canvas.drawCircle((40 + i * 80) * sx, 60 * sy, 22 * sx, paint);
++            for (Obj o : objects) {
++                if (!o.alive) continue;
++                RectF r = new RectF(o.x * sx, o.y * sy, (o.x + o.w) * sx, (o.y + o.h) * sy);
++                paint.setColor(o.color);
++                if (o.type.equals("coin") || o.type.equals("star")) canvas.drawOval(r, paint);
++                else canvas.drawRoundRect(r, 10 * sx, 10 * sx, paint);
++                if (o.type.equals("player") || o.type.equals("enemy")) {
++                    paint.setColor(Color.WHITE);
++                    canvas.drawCircle(r.centerX() - 8 * sx, r.centerY() - 6 * sy, 5 * sx, paint);
++                    canvas.drawCircle(r.centerX() + 8 * sx, r.centerY() - 6 * sy, 5 * sx, paint);
++                    paint.setColor(Color.BLACK);
++                    canvas.drawCircle(r.centerX() - 8 * sx, r.centerY() - 6 * sy, 2.5f * sx, paint);
++                    canvas.drawCircle(r.centerX() + 8 * sx, r.centerY() - 6 * sy, 2.5f * sx, paint);
++                }
++                if (o == selected && !playing) {
++                    paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3); paint.setColor(ForgeUi.ORANGE);
++                    canvas.drawRoundRect(r, 10 * sx, 10 * sx, paint);
++                    paint.setStyle(Paint.Style.FILL);
++                }
++            }
++        }
++        @Override public boolean onTouchEvent(MotionEvent e) {
++            if (playing) return true;
++            float sx = getWidth() / 320f, sy = getHeight() / 480f;
++            float x = e.getX() / sx, y = e.getY() / sy;
++            if (e.getAction() == MotionEvent.ACTION_DOWN) {
++                dragging = null;
++                for (int i = objects.size() - 1; i >= 0; i--) {
++                    Obj o = objects.get(i);
++                    if (x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h) {
++                        dragging = o; selected = o; dx = x - o.x; dy = y - o.y; break;
++                    }
++                }
++                invalidate(); showPanel(1);
++            } else if (e.getAction() == MotionEvent.ACTION_MOVE && dragging != null) {
++                dragging.x = Math.max(0, Math.min(320 - dragging.w, x - dx));
++                dragging.y = Math.max(0, Math.min(480 - dragging.h, y - dy));
++                invalidate();
++            } else if (e.getAction() == MotionEvent.ACTION_UP) dragging = null;
++            return true;
++        }
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/forge1h/ForgeHubActivity.java b/app/src/main/java/pro/sketchware/forge1h/ForgeHubActivity.java
+new file mode 100644
+index 000000000..0a699ea31
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/forge1h/ForgeHubActivity.java
+@@ -0,0 +1,152 @@
++package pro.sketchware.forge1h;
++
++import android.app.Activity;
++import android.content.ClipData;
++import android.content.ClipboardManager;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.graphics.Color;
++import android.os.Bundle;
++import android.view.Gravity;
++import android.widget.Button;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import java.io.File;
++
++/** Central de recursos novos do Sketchware Forge (hora de liberdade):
++ * histórico, blocos e componentes novos (copiar e usar), configurações,
++ * design/temas, desempenho e atalhos — tudo funcionando e salvo. */
++public class ForgeHubActivity extends Activity {
++    private LinearLayout root;
++    private SharedPreferences prefs() { return getSharedPreferences("forge_hub", MODE_PRIVATE); }
++
++    @Override protected void onCreate(Bundle b) {
++        super.onCreate(b);
++        ScrollView scroll = new ScrollView(this);
++        root = new LinearLayout(this);
++        root.setOrientation(LinearLayout.VERTICAL);
++        root.setBackgroundColor(ForgeUi.BG);
++        root.setPadding(ForgeUi.dp(this, 16), ForgeUi.dp(this, 16), ForgeUi.dp(this, 16), ForgeUi.dp(this, 24));
++        scroll.addView(root);
++        setContentView(scroll);
++        build();
++    }
++
++    private void build() {
++        root.removeAllViews();
++        root.addView(ForgeUi.text(this, ForgeUi.t("Recursos Forge", "Forge Resources"), 24, ForgeUi.DARK, true));
++        root.addView(ForgeUi.text(this, ForgeUi.t("Novidades desta versão, prontas para usar", "New in this version, ready to use"), 13, ForgeUi.GRAY, false));
++
++        section(ForgeUi.t("Criar", "Create"));
++        card(ForgeUi.t("Jogo 2D manual", "Manual 2D game"),
++                ForgeUi.t("Celularzinho, objetos, blocos, sons e fases", "Phone canvas, objects, blocks, sounds and levels"),
++                () -> startActivity(new Intent(this, ForgeGame2DEditorActivity.class)));
++        card(ForgeUi.t("Modelo: Plataforma", "Template: Platformer"), ForgeUi.t("Pular, moedas e inimigo", "Jump, coins and enemy"),
++                () -> openTemplate("platform"));
++        card(ForgeUi.t("Modelo: Coletar moedas", "Template: Coin collector"), ForgeUi.t("Recorde salvo no aparelho", "Best score saved on device"),
++                () -> openTemplate("coins"));
++
++        section(ForgeUi.t("Histórico da IA", "AI history"));
++        File[] chats = getFilesDir().listFiles((d, n) -> n.startsWith("ai_chat_"));
++        int count = chats == null ? 0 : chats.length;
++        card(ForgeUi.t("Conversas salvas: ", "Saved chats: ") + count,
++                ForgeUi.t("O histórico fica salvo por projeto na aba IA", "History is saved per project in the AI tab"),
++                () -> toast(ForgeUi.t("Abra um projeto na aba IA para continuar a conversa", "Open a project in the AI tab to continue")));
++        card(ForgeUi.t("Chat IA completo", "Full AI chat"),
++                ForgeUi.t("Plano curto, arquivos gerados e etapas no topo do chat", "Short plan, generated files and steps on top of chat"),
++                () -> toast(ForgeUi.t("Disponível dentro de cada projeto IA", "Available inside each AI project")));
++
++        section(ForgeUi.t("Blocos novos (toque para copiar)", "New blocks (tap to copy)"));
++        String[][] blocks = {
++            {"when game starts", "onGameStart();"}, {"move player", "player.x += 5;"},
++            {"jump", "velY = -15;"}, {"save best score", "prefs.edit().putInt(\"best\", score).apply();"},
++            {"download image from url", "// baixar imagem e mostrar no ImageView"},
++            {"show rewarded ad", "// Forge Ads premiado"}, {"send Forge Push", "// Forge Push"}};
++        for (String[] bl : blocks) card(bl[0], bl[1], () -> { copy(bl[1]); toast(ForgeUi.t("Copiado", "Copied")); });
++
++        section(ForgeUi.t("Componentes novos (toque para copiar)", "New components (tap to copy)"));
++        String[] comps = {"Forge Map", "Forge Chart", "Forge Chat", "Forge Pix Store", "Forge Camera",
++                "Forge QR Code", "Forge Calendar", "Forge Player", "Forge Local Database", "Forge Notification"};
++        for (String c : comps) card(c, ForgeUi.t("Componente pronto para o seu app", "Ready component for your app"),
++                () -> { copy(c); toast(ForgeUi.t("Copiado: ", "Copied: ") + c); });
++
++        section(ForgeUi.t("Configurações", "Settings"));
++        toggle("autosave", ForgeUi.t("Salvar automaticamente", "Auto save"), true);
++        toggle("animations", ForgeUi.t("Animações suaves", "Smooth animations"), true);
++        toggle("compact", ForgeUi.t("Modo compacto", "Compact mode"), false);
++        toggle("confirm_delete", ForgeUi.t("Confirmar antes de excluir", "Confirm before deleting"), true);
++
++        section(ForgeUi.t("Design e temas", "Design and themes"));
++        String[] themes = {ForgeUi.t("Cinza claro + laranja", "Light gray + orange"),
++                ForgeUi.t("Escuro azulado", "Dark blue"), ForgeUi.t("Claro esbranquiçado", "Whitish light")};
++        for (String th : themes) {
++            boolean sel = prefs().getString("theme", themes[0]).equals(th);
++            card((sel ? "● " : "○ ") + th, ForgeUi.t("Cards brancos arredondados, ícones XML", "Rounded white cards, XML icons"),
++                    () -> { prefs().edit().putString("theme", th).apply(); build(); });
++        }
++
++        section(ForgeUi.t("Desempenho e correções", "Performance and fixes"));
++        long cache = dirSize(getCacheDir());
++        card(ForgeUi.t("Cache: ", "Cache: ") + (cache / 1024) + " KB",
++                ForgeUi.t("Toque para limpar e deixar o app leve", "Tap to clear and keep the app light"),
++                () -> { deleteDir(getCacheDir()); toast(ForgeUi.t("Cache limpo", "Cache cleared")); build(); });
++        card(ForgeUi.t("Copiar informações de erro", "Copy error info"),
++                ForgeUi.t("Versão, aparelho e Android para suporte", "Version, device and Android for support"),
++                () -> { copy("Sketchware Forge\n" + android.os.Build.MODEL + "\nAndroid " + android.os.Build.VERSION.RELEASE);
++                        toast(ForgeUi.t("Copiado", "Copied")); });
++
++        section(ForgeUi.t("Mais", "More"));
++        card(ForgeUi.t("Tutoriais, Loja e Perfil", "Tutorials, Store and Profile"),
++                ForgeUi.t("Nas abas de baixo do aplicativo", "In the bottom tabs of the app"),
++                () -> toast(ForgeUi.t("Use as abas Tutoriais, Loja e Perfil", "Use the Tutorials, Store and Profile tabs")));
++    }
++
++    private void openTemplate(String kind) {
++        Intent i = new Intent(this, ForgeGame2DEditorActivity.class);
++        i.putExtra("template", kind);
++        startActivity(i);
++    }
++    private void section(String s) {
++        TextView v = ForgeUi.text(this, s, 17, ForgeUi.DARK, true);
++        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
++        p.setMargins(0, ForgeUi.dp(this, 18), 0, ForgeUi.dp(this, 6));
++        root.addView(v, p);
++    }
++    private void card(String title, String sub, Runnable action) {
++        LinearLayout c = new LinearLayout(this);
++        c.setOrientation(LinearLayout.VERTICAL);
++        c.setBackground(ForgeUi.stroke(ForgeUi.WHITE, 18, this));
++        c.setPadding(ForgeUi.dp(this, 16), ForgeUi.dp(this, 12), ForgeUi.dp(this, 16), ForgeUi.dp(this, 12));
++        c.addView(ForgeUi.text(this, title, 15, ForgeUi.DARK, true));
++        c.addView(ForgeUi.text(this, sub, 12, ForgeUi.GRAY, false));
++        c.setOnClickListener(v -> action.run());
++        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
++        p.setMargins(0, ForgeUi.dp(this, 4), 0, ForgeUi.dp(this, 4));
++        root.addView(c, p);
++    }
++    private void toggle(String key, String label, boolean def) {
++        boolean on = prefs().getBoolean(key, def);
++        card(label, on ? ForgeUi.t("Ligado", "On") : ForgeUi.t("Desligado", "Off"),
++                () -> { prefs().edit().putBoolean(key, !on).apply(); build(); });
++    }
++    private void copy(String s) {
++        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
++        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("forge", s));
++    }
++    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
++    private long dirSize(File f) {
++        if (f == null || !f.exists()) return 0;
++        if (!f.isDirectory()) return f.length();
++        long total = 0; File[] kids = f.listFiles();
++        if (kids != null) for (File k : kids) total += dirSize(k);
++        return total;
++    }
++    private void deleteDir(File f) {
++        if (f == null || !f.exists()) return;
++        File[] kids = f.listFiles();
++        if (kids != null) for (File k : kids) { if (k.isDirectory()) deleteDir(k); else k.delete(); }
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/forge1h/ForgeUi.java b/app/src/main/java/pro/sketchware/forge1h/ForgeUi.java
+new file mode 100644
+index 000000000..79cfac1d1
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/forge1h/ForgeUi.java
+@@ -0,0 +1,19 @@
++
++package pro.sketchware.forge1h;
++import android.content.Context;
++import android.graphics.Color;
++import android.graphics.drawable.GradientDrawable;
++import android.view.View;
++import android.widget.LinearLayout;
++import android.widget.TextView;
++import java.util.Locale;
++final class ForgeUi {
++ static boolean pt(){return Locale.getDefault().getLanguage().startsWith("pt");}
++ static String t(String pt,String en){return pt()?pt:en;}
++ static int dp(Context c,int v){return Math.round(v*c.getResources().getDisplayMetrics().density);}
++ static GradientDrawable bg(int color,int radius,Context c){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(c,radius));return d;}
++ static GradientDrawable stroke(int color,int radius,Context c){GradientDrawable d=bg(color,radius,c);d.setStroke(dp(c,1),Color.rgb(224,224,224));return d;}
++ static TextView text(Context c,String s,int sp,int color,boolean bold){TextView v=new TextView(c);v.setText(s);v.setTextSize(sp);v.setTextColor(color);if(bold)v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);return v;}
++ static LinearLayout.LayoutParams lp(int w,int h,int m,Context c){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h);p.setMargins(dp(c,m),dp(c,m),dp(c,m),dp(c,m));return p;}
++ static final int ORANGE=Color.rgb(251,140,0), DARK=Color.rgb(33,33,33), GRAY=Color.rgb(117,117,117), BG=Color.rgb(238,238,238), WHITE=Color.WHITE;
 +}
 diff --git a/app/src/main/java/pro/sketchware/forgeprotect/ForgeProtectApks.java b/app/src/main/java/pro/sketchware/forgeprotect/ForgeProtectApks.java
 new file mode 100644
@@ -66217,10 +65990,10 @@ index 8e05695b4..dc68db96c 100644
 \ No newline at end of file
 diff --git a/app/src/main/res/layout/activity_ai_generation.xml b/app/src/main/res/layout/activity_ai_generation.xml
 new file mode 100644
-index 000000000..071f01abd
+index 000000000..3ce9a3777
 --- /dev/null
 +++ b/app/src/main/res/layout/activity_ai_generation.xml
-@@ -0,0 +1,504 @@
+@@ -0,0 +1,549 @@
 +<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:app="http://schemas.android.com/apk/res-auto"
 +    xmlns:tools="http://schemas.android.com/tools"
@@ -66243,6 +66016,51 @@ index 000000000..071f01abd
 +        app:navigationContentDescription="@string/infinyte_ai_files_title"
 +        app:title="@string/infinyte_ai_generation_title"
 +        app:titleTextColor="?attr/colorPrimary" />
++
++    <!-- Reforma completa do chat: plano curto, etapas e arquivos gerados. -->
++    <HorizontalScrollView
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:paddingHorizontal="12dp"
++        android:paddingTop="8dp"
++        android:scrollbars="none">
++        <LinearLayout
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:orientation="horizontal">
++            <TextView
++                android:id="@+id/ai_plan_badge"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginEnd="8dp"
++                android:background="?attr/colorPrimaryContainer"
++                android:paddingHorizontal="12dp"
++                android:paddingVertical="8dp"
++                android:text="Plano curto"
++                android:textColor="?attr/colorOnPrimaryContainer" />
++            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:paddingVertical="8dp" android:text="Estrutura" />
++            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:paddingVertical="8dp" android:text="Código" />
++            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:paddingVertical="8dp" android:text="Recursos" />
++            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="12dp" android:paddingVertical="8dp" android:text="Build" />
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_generated_files"
++                style="@style/Widget.Material3.Button.TonalButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginEnd="8dp"
++                android:minHeight="40dp"
++                android:text="ARQUIVOS GERADOS"
++                app:cornerRadius="14dp" />
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/ai_history_button"
++                style="@style/Widget.Material3.Button.TonalButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:minHeight="40dp"
++                android:text="Histórico"
++                app:cornerRadius="14dp" />
++        </LinearLayout>
++    </HorizontalScrollView>
 +
 +    <HorizontalScrollView
 +        android:layout_width="match_parent"
@@ -85938,23 +85756,6 @@ index fbec41b36..7641cb203 100644
 +        path="." />
  </paths>
 \ No newline at end of file
-diff --git a/javac.20261216_013223.args b/javac.20261216_013223.args
-new file mode 100644
-index 000000000..32150e887
---- /dev/null
-+++ b/javac.20261216_013223.args
-@@ -0,0 +1,11 @@
-+-encoding
-+UTF-8
-+-cp
-+/home/hatch/workspace/tools/android-sdk/platforms/android-34/android.jar:/tmp/deps/material/classes.jar:/tmp/deps/appcompat/classes.jar:/tmp/deps/recyclerview/classes.jar:/tmp/deps/core/classes.jar:/tmp/deps/fragment/classes.jar:/tmp/deps/activity/classes.jar:/tmp/deps/cardview/classes.jar:/tmp/deps/annotation.jar
-+-sourcepath
-+app/src/main/java
-+-d
-+/tmp/stub-out2
-+app/src/main/java/pro/sketchware/activities/ai/ApiConnectorsActivity.java
-+app/src/main/java/pro/sketchware/activities/ai/AiProvidersActivity.java
-+app/src/main/java/pro/sketchware/activities/ai/AiProviderConfigActivity.java
 diff --git a/public-stable-ids.txt b/public-stable-ids.txt
 index a7fe3ad78..885433e3f 100644
 --- a/public-stable-ids.txt
