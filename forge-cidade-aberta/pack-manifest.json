@@ -1,44 +1,44 @@
 {
-  "packVersion": 1,
-  "gameVersion": "1.5",
+  "packVersion": 2,
+  "gameVersion": "1.6",
   "file": "game.html",
-  "totalBytes": 24381494,
-  "sha256": "1acf9136080c8d70fc2fc10c575b9f5f58d26f5f4892e3bd4dfd14189551a38b",
+  "totalBytes": 24408464,
+  "sha256": "d57009401c594278bbef8ff72c56ca287b840717029924f89bfe4c816bf99c0f",
   "parts": [
     {
-      "path": "pack/v1/part-000.txt",
-      "bytes": 4000093,
-      "sha256": "7301925b9cccf459b40aa94d93ad73831e6b5eb4c703f3cfa4e1f8aae19c7a67"
+      "path": "pack/v2/part-000.txt",
+      "bytes": 3999102,
+      "sha256": "478ad592bfcbfe0c401c8145e136221c39eda85fda99c5a15efe5d096cdc990a"
     },
     {
-      "path": "pack/v1/part-001.txt",
+      "path": "pack/v2/part-001.txt",
       "bytes": 4000000,
-      "sha256": "988be44b9e29bfec6f9be972d19edcbd9cc5a29786044d909504cd564f1ceeeb"
+      "sha256": "4a2dea6fd12700e55683c59658cbad7e1685317f948807f3d98b62e0d2f0329d"
     },
     {
-      "path": "pack/v1/part-002.txt",
+      "path": "pack/v2/part-002.txt",
       "bytes": 4000000,
-      "sha256": "7e4d04276e491cce9fdf02aaf819ebc0dbda6759e991c353480a0615773f17a4"
+      "sha256": "8ecc4a9be8cdd26a80b3936bafed5ec4315cc3c7826700d4a853e502b45078a4"
     },
     {
-      "path": "pack/v1/part-003.txt",
-      "bytes": 4000006,
-      "sha256": "38dfb3911252578c9ec9fa960b9d16a6ac0ab671ec31fcf77180b0f22949a02e"
+      "path": "pack/v2/part-003.txt",
+      "bytes": 3999010,
+      "sha256": "d8916363fa0ce2891afe069096ba900f2da79ab108cb5848d69bc5eab1be50e1"
     },
     {
-      "path": "pack/v1/part-004.txt",
+      "path": "pack/v2/part-004.txt",
       "bytes": 4000000,
-      "sha256": "5640da02b35c2beb18f19744505c2ec11ba87c80d1f506323aaf23a7ea900b13"
+      "sha256": "c9b548fe8a6b9447710ba1eff60fea8741e8915d013f7cee28c626e729502718"
     },
     {
-      "path": "pack/v1/part-005.txt",
-      "bytes": 4000114,
-      "sha256": "46cf2cd5a21098d565c0a1a92db9f8cc8ae0ce662dccdce5d389e3fe661fabde"
+      "path": "pack/v2/part-005.txt",
+      "bytes": 3999175,
+      "sha256": "f731b9becc7c6252dc356154cf67d2666dba8d2a5801c96e45cf86c0729eba17"
     },
     {
-      "path": "pack/v1/part-006.txt",
-      "bytes": 381281,
-      "sha256": "5761fd4ddc8008f36cef96a667061f94dcb04e44b41224e250344af5a453cc2a"
+      "path": "pack/v2/part-006.txt",
+      "bytes": 411177,
+      "sha256": "be2f8e4fa3b9ae53153e8dcda035ac252549ef44a2484d6f04ceb4b4aa086e61"
     }
   ]
 }
