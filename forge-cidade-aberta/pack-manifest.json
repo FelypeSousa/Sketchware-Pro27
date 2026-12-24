@@ -2,8 +2,8 @@
   "packVersion": 2,
   "gameVersion": "1.6",
   "file": "game.html",
-  "totalBytes": 24408464,
-  "sha256": "d57009401c594278bbef8ff72c56ca287b840717029924f89bfe4c816bf99c0f",
+  "totalBytes": 24408499,
+  "sha256": "249b7b2a37b1cd8f9dfa26a9976c47f684e9dd67604135f57e98b74bd3654abf",
   "parts": [
     {
       "path": "pack/v2/part-000.txt",
@@ -33,12 +33,12 @@
     {
       "path": "pack/v2/part-005.txt",
       "bytes": 3999175,
-      "sha256": "f731b9becc7c6252dc356154cf67d2666dba8d2a5801c96e45cf86c0729eba17"
+      "sha256": "a3d38807f214cf648d3d5ab7fd936dbe6395c49d09beeacd45b876dfbae00120"
     },
     {
       "path": "pack/v2/part-006.txt",
-      "bytes": 411177,
-      "sha256": "be2f8e4fa3b9ae53153e8dcda035ac252549ef44a2484d6f04ceb4b4aa086e61"
+      "bytes": 411212,
+      "sha256": "a835848180139bc733bc6c364ac46383e26a6f3ca08202e74eaa65da56d12243"
     }
   ]
 }
