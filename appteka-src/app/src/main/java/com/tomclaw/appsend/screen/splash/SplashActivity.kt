@@ -23,7 +23,9 @@ class SplashActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.splash_activity)
+        // Even if the splash layout fails on some OEM build, still
+        // forward to Home instead of closing on the launcher tap.
+        runCatching { setContentView(R.layout.splash_activity) }
         handler.postDelayed(navigateRunnable, SPLASH_DELAY_MS)
     }
 
@@ -45,7 +47,13 @@ class SplashActivity : AppCompatActivity() {
             intent.extras?.let { putExtras(it) }
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
-        startActivity(homeIntent)
+        try {
+            startActivity(homeIntent)
+        } catch (_: Throwable) {
+            runCatching {
+                startActivity(Intent(this, HomeActivity::class.java))
+            }
+        }
         finish()
         @Suppress("DEPRECATION")
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)

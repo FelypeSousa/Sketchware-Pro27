@@ -48,6 +48,11 @@ object UpdateChecker {
 
     /** Automatic check: at most once per day, respects snooze. */
     fun checkOnStart(activity: Activity) {
+        // Optional on open: never block/crash the store opening.
+        runCatching { checkOnStartInternal(activity) }
+    }
+
+    private fun checkOnStartInternal(activity: Activity) {
         if (activity.isFinishing || activity.isDestroyed) return
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
@@ -73,7 +78,7 @@ object UpdateChecker {
                         return@runOnUiThread
                     }
                     if (info != null && info.versionCode > BuildConfig.VERSION_CODE) {
-                        showUpdateDialog(activity, info)
+                        runCatching { showUpdateDialog(activity, info) }
                     } else if (manual) {
                         Toast.makeText(
                             activity, R.string.update_up_to_date, Toast.LENGTH_SHORT

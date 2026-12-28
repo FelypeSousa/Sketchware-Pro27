@@ -178,7 +178,8 @@
         <activity android:name=".screen.reviews.ReviewsActivity" />
         <activity
             android:name=".screen.error.ErrorActivity"
-            android:label="@string/error_screen_title" />
+            android:label="@string/error_screen_title"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <activity
             android:name=".screen.splash.SplashActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"

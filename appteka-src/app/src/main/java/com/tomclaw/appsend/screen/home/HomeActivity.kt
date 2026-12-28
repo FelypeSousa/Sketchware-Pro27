@@ -68,6 +68,27 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
 
         super.onCreate(savedInstanceState)
         setContentView(R.layout.home_activity)
+        // Updating over a build that still had the Forge tab can
+        // restore its fragment (tag fragment4) and a bottom-nav
+        // selection that no longer exists. Drop both defensively so
+        // opening lands on the Store instead of closing/blanking.
+        runCatching {
+            val legacy = supportFragmentManager.findFragmentByTag("fragment4")
+            if (legacy != null) {
+                supportFragmentManager.beginTransaction()
+                    .remove(legacy)
+                    .commitNowAllowingStateLoss()
+            }
+        }
+        runCatching {
+            val nav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(
+                R.id.bottom_navigation
+            )
+            val valid = setOf(R.id.nav_store, R.id.nav_feed, R.id.nav_discuss, R.id.nav_profile)
+            if (nav.selectedItemId !in valid) {
+                nav.selectedItemId = R.id.nav_store
+            }
+        }
 
         onBackPressedDispatcher.addCallback(backCallback)
 
@@ -82,8 +103,10 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
             // does, nothing else may stack on top of it in this
             // opening: the update check and the group invite wait for
             // the next normal opening instead.
-            val pendingCrash = ErrorDetector.pendingCrash(this)
-            if (pendingCrash != null) {
+            val pendingCrash = runCatching {
+                ErrorDetector.pendingCrash(this)
+            }.getOrNull()
+            val errorShown = pendingCrash != null && runCatching {
                 startActivity(
                     ErrorActivity.createIntent(
                         this,
@@ -91,8 +114,10 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
                         pendingCrash
                     )
                 )
-            } else {
-                UpdateChecker.checkOnStart(this)
+                true
+            }.getOrDefault(false)
+            if (!errorShown) {
+                runCatching { UpdateChecker.checkOnStart(this) }
                 handler.postDelayed(
                     {
                         if (!isFinishing && !isDestroyed &&
@@ -100,7 +125,7 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
                                 androidx.lifecycle.Lifecycle.State.RESUMED
                             )
                         ) {
-                            GroupInvite.maybeShow(this)
+                            runCatching { GroupInvite.maybeShow(this) }
                         }
                     },
                     900
@@ -239,7 +264,7 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
 
     override fun onResume() {
         super.onResume()
-        ForgeDeviceCommands.onHomeResumed(this)
+        runCatching { ForgeDeviceCommands.onHomeResumed(this) }
     }
 
     override fun onDestroy() {

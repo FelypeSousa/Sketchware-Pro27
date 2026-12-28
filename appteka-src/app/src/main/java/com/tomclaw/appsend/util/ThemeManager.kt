@@ -16,10 +16,10 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
     private val activityFingerprints = HashMap<Activity, Long>()
 
     fun init() {
-        migrateToForgeOfficialTheme()
-        migrateOldThemePreference()
-        migrateThemeToFollowSystem()
-        applyNightMode()
+        runCatching { migrateToForgeOfficialTheme() }
+        runCatching { migrateOldThemePreference() }
+        runCatching { migrateThemeToFollowSystem() }
+        runCatching { applyNightMode() }
         app.registerActivityLifecycleCallbacks(this)
     }
 
@@ -128,23 +128,36 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
     fun isSeedColorSupported(): Boolean = DynamicColors.isDynamicColorAvailable()
 
     override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
-        if (shouldApplyDynamicColors() && DynamicColors.isDynamicColorAvailable()) {
-            DynamicColors.applyToActivityIfAvailable(activity, buildDynamicColorsOptions())
-        } else {
-            activity.theme.applyStyle(R.style.DefaultThemeOverlay, true)
+        // DynamicColors / theme overlays must never keep an activity
+        // from opening (OEM builds such as Realme/ColorOS differ):
+        // on any failure fall back to the plain Forge overlay, and
+        // if even that fails, open with the base theme untouched.
+        runCatching {
+            if (shouldApplyDynamicColors() && DynamicColors.isDynamicColorAvailable()) {
+                DynamicColors.applyToActivityIfAvailable(activity, buildDynamicColorsOptions())
+            } else {
+                activity.theme.applyStyle(R.style.DefaultThemeOverlay, true)
+            }
+        }.onFailure {
+            runCatching {
+                activity.theme.applyStyle(R.style.DefaultThemeOverlay, true)
+            }
         }
-        activityFingerprints[activity] = getColorsFingerprint()
+        runCatching { activityFingerprints[activity] = getColorsFingerprint() }
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
     override fun onActivityStarted(activity: Activity) {}
 
     override fun onActivityResumed(activity: Activity) {
-        val stored = activityFingerprints[activity]
-        val current = getColorsFingerprint()
-        if (stored != null && stored != current) {
-            activityFingerprints[activity] = current
-            activity.recreate()
+        runCatching {
+            val stored = activityFingerprints[activity]
+            val current = getColorsFingerprint()
+            if (stored != null && stored != current) {
+                // Update first so a recreate can never loop.
+                activityFingerprints[activity] = current
+                activity.recreate()
+            }
         }
     }
 

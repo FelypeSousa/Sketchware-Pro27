@@ -29,6 +29,11 @@ object GroupInvite {
     private const val KEY_SEEN_VERSION = "seen_version_code"
 
     fun maybeShow(activity: Activity) {
+        // Optional invite: any failure just skips it, store opens.
+        runCatching { maybeShowInternal(activity) }
+    }
+
+    private fun maybeShowInternal(activity: Activity) {
         // Never stack the invite over another screen (e.g. the error
         // screen): only show while Home is in the foreground, and do
         // not mark it seen when deferring, so the next normal opening

@@ -41,25 +41,32 @@ class Appteka : Application() {
     override fun attachBaseContext(base: Context) {
         // Keep the whole app at a normal visual scale even when the
         // phone's font / display size is turned way up (see ForgeScale).
-        super.attachBaseContext(ForgeScale.wrap(base))
+        super.attachBaseContext(
+            try { ForgeScale.wrap(base) } catch (_: Throwable) { base }
+        )
     }
 
     override fun onCreate() {
         super.onCreate()
-        registerActivityLifecycleCallbacks(ForgeScaleCallback())
-        initRxErrorHandler()
+        // Opening must never close silently because an optional init
+        // misbehaved on a specific OEM build (Realme/ColorOS, MIUI):
+        // each optional step is isolated and the store still opens.
+        runCatching { registerActivityLifecycleCallbacks(ForgeScaleCallback()) }
+        runCatching { initRxErrorHandler() }
         themeManager = ThemeManager(this)
-        themeManager.init()
-        ErrorDetector.init(this)
+        runCatching { themeManager.init() }
+        runCatching { ErrorDetector.init(this) }
 
-        registerActivityLifecycleCallbacks(EdgeToEdgeActivityCallback())
+        runCatching {
+            registerActivityLifecycleCallbacks(EdgeToEdgeActivityCallback())
+        }
 
         component = DaggerAppComponent.builder()
             .appModule(AppModule(this))
             .build()
 
         initSimpleImageLoader()
-        initAnalytics()
+        runCatching { initAnalytics() }
     }
 
     private fun initRxErrorHandler() {

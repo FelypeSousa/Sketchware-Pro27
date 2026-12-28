@@ -28,7 +28,11 @@ object ErrorDetector {
     private const val KEY_SHOWN = "shown_report_hashes"
 
     fun init(app: Application) {
-        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        val previous = try {
+            Thread.getDefaultUncaughtExceptionHandler()
+        } catch (_: Throwable) {
+            null
+        }
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
                 val report = buildReport(app, "O aplicativo fechou inesperadamente", error)
@@ -60,7 +64,15 @@ object ErrorDetector {
         }
     }
 
-    fun pendingCrash(context: Context): String? {
+    fun pendingCrash(context: Context): String? =
+        // The detector itself must never keep the app from opening.
+        try {
+            pendingCrashInternal(context)
+        } catch (_: Throwable) {
+            null
+        }
+
+    private fun pendingCrashInternal(context: Context): String? {
         val file = File(dir(context), PENDING_CRASH)
         if (!file.exists()) return null
         val text = try {

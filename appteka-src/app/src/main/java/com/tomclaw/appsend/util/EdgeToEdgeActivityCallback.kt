@@ -33,6 +33,7 @@ class EdgeToEdgeActivityCallback : Application.ActivityLifecycleCallbacks {
     override fun onActivityDestroyed(activity: Activity) = Unit
 
     private fun applyEdgeToEdge(activity: Activity) {
-        (activity as? ComponentActivity)?.enableEdgeToEdge()
+        // Cosmetic only: never block opening on an OEM quirk.
+        runCatching { (activity as? ComponentActivity)?.enableEdgeToEdge() }
     }
 }
