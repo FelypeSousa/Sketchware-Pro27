@@ -11,6 +11,8 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.tomclaw.appsend.BuildConfig
 import com.tomclaw.appsend.R
@@ -46,6 +48,7 @@ object UpdateChecker {
 
     /** Automatic check: at most once per day, respects snooze. */
     fun checkOnStart(activity: Activity) {
+        if (activity.isFinishing || activity.isDestroyed) return
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         if (now - prefs.getLong(KEY_LAST_CHECK, 0) < DAY_MS) return
@@ -60,6 +63,15 @@ object UpdateChecker {
                 val info = fetchManifest()
                 activity.runOnUiThread {
                     if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                    // Do not stack the update dialog over another
+                    // foreground screen (e.g. the error screen). A
+                    // manual check from Settings is resumed normally.
+                    val owner = activity as? LifecycleOwner
+                    if (owner != null &&
+                        !owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                    ) {
+                        return@runOnUiThread
+                    }
                     if (info != null && info.versionCode > BuildConfig.VERSION_CODE) {
                         showUpdateDialog(activity, info)
                     } else if (manual) {

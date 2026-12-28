@@ -20,9 +20,4 @@
         android:enabled="true"
         android:icon="@drawable/account"
         android:title="@string/tab_profile" />
-    <item
-        android:id="@+id/nav_forge"
-        android:enabled="true"
-        android:icon="@drawable/ic_code"
-        android:title="@string/tab_forge" />
 </menu>

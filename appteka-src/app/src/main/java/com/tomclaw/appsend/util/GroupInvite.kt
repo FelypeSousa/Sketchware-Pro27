@@ -15,6 +15,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.tomclaw.appsend.BuildConfig
 import com.tomclaw.appsend.R
@@ -27,6 +29,17 @@ object GroupInvite {
     private const val KEY_SEEN_VERSION = "seen_version_code"
 
     fun maybeShow(activity: Activity) {
+        // Never stack the invite over another screen (e.g. the error
+        // screen): only show while Home is in the foreground, and do
+        // not mark it seen when deferring, so the next normal opening
+        // can still show it.
+        if (activity.isFinishing || activity.isDestroyed) return
+        val owner = activity as? LifecycleOwner
+        if (owner != null &&
+            !owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        ) {
+            return
+        }
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val current = BuildConfig.VERSION_CODE
         if (prefs.getInt(KEY_SEEN_VERSION, -1) == current) return

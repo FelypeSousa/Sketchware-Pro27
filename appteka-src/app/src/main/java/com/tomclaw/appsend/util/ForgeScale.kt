@@ -88,9 +88,14 @@ object ForgeScale {
 
     /** Wrap a base context (Application) with the normalized config. */
     fun wrap(base: Context): Context {
-        val normalized = normalizedConfiguration(base.resources.configuration)
-            ?: return base
-        return base.createConfigurationContext(normalized)
+        // The scale guard must never keep the app from opening: on a
+        // device where it misbehaves (e.g. some MIUI builds), fall
+        // back to the untouched base context and open without it.
+        return runCatching {
+            val normalized = normalizedConfiguration(base.resources.configuration)
+                ?: return base
+            base.createConfigurationContext(normalized)
+        }.getOrDefault(base)
     }
 }
 
@@ -102,11 +107,15 @@ object ForgeScale {
 class ForgeScaleCallback : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
-        val normalized =
-            ForgeScale.normalizedConfiguration(activity.resources.configuration)
-                ?: return
-        @Suppress("DEPRECATION")
-        activity.applyOverrideConfiguration(normalized)
+        // Same rule as ForgeScale.wrap: a failure here opens the
+        // activity without the scale guard instead of crashing it.
+        runCatching {
+            val normalized =
+                ForgeScale.normalizedConfiguration(activity.resources.configuration)
+                    ?: return
+            @Suppress("DEPRECATION")
+            activity.applyOverrideConfiguration(normalized)
+        }
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}

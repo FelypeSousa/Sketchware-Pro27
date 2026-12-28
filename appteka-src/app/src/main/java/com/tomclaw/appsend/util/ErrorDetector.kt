@@ -77,8 +77,15 @@ object ErrorDetector {
         val report = text?.takeIf { it.isNotBlank() } ?: return null
         // Reports from an older build stay in history only; after an
         // update the error screen must not reopen with a stale crash.
-        val reportVersion = Regex("\\((\\d+)\\)").find(
-            report.lineSequence().firstOrNull { it.contains("Vers") } ?: ""
+        // The version line is localized ("Versão do aplicativo:",
+        // "App version:", "Версия приложения:", "应用版本："), so match
+        // the language-independent "x.y.z (versionCode)" shape in the
+        // report header instead of any localized label. Searching only
+        // the first lines keeps stack-trace text from matching, and
+        // the "Android: 13 (API 33)" line cannot match because it has
+        // no dotted version before the parentheses.
+        val reportVersion = Regex("""\b\d+(?:\.\d+){1,3}\s*\((\d+)\)""").find(
+            report.lineSequence().take(10).joinToString("\n")
         )?.groupValues?.getOrNull(1)?.toIntOrNull()
         if (reportVersion != null && reportVersion < BuildConfig.VERSION_CODE) {
             return null

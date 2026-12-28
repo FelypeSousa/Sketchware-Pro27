@@ -18,7 +18,6 @@ import com.tomclaw.appsend.screen.create_chat.createCreateChatActivityIntent
 import com.tomclaw.appsend.screen.details.createDetailsActivityIntent
 import com.tomclaw.appsend.screen.distro.createDistroActivityIntent
 import com.tomclaw.appsend.screen.feed.createFeedFragment
-import com.tomclaw.appsend.screen.forge.createForgeFragment
 import com.tomclaw.appsend.screen.home.di.HomeModule
 import com.tomclaw.appsend.screen.installed.createInstalledActivityIntent
 import com.tomclaw.appsend.screen.post.createPostActivityIntent
@@ -79,16 +78,32 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
         if (savedInstanceState == null) {
             analytics.trackEvent("open-home-screen")
             // Error detector: a crash from the previous run opens the
-            // dedicated error screen once, with Copy button.
-            UpdateChecker.checkOnStart(this)
-            handler.postDelayed({ if (!isFinishing) GroupInvite.maybeShow(this) }, 900)
-            ErrorDetector.pendingCrash(this)?.let { report ->
+            // dedicated error screen once, with Copy button. When it
+            // does, nothing else may stack on top of it in this
+            // opening: the update check and the group invite wait for
+            // the next normal opening instead.
+            val pendingCrash = ErrorDetector.pendingCrash(this)
+            if (pendingCrash != null) {
                 startActivity(
                     ErrorActivity.createIntent(
                         this,
                         getString(R.string.error_screen_title),
-                        report
+                        pendingCrash
                     )
+                )
+            } else {
+                UpdateChecker.checkOnStart(this)
+                handler.postDelayed(
+                    {
+                        if (!isFinishing && !isDestroyed &&
+                            lifecycle.currentState.isAtLeast(
+                                androidx.lifecycle.Lifecycle.State.RESUMED
+                            )
+                        ) {
+                            GroupInvite.maybeShow(this)
+                        }
+                    },
+                    900
                 )
             }
         }
@@ -115,8 +130,9 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
     }
 
     override fun showForgeFragment() {
-        val fragment = getOrCreateFragment(INDEX_FORGE) { createForgeFragment() }
-        replaceFragment(fragment, INDEX_FORGE)
+        // The Forge tab was removed from the bottom bar; any legacy
+        // entry point that still asks for it lands on the Store.
+        showStoreFragment()
     }
 
     fun invalidateFragment(data: Intent?) {
@@ -294,4 +310,3 @@ private const val INDEX_STORE = 0
 private const val INDEX_FEED = 1
 private const val INDEX_DISCUSS = 2
 private const val INDEX_PROFILE = 3
-private const val INDEX_FORGE = 4

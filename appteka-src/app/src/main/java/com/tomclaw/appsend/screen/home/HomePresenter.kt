@@ -97,7 +97,12 @@ class HomePresenterImpl(
     private var router: HomePresenter.HomeRouter? = null
 
     private var action: String? = state?.getString(KEY_ACTION) ?: startAction
-    private var tabIndex: Int = state?.getInt(KEY_TAB_INDEX) ?: INDEX_STORE
+    // The Forge tab (old index 4) was removed from the bottom bar.
+    // A state saved with it selected — or any out-of-range index —
+    // falls back to the Store instead of a blank/crashing screen.
+    private var tabIndex: Int =
+        (state?.getInt(KEY_TAB_INDEX) ?: INDEX_STORE)
+            .takeIf { it in INDEX_STORE..INDEX_PROFILE } ?: INDEX_STORE
     private var startupLoaded: Boolean = state?.getBoolean(KEY_STARTUP_LOADED) == true
     private var unread: Int = state?.getInt(KEY_UNREAD) ?: 0
     private var feed: Int = state?.getInt(KEY_FEED) ?: 0
@@ -123,7 +128,8 @@ class HomePresenterImpl(
         subscriptions += view.feedClicks().subscribe { bindTab(index = INDEX_FEED) }
         subscriptions += view.discussClicks().subscribe { bindTab(index = INDEX_DISCUSS) }
         subscriptions += view.profileClicks().subscribe { bindTab(index = INDEX_PROFILE) }
-        subscriptions += view.forgeClicks().subscribe { bindTab(index = INDEX_FORGE) }
+        // Legacy Forge-tab entry point: redirect to the Store.
+        subscriptions += view.forgeClicks().subscribe { bindTab(index = INDEX_STORE) }
         subscriptions += view.uploadClicks().subscribe {
             onGuardedAction(CapabilityAction.APP_UPLOAD) { router?.openUploadScreen() }
         }
@@ -175,19 +181,22 @@ class HomePresenterImpl(
     }
 
     private fun bindTab(index: Int = tabIndex) {
-        tabIndex = index
-        val tabName = when (index) {
+        // Removed Forge tab (old index 4) and any invalid index land
+        // on the Store; only the four remaining tabs can be bound.
+        val safeIndex =
+            index.takeIf { it in INDEX_STORE..INDEX_PROFILE } ?: INDEX_STORE
+        tabIndex = safeIndex
+        val tabName = when (safeIndex) {
             INDEX_STORE -> "Store"
             INDEX_FEED -> "Feed"
             INDEX_DISCUSS -> "Discuss"
             INDEX_PROFILE -> "Profile"
-            INDEX_FORGE -> "Forge"
-            else -> "Unknown"
+            else -> "Store"
         }
         bananalytics.leaveBreadcrumb("Tab: $tabName", BreadcrumbCategory.USER_ACTION)
         // Enable back callback only when not on Store tab (to switch to Store first)
-        router?.setBackCallbackEnabled(index != INDEX_STORE)
-        when (index) {
+        router?.setBackCallbackEnabled(safeIndex != INDEX_STORE)
+        when (safeIndex) {
             INDEX_STORE -> {
                 router?.showStoreFragment()
                 view?.showStoreToolbar()
@@ -226,12 +235,6 @@ class HomePresenterImpl(
             INDEX_PROFILE -> {
                 router?.showProfileFragment()
                 view?.showProfileToolbar()
-                view?.hideFabButtons()
-            }
-
-            INDEX_FORGE -> {
-                router?.showForgeFragment()
-                view?.showForgeToolbar()
                 view?.hideFabButtons()
             }
         }
@@ -458,6 +461,8 @@ class HomePresenterImpl(
             ACTION_DISCUSS -> view?.selectDiscussTab()
             ACTION_APPS -> router?.openInstalledScreen()
             ACTION_INSTALL -> router?.openDistroScreen()
+            // Legacy Forge-tab shortcut/deep link: land on the Store.
+            ACTION_FORGE -> view?.selectStoreTab()
         }
         action = ""
     }
@@ -476,9 +481,9 @@ private const val INDEX_STORE = 0
 private const val INDEX_FEED = 1
 private const val INDEX_DISCUSS = 2
 private const val INDEX_PROFILE = 3
-private const val INDEX_FORGE = 4
 
 const val ACTION_STORE = "com.tomclaw.appsend.cloud"
 const val ACTION_DISCUSS = "com.tomclaw.appsend.discuss"
 const val ACTION_APPS = "com.tomclaw.appsend.apps"
 const val ACTION_INSTALL = "com.tomclaw.appsend.install"
+const val ACTION_FORGE = "com.tomclaw.appsend.forge"

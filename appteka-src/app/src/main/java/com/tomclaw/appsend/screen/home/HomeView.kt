@@ -172,7 +172,9 @@ class HomeViewImpl(view: View) : HomeView {
                 R.id.nav_feed -> feedRelay.accept(Unit)
                 R.id.nav_discuss -> discussRelay.accept(Unit)
                 R.id.nav_profile -> profileRelay.accept(Unit)
-                R.id.nav_forge -> forgeRelay.accept(Unit)
+                // No Forge tab in the bottom bar anymore; any other
+                // (legacy/restored) item falls back to the Store.
+                else -> storeRelay.accept(Unit)
             }
             true
         }
@@ -198,7 +200,7 @@ class HomeViewImpl(view: View) : HomeView {
         // Top inset on the shared app bar: without this the
         // News/Discussions/Profile toolbar title sat under the
         // status bar clock. The store header shares this bar, so
-        // all five tabs now start below the status bar.
+        // all four tabs now start below the status bar.
         appBar.applyTopInsets()
         bottomNavigation.applyBottomInsets()
         frameLayout.applyBottomMarginForView(bottomNavigation)
