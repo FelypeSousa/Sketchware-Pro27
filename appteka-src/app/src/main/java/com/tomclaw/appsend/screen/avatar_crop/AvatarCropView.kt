@@ -6,6 +6,7 @@ import androidx.appcompat.widget.Toolbar
 import androidx.core.view.doOnLayout
 import com.avito.android.krop.KropView
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.util.hideWithAlphaAnimation
@@ -76,7 +77,7 @@ class AvatarCropViewImpl(view: View) : AvatarCropView {
     }
 
     override fun showError(text: String) {
-        Snackbar.make(rootView, text, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(rootView, text, Snackbar.LENGTH_LONG).show()
     }
 
     override fun navigationClicks(): Observable<Unit> = navigationRelay

@@ -15,6 +15,7 @@ import com.tomclaw.appsend.util.adapter.ItemDiffCallback
 import com.tomclaw.appsend.util.adapter.SimpleRecyclerAdapter
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.util.ActionItem
@@ -187,7 +188,7 @@ class TopicsViewImpl(
     }
 
     override fun showPinFailed() {
-        Snackbar.make(coordinator, R.string.error_topic_pin, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(coordinator, R.string.error_topic_pin, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showUnauthorizedError() {

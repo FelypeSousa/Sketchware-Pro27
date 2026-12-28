@@ -6,6 +6,7 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.core.content.ContentFlag
@@ -186,7 +187,7 @@ class SettingsViewImpl(
 
     override fun showContentFilterError() {
         fragment.view?.let { view ->
-            Snackbar.make(view, R.string.pref_content_filter_failed, Snackbar.LENGTH_SHORT).show()
+            ForgeSnackbar.make(view, R.string.pref_content_filter_failed, Snackbar.LENGTH_SHORT).show()
         }
     }
 
@@ -196,13 +197,13 @@ class SettingsViewImpl(
 
     override fun showCacheClearedMessage() {
         fragment.view?.let { view ->
-            Snackbar.make(view, R.string.cache_cleared_successfully, Snackbar.LENGTH_SHORT).show()
+            ForgeSnackbar.make(view, R.string.cache_cleared_successfully, Snackbar.LENGTH_SHORT).show()
         }
     }
 
     override fun showCacheClearErrorMessage() {
         fragment.view?.let { view ->
-            Snackbar.make(view, R.string.cache_clearing_failed, Snackbar.LENGTH_SHORT).show()
+            ForgeSnackbar.make(view, R.string.cache_clearing_failed, Snackbar.LENGTH_SHORT).show()
         }
     }
 

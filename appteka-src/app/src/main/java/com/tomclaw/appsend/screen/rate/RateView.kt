@@ -8,6 +8,7 @@ import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.widget.addTextChangedListener
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.core.permissions.Capability
@@ -169,20 +170,20 @@ class RateViewImpl(view: View) : RateView {
     }
 
     override fun showError() {
-        Snackbar.make(scrollView, R.string.review_publish_failed, Snackbar.LENGTH_SHORT).show()
+        ForgeSnackbar.make(scrollView, R.string.review_publish_failed, Snackbar.LENGTH_SHORT).show()
     }
 
     override fun showUnauthorizedError() {
-        Snackbar.make(scrollView, R.string.authorization_required_message, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(scrollView, R.string.authorization_required_message, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showCapabilityDenied(capability: Capability) {
         val text = CapabilityHintResolver(scrollView.resources).resolveText(capability)
-        Snackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showValidationError(message: String) {
-        Snackbar.make(scrollView, message, Snackbar.LENGTH_SHORT).show()
+        ForgeSnackbar.make(scrollView, message, Snackbar.LENGTH_SHORT).show()
     }
 
     override fun navigationClicks(): Observable<Unit> = navigationRelay

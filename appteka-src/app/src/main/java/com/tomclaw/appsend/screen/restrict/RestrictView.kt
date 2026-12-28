@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.jakewharton.rxrelay3.PublishRelay
@@ -174,11 +175,11 @@ class RestrictViewImpl(
     }
 
     override fun showFailed() {
-        Snackbar.make(scrollView, R.string.unable_to_unfile, Snackbar.LENGTH_SHORT).show()
+        ForgeSnackbar.make(scrollView, R.string.unable_to_unfile, Snackbar.LENGTH_SHORT).show()
     }
 
     override fun showUnauthorizedError() {
-        Snackbar.make(
+        ForgeSnackbar.make(
             scrollView,
             R.string.authorization_required_message,
             Snackbar.LENGTH_LONG
@@ -187,7 +188,7 @@ class RestrictViewImpl(
 
     override fun showCapabilityDenied(capability: Capability) {
         val text = CapabilityHintResolver(scrollView.resources).resolveText(capability)
-        Snackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
     }
 
     override fun navigationClicks(): Observable<Unit> = navigationRelay

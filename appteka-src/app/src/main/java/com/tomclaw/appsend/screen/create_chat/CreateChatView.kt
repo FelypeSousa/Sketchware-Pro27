@@ -8,6 +8,7 @@ import androidx.core.widget.addTextChangedListener
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.google.android.material.textfield.TextInputEditText
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
@@ -134,16 +135,16 @@ class CreateChatViewImpl(view: View) : CreateChatView {
     }
 
     override fun showError(message: String) {
-        Snackbar.make(scrollView, message, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(scrollView, message, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showCapabilityDenied(capability: Capability) {
         val text = CapabilityHintResolver(scrollView.resources).resolveText(capability)
-        Snackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showValidationError(message: String) {
-        Snackbar.make(scrollView, message, Snackbar.LENGTH_SHORT).show()
+        ForgeSnackbar.make(scrollView, message, Snackbar.LENGTH_SHORT).show()
     }
 
     override fun navigationClicks(): Observable<Unit> = navigationRelay

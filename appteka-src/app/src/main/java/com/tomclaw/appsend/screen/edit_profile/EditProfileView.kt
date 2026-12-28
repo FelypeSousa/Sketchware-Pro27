@@ -8,6 +8,7 @@ import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.jakewharton.rxrelay3.PublishRelay
@@ -205,11 +206,11 @@ class EditProfileViewImpl(view: View) : EditProfileView {
     }
 
     override fun showError(text: String) {
-        Snackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showSuccess(text: String) {
-        Snackbar.make(scrollView, text, Snackbar.LENGTH_SHORT).show()
+        ForgeSnackbar.make(scrollView, text, Snackbar.LENGTH_SHORT).show()
     }
 
     override fun navigationClicks(): Observable<Unit> = navigationRelay

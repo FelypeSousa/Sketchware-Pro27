@@ -9,6 +9,7 @@ import androidx.core.view.isVisible
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.core.permissions.Capability
@@ -370,7 +371,7 @@ class HomeViewImpl(view: View) : HomeView {
         // it (rather than overlaying it) and the FAB does not jump
         // upward via the default Snackbar/FAB CoordinatorLayout
         // behaviour. Material 3 Expressive Snackbar guideline.
-        Snackbar.make(coordinator, text, Snackbar.LENGTH_LONG)
+        ForgeSnackbar.make(coordinator, text, Snackbar.LENGTH_LONG)
             .setAnchorView(bottomNavigation)
             .show()
     }

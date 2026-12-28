@@ -8,6 +8,7 @@ import android.widget.TextView
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.appcompat.widget.Toolbar
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.google.android.material.textfield.TextInputLayout
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
@@ -134,7 +135,7 @@ class VerifyCodeViewImpl(private val view: View) : VerifyCodeView {
     }
 
     override fun showError(text: String) {
-        Snackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
     }
 
     override fun setSubmitButtonText(value: String) {

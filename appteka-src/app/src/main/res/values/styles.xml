@@ -281,6 +281,41 @@
         <item name="preferenceCategoryTitleTextColor">@color/forge_orange</item>
         <item name="preferenceCategoryTitleTextAppearance">@style/ForgePreferenceCategoryTitle</item>
         <item name="android:divider">?attr/divider_color</item>
+        <item name="colorPrimary">@color/forge_orange</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/forge_bg</item>
+        <item name="colorOnPrimaryContainer">@color/forge_on_surface</item>
+        <item name="colorSecondary">@color/accent_color</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorSecondaryContainer">@color/forge_bg</item>
+        <item name="colorOnSecondaryContainer">@color/forge_on_surface</item>
+        <item name="colorTertiary">@color/accent_color</item>
+        <item name="colorOnTertiary">@android:color/white</item>
+        <item name="colorError">@color/error_text_color</item>
+        <item name="colorOnError">@android:color/white</item>
+        <item name="colorSurface">@color/forge_card</item>
+        <item name="colorOnSurface">@color/forge_on_surface</item>
+        <item name="colorSurfaceVariant">@color/forge_bg</item>
+        <item name="colorOnSurfaceVariant">@color/forge_on_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/forge_bg</item>
+        <item name="colorSurfaceContainerLow">@color/forge_card</item>
+        <item name="colorSurfaceContainerLowest">@color/forge_card</item>
+        <item name="colorSurfaceContainerHigh">@color/forge_card</item>
+        <item name="colorSurfaceContainerHighest">@color/forge_bg</item>
+        <item name="colorSurfaceDim">@color/forge_bg</item>
+        <item name="colorSurfaceBright">@color/forge_card</item>
+        <item name="colorOutline">@color/forge_border</item>
+        <item name="colorOutlineVariant">@color/forge_border</item>
+        <item name="android:colorBackground">@color/forge_bg</item>
+        <item name="colorOnBackground">@color/forge_on_surface</item>
+        <item name="android:textColorPrimary">@color/forge_on_surface</item>
+        <item name="android:textColorSecondary">@color/forge_on_surface_variant</item>
+        <item name="colorControlNormal">@color/forge_on_surface_variant</item>
+        <item name="colorControlActivated">@color/forge_orange</item>
+        <item name="colorControlHighlight">#26F96D00</item>
+        <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="snackbarTextViewStyle">@style/ForgeSnackbarText</item>
+        <item name="snackbarButtonStyle">@style/ForgeSnackbarButton</item>
     </style>
 
     <style name="ForgePreferenceCategoryTitle" parent="TextAppearance.Material3.LabelLarge">
@@ -336,7 +371,43 @@
         <item name="appBarLayoutStyle">@style/AppBarLayoutStyle</item>
     </style>
 
-    <style name="AppTheme.AppBarOverlay" parent="ThemeOverlay.Material3.ActionBar" />
+    <style name="AppTheme.AppBarOverlay" parent="ThemeOverlay.Material3.ActionBar">
+        <item name="colorPrimary">@color/forge_orange</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/forge_bg</item>
+        <item name="colorOnPrimaryContainer">@color/forge_on_surface</item>
+        <item name="colorSecondary">@color/accent_color</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorSecondaryContainer">@color/forge_bg</item>
+        <item name="colorOnSecondaryContainer">@color/forge_on_surface</item>
+        <item name="colorTertiary">@color/accent_color</item>
+        <item name="colorOnTertiary">@android:color/white</item>
+        <item name="colorError">@color/error_text_color</item>
+        <item name="colorOnError">@android:color/white</item>
+        <item name="colorSurface">@color/forge_card</item>
+        <item name="colorOnSurface">@color/forge_on_surface</item>
+        <item name="colorSurfaceVariant">@color/forge_bg</item>
+        <item name="colorOnSurfaceVariant">@color/forge_on_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/forge_bg</item>
+        <item name="colorSurfaceContainerLow">@color/forge_card</item>
+        <item name="colorSurfaceContainerLowest">@color/forge_card</item>
+        <item name="colorSurfaceContainerHigh">@color/forge_card</item>
+        <item name="colorSurfaceContainerHighest">@color/forge_bg</item>
+        <item name="colorSurfaceDim">@color/forge_bg</item>
+        <item name="colorSurfaceBright">@color/forge_card</item>
+        <item name="colorOutline">@color/forge_border</item>
+        <item name="colorOutlineVariant">@color/forge_border</item>
+        <item name="android:colorBackground">@color/forge_bg</item>
+        <item name="colorOnBackground">@color/forge_on_surface</item>
+        <item name="android:textColorPrimary">@color/forge_on_surface</item>
+        <item name="android:textColorSecondary">@color/forge_on_surface_variant</item>
+        <item name="colorControlNormal">@color/forge_on_surface_variant</item>
+        <item name="colorControlActivated">@color/forge_orange</item>
+        <item name="colorControlHighlight">#26F96D00</item>
+        <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="snackbarTextViewStyle">@style/ForgeSnackbarText</item>
+        <item name="snackbarButtonStyle">@style/ForgeSnackbarButton</item>
+    </style>
 
     <!--
         Left to Widget.Material3.AppBarLayout on purpose.
@@ -369,6 +440,41 @@
 
     <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.Material3">
         <item name="android:popupBackground">@drawable/bg_forge_popup</item>
+        <item name="colorPrimary">@color/forge_orange</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/forge_bg</item>
+        <item name="colorOnPrimaryContainer">@color/forge_on_surface</item>
+        <item name="colorSecondary">@color/accent_color</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorSecondaryContainer">@color/forge_bg</item>
+        <item name="colorOnSecondaryContainer">@color/forge_on_surface</item>
+        <item name="colorTertiary">@color/accent_color</item>
+        <item name="colorOnTertiary">@android:color/white</item>
+        <item name="colorError">@color/error_text_color</item>
+        <item name="colorOnError">@android:color/white</item>
+        <item name="colorSurface">@color/forge_card</item>
+        <item name="colorOnSurface">@color/forge_on_surface</item>
+        <item name="colorSurfaceVariant">@color/forge_bg</item>
+        <item name="colorOnSurfaceVariant">@color/forge_on_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/forge_bg</item>
+        <item name="colorSurfaceContainerLow">@color/forge_card</item>
+        <item name="colorSurfaceContainerLowest">@color/forge_card</item>
+        <item name="colorSurfaceContainerHigh">@color/forge_card</item>
+        <item name="colorSurfaceContainerHighest">@color/forge_bg</item>
+        <item name="colorSurfaceDim">@color/forge_bg</item>
+        <item name="colorSurfaceBright">@color/forge_card</item>
+        <item name="colorOutline">@color/forge_border</item>
+        <item name="colorOutlineVariant">@color/forge_border</item>
+        <item name="android:colorBackground">@color/forge_bg</item>
+        <item name="colorOnBackground">@color/forge_on_surface</item>
+        <item name="android:textColorPrimary">@color/forge_on_surface</item>
+        <item name="android:textColorSecondary">@color/forge_on_surface_variant</item>
+        <item name="colorControlNormal">@color/forge_on_surface_variant</item>
+        <item name="colorControlActivated">@color/forge_orange</item>
+        <item name="colorControlHighlight">#26F96D00</item>
+        <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="snackbarTextViewStyle">@style/ForgeSnackbarText</item>
+        <item name="snackbarButtonStyle">@style/ForgeSnackbarButton</item>
     </style>
 
     <style name="Chat.Message" parent="android:Widget.TextView">
@@ -458,10 +564,38 @@
 
     <style name="BottomSheetDialogLight" parent="Theme.Material3.Light.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/BottomSheetStyle</item>
+        <item name="colorPrimary">@color/forge_orange</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#161616</item>
+        <item name="colorSurfaceVariant">#F5F5F5</item>
+        <item name="colorOnSurfaceVariant">#666666</item>
+        <item name="colorSurfaceContainer">#F5F5F5</item>
+        <item name="colorOutline">#C9C9C9</item>
+        <item name="colorOutlineVariant">#E4E4E4</item>
+        <item name="android:colorBackground">#F5F5F5</item>
+        <item name="colorOnBackground">#161616</item>
+        <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="snackbarTextViewStyle">@style/ForgeSnackbarText</item>
+        <item name="snackbarButtonStyle">@style/ForgeSnackbarButton</item>
     </style>
 
     <style name="BottomSheetDialogDark" parent="Theme.Material3.Dark.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/BottomSheetStyle</item>
+        <item name="colorPrimary">@color/forge_orange</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSurface">#1A1A1B</item>
+        <item name="colorOnSurface">#F5F5F5</item>
+        <item name="colorSurfaceVariant">#232324</item>
+        <item name="colorOnSurfaceVariant">#B8B8B8</item>
+        <item name="colorSurfaceContainer">#0D0D0E</item>
+        <item name="colorOutline">#4A4A4B</item>
+        <item name="colorOutlineVariant">#2B2B2C</item>
+        <item name="android:colorBackground">#0D0D0E</item>
+        <item name="colorOnBackground">#F5F5F5</item>
+        <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="snackbarTextViewStyle">@style/ForgeSnackbarText</item>
+        <item name="snackbarButtonStyle">@style/ForgeSnackbarButton</item>
     </style>
 
     <style name="BottomSheetStyle" parent="Widget.Material3.BottomSheet.Modal">
@@ -492,8 +626,95 @@
 
     <style name="DefaultBottomNavStyle" parent="AppBottomNavigationView" />
 
+    <!--
+        Applied to every activity by ThemeManager. It must carry the
+        full Material colour set: a Snackbar inflated from any screen
+        (edit profile success included) resolves colorOnSurface /
+        colorSurface from the hosting theme and crashes with
+        "SnackbarLayout requires a value for attr/colorOnSurface"
+        when the overlay chain leaves it unset. Forge colours are
+        night-aware, so this one overlay serves light and dark.
+    -->
     <style name="DefaultThemeOverlay">
         <item name="bottomNavigationStyle">@style/AppBottomNavigationView</item>
+        <item name="colorPrimary">@color/forge_orange</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/forge_bg</item>
+        <item name="colorOnPrimaryContainer">@color/forge_on_surface</item>
+        <item name="colorSecondary">@color/accent_color</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorSecondaryContainer">@color/forge_bg</item>
+        <item name="colorOnSecondaryContainer">@color/forge_on_surface</item>
+        <item name="colorTertiary">@color/accent_color</item>
+        <item name="colorOnTertiary">@android:color/white</item>
+        <item name="colorError">@color/error_text_color</item>
+        <item name="colorOnError">@android:color/white</item>
+        <item name="colorSurface">@color/forge_card</item>
+        <item name="colorOnSurface">@color/forge_on_surface</item>
+        <item name="colorSurfaceVariant">@color/forge_bg</item>
+        <item name="colorOnSurfaceVariant">@color/forge_on_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/forge_bg</item>
+        <item name="colorSurfaceContainerLow">@color/forge_card</item>
+        <item name="colorSurfaceContainerLowest">@color/forge_card</item>
+        <item name="colorSurfaceContainerHigh">@color/forge_card</item>
+        <item name="colorSurfaceContainerHighest">@color/forge_bg</item>
+        <item name="colorSurfaceDim">@color/forge_bg</item>
+        <item name="colorSurfaceBright">@color/forge_card</item>
+        <item name="colorOutline">@color/forge_border</item>
+        <item name="colorOutlineVariant">@color/forge_border</item>
+        <item name="android:colorBackground">@color/forge_bg</item>
+        <item name="colorOnBackground">@color/forge_on_surface</item>
+        <item name="android:textColorPrimary">@color/forge_on_surface</item>
+        <item name="android:textColorSecondary">@color/forge_on_surface_variant</item>
+        <item name="colorControlNormal">@color/forge_on_surface_variant</item>
+        <item name="colorControlActivated">@color/forge_orange</item>
+        <item name="colorControlHighlight">#26F96D00</item>
+        <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="snackbarTextViewStyle">@style/ForgeSnackbarText</item>
+        <item name="snackbarButtonStyle">@style/ForgeSnackbarButton</item>
+    </style>
+
+    <!--
+        Guaranteed theme for every Snackbar (see ForgeSnackbar):
+        same full Material colour set, so no hosting screen, dialog
+        or bottom sheet can crash inflating a Snackbar again.
+    -->
+    <style name="ForgeSnackbarThemeOverlay">
+        <item name="colorPrimary">@color/forge_orange</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/forge_bg</item>
+        <item name="colorOnPrimaryContainer">@color/forge_on_surface</item>
+        <item name="colorSecondary">@color/accent_color</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorSecondaryContainer">@color/forge_bg</item>
+        <item name="colorOnSecondaryContainer">@color/forge_on_surface</item>
+        <item name="colorTertiary">@color/accent_color</item>
+        <item name="colorOnTertiary">@android:color/white</item>
+        <item name="colorError">@color/error_text_color</item>
+        <item name="colorOnError">@android:color/white</item>
+        <item name="colorSurface">@color/forge_card</item>
+        <item name="colorOnSurface">@color/forge_on_surface</item>
+        <item name="colorSurfaceVariant">@color/forge_bg</item>
+        <item name="colorOnSurfaceVariant">@color/forge_on_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/forge_bg</item>
+        <item name="colorSurfaceContainerLow">@color/forge_card</item>
+        <item name="colorSurfaceContainerLowest">@color/forge_card</item>
+        <item name="colorSurfaceContainerHigh">@color/forge_card</item>
+        <item name="colorSurfaceContainerHighest">@color/forge_bg</item>
+        <item name="colorSurfaceDim">@color/forge_bg</item>
+        <item name="colorSurfaceBright">@color/forge_card</item>
+        <item name="colorOutline">@color/forge_border</item>
+        <item name="colorOutlineVariant">@color/forge_border</item>
+        <item name="android:colorBackground">@color/forge_bg</item>
+        <item name="colorOnBackground">@color/forge_on_surface</item>
+        <item name="android:textColorPrimary">@color/forge_on_surface</item>
+        <item name="android:textColorSecondary">@color/forge_on_surface_variant</item>
+        <item name="colorControlNormal">@color/forge_on_surface_variant</item>
+        <item name="colorControlActivated">@color/forge_orange</item>
+        <item name="colorControlHighlight">#26F96D00</item>
+        <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="snackbarTextViewStyle">@style/ForgeSnackbarText</item>
+        <item name="snackbarButtonStyle">@style/ForgeSnackbarButton</item>
     </style>
 
     <!--
@@ -615,6 +836,41 @@
         <item name="android:textColorPrimary">@color/forge_on_surface</item>
         <item name="android:textColorSecondary">@color/forge_on_surface_variant</item>
         <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="colorPrimary">@color/forge_orange</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/forge_bg</item>
+        <item name="colorOnPrimaryContainer">@color/forge_on_surface</item>
+        <item name="colorSecondary">@color/accent_color</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorSecondaryContainer">@color/forge_bg</item>
+        <item name="colorOnSecondaryContainer">@color/forge_on_surface</item>
+        <item name="colorTertiary">@color/accent_color</item>
+        <item name="colorOnTertiary">@android:color/white</item>
+        <item name="colorError">@color/error_text_color</item>
+        <item name="colorOnError">@android:color/white</item>
+        <item name="colorSurface">@color/forge_card</item>
+        <item name="colorOnSurface">@color/forge_on_surface</item>
+        <item name="colorSurfaceVariant">@color/forge_bg</item>
+        <item name="colorOnSurfaceVariant">@color/forge_on_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/forge_bg</item>
+        <item name="colorSurfaceContainerLow">@color/forge_card</item>
+        <item name="colorSurfaceContainerLowest">@color/forge_card</item>
+        <item name="colorSurfaceContainerHigh">@color/forge_card</item>
+        <item name="colorSurfaceContainerHighest">@color/forge_bg</item>
+        <item name="colorSurfaceDim">@color/forge_bg</item>
+        <item name="colorSurfaceBright">@color/forge_card</item>
+        <item name="colorOutline">@color/forge_border</item>
+        <item name="colorOutlineVariant">@color/forge_border</item>
+        <item name="android:colorBackground">@color/forge_bg</item>
+        <item name="colorOnBackground">@color/forge_on_surface</item>
+        <item name="android:textColorPrimary">@color/forge_on_surface</item>
+        <item name="android:textColorSecondary">@color/forge_on_surface_variant</item>
+        <item name="colorControlNormal">@color/forge_on_surface_variant</item>
+        <item name="colorControlActivated">@color/forge_orange</item>
+        <item name="colorControlHighlight">#26F96D00</item>
+        <item name="snackbarStyle">@style/ForgeSnackbar</item>
+        <item name="snackbarTextViewStyle">@style/ForgeSnackbarText</item>
+        <item name="snackbarButtonStyle">@style/ForgeSnackbarButton</item>
     </style>
 
     <style name="ForgeAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">

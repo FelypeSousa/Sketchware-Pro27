@@ -11,6 +11,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.tomclaw.appsend.util.adapter.SimpleRecyclerAdapter
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.dto.Badge
@@ -191,7 +192,7 @@ class ProfileViewImpl(
             messagesCount,
             ratingsCount
         )
-        Snackbar.make(recycler, message, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(recycler, message, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showEliminationFailed() {

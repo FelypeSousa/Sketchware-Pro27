@@ -7,6 +7,7 @@ import android.widget.Button
 import android.widget.EditText
 import androidx.appcompat.widget.Toolbar
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.util.applyBottomInsetsWithImeAsMargin
@@ -93,7 +94,7 @@ class RequestCodeViewImpl(private val view: View) : RequestCodeView {
     override fun submitClicks(): Observable<Unit> = submitRelay
 
     override fun showError(text: String) {
-        Snackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(scrollView, text, Snackbar.LENGTH_LONG).show()
     }
 
 }

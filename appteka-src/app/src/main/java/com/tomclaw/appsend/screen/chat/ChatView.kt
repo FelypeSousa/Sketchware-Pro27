@@ -21,6 +21,7 @@ import com.tomclaw.appsend.util.adapter.SimpleRecyclerAdapter
 import androidx.recyclerview.widget.ItemTouchHelper
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.core.permissions.Capability
@@ -350,7 +351,7 @@ class ChatViewImpl(
     }
 
     override fun showSendError(onRetry: () -> Unit) {
-        Snackbar.make(recycler, R.string.error_sending_message, Snackbar.LENGTH_LONG)
+        ForgeSnackbar.make(recycler, R.string.error_sending_message, Snackbar.LENGTH_LONG)
             .setAction(R.string.retry) { onRetry() }
             .show()
     }
@@ -366,7 +367,7 @@ class ChatViewImpl(
 
     override fun showCapabilityDenied(capability: Capability) {
         val text = CapabilityHintResolver(recycler.resources).resolveText(capability)
-        Snackbar.make(recycler, text, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(recycler, text, Snackbar.LENGTH_LONG).show()
     }
 
     override fun setSelectedAttachments(uris: List<Uri>) {
@@ -480,15 +481,15 @@ class ChatViewImpl(
     }
 
     override fun showReportSuccess() {
-        Snackbar.make(recycler, R.string.message_report_sent, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(recycler, R.string.message_report_sent, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showReportFailed() {
-        Snackbar.make(recycler, R.string.error_message_report, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(recycler, R.string.error_message_report, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showTranslationFailed() {
-        Snackbar.make(recycler, R.string.translation_error, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(recycler, R.string.translation_error, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showMenu(hasPin: Boolean, translated: Boolean) {

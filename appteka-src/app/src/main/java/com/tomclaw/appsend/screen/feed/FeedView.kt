@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView.OnScrollListener
 import com.tomclaw.appsend.util.adapter.SimpleRecyclerAdapter
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.core.permissions.Capability
@@ -159,16 +160,16 @@ class FeedViewImpl(
     }
 
     override fun showPostDeletionFailed() {
-        Snackbar.make(recycler, R.string.error_post_deletion, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(recycler, R.string.error_post_deletion, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showUnauthorizedError() {
-        Snackbar.make(recycler, R.string.authorization_required_message, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(recycler, R.string.authorization_required_message, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showCapabilityDenied(capability: Capability) {
         val text = CapabilityHintResolver(recycler.resources).resolveText(capability)
-        Snackbar.make(recycler, text, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(recycler, text, Snackbar.LENGTH_LONG).show()
     }
 
     @SuppressLint("NotifyDataSetChanged")

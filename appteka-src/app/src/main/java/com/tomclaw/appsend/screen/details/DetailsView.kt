@@ -25,6 +25,7 @@ import com.tomclaw.appsend.util.adapter.SimpleRecyclerAdapter
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.core.permissions.Capability
@@ -505,7 +506,7 @@ class DetailsViewImpl(
     }
 
     override fun showSnackbar(text: String) {
-        Snackbar.make(recycler, text, Snackbar.LENGTH_SHORT).show()
+        ForgeSnackbar.make(recycler, text, Snackbar.LENGTH_SHORT).show()
     }
 
     override fun showToast(text: String) {
@@ -670,7 +671,7 @@ class DetailsViewImpl(
 
     override fun showCapabilityDenied(capability: Capability) {
         val text = CapabilityHintResolver(recycler.resources).resolveText(capability)
-        Snackbar.make(recycler, text, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(recycler, text, Snackbar.LENGTH_LONG).show()
     }
 
     override fun showDeletionDialog() {

@@ -31,6 +31,7 @@ import androidx.preference.PreferenceManager
 import androidx.preference.SwitchPreferenceCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.core.ProxyAddressParser
@@ -394,7 +395,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
                     proxyConfigProvider.setProxyConfig(newConfig)
                     updateProxySettingsSummary()
                 } else {
-                    Snackbar.make(
+                    ForgeSnackbar.make(
                         requireView(),
                         R.string.proxy_settings_invalid,
                         Snackbar.LENGTH_SHORT

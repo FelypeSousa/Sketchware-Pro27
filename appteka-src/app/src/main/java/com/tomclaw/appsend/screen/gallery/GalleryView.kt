@@ -6,6 +6,7 @@ import androidx.appcompat.widget.Toolbar
 import androidx.viewpager2.widget.ViewPager2
 import com.tomclaw.appsend.util.adapter.SimpleRecyclerAdapter
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import io.reactivex.rxjava3.core.Observable
@@ -78,7 +79,7 @@ class GalleryViewImpl(
     }
 
     override fun showError(text: String) {
-        Snackbar.make(pager, text, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(pager, text, Snackbar.LENGTH_LONG).show()
     }
 
     override fun navigationClicks(): Observable<Unit> = navigationRelay

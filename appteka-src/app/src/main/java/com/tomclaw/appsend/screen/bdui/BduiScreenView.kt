@@ -13,6 +13,7 @@ import androidx.core.widget.NestedScrollView
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.util.SchedulersFactory
@@ -195,7 +196,7 @@ class BduiScreenViewImpl(
             "indefinite" -> Snackbar.LENGTH_INDEFINITE
             else -> Snackbar.LENGTH_SHORT
         }
-        val snackbar = Snackbar.make(bduiView, message, snackbarDuration)
+        val snackbar = ForgeSnackbar.make(bduiView, message, snackbarDuration)
         actionText?.let {
             snackbar.setAction(it) { onAction() }
         }

@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.tomclaw.appsend.util.adapter.SimpleRecyclerAdapter
 import com.google.android.material.snackbar.Snackbar
+import com.tomclaw.appsend.util.ForgeSnackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.core.permissions.Capability
@@ -124,7 +125,7 @@ class DownloadsViewImpl(
     }
 
     override fun showDownloadRemovalFailed() {
-        Snackbar.make(recycler, R.string.error_download_deletion, Snackbar.LENGTH_LONG).show()
+        ForgeSnackbar.make(recycler, R.string.error_download_deletion, Snackbar.LENGTH_LONG).show()
     }
 
     @SuppressLint("NotifyDataSetChanged")
