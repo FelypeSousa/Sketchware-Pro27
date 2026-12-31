@@ -39781,7 +39781,7 @@ new file mode 100644
 index 000000000..da51f3a32
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java
-@@ -0,0 +0,1265 @@
+@@ -0,0 +1,1265 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.app.Activity;
@@ -53883,9 +53883,6 @@ index 54c7f67f1..505d8dcc9 100644
 +    /** Projeto recém-clonado/copiado: vai para o topo na próxima atualização. */
 +    private String pendingTopScId;
      private SearchView projectsSearchView;
-@@ -117,2 +126,2 @@ public class ProjectsFragment extends DA {
- 
-     public void toProjectSettingsActivity() {
 @@ -123,4 +132,23 @@ public class ProjectsFragment extends DA {
  
 +    /** Restaurar projeto: somente arquivos .swb. */
@@ -57690,7 +57687,7 @@ new file mode 100644
 index 000000000..0a699ea31
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/forge1h/ForgeHubActivity.java
-@@ -0,0 +0,138 @@
+@@ -0,0 +1,138 @@
 +package pro.sketchware.forge1h;
 +
 +import android.app.Activity;
