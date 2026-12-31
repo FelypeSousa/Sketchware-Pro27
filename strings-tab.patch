@@ -107,7 +107,7 @@ index e8c8043c2..cce4336f4 100644
 +            android:exported="true"
 +            android:theme="@style/Theme.SketchwarePro.Main">
              <intent-filter>
-@@ -211,2 +242,48 @@
+@@ -211,2 +242,45 @@
              android:configChanges="orientation|screenSize" />
 +        <activity
 +            android:name="com.besome.sketch.editor.manage.library.supabase.ManageSupabaseActivity"
@@ -137,9 +137,6 @@ index e8c8043c2..cce4336f4 100644
 +            android:configChanges="orientation|screenSize"
 +            android:windowSoftInputMode="adjustResize" />
 +        <activity
-+            android:name="pro.sketchware.forge1h.ForgeGame2DEditorActivity"
-+            android:configChanges="orientation|screenSize"
-+            android:windowSoftInputMode="adjustResize" />
 +        <activity
 +            android:name="pro.sketchware.forge1h.ForgeHubActivity"
 +            android:configChanges="orientation|screenSize" />
@@ -156,7 +153,7 @@ index e8c8043c2..cce4336f4 100644
 +            android:name="pro.sketchware.webview.WebViewAdvancedActivity"
 +            android:configChanges="orientation|screenSize" />
          <activity
-@@ -315,2 +392,14 @@
+@@ -315,2 +389,14 @@
  
 +        <activity
 +            android:name=".activities.editor.view.Xml2BlockActivity"
@@ -171,7 +168,7 @@ index e8c8043c2..cce4336f4 100644
 +            android:configChanges="orientation|screenSize" />
 +
          <activity
-@@ -327,2 +416,11 @@
+@@ -327,2 +413,11 @@
  
 +        <receiver
 +            android:name="pro.sketchware.utility.ForgeNotificationsReceiver"
@@ -183,7 +180,7 @@ index e8c8043c2..cce4336f4 100644
 +        </receiver>
 +
          <service
-@@ -334,2 +432,6 @@
+@@ -334,2 +429,6 @@
          </service>
 +
 +        <receiver
@@ -39784,7 +39781,7 @@ new file mode 100644
 index 000000000..da51f3a32
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java
-@@ -0,0 +1,1220 @@
+@@ -0,0 +0,1265 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.app.Activity;
@@ -39972,6 +39969,42 @@ index 000000000..da51f3a32
 +    /** Restaura um ou mais ZIP/.swb escolhidos pelo sistema. */
 +    public static void importUris(Activity activity, List<Uri> uris,
 +                                  String origin, Callback callback) {
++        importUris(activity, uris, origin, callback, false);
++    }
++
++    /**
++     * Aba Projetos: restaura SOMENTE projetos .swb. Qualquer outro
++     * arquivo (ZIP fonte, pasta, outro formato) é recusado com aviso,
++     * sem restaurar nada dele.
++     */
++    public static void importSwbUris(Activity activity, List<Uri> uris,
++                                     String origin, Callback callback) {
++        if (uris == null || uris.isEmpty()) return;
++        boolean pt = Locale.getDefault().getLanguage().startsWith("pt");
++        List<Uri> accepted = new ArrayList<>();
++        List<String> rejected = new ArrayList<>();
++        for (Uri uri : uris) {
++            String name = displayName(activity, uri);
++            if (name.toLowerCase(Locale.ROOT).endsWith(".swb")) {
++                accepted.add(uri);
++            } else {
++                rejected.add(name);
++            }
++        }
++        if (!rejected.isEmpty()) {
++            String names = String.join(", ", rejected);
++            SketchwareUtil.toastError(pt
++                    ? "Aqui só restaura projeto .swb. Recusado: " + names
++                    : "Only .swb projects can be restored here. Rejected: "
++                            + names, Toast.LENGTH_LONG);
++        }
++        if (accepted.isEmpty()) return;
++        importUris(activity, accepted, origin, callback, true);
++    }
++
++    private static void importUris(Activity activity, List<Uri> uris,
++                                   String origin, Callback callback,
++                                   boolean onlySwb) {
 +        if (uris == null || uris.isEmpty()) return;
 +        ExecutorService executor = Executors.newSingleThreadExecutor();
 +        executor.execute(() -> {
@@ -39985,7 +40018,7 @@ index 000000000..da51f3a32
 +            final boolean askLibs = hasLocalLibs;
 +            activity.runOnUiThread(() -> {
 +                if (!askLibs) {
-+                    startImportUris(activity, uris, origin, false, callback);
++                    startImportUris(activity, uris, origin, false, onlySwb, callback);
 +                    return;
 +                }
 +                new MaterialAlertDialogBuilder(activity)
@@ -39995,10 +40028,10 @@ index 000000000..da51f3a32
 +                                        uris.size() > 1, 0, uris.size(), null))
 +                        .setPositiveButton(R.string.common_word_copy,
 +                                (d, w) -> startImportUris(activity, uris, origin,
-+                                        true, callback))
++                                        true, onlySwb, callback))
 +                        .setNegativeButton(R.string.infinyte_i18n_don_t_copy,
 +                                (d, w) -> startImportUris(activity, uris, origin,
-+                                        false, callback))
++                                        false, onlySwb, callback))
 +                        .setNeutralButton(R.string.common_word_cancel, null)
 +                        .show();
 +            });
@@ -40008,7 +40041,7 @@ index 000000000..da51f3a32
 +
 +    private static void startImportUris(Activity activity, List<Uri> uris,
 +                                        String origin, boolean copyLocalLibs,
-+                                        Callback callback) {
++                                        boolean onlySwb, Callback callback) {
 +        Progress progress = new Progress(activity);
 +        progress.show();
 +        ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -40022,7 +40055,7 @@ index 000000000..da51f3a32
 +                    String name = displayName(activity, uri);
 +                    progress.begin(name);
 +                    results.add(importZipUri(activity, uri, name, origin,
-+                            copyLocalLibs, progress));
++                            copyLocalLibs, onlySwb, progress));
 +                } catch (Cancelled e) {
 +                    cancelled = true;
 +                    break;
@@ -40114,7 +40147,7 @@ index 000000000..da51f3a32
 +
 +    private static Result importZipUri(Activity activity, Uri uri,
 +                                       String displayName, String origin,
-+                                       boolean copyLocalLibs,
++                                       boolean copyLocalLibs, boolean onlySwb,
 +                                       Progress progress) throws Exception {
 +        File staging = stagingDir(activity);
 +        try {
@@ -40122,6 +40155,15 @@ index 000000000..da51f3a32
 +            copyUriToFile(activity, uri, zip, progress);
 +            List<String> entries = zipEntries(activity, zip);
 +            File classicRoot = classicRoot(entries);
++            if (onlySwb && classicRoot == null && !isClassicRoot(entries)) {
++                boolean pt = Locale.getDefault().getLanguage()
++                        .startsWith("pt");
++                throw new Exception(pt
++                        ? "Esse arquivo não é um projeto .swb válido: "
++                                + displayName
++                        : "This file is not a valid .swb project: "
++                                + displayName);
++            }
 +            if (classicRoot != null || isClassicRoot(entries)) {
 +                File factoryZip = zip;
 +                if (classicRoot != null) {
@@ -53841,179 +53883,18 @@ index 54c7f67f1..505d8dcc9 100644
 +    /** Projeto recém-clonado/copiado: vai para o topo na próxima atualização. */
 +    private String pendingTopScId;
      private SearchView projectsSearchView;
-@@ -117,2 +126,146 @@ public class ProjectsFragment extends DA {
+@@ -117,2 +126,2 @@ public class ProjectsFragment extends DA {
  
-+    /** Card de criar projeto: icones em dupla, bonito e animado. */
-+    public void showCreateProjectCard() {
-+        boolean pt = java.util.Locale.getDefault().getLanguage().startsWith("pt");
-+        android.content.Context ctx = requireContext();
-+        float density = getResources().getDisplayMetrics().density;
-+        java.util.function.IntFunction<Integer> dp = v -> Math.round(v * density);
-+        int orange = android.graphics.Color.rgb(251, 110, 0);
-+        int dark = android.graphics.Color.rgb(33, 33, 38);
-+        int gray = android.graphics.Color.rgb(117, 117, 125);
-+
-+        android.widget.LinearLayout root = new android.widget.LinearLayout(ctx);
-+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
-+        android.graphics.drawable.GradientDrawable rootBg =
-+                new android.graphics.drawable.GradientDrawable();
-+        rootBg.setColor(android.graphics.Color.WHITE);
-+        rootBg.setCornerRadius(dp.apply(26));
-+        root.setBackground(rootBg);
-+        root.setPadding(dp.apply(20), dp.apply(20), dp.apply(20), dp.apply(16));
-+
-+        android.widget.TextView title = new android.widget.TextView(ctx);
-+        title.setText(pt ? "Criar projeto" : "Create project");
-+        title.setTextSize(21);
-+        title.setTextColor(dark);
-+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-+        root.addView(title);
-+        android.widget.TextView sub = new android.widget.TextView(ctx);
-+        sub.setText(pt ? "Escolha o tipo do seu próximo aplicativo ou jogo"
-+                : "Choose the type of your next app or game");
-+        sub.setTextSize(13);
-+        sub.setTextColor(gray);
-+        sub.setPadding(0, dp.apply(4), 0, dp.apply(14));
-+        root.addView(sub);
-+
-+        // [icone, cor do icone, titulo PT, subtitulo PT, titulo EN, subtitulo EN]
-+        String[][] cards = {
-+                {"▦", "#FB6E00", "Projeto nativo", "App Android completo", "Native project", "Full Android app"},
-+                {"▶", "#43A047", "Jogo 2D manual", "Cena, objetos e fases", "Manual 2D game", "Scene, objects, levels"},
-+                {"⬢", "#1E88E5", "Modelo: Plataforma", "Pular e coletar moedas", "Template: Platformer", "Jump and collect coins"},
-+                {"★", "#FB8C00", "Modelo: Coletar moedas", "Recorde salvo no aparelho", "Template: Coin collector", "Best score on device"},
-+                {"⚑", "#8E24AA", "Modelo: Desviar", "Fuja dos inimigos", "Template: Dodge", "Avoid the enemies"},
-+                {"✦", "#E53935", "Recursos Forge", "Novidades desta versão", "Forge Resources", "New in this version"},
-+        };
-+        androidx.appcompat.app.AlertDialog[] dialogHolder = new androidx.appcompat.app.AlertDialog[1];
-+        java.util.List<android.view.View> cardViews = new java.util.ArrayList<>();
-+        for (int row = 0; row < cards.length; row += 2) {
-+            android.widget.LinearLayout rowLayout = new android.widget.LinearLayout(ctx);
-+            for (int col = row; col < Math.min(row + 2, cards.length); col++) {
-+                final int which = col;
-+                String[] card = cards[col];
-+                android.widget.LinearLayout c = new android.widget.LinearLayout(ctx);
-+                c.setOrientation(android.widget.LinearLayout.VERTICAL);
-+                c.setGravity(android.view.Gravity.CENTER);
-+                android.graphics.drawable.GradientDrawable cbg =
-+                        new android.graphics.drawable.GradientDrawable();
-+                cbg.setColor(android.graphics.Color.rgb(250, 250, 252));
-+                cbg.setCornerRadius(dp.apply(18));
-+                cbg.setStroke(dp.apply(1), android.graphics.Color.rgb(232, 232, 236));
-+                c.setBackground(cbg);
-+                c.setPadding(dp.apply(10), dp.apply(16), dp.apply(10), dp.apply(14));
-+                c.setElevation(dp.apply(2));
-+                android.widget.TextView icon = new android.widget.TextView(ctx);
-+                icon.setText(card[0]);
-+                icon.setTextSize(22);
-+                icon.setTextColor(android.graphics.Color.WHITE);
-+                icon.setGravity(android.view.Gravity.CENTER);
-+                android.graphics.drawable.GradientDrawable ibg =
-+                        new android.graphics.drawable.GradientDrawable(
-+                                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-+                                new int[]{android.graphics.Color.parseColor(card[1]),
-+                                        android.graphics.Color.parseColor("#FFB74D")});
-+                ibg.setCornerRadius(dp.apply(16));
-+                icon.setBackground(ibg);
-+                c.addView(icon, new android.widget.LinearLayout.LayoutParams(dp.apply(52), dp.apply(52)));
-+                android.widget.TextView label = new android.widget.TextView(ctx);
-+                label.setText(pt ? card[2] : card[4]);
-+                label.setTextSize(13.5f);
-+                label.setTextColor(dark);
-+                label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-+                label.setGravity(android.view.Gravity.CENTER);
-+                label.setPadding(0, dp.apply(10), 0, 0);
-+                c.addView(label);
-+                android.widget.TextView desc = new android.widget.TextView(ctx);
-+                desc.setText(pt ? card[3] : card[5]);
-+                desc.setTextSize(11);
-+                desc.setTextColor(gray);
-+                desc.setGravity(android.view.Gravity.CENTER);
-+                desc.setPadding(0, dp.apply(3), 0, 0);
-+                c.addView(desc);
-+                c.setOnClickListener(v -> {
-+                    v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(80)
-+                            .withEndAction(() -> {
-+                                if (dialogHolder[0] != null) dialogHolder[0].dismiss();
-+                                if (which == 0) {
-+                                    toProjectSettingsActivity();
-+                                } else if (which == 5) {
-+                                    startActivity(new Intent(requireContext(),
-+                                            pro.sketchware.forge1h.ForgeHubActivity.class));
-+                                } else {
-+                                    Intent intent = new Intent(requireContext(),
-+                                            pro.sketchware.forge1h.ForgeGame2DEditorActivity.class);
-+                                    if (which == 2) intent.putExtra("template", "platform");
-+                                    if (which == 3) intent.putExtra("template", "coins");
-+                                    if (which == 4) intent.putExtra("template", "dodge");
-+                                    startActivity(intent);
-+                                }
-+                            }).start();
-+                });
-+                android.widget.LinearLayout.LayoutParams lp =
-+                        new android.widget.LinearLayout.LayoutParams(0, dp.apply(138), 1);
-+                lp.setMargins(dp.apply(4), dp.apply(4), dp.apply(4), dp.apply(4));
-+                rowLayout.addView(c, lp);
-+                cardViews.add(c);
-+            }
-+            root.addView(rowLayout);
-+        }
-+        android.widget.TextView hint = new android.widget.TextView(ctx);
-+        hint.setText(pt ? "Toque num card para começar" : "Tap a card to start");
-+        hint.setTextSize(12);
-+        hint.setTextColor(orange);
-+        hint.setGravity(android.view.Gravity.CENTER);
-+        hint.setPadding(0, dp.apply(12), 0, dp.apply(2));
-+        root.addView(hint);
-+
-+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(requireActivity())
-+                .setView(root)
-+                .create();
-+        dialogHolder[0] = dialog;
-+        if (dialog.getWindow() != null) {
-+            dialog.getWindow().setBackgroundDrawable(
-+                    new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-+        }
-+        dialog.show();
-+        // Entrada animada: cards sobem em cascata, em dupla.
-+        for (int i = 0; i < cardViews.size(); i++) {
-+            android.view.View card = cardViews.get(i);
-+            card.setAlpha(0f);
-+            card.setTranslationY(dp.apply(26));
-+            card.setScaleX(0.92f);
-+            card.setScaleY(0.92f);
-+            card.animate().alpha(1f).translationY(0).scaleX(1f).scaleY(1f)
-+                    .setStartDelay(70L * i).setDuration(320).start();
-+        }
-+    }
-+
      public void toProjectSettingsActivity() {
-@@ -123,4 +276,41 @@ public class ProjectsFragment extends DA {
+@@ -123,4 +132,23 @@ public class ProjectsFragment extends DA {
  
-+    /** Restaurar projeto: ZIP (.swb/fonte) ou selecionar pasta fonte. */
++    /** Restaurar projeto: somente arquivos .swb. */
 +    public final ActivityResultLauncher<String[]> restoreZipLauncher =
 +            registerForActivityResult(
 +                    new ActivityResultContracts.OpenMultipleDocuments(),
 +                    uris -> {
 +                        if (uris == null || uris.isEmpty()) return;
-+                        ForgeProjectRestore.importUris(requireActivity(), uris,
-+                                AiSourceProject.ORIGIN_PROJECTS,
-+                                results -> {
-+                                    if (!results.isEmpty()) {
-+                                        refreshProjectsListShowingAtTop(
-+                                                results.get(results.size() - 1).scId);
-+                                    } else {
-+                                        refreshProjectsList();
-+                                    }
-+                                });
-+                    });
-+
-+    public final ActivityResultLauncher<Uri> restoreFolderLauncher =
-+            registerForActivityResult(
-+                    new ActivityResultContracts.OpenDocumentTree(),
-+                    uri -> {
-+                        if (uri == null) return;
-+                        ForgeProjectRestore.importTree(requireActivity(), uri,
++                        ForgeProjectRestore.importSwbUris(requireActivity(), uris,
 +                                AiSourceProject.ORIGIN_PROJECTS,
 +                                results -> {
 +                                    if (!results.isEmpty()) {
@@ -54027,35 +53908,34 @@ index 54c7f67f1..505d8dcc9 100644
 +
      public void restoreProject() {
 -        new BackupRestoreManager(getActivity(), this).restore();
-+        ForgeProjectRestore.showOptions(requireActivity(),
-+                () -> restoreZipLauncher.launch(new String[]{"*/*"}),
-+                () -> restoreFolderLauncher.launch(null));
++        // Aba Projetos: restaurar somente projetos .swb.
++        restoreZipLauncher.launch(new String[]{"*/*"});
      }
-@@ -144,3 +334,3 @@ public class ProjectsFragment extends DA {
+@@ -144,3 +172,3 @@ public class ProjectsFragment extends DA {
          ExtendedFloatingActionButton fab = requireActivity().findViewById(R.id.create_new_project);
 -        fab.setOnClickListener((v) -> toProjectSettingsActivity());
-+        fab.setOnClickListener((v) -> showCreateProjectCard());
++        fab.setOnClickListener((v) -> toProjectSettingsActivity());
          Insetter.builder().margin(WindowInsetsCompat.Type.navigationBars()).applyToView(fab);
-@@ -173,2 +363,4 @@ public class ProjectsFragment extends DA {
+@@ -173,2 +201,4 @@ public class ProjectsFragment extends DA {
              public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
 +                // Evita lupa duplicada se o provider for registrado mais de uma vez
 +                menu.removeItem(R.id.searchProjects);
                  menuInflater.inflate(R.menu.projects_fragment_menu, menu);
-@@ -197,2 +389,3 @@ public class ProjectsFragment extends DA {
+@@ -197,2 +227,3 @@ public class ProjectsFragment extends DA {
  
 +        requireActivity().removeMenuProvider(menuProvider);
          requireActivity().addMenuProvider(menuProvider);
-@@ -207,3 +400,9 @@ public class ProjectsFragment extends DA {
+@@ -207,3 +238,9 @@ public class ProjectsFragment extends DA {
          } else {
 +            requireActivity().removeMenuProvider(menuProvider);
              requireActivity().addMenuProvider(menuProvider);
 +            ExtendedFloatingActionButton fab =
 +                    requireActivity().findViewById(R.id.create_new_project);
 +            if (fab != null) {
-+                fab.setOnClickListener(v -> showCreateProjectCard());
++                fab.setOnClickListener(v -> toProjectSettingsActivity());
 +            }
          }
-@@ -211,2 +410,8 @@ public class ProjectsFragment extends DA {
+@@ -211,2 +248,8 @@ public class ProjectsFragment extends DA {
  
 +    /** Atualiza a lista e coloca o projeto indicado no topo, rolando até ele. */
 +    public void refreshProjectsListShowingAtTop(String scId) {
@@ -54064,7 +53944,7 @@ index 54c7f67f1..505d8dcc9 100644
 +    }
 +
      public void refreshProjectsList() {
-@@ -223,8 +428,28 @@ public class ProjectsFragment extends DA {
+@@ -223,8 +266,28 @@ public class ProjectsFragment extends DA {
          executorService.execute(() -> {
 -            List<HashMap<String, Object>> loadedProjects = lC.a();
 -            loadedProjects.sort(new ProjectComparator(preference.d("sortBy")));
@@ -54097,7 +53977,7 @@ index 54c7f67f1..505d8dcc9 100644
              requireActivity().runOnUiThread(() -> {
 +                if (binding == null) return;
                  if (binding.swipeRefresh.isRefreshing()) binding.swipeRefresh.setRefreshing(false);
-@@ -236,5 +461,17 @@ public class ProjectsFragment extends DA {
+@@ -236,5 +299,17 @@ public class ProjectsFragment extends DA {
                  projectsList.addAll(loadedProjects);
 -                diffResult.dispatchUpdatesTo(projectsAdapter);
 -                if (projectsSearchView != null)
@@ -54118,17 +53998,17 @@ index 54c7f67f1..505d8dcc9 100644
 +                    binding.myprojects.scrollToPosition(0);
 +                }
              });
-@@ -271,3 +508,3 @@ public class ProjectsFragment extends DA {
+@@ -271,3 +346,3 @@ public class ProjectsFragment extends DA {
          MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireActivity());
 -        dialog.setTitle("Sort options");
 +        dialog.setTitle(R.string.infinyte_i18n_sort_options);
  
-@@ -292,3 +529,3 @@ public class ProjectsFragment extends DA {
+@@ -292,3 +367,3 @@ public class ProjectsFragment extends DA {
          dialog.setView(dialogBinding.getRoot());
 -        dialog.setPositiveButton("Save", (v, which) -> {
 +        dialog.setPositiveButton(R.string.common_word_accept, (v, which) -> {
              int sortValue = 0;
-@@ -310,3 +547,14 @@ public class ProjectsFragment extends DA {
+@@ -310,3 +385,14 @@ public class ProjectsFragment extends DA {
          });
 -        dialog.setNegativeButton("Cancel", null);
 +        dialog.setNegativeButton(R.string.common_word_cancel, null);
@@ -57805,354 +57685,12 @@ index 000000000..ebf192bc9
 +        }
 +    }
 +}
-diff --git a/app/src/main/java/pro/sketchware/forge1h/ForgeGame2DEditorActivity.java b/app/src/main/java/pro/sketchware/forge1h/ForgeGame2DEditorActivity.java
-new file mode 100644
-index 000000000..111111111
---- /dev/null
-+++ b/app/src/main/java/pro/sketchware/forge1h/ForgeGame2DEditorActivity.java
-@@ -0,0 +1,336 @@
-+package pro.sketchware.forge1h;
-+import android.app.Activity;import android.content.*;import android.graphics.*;import android.graphics.drawable.GradientDrawable;import android.media.*;import android.os.*;import android.view.*;import android.widget.*;
-+import org.json.*;import java.util.*;
-+/** Editor 2D bonito igual a previa: topo branco, abas pilula, cena rica com grade, folha inferior com propriedades, Adicionar/Testar Jogo, animacoes. */
-+public class ForgeGame2DEditorActivity extends Activity{
-+ static final class Obj{String type;float x,y,w,h;int color;boolean alive=true;Obj(String t,float x,float y,float w,float h,int c){type=t;this.x=x;this.y=y;this.w=w;this.h=h;color=c;}}
-+ static final int ORANGE=Color.rgb(251,110,0),ORANGE2=Color.rgb(255,152,0),DARK=Color.rgb(33,33,38),GRAY=Color.rgb(117,117,125),BG=Color.rgb(242,242,245);
-+ final List<Obj> objects=new ArrayList<>();final List<String> undoStack=new ArrayList<>(),redoStack=new ArrayList<>();
-+ Obj selected,player;SceneView scene;LinearLayout panel,sheet,playControls;TextView scoreChip,sceneChip,selName,selSub,propX,propY,propW,propH;EditText nameInput;
-+ final Button[] tabBtns=new Button[5];int phase=1,score=0,best=0,currentTab=0;boolean playing=false,soundOn=true,gridOn=true;float velY=0,moveX=0,zoom=1f;long startTime=System.currentTimeMillis();
-+ final Handler handler=new Handler(Looper.getMainLooper());
-+ final Runnable tick=new Runnable(){public void run(){if(!playing)return;stepPhysics();if(scene!=null)scene.invalidate();handler.postDelayed(this,16);}};
-+ final Runnable ambient=new Runnable(){public void run(){if(scene!=null)scene.invalidate();handler.postDelayed(this,66);}};
-+ SharedPreferences prefs(){return getSharedPreferences("forge_game2d",MODE_PRIVATE);}int dp(int v){return ForgeUi.dp(this,v);}String t(String a,String b){return ForgeUi.t(a,b);}
-+ protected void onCreate(Bundle b){super.onCreate(b);best=prefs().getInt("best",0);String tpl=getIntent().getStringExtra("template");if(tpl!=null)loadTemplate(tpl);else if(!loadScene())loadTemplate("platform");
-+  LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
-+  root.addView(buildTopBar());root.addView(buildTabs());root.addView(buildToolbar());
-+  FrameLayout stage=new FrameLayout(this);scene=new SceneView(this);stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
-+  sceneChip=chip("");FrameLayout.LayoutParams a=new FrameLayout.LayoutParams(-2,dp(34));a.gravity=Gravity.TOP|Gravity.START;a.setMargins(dp(12),dp(12),0,0);stage.addView(sceneChip,a);
-+  scoreChip=chip("");FrameLayout.LayoutParams c=new FrameLayout.LayoutParams(-2,dp(34));c.gravity=Gravity.TOP|Gravity.END;c.setMargins(0,dp(12),dp(12),0);stage.addView(scoreChip,c);
-+  playControls=buildPlayControls();playControls.setVisibility(View.GONE);FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(-1,-2);p.gravity=Gravity.BOTTOM;p.setMargins(dp(14),0,dp(14),dp(14));stage.addView(playControls,p);
-+  root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));sheet=buildSheet();root.addView(sheet);setContentView(root);
-+  showPanel(0);updateScore();refreshProps();
-+  sheet.setTranslationY(dp(90));sheet.setAlpha(0f);sheet.animate().translationY(0).alpha(1f).setDuration(420).start();
-+  stage.setAlpha(0f);stage.animate().alpha(1f).setDuration(520).start();handler.post(ambient);}
-+ View buildTopBar(){LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);top.setBackgroundColor(Color.WHITE);top.setPadding(dp(8),dp(10),dp(10),dp(8));
-+  TextView back=ForgeUi.text(this,"‹",30,DARK,false);back.setPadding(dp(8),0,dp(6),0);back.setOnClickListener(v->finish());top.addView(back);
-+  top.addView(new IconView(this,"cube",ORANGE),new LinearLayout.LayoutParams(dp(42),dp(42)));
-+  LinearLayout titles=new LinearLayout(this);titles.setOrientation(LinearLayout.VERTICAL);titles.setPadding(dp(10),0,0,0);
-+  nameInput=new EditText(this);nameInput.setText(prefs().getString("name",t("Meu Jogo 2D","My 2D Game")));nameInput.setTextSize(17);nameInput.setTextColor(DARK);nameInput.setTypeface(Typeface.DEFAULT_BOLD);nameInput.setBackgroundColor(Color.TRANSPARENT);nameInput.setPadding(0,0,0,0);nameInput.setSingleLine(true);titles.addView(nameInput);
-+  titles.addView(ForgeUi.text(this,"● "+t("Cena ","Scene ")+phase+" • "+t("Salvo","Saved"),12,Color.rgb(76,175,80),false));
-+  top.addView(titles,new LinearLayout.LayoutParams(0,-2,1));top.addView(iconBtn("↩",v->undo()));top.addView(iconBtn("↪",v->redo()));
-+  Button save=pill(t("Salvar","Save"),true);save.setOnClickListener(v->{saveScene();toast(t("Jogo salvo","Game saved"));pulse(save);});top.addView(save);return top;}
-+ View buildTabs(){LinearLayout wrap=new LinearLayout(this);wrap.setBackgroundColor(Color.WHITE);wrap.setPadding(dp(10),dp(2),dp(10),dp(8));
-+  LinearLayout bar=new LinearLayout(this);bar.setBackground(ForgeUi.bg(Color.rgb(246,246,248),18,this));bar.setPadding(dp(4),dp(4),dp(4),dp(4));
-+  String[] names={"▦ "+t("Cena","Scene"),"⬢ "+t("Objetos","Objects"),"▤ "+t("Blocos","Blocks"),"♪ "+t("Sons","Sounds"),"⚑ "+t("Fases","Levels")};
-+  for(int i=0;i<names.length;i++){final int idx=i;Button tab=new Button(this);tab.setText(names[i]);tab.setAllCaps(false);tab.setTextSize(12.5f);tab.setOnClickListener(v->{showPanel(idx);pulse(tab);});tabBtns[i]=tab;bar.addView(tab,new LinearLayout.LayoutParams(0,dp(40),1));}
-+  wrap.addView(bar,new LinearLayout.LayoutParams(-1,-2));paintTabs();return wrap;}
-+ void paintTabs(){for(int i=0;i<tabBtns.length;i++){if(tabBtns[i]==null)continue;boolean s=i==currentTab;tabBtns[i].setTextColor(s?Color.WHITE:DARK);tabBtns[i].setBackground(s?gradient(ORANGE,ORANGE2,14):ForgeUi.bg(Color.TRANSPARENT,14,this));}}
-+ View buildToolbar(){LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setBackgroundColor(Color.WHITE);bar.setPadding(dp(12),dp(2),dp(12),dp(8));
-+  bar.addView(toolBtn("➤",true,v->toast(t("Arraste os objetos na cena","Drag objects in the scene"))));
-+  bar.addView(toolBtn("✥",false,v->showPanel(1)));bar.addView(toolBtn("+",false,v->showPanel(1)));
-+  bar.addView(toolBtn("▦",false,v->{gridOn=!gridOn;refresh();}));bar.addView(toolBtn("⧉",false,v->duplicateSelected()));
-+  bar.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
-+  bar.addView(toolBtn("−",false,v->{zoom=Math.max(0.7f,zoom-0.15f);refresh();}));
-+  bar.addView(ForgeUi.text(this," 100% ",12,GRAY,true));
-+  bar.addView(toolBtn("+",false,v->{zoom=Math.min(1.5f,zoom+0.15f);refresh();}));
-+  bar.addView(toolBtn("✕",false,v->deleteSelected()));return bar;}
-+ LinearLayout buildPlayControls(){LinearLayout c=new LinearLayout(this);c.setGravity(Gravity.CENTER_VERTICAL);
-+  Button l=circleBtn("◀"),r=circleBtn("▶"),j=circleBtn(t("Pular","Jump"));
-+  l.setOnTouchListener((v,e)->{moveX=e.getAction()==MotionEvent.ACTION_DOWN?-5:0;return true;});
-+  r.setOnTouchListener((v,e)->{moveX=e.getAction()==MotionEvent.ACTION_DOWN?5:0;return true;});
-+  j.setOnClickListener(v->{if(playing)velY=-15;});c.addView(l);c.addView(r);c.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));c.addView(j);return c;}
-+ LinearLayout buildSheet(){LinearLayout s=new LinearLayout(this);s.setOrientation(LinearLayout.VERTICAL);
-+  GradientDrawable bgd=new GradientDrawable();bgd.setColor(Color.WHITE);bgd.setCornerRadii(new float[]{dp(26),dp(26),dp(26),dp(26),0,0,0,0});s.setBackground(bgd);s.setPadding(dp(16),dp(8),dp(16),dp(14));s.setElevation(dp(10));
-+  View handle=new View(this);handle.setBackground(ForgeUi.bg(Color.rgb(220,220,225),4,this));LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(dp(46),dp(5));hp.gravity=Gravity.CENTER_HORIZONTAL;hp.setMargins(0,0,0,dp(10));s.addView(handle,hp);
-+  LinearLayout selRow=new LinearLayout(this);selRow.setGravity(Gravity.CENTER_VERTICAL);
-+  IconView thumb=new IconView(this,"player",ORANGE);thumb.setBackground(ForgeUi.bg(Color.rgb(255,243,224),12,this));selRow.addView(thumb,new LinearLayout.LayoutParams(dp(46),dp(46)));
-+  LinearLayout st=new LinearLayout(this);st.setOrientation(LinearLayout.VERTICAL);st.setPadding(dp(12),0,0,0);
-+  selName=ForgeUi.text(this,t("Personagem","Character"),16,DARK,true);selSub=ForgeUi.text(this,"Sprite",12,GRAY,false);st.addView(selName);st.addView(selSub);
-+  selRow.addView(st,new LinearLayout.LayoutParams(0,-2,1));
-+  selRow.addView(iconBtn("＋",v->resizeSelected(8)));selRow.addView(iconBtn("－",v->resizeSelected(-8)));selRow.addView(iconBtn("◐",v->recolorSelected()));s.addView(selRow);
-+  LinearLayout props=new LinearLayout(this);props.setPadding(0,dp(10),0,dp(2));
-+  propX=propBox(props,t("Posição X","Position X"));propY=propBox(props,t("Posição Y","Position Y"));propW=propBox(props,t("Largura","Width"));propH=propBox(props,t("Altura","Height"));s.addView(props);
-+  ScrollView ps=new ScrollView(this);ps.setVerticalScrollBarEnabled(false);panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(0,dp(8),0,dp(6));ps.addView(panel);s.addView(ps,new LinearLayout.LayoutParams(-1,dp(168)));
-+  LinearLayout actions=new LinearLayout(this);actions.setPadding(0,dp(8),0,0);
-+  Button add=pill("+  "+t("Adicionar","Add"),false);add.setOnClickListener(v->{showPanel(1);pulse(add);});
-+  LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(54),1);ap.setMargins(0,0,dp(8),0);actions.addView(add,ap);
-+  Button play=new Button(this);play.setText("▶  "+t("Testar Jogo","Play Game"));play.setAllCaps(false);play.setTextSize(15);play.setTextColor(Color.WHITE);play.setTypeface(Typeface.DEFAULT_BOLD);play.setBackground(gradient(ORANGE,ORANGE2,16));
-+  play.setOnClickListener(v->{togglePlay(play);pulse(play);});actions.addView(play,new LinearLayout.LayoutParams(0,dp(54),1.25f));s.addView(actions);return s;}
-+ TextView propBox(LinearLayout parent,String label){LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.addView(ForgeUi.text(this,label,11,GRAY,false));
-+  TextView v=ForgeUi.text(this,"0",14,DARK,true);v.setBackground(ForgeUi.bg(Color.rgb(246,246,248),10,this));v.setPadding(dp(10),dp(7),dp(10),dp(7));
-+  LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(-1,-2);vp.setMargins(0,dp(4),dp(6),0);box.addView(v,vp);parent.addView(box,new LinearLayout.LayoutParams(0,-2,1));return v;}
-+ void showPanel(int idx){currentTab=idx;paintTabs();if(panel==null)return;panel.removeAllViews();
-+  if(idx==0){panelTitle(t("Modelos prontos","Ready templates"));LinearLayout r1=pairRow();
-+   r1.addView(cardBtn("platform",t("Plataforma","Platformer"),t("Pular e coletar","Jump and collect"),()->{pushUndo();loadTemplate("platform");}),pairLp());
-+   r1.addView(cardBtn("coin",t("Coletar moedas","Coin collector"),t("Recorde salvo","Saved best"),()->{pushUndo();loadTemplate("coins");}),pairLp());panel.addView(r1);
-+   LinearLayout r2=pairRow();r2.addView(cardBtn("enemy",t("Desviar","Dodge"),t("Fuja dos inimigos","Avoid enemies"),()->{pushUndo();loadTemplate("dodge");}),pairLp());
-+   r2.addView(cardBtn("flag",t("Limpar cena","Clear scene"),t("Começar do zero","Start fresh"),()->{pushUndo();objects.clear();addPlayer();selected=player;refresh();refreshProps();}),pairLp());panel.addView(r2);
-+   Button ex=pill(t("Exportar código Java","Export Java code"),true);ex.setOnClickListener(v->exportCode());
-+   LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,dp(48));ep.setMargins(0,dp(8),0,0);panel.addView(ex,ep);}
-+  else if(idx==1){panelTitle(t("Adicionar objeto","Add object"));
-+   String[][] objs={{"coin",t("Moeda","Coin")},{"enemy",t("Inimigo","Enemy")},{"platform",t("Plataforma","Platform")},{"star",t("Estrela","Star")},{"block",t("Bloco","Block")},{"tree",t("Árvore","Tree")},{"heart",t("Coração","Heart")},{"flag",t("Bandeira","Flag")},{"text",t("Texto","Text")}};
-+   for(int i=0;i<objs.length;i+=3){LinearLayout row=pairRow();for(int j=i;j<Math.min(i+3,objs.length);j++){final String type=objs[j][0];row.addView(cardBtn(type,objs[j][1],"",()->addObject(type)),pairLp());}panel.addView(row);}}
-+  else if(idx==2){panelTitle(t("Blocos do jogo (toque para copiar)","Game blocks (tap to copy)"));
-+   String[][] bl={{"▶ "+t("Quando iniciar","When game starts"),"onGameStart();","orange"},{"se tocar moeda → pontos +1","if (touching(player, coin)) score++;","blue"},{"↑ "+t("então pular","then jump"),"velY = -15;","orange"},{t("mover personagem","move player")+" x %1","player.x += %1;","blue"},{t("salvar recorde","save best score"),"prefs.edit().putInt(\"best\", score).apply();","purple"},{t("mudar de fase","next level"),"phase++; loadLevel(phase);","green"},{t("mostrar anúncio premiado","show rewarded ad"),"// Forge Ads: rewarded","orange"},{t("enviar notificação Forge Push","send Forge Push"),"// Forge Push: notify","blue"}};
-+   for(String[] x:bl)panel.addView(blockRow(x[0],x[1],x[2]));}
-+  else if(idx==3){panelTitle(t("Sons do jogo","Game sounds"));LinearLayout r1=pairRow();
-+   r1.addView(cardBtn("sound",soundOn?t("Som ligado","Sound on"):t("Som desligado","Sound off"),t("Toque para alternar","Tap to toggle"),()->{soundOn=!soundOn;showPanel(3);}),pairLp());
-+   r1.addView(cardBtn("coin",t("Som de moeda","Coin sound"),t("Testar agora","Test now"),()->beep(880)),pairLp());panel.addView(r1);
-+   LinearLayout r2=pairRow();r2.addView(cardBtn("star",t("Som de pulo","Jump sound"),t("Testar agora","Test now"),()->beep(520)),pairLp());
-+   r2.addView(cardBtn("heart",t("Som de vitória","Win sound"),t("Testar agora","Test now"),()->beep(1180)),pairLp());panel.addView(r2);}
-+  else{panelTitle(t("Fases do jogo","Game levels"));LinearLayout r1=pairRow();
-+   r1.addView(cardBtn("flag",t("Fase 1 — Campo","Level 1 — Field"),phase==1?"● "+t("Atual","Current"):"",()->setPhase(1)),pairLp());
-+   r1.addView(cardBtn("star",t("Fase 2 — Pôr do sol","Level 2 — Sunset"),phase==2?"● "+t("Atual","Current"):"",()->setPhase(2)),pairLp());panel.addView(r1);
-+   LinearLayout r2=pairRow();r2.addView(cardBtn("block",t("Fase 3 — Noite","Level 3 — Night"),phase==3?"● "+t("Atual","Current"):"",()->setPhase(3)),pairLp());
-+   r2.addView(cardBtn("heart",t("Criar fase","Create level"),t("Novo fundo e cena","New background"),()->{pushUndo();phase=phase%3+1;loadTemplate("platform");showPanel(4);}),pairLp());panel.addView(r2);
-+   panel.addView(ForgeUi.text(this,t("Chegar na bandeira avança de fase jogando.","Reaching the flag advances the level while playing."),12,GRAY,false));}
-+  panel.setAlpha(0f);panel.setTranslationY(dp(14));panel.animate().alpha(1f).translationY(0).setDuration(260).start();
-+  for(int i=0;i<panel.getChildCount();i++){View ch=panel.getChildAt(i);ch.setAlpha(0f);ch.animate().alpha(1f).setStartDelay(40L*i).setDuration(240).start();}}
-+ void panelTitle(String s){TextView v=ForgeUi.text(this,s,15,DARK,true);v.setPadding(0,dp(2),0,dp(8));panel.addView(v);}
-+ LinearLayout pairRow(){LinearLayout r=new LinearLayout(this);r.setPadding(0,0,0,dp(8));return r;}
-+ LinearLayout.LayoutParams pairLp(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(76),1);p.setMargins(dp(3),0,dp(3),0);return p;}
-+ View cardBtn(String icon,String label,String sub,Runnable action){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setGravity(Gravity.CENTER);
-+  c.setBackground(ForgeUi.stroke(Color.rgb(250,250,252),16,this));c.setPadding(dp(6),dp(8),dp(6),dp(8));c.setElevation(dp(2));
-+  c.addView(new IconView(this,icon,ORANGE),new LinearLayout.LayoutParams(dp(34),dp(34)));
-+  TextView lb=ForgeUi.text(this,label,13,DARK,true);lb.setGravity(Gravity.CENTER);c.addView(lb);
-+  if(sub!=null&&!sub.isEmpty()){TextView sb=ForgeUi.text(this,sub,11,GRAY,false);sb.setGravity(Gravity.CENTER);c.addView(sb);}
-+  c.setOnClickListener(v->{pulse(c);action.run();});return c;}
-+ View blockRow(String label,String code,String cn){int color=cn.equals("blue")?Color.rgb(30,136,229):cn.equals("purple")?Color.rgb(142,36,170):cn.equals("green")?Color.rgb(67,160,71):ORANGE;
-+  TextView b=ForgeUi.text(this,label,14,Color.WHITE,true);b.setBackground(gradient(color,lighten(color),14));b.setPadding(dp(16),dp(13),dp(16),dp(13));b.setElevation(dp(3));
-+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(dp(14),dp(3),dp(14),dp(3));b.setLayoutParams(p);
-+  b.setOnClickListener(v->{pulse(b);copy(code);toast(t("Bloco copiado","Block copied"));});return b;}
-+ GradientDrawable gradient(int c1,int c2,int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{c1,c2});d.setCornerRadius(dp(radius));return d;}
-+ int lighten(int c){return Color.rgb(Math.min(255,Color.red(c)+45),Math.min(255,Color.green(c)+45),Math.min(255,Color.blue(c)+45));}
-+ TextView chip(String s){TextView v=ForgeUi.text(this,s,13,Color.WHITE,true);v.setBackground(ForgeUi.bg(Color.argb(150,20,24,38),12,this));v.setPadding(dp(12),dp(7),dp(12),dp(7));v.setGravity(Gravity.CENTER);return v;}
-+ Button pill(String s,boolean primary){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(13.5f);b.setTextColor(primary?Color.WHITE:DARK);
-+  if(primary)b.setTypeface(Typeface.DEFAULT_BOLD);b.setBackground(primary?gradient(ORANGE,ORANGE2,16):ForgeUi.stroke(Color.rgb(246,246,248),16,this));
-+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(44));p.setMargins(dp(3),dp(3),dp(3),dp(3));b.setLayoutParams(p);return b;}
-+ Button iconBtn(String s,View.OnClickListener l){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(16);b.setTextColor(DARK);b.setBackground(ForgeUi.bg(Color.TRANSPARENT,12,this));
-+  b.setLayoutParams(new LinearLayout.LayoutParams(dp(42),dp(42)));b.setOnClickListener(v->{pulse(b);l.onClick(v);});return b;}
-+ Button toolBtn(String s,boolean primary,View.OnClickListener l){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(15);b.setTextColor(primary?Color.WHITE:DARK);
-+  b.setBackground(primary?gradient(ORANGE,ORANGE2,12):ForgeUi.bg(Color.rgb(246,246,248),12,this));
-+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(42),dp(40));p.setMargins(dp(2),0,dp(2),0);b.setLayoutParams(p);b.setOnClickListener(v->{pulse(b);l.onClick(v);});return b;}
-+ Button circleBtn(String s){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(15);b.setTextColor(Color.WHITE);b.setTypeface(Typeface.DEFAULT_BOLD);
-+  b.setBackground(ForgeUi.bg(Color.argb(165,20,24,38),30,this));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(64),dp(56));p.setMargins(dp(4),0,dp(4),0);b.setLayoutParams(p);return b;}
-+ void pulse(View v){v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(80).withEndAction(()->v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()).start();}
-+ void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
-+ void updateScore(){if(scoreChip!=null)scoreChip.setText(t("Pontos ","Score ")+score+"  •  "+t("Recorde ","Best ")+best);if(sceneChip!=null)sceneChip.setText("▦ "+t("Cena ","Scene ")+phase);}
-+ void refresh(){if(scene!=null)scene.invalidate();}
-+ void refreshProps(){if(selName==null)return;Obj o=selected!=null?selected:player;if(o==null)return;selName.setText(displayName(o.type));selSub.setText("Sprite • "+(int)o.w+" x "+(int)o.h);
-+  propX.setText(String.valueOf((int)o.x));propY.setText(String.valueOf((int)o.y));propW.setText(String.valueOf((int)o.w));propH.setText(String.valueOf((int)o.h));}
-+ String displayName(String type){switch(type){case "player":return t("Personagem","Character");case "coin":return t("Moeda","Coin");case "enemy":return t("Inimigo","Enemy");case "platform":return t("Plataforma","Platform");case "star":return t("Estrela","Star");case "block":return t("Bloco","Block");case "tree":return t("Árvore","Tree");case "heart":return t("Coração","Heart");case "flag":return t("Bandeira","Flag");case "text":return t("Texto","Text");default:return type;}}
-+ void copy(String s){ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);if(cm!=null)cm.setPrimaryClip(ClipData.newPlainText("forge",s));}
-+ void beep(int f){if(!soundOn)return;try{new ToneGenerator(AudioManager.STREAM_MUSIC,60).startTone(ToneGenerator.TONE_PROP_BEEP,120);}catch(Exception ignored){}}
-+ void addObject(String type){pushUndo();int color=type.equals("coin")?Color.rgb(255,193,7):type.equals("enemy")?Color.rgb(76,175,80):type.equals("platform")?Color.rgb(121,85,72):type.equals("star")?Color.rgb(255,152,0):type.equals("heart")?Color.rgb(229,57,53):type.equals("tree")?Color.rgb(56,142,60):type.equals("flag")?ORANGE:Color.rgb(63,81,181);
-+  float w=type.equals("platform")?120:type.equals("tree")?54:42;float h=type.equals("platform")?22:type.equals("tree")?72:type.equals("flag")?64:42;
-+  Obj o=new Obj(type,130,170,w,h,color);objects.add(o);selected=o;refresh();refreshProps();toast(displayName(type)+" "+t("adicionado — arraste na cena","added — drag it in the scene"));}
-+ void duplicateSelected(){if(selected==null||selected==player){toast(t("Selecione um objeto","Select an object"));return;}pushUndo();
-+  Obj o=new Obj(selected.type,Math.min(270,selected.x+24),Math.min(420,selected.y+24),selected.w,selected.h,selected.color);objects.add(o);selected=o;refresh();refreshProps();}
-+ void deleteSelected(){if(selected==null||selected==player){toast(t("Selecione um objeto","Select an object"));return;}pushUndo();objects.remove(selected);selected=player;refresh();refreshProps();}
-+ void resizeSelected(int d){if(selected==null)return;selected.w=Math.max(16,selected.w+d);selected.h=Math.max(14,selected.h+d);refresh();refreshProps();}
-+ void recolorSelected(){if(selected==null)return;int[] cs={ORANGE,Color.rgb(33,150,243),Color.rgb(76,175,80),Color.rgb(156,39,176),Color.rgb(255,193,7),Color.rgb(229,57,53)};selected.color=cs[(int)(Math.random()*cs.length)];refresh();}
-+ void setPhase(int p){phase=p;refresh();updateScore();showPanel(4);}
-+ void addPlayer(){player=new Obj("player",52,386,48,54,ORANGE);objects.add(player);}
-+ void loadTemplate(String kind){if(kind==null)kind="platform";objects.clear();score=0;addPlayer();
-+  objects.add(new Obj("tree",248,356,58,84,Color.rgb(56,142,60)));objects.add(new Obj("platform",0,440,320,40,Color.rgb(121,85,72)));
-+  if(kind.equals("coins")){for(int i=0;i<5;i++)objects.add(new Obj("coin",36+i*56,384,34,34,Color.rgb(255,193,7)));
-+   objects.add(new Obj("platform",86,316,150,20,Color.rgb(121,85,72)));objects.add(new Obj("star",140,262,38,38,Color.rgb(255,152,0)));objects.add(new Obj("flag",272,376,34,64,ORANGE));}
-+  else if(kind.equals("dodge")){objects.add(new Obj("enemy",196,398,46,42,Color.rgb(76,175,80)));objects.add(new Obj("enemy",96,398,46,42,Color.rgb(76,175,80)));
-+   objects.add(new Obj("heart",150,300,38,38,Color.rgb(229,57,53)));objects.add(new Obj("flag",274,376,34,64,ORANGE));}
-+  else{objects.add(new Obj("platform",158,344,132,20,Color.rgb(121,85,72)));objects.add(new Obj("platform",34,256,112,20,Color.rgb(121,85,72)));
-+   objects.add(new Obj("coin",198,296,36,36,Color.rgb(255,193,7)));objects.add(new Obj("coin",70,206,34,34,Color.rgb(255,193,7)));
-+   objects.add(new Obj("enemy",168,398,46,42,Color.rgb(76,175,80)));objects.add(new Obj("flag",262,280,34,64,ORANGE));}
-+  selected=player;refresh();updateScore();refreshProps();}
-+ String snapshot(){try{JSONArray arr=new JSONArray();for(Obj o:objects)arr.put(new JSONObject().put("t",o.type).put("x",o.x).put("y",o.y).put("w",o.w).put("h",o.h).put("c",o.color));return arr.toString();}catch(Exception e){return "[]";}}
-+ void restore(String s){try{JSONArray arr=new JSONArray(s);objects.clear();player=null;
-+  for(int i=0;i<arr.length();i++){JSONObject o=arr.getJSONObject(i);Obj obj=new Obj(o.getString("t"),(float)o.getDouble("x"),(float)o.getDouble("y"),(float)o.getDouble("w"),(float)o.getDouble("h"),o.getInt("c"));objects.add(obj);if(obj.type.equals("player"))player=obj;}
-+  if(player==null)addPlayer();selected=player;refresh();refreshProps();}catch(Exception ignored){}}
-+ void pushUndo(){undoStack.add(snapshot());if(undoStack.size()>30)undoStack.remove(0);redoStack.clear();}
-+ void undo(){if(undoStack.isEmpty()){toast(t("Nada para desfazer","Nothing to undo"));return;}redoStack.add(snapshot());restore(undoStack.remove(undoStack.size()-1));}
-+ void redo(){if(redoStack.isEmpty()){toast(t("Nada para refazer","Nothing to redo"));return;}undoStack.add(snapshot());restore(redoStack.remove(redoStack.size()-1));}
-+ void togglePlay(Button play){playing=!playing;play.setText(playing?"■  "+t("Parar","Stop"):"▶  "+t("Testar Jogo","Play Game"));
-+  playControls.setVisibility(playing?View.VISIBLE:View.GONE);
-+  if(playing){score=0;for(Obj o:objects)o.alive=true;updateScore();playControls.setAlpha(0f);playControls.setTranslationY(dp(24));playControls.animate().alpha(1f).translationY(0).setDuration(280).start();handler.post(tick);}
-+  else{handler.removeCallbacks(tick);moveX=0;}refresh();}
-+ void stepPhysics(){if(player==null)return;velY+=0.8f;player.x+=moveX;player.y+=velY;float ground=440-player.h;
-+  for(Obj o:objects){if(o==player||!o.alive)continue;if(o.type.equals("platform")&&overlap(player,o)&&velY>=0&&player.y+player.h-velY<=o.y+14)ground=Math.min(ground,o.y-player.h);}
-+  if(player.y>=ground){player.y=ground;velY=0;}player.x=Math.max(0,Math.min(320-player.w,player.x));
-+  for(Obj o:objects){if(o==player||!o.alive)continue;
-+   if((o.type.equals("coin")||o.type.equals("star")||o.type.equals("heart"))&&overlap(player,o)){o.alive=false;score+=o.type.equals("heart")?10:o.type.equals("star")?5:1;beep(880);
-+    if(score>best){best=score;prefs().edit().putInt("best",best).apply();}updateScore();}
-+   if(o.type.equals("enemy")&&overlap(player,o)){player.x=52;player.y=386;velY=0;beep(220);toast(t("Pegou você! Tente de novo","Caught you! Try again"));}
-+   if(o.type.equals("flag")&&overlap(player,o)){o.alive=false;beep(1180);phase=phase%3+1;toast(t("Fase completa! Próxima fase: ","Level complete! Next level: ")+phase);updateScore();}}
-+  refreshProps();}
-+ boolean overlap(Obj a,Obj b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
-+ void saveScene(){prefs().edit().putString("scene",snapshot()).putInt("phase",phase).putString("name",nameInput==null?prefs().getString("name",""):nameInput.getText().toString()).apply();}
-+ boolean loadScene(){String s=prefs().getString("scene",null);if(s==null)return false;phase=prefs().getInt("phase",1);restore(s);return player!=null;}
-+ void exportCode(){StringBuilder sb=new StringBuilder();sb.append("// ").append(nameInput==null?"":nameInput.getText()).append(" — Sketchware Forge 2D\n");
-+  sb.append("public class Game2D {\n  int score = 0; int phase = ").append(phase).append(";\n");
-+  for(Obj o:objects)sb.append("  // ").append(o.type).append(" at (").append((int)o.x).append(",").append((int)o.y).append(") size ").append((int)o.w).append("x").append((int)o.h).append("\n");
-+  sb.append("  void onGameStart() { /* move, jump, collect coins, reach the flag */ }\n}\n");copy(sb.toString());
-+  Intent share=new Intent(Intent.ACTION_SEND);share.setType("text/plain");share.putExtra(Intent.EXTRA_TEXT,sb.toString());
-+  startActivity(Intent.createChooser(share,t("Exportar código","Export code")));}
-+ protected void onPause(){super.onPause();saveScene();handler.removeCallbacks(tick);handler.removeCallbacks(ambient);playing=false;}
-+ protected void onResume(){super.onResume();handler.post(ambient);}
-+ final class SceneView extends View{final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);Obj dragging;float dx,dy;SceneView(Context c){super(c);}
-+  protected void onDraw(Canvas canvas){float sx=getWidth()/320f*zoom,sy=getHeight()/480f;float ox=(getWidth()-320*sx)/2f;long now=System.currentTimeMillis()-startTime;
-+   drawBackground(canvas,sx,sy,ox,now);if(gridOn&&!playing)drawGrid(canvas,sx,sy,ox);
-+   for(Obj o:objects){if(!o.alive)continue;float bob=(o.type.equals("coin")||o.type.equals("star")||o.type.equals("heart"))?(float)Math.sin(now/320.0+o.x)*3f:0f;
-+    RectF r=new RectF(ox+o.x*sx,(o.y+bob)*sy,ox+(o.x+o.w)*sx,(o.y+bob+o.h)*sy);drawObject(canvas,o,r,sx,sy,now);
-+    if(o==selected&&!playing)drawSelection(canvas,r,sx);}}
-+  void drawBackground(Canvas canvas,float sx,float sy,float ox,long now){
-+   int[][] skies={{Color.rgb(66,165,245),Color.rgb(179,229,252)},{Color.rgb(255,138,101),Color.rgb(255,224,178)},{Color.rgb(26,35,80),Color.rgb(74,62,140)}};
-+   int[] sky=skies[Math.max(0,Math.min(2,phase-1))];
-+   paint.setShader(new LinearGradient(0,0,0,getHeight(),sky[0],sky[1],Shader.TileMode.CLAMP));canvas.drawRect(0,0,getWidth(),getHeight(),paint);paint.setShader(null);
-+   paint.setColor(phase==3?Color.rgb(245,245,220):Color.rgb(255,235,59));canvas.drawCircle(ox+272*sx,58*sy,24*sx,paint);
-+   paint.setColor(Color.argb(70,255,235,59));canvas.drawCircle(ox+272*sx,58*sy,36*sx,paint);
-+   paint.setColor(Color.argb(phase==3?90:235,255,255,255));
-+   for(int i=0;i<4;i++){float cx=ox+((i*105+now/90f)%380-40)*sx;float cy=(52+i*34)*sy;
-+    canvas.drawOval(new RectF(cx,cy,cx+74*sx,cy+26*sy),paint);canvas.drawOval(new RectF(cx+16*sx,cy-12*sy,cx+56*sx,cy+18*sy),paint);}
-+   paint.setColor(phase==3?Color.rgb(55,48,105):Color.rgb(126,134,196));Path m=new Path();m.moveTo(ox,330*sy);
-+   m.lineTo(ox+70*sx,205*sy);m.lineTo(ox+135*sx,330*sy);m.lineTo(ox+205*sx,225*sy);m.lineTo(ox+320*sx,330*sy);m.close();canvas.drawPath(m,paint);
-+   paint.setColor(Color.argb(200,255,255,255));Path sn=new Path();sn.moveTo(ox+58*sx,228*sy);sn.lineTo(ox+70*sx,205*sy);sn.lineTo(ox+83*sx,228*sy);sn.lineTo(ox+74*sx,222*sy);sn.lineTo(ox+67*sx,230*sy);sn.close();canvas.drawPath(sn,paint);
-+   paint.setColor(phase==3?Color.rgb(38,80,60):Color.rgb(102,187,106));canvas.drawOval(new RectF(ox-90*sx,300*sy,ox+190*sx,470*sy),paint);
-+   paint.setColor(phase==3?Color.rgb(46,100,70):Color.rgb(129,199,132));canvas.drawOval(new RectF(ox+130*sx,315*sy,ox+410*sx,480*sy),paint);
-+   for(int i=0;i<5;i++){if(i==2)continue;float tx=ox+(18+i*72)*sx;drawTree(canvas,new RectF(tx,352*sy,tx+42*sx,440*sy),sx,sy);}}
-+  void drawGrid(Canvas canvas,float sx,float sy,float ox){paint.setColor(Color.argb(46,255,255,255));paint.setStrokeWidth(1f);
-+   for(int x=0;x<=320;x+=32)canvas.drawLine(ox+x*sx,0,ox+x*sx,getHeight(),paint);
-+   for(int y=0;y<=480;y+=32)canvas.drawLine(0,y*sy,getWidth(),y*sy,paint);}
-+  void drawSelection(Canvas canvas,RectF r,float sx){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.5f);paint.setColor(ORANGE);canvas.drawRect(r,paint);paint.setStyle(Paint.Style.FILL);
-+   float hs=5*sx;float[][] pts={{r.left,r.top},{r.centerX(),r.top},{r.right,r.top},{r.left,r.centerY()},{r.right,r.centerY()},{r.left,r.bottom},{r.centerX(),r.bottom},{r.right,r.bottom}};
-+   for(float[] p:pts){paint.setColor(Color.WHITE);canvas.drawRect(p[0]-hs,p[1]-hs,p[0]+hs,p[1]+hs,paint);
-+    paint.setStyle(Paint.Style.STROKE);paint.setColor(ORANGE);canvas.drawRect(p[0]-hs,p[1]-hs,p[0]+hs,p[1]+hs,paint);paint.setStyle(Paint.Style.FILL);}}
-+  void drawObject(Canvas canvas,Obj o,RectF r,float sx,float sy,long now){switch(o.type){
-+   case "platform":drawPlatform(canvas,r,sx,sy);break;case "coin":drawCoin(canvas,r,sx,now);break;
-+   case "star":drawStar(canvas,r,o.color);break;case "heart":drawHeart(canvas,r,o.color);break;
-+   case "enemy":drawEnemy(canvas,r,sx,sy);break;case "player":drawPlayer(canvas,r,sx,sy,now);break;
-+   case "tree":drawTree(canvas,r,sx,sy);break;case "flag":drawFlag(canvas,r,sx,sy,now);break;
-+   case "block":drawCrate(canvas,r,sx);break;
-+   case "text":paint.setColor(Color.WHITE);paint.setTextSize(20*sx);paint.setTypeface(Typeface.DEFAULT_BOLD);canvas.drawText("Texto",r.left,r.centerY(),paint);break;
-+   default:paint.setColor(o.color);canvas.drawRoundRect(r,10*sx,10*sx,paint);}}
-+  void drawPlatform(Canvas canvas,RectF r,float sx,float sy){boolean ground=r.height()>30*sy;
-+   paint.setColor(Color.rgb(121,85,72));canvas.drawRoundRect(r,6*sx,6*sx,paint);
-+   paint.setColor(Color.rgb(93,64,55));float bh=16*sy;
-+   for(float y=r.top+bh;y<r.bottom-2;y+=bh)canvas.drawRect(r.left,y,r.right,y+2,paint);
-+   for(float x=r.left+26*sx;x<r.right-2;x+=26*sx)canvas.drawRect(x,r.top+8*sy,x+2,r.bottom,paint);
-+   paint.setColor(Color.rgb(141,110,99));
-+   for(float x=r.left+12*sx;x<r.right-8*sx;x+=26*sx)canvas.drawCircle(x,r.top+(ground?26:13)*sy,3*sx,paint);
-+   paint.setColor(Color.rgb(76,175,80));canvas.drawRoundRect(new RectF(r.left,r.top,r.right,r.top+11*sy),6*sx,6*sx,paint);
-+   paint.setColor(Color.rgb(56,142,60));
-+   for(float x=r.left+4*sx;x<r.right-4*sx;x+=11*sx){Path g=new Path();g.moveTo(x,r.top+3*sy);g.lineTo(x+3*sx,r.top-5*sy);g.lineTo(x+6*sx,r.top+3*sy);g.close();canvas.drawPath(g,paint);}
-+   if(ground){int[] fc={Color.rgb(236,64,122),Color.rgb(255,235,59),Color.rgb(171,71,188)};
-+    for(int i=0;i<6;i++){float fx=r.left+(24+i*52)*sx;paint.setColor(fc[i%3]);
-+     for(int p=0;p<5;p++){double a=p*Math.PI*2/5;canvas.drawCircle(fx+(float)Math.cos(a)*4*sx,r.top-6*sy+(float)Math.sin(a)*4*sy,3.2f*sx,paint);}
-+     paint.setColor(Color.WHITE);canvas.drawCircle(fx,r.top-6*sy,2.4f*sx,paint);}}}
-+  void drawCoin(Canvas canvas,RectF r,float sx,long now){float sq=0.72f+0.28f*(float)Math.abs(Math.sin(now/420.0));
-+   RectF c=new RectF(r.centerX()-r.width()/2*sq,r.top,r.centerX()+r.width()/2*sq,r.bottom);
-+   paint.setColor(Color.rgb(255,160,0));canvas.drawOval(c,paint);paint.setColor(Color.rgb(255,213,79));
-+   canvas.drawOval(new RectF(c.left+3*sx,c.top+3*sx,c.right-3*sx,c.bottom-3*sx),paint);
-+   paint.setColor(Color.rgb(255,160,0));paint.setTextSize(r.height()*0.55f);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextAlign(Paint.Align.CENTER);
-+   canvas.drawText("★",r.centerX(),r.centerY()+r.height()*0.2f,paint);paint.setTextAlign(Paint.Align.LEFT);}
-+  void drawStar(Canvas canvas,RectF r,int color){Path p=new Path();float cx=r.centerX(),cy=r.centerY(),outer=r.width()/2,inner=outer*0.48f;
-+   for(int i=0;i<10;i++){double a=-Math.PI/2+i*Math.PI/5;float rad=i%2==0?outer:inner;float x=cx+(float)Math.cos(a)*rad,y=cy+(float)Math.sin(a)*rad;if(i==0)p.moveTo(x,y);else p.lineTo(x,y);}
-+   p.close();paint.setColor(color);canvas.drawPath(p,paint);paint.setColor(Color.argb(90,255,255,255));canvas.drawCircle(cx-outer*0.25f,cy-outer*0.3f,outer*0.18f,paint);}
-+  void drawHeart(Canvas canvas,RectF r,int color){Path p=new Path();float cx=r.centerX(),top=r.top+r.height()*0.32f;p.moveTo(cx,r.bottom);
-+   p.cubicTo(r.left-r.width()*0.1f,r.top+r.height()*0.45f,r.left+r.width()*0.12f,r.top,cx,top);
-+   p.cubicTo(r.right-r.width()*0.12f,r.top,r.right+r.width()*0.1f,r.top+r.height()*0.45f,cx,r.bottom);
-+   paint.setColor(color);canvas.drawPath(p,paint);paint.setColor(Color.argb(110,255,255,255));canvas.drawCircle(r.left+r.width()*0.3f,r.top+r.height()*0.3f,r.width()*0.11f,paint);}
-+  void drawEnemy(Canvas canvas,RectF r,float sx,float sy){paint.setColor(Color.rgb(76,175,80));
-+   canvas.drawRoundRect(new RectF(r.left,r.top+r.height()*0.18f,r.right,r.bottom),r.width()*0.45f,r.height()*0.45f,paint);
-+   paint.setColor(Color.rgb(56,142,60));canvas.drawOval(new RectF(r.left+r.width()*0.15f,r.bottom-r.height()*0.22f,r.right-r.width()*0.15f,r.bottom),paint);
-+   paint.setColor(Color.WHITE);canvas.drawCircle(r.centerX()-9*sx,r.centerY()-4*sy,7*sx,paint);canvas.drawCircle(r.centerX()+9*sx,r.centerY()-4*sy,7*sx,paint);
-+   paint.setColor(Color.BLACK);canvas.drawCircle(r.centerX()-8*sx,r.centerY()-3*sy,3.4f*sx,paint);canvas.drawCircle(r.centerX()+8*sx,r.centerY()-3*sy,3.4f*sx,paint);
-+   paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.4f*sx);
-+   canvas.drawArc(new RectF(r.centerX()-8*sx,r.centerY()+2*sy,r.centerX()+8*sx,r.centerY()+14*sy),15,150,false,paint);paint.setStyle(Paint.Style.FILL);}
-+  void drawPlayer(Canvas canvas,RectF r,float sx,float sy,long now){float run=playing&&moveX!=0?(float)Math.sin(now/90.0):0f;float cx=r.centerX();
-+   paint.setColor(Color.rgb(121,85,72));canvas.drawRoundRect(new RectF(r.left,r.top+r.height()*0.34f,r.left+r.width()*0.34f,r.top+r.height()*0.72f),6*sx,6*sx,paint);
-+   paint.setColor(Color.rgb(38,50,90));
-+   canvas.drawRoundRect(new RectF(cx-13*sx+run*5*sx,r.bottom-r.height()*0.3f,cx-2*sx+run*5*sx,r.bottom-4*sy),5*sx,5*sx,paint);
-+   canvas.drawRoundRect(new RectF(cx+2*sx-run*5*sx,r.bottom-r.height()*0.3f,cx+13*sx-run*5*sx,r.bottom-4*sy),5*sx,5*sx,paint);
-+   paint.setColor(Color.WHITE);
-+   canvas.drawRoundRect(new RectF(cx-15*sx+run*5*sx,r.bottom-7*sy,cx-1*sx+run*5*sx,r.bottom),3*sx,3*sx,paint);
-+   canvas.drawRoundRect(new RectF(cx+1*sx-run*5*sx,r.bottom-7*sy,cx+15*sx-run*5*sx,r.bottom),3*sx,3*sx,paint);
-+   paint.setColor(Color.rgb(30,136,229));canvas.drawRoundRect(new RectF(cx-14*sx,r.top+r.height()*0.36f,cx+14*sx,r.bottom-r.height()*0.26f),8*sx,8*sx,paint);
-+   paint.setColor(Color.rgb(255,204,170));canvas.drawRoundRect(new RectF(cx+11*sx,r.top+r.height()*0.42f-run*4*sy,cx+19*sx,r.top+r.height()*0.68f-run*4*sy),4*sx,4*sx,paint);
-+   paint.setColor(Color.rgb(255,214,178));canvas.drawCircle(cx,r.top+r.height()*0.22f,r.width()*0.3f,paint);
-+   paint.setColor(Color.rgb(93,55,30));canvas.drawArc(new RectF(cx-r.width()*0.32f,r.top-r.height()*0.06f,cx+r.width()*0.32f,r.top+r.height()*0.36f),180,180,true,paint);
-+   canvas.drawCircle(cx-r.width()*0.24f,r.top+r.height()*0.14f,r.width()*0.13f,paint);canvas.drawCircle(cx+r.width()*0.2f,r.top+r.height()*0.1f,r.width()*0.15f,paint);
-+   paint.setColor(Color.BLACK);canvas.drawCircle(cx+7*sx,r.top+r.height()*0.24f,2.6f*sx,paint);
-+   paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.2f*sx);
-+   canvas.drawArc(new RectF(cx+1*sx,r.top+r.height()*0.24f,cx+13*sx,r.top+r.height()*0.38f),20,110,false,paint);paint.setStyle(Paint.Style.FILL);}
-+  void drawTree(Canvas canvas,RectF r,float sx,float sy){paint.setColor(Color.rgb(101,67,45));
-+   canvas.drawRect(r.centerX()-5*sx,r.bottom-r.height()*0.34f,r.centerX()+5*sx,r.bottom,paint);
-+   paint.setColor(Color.rgb(46,125,50));canvas.drawCircle(r.centerX(),r.top+r.height()*0.3f,r.width()*0.48f,paint);
-+   paint.setColor(Color.rgb(67,160,71));canvas.drawCircle(r.centerX()-r.width()*0.3f,r.top+r.height()*0.46f,r.width()*0.34f,paint);
-+   canvas.drawCircle(r.centerX()+r.width()*0.3f,r.top+r.height()*0.46f,r.width()*0.34f,paint);
-+   paint.setColor(Color.rgb(229,57,53));canvas.drawCircle(r.centerX()-r.width()*0.2f,r.top+r.height()*0.34f,3.4f*sx,paint);
-+   canvas.drawCircle(r.centerX()+r.width()*0.24f,r.top+r.height()*0.48f,3.4f*sx,paint);canvas.drawCircle(r.centerX()+r.width()*0.05f,r.top+r.height()*0.2f,3.4f*sx,paint);}
-+  void drawFlag(Canvas canvas,RectF r,float sx,float sy,long now){paint.setColor(Color.rgb(120,120,130));
-+   canvas.drawRect(r.left+4*sx,r.top,r.left+8*sx,r.bottom,paint);paint.setColor(Color.rgb(255,193,7));canvas.drawCircle(r.left+6*sx,r.top,5*sx,paint);
-+   float wave=(float)Math.sin(now/260.0)*4*sy;Path f=new Path();f.moveTo(r.left+8*sx,r.top+3*sy);
-+   f.quadTo(r.centerX(),r.top+wave,r.right,r.top+9*sy+wave);f.quadTo(r.centerX(),r.top+20*sy+wave,r.left+8*sx,r.top+24*sy);f.close();
-+   paint.setColor(ORANGE);canvas.drawPath(f,paint);
-+   for(int i=0;i<3;i++)for(int j=0;j<2;j++){paint.setColor((i+j)%2==0?Color.rgb(141,110,99):Color.rgb(215,204,200));
-+    canvas.drawRect(r.left+i*11*sx,r.bottom-(2-j)*9*sy,r.left+(i+1)*11*sx,r.bottom-(1-j)*9*sy,paint);}}
-+  void drawCrate(Canvas canvas,RectF r,float sx){paint.setColor(Color.rgb(161,110,62));canvas.drawRoundRect(r,5*sx,5*sx,paint);
-+   paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3.4f*sx);paint.setColor(Color.rgb(110,72,38));
-+   canvas.drawRoundRect(r,5*sx,5*sx,paint);canvas.drawLine(r.left,r.top,r.right,r.bottom,paint);canvas.drawLine(r.right,r.top,r.left,r.bottom,paint);paint.setStyle(Paint.Style.FILL);}
-+  public boolean onTouchEvent(MotionEvent e){if(playing)return true;float sx=getWidth()/320f*zoom,sy=getHeight()/480f;float ox=(getWidth()-320*sx)/2f;
-+   float x=(e.getX()-ox)/sx,y=e.getY()/sy;
-+   if(e.getAction()==MotionEvent.ACTION_DOWN){dragging=null;
-+    for(int i=objects.size()-1;i>=0;i--){Obj o=objects.get(i);if(o.type.equals("platform")&&o.h>30)continue;
-+     if(x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h){dragging=o;selected=o;dx=x-o.x;dy=y-o.y;break;}}
-+    invalidate();refreshProps();}
-+   else if(e.getAction()==MotionEvent.ACTION_MOVE&&dragging!=null){dragging.x=Math.max(0,Math.min(320-dragging.w,x-dx));dragging.y=Math.max(0,Math.min(480-dragging.h,y-dy));invalidate();refreshProps();}
-+   else if(e.getAction()==MotionEvent.ACTION_UP){if(dragging!=null)saveScene();dragging=null;}
-+   return true;}}
-+ final class IconView extends View{final String kind;final int accent;final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-+  IconView(Context c,String kind,int accent){super(c);this.kind=kind;this.accent=accent;}
-+  protected void onDraw(Canvas canvas){float w=getWidth(),h=getHeight();RectF r=new RectF(w*0.08f,h*0.08f,w*0.92f,h*0.92f);
-+   switch(kind){
-+    case "cube":{paint.setShader(new LinearGradient(0,0,w,h,ORANGE,ORANGE2,Shader.TileMode.CLAMP));canvas.drawRoundRect(r,w*0.24f,w*0.24f,paint);paint.setShader(null);
-+     paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(w*0.055f);paint.setColor(Color.WHITE);float cx=w/2,cy=h/2,s=w*0.26f;Path p=new Path();
-+     p.moveTo(cx,cy-s);p.lineTo(cx+s,cy-s*0.5f);p.lineTo(cx+s,cy+s*0.5f);p.lineTo(cx,cy+s);p.lineTo(cx-s,cy+s*0.5f);p.lineTo(cx-s,cy-s*0.5f);p.close();canvas.drawPath(p,paint);
-+     canvas.drawLine(cx-s,cy-s*0.5f,cx,cy,paint);canvas.drawLine(cx+s,cy-s*0.5f,cx,cy,paint);canvas.drawLine(cx,cy,cx,cy+s,paint);paint.setStyle(Paint.Style.FILL);break;}
-+    case "coin":paint.setColor(Color.rgb(255,160,0));canvas.drawOval(r,paint);paint.setColor(Color.rgb(255,213,79));
-+     canvas.drawOval(new RectF(r.left+w*0.1f,r.top+h*0.1f,r.right-w*0.1f,r.bottom-h*0.1f),paint);paint.setColor(Color.rgb(255,160,0));
-+     paint.setTextSize(h*0.5f);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.DEFAULT_BOLD);canvas.drawText("★",w/2,h*0.68f,paint);paint.setTextAlign(Paint.Align.LEFT);break;
-+    case "enemy":paint.setColor(Color.rgb(76,175,80));canvas.drawRoundRect(r,w*0.45f,h*0.45f,paint);paint.setColor(Color.WHITE);
-+     canvas.drawCircle(w*0.38f,h*0.44f,w*0.13f,paint);canvas.drawCircle(w*0.62f,h*0.44f,w*0.13f,paint);paint.setColor(Color.BLACK);
-+     canvas.drawCircle(w*0.38f,h*0.46f,w*0.06f,paint);canvas.drawCircle(w*0.62f,h*0.46f,w*0.06f,paint);break;
-+    case "platform":paint.setColor(Color.rgb(121,85,72));canvas.drawRoundRect(new RectF(r.left,h*0.42f,r.right,h*0.78f),w*0.1f,w*0.1f,paint);
-+     paint.setColor(Color.rgb(76,175,80));canvas.drawRoundRect(new RectF(r.left,h*0.36f,r.right,h*0.52f),w*0.1f,w*0.1f,paint);break;
-+    case "star":{Path p=new Path();for(int i=0;i<10;i++){double a=-Math.PI/2+i*Math.PI/5;float rad=(i%2==0?0.44f:0.21f)*w;
-+     float x=w/2+(float)Math.cos(a)*rad,y=h/2+(float)Math.sin(a)*rad;if(i==0)p.moveTo(x,y);else p.lineTo(x,y);}p.close();paint.setColor(Color.rgb(255,152,0));canvas.drawPath(p,paint);break;}
-+    case "heart":{Path p=new Path();p.moveTo(w/2,h*0.9f);p.cubicTo(w*0.02f,h*0.5f,w*0.18f,h*0.08f,w/2,h*0.34f);
-+     p.cubicTo(w*0.82f,h*0.08f,w*0.98f,h*0.5f,w/2,h*0.9f);paint.setColor(Color.rgb(229,57,53));canvas.drawPath(p,paint);break;}
-+    case "tree":paint.setColor(Color.rgb(101,67,45));canvas.drawRect(w*0.44f,h*0.62f,w*0.56f,h*0.94f,paint);
-+     paint.setColor(Color.rgb(46,125,50));canvas.drawCircle(w/2,h*0.36f,w*0.34f,paint);paint.setColor(Color.rgb(67,160,71));
-+     canvas.drawCircle(w*0.3f,h*0.52f,w*0.24f,paint);canvas.drawCircle(w*0.7f,h*0.52f,w*0.24f,paint);break;
-+    case "flag":paint.setColor(Color.rgb(120,120,130));canvas.drawRect(w*0.3f,h*0.08f,w*0.38f,h*0.94f,paint);paint.setColor(ORANGE);
-+     Path f=new Path();f.moveTo(w*0.38f,h*0.12f);f.quadTo(w*0.65f,h*0.04f,w*0.92f,h*0.2f);f.quadTo(w*0.65f,h*0.36f,w*0.38f,h*0.42f);f.close();canvas.drawPath(f,paint);break;
-+    case "block":paint.setColor(Color.rgb(161,110,62));canvas.drawRoundRect(r,w*0.12f,w*0.12f,paint);
-+     paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(w*0.07f);paint.setColor(Color.rgb(110,72,38));
-+     canvas.drawRoundRect(r,w*0.12f,w*0.12f,paint);canvas.drawLine(r.left,r.top,r.right,r.bottom,paint);canvas.drawLine(r.right,r.top,r.left,r.bottom,paint);paint.setStyle(Paint.Style.FILL);break;
-+    case "player":paint.setColor(Color.rgb(30,136,229));canvas.drawRoundRect(new RectF(w*0.28f,h*0.44f,w*0.72f,h*0.86f),w*0.16f,w*0.16f,paint);
-+     paint.setColor(Color.rgb(255,214,178));canvas.drawCircle(w/2,h*0.3f,w*0.24f,paint);paint.setColor(Color.rgb(93,55,30));
-+     canvas.drawArc(new RectF(w*0.24f,h*0.02f,w*0.76f,h*0.42f),180,180,true,paint);break;
-+    case "sound":paint.setColor(ORANGE);Path sp=new Path();sp.moveTo(w*0.14f,h*0.4f);sp.lineTo(w*0.34f,h*0.4f);sp.lineTo(w*0.58f,h*0.2f);
-+     sp.lineTo(w*0.58f,h*0.8f);sp.lineTo(w*0.34f,h*0.6f);sp.lineTo(w*0.14f,h*0.6f);sp.close();canvas.drawPath(sp,paint);
-+     paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(w*0.07f);canvas.drawArc(new RectF(w*0.52f,h*0.3f,w*0.86f,h*0.7f),-55,110,false,paint);paint.setStyle(Paint.Style.FILL);break;
-+    case "text":paint.setColor(DARK);paint.setTextSize(h*0.62f);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextAlign(Paint.Align.CENTER);
-+     canvas.drawText("T",w/2,h*0.74f,paint);paint.setTextAlign(Paint.Align.LEFT);break;
-+    default:paint.setColor(accent);canvas.drawRoundRect(r,w*0.22f,w*0.22f,paint);}}}
-+}
 diff --git a/app/src/main/java/pro/sketchware/forge1h/ForgeHubActivity.java b/app/src/main/java/pro/sketchware/forge1h/ForgeHubActivity.java
 new file mode 100644
 index 000000000..0a699ea31
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/forge1h/ForgeHubActivity.java
-@@ -0,0 +1,152 @@
+@@ -0,0 +0,138 @@
 +package pro.sketchware.forge1h;
 +
 +import android.app.Activity;
@@ -58194,15 +57732,6 @@ index 000000000..0a699ea31
 +        root.removeAllViews();
 +        root.addView(ForgeUi.text(this, ForgeUi.t("Recursos Forge", "Forge Resources"), 24, ForgeUi.DARK, true));
 +        root.addView(ForgeUi.text(this, ForgeUi.t("Novidades desta versão, prontas para usar", "New in this version, ready to use"), 13, ForgeUi.GRAY, false));
-+
-+        section(ForgeUi.t("Criar", "Create"));
-+        card(ForgeUi.t("Jogo 2D manual", "Manual 2D game"),
-+                ForgeUi.t("Celularzinho, objetos, blocos, sons e fases", "Phone canvas, objects, blocks, sounds and levels"),
-+                () -> startActivity(new Intent(this, ForgeGame2DEditorActivity.class)));
-+        card(ForgeUi.t("Modelo: Plataforma", "Template: Platformer"), ForgeUi.t("Pular, moedas e inimigo", "Jump, coins and enemy"),
-+                () -> openTemplate("platform"));
-+        card(ForgeUi.t("Modelo: Coletar moedas", "Template: Coin collector"), ForgeUi.t("Recorde salvo no aparelho", "Best score saved on device"),
-+                () -> openTemplate("coins"));
 +
 +        section(ForgeUi.t("Histórico da IA", "AI history"));
 +        File[] chats = getFilesDir().listFiles((d, n) -> n.startsWith("ai_chat_"));
@@ -58259,11 +57788,6 @@ index 000000000..0a699ea31
 +                () -> toast(ForgeUi.t("Use as abas Tutoriais, Loja e Perfil", "Use the Tutorials, Store and Profile tabs")));
 +    }
 +
-+    private void openTemplate(String kind) {
-+        Intent i = new Intent(this, ForgeGame2DEditorActivity.class);
-+        i.putExtra("template", kind);
-+        startActivity(i);
-+    }
 +    private void section(String s) {
 +        TextView v = ForgeUi.text(this, s, 17, ForgeUi.DARK, true);
 +        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
