@@ -107,7 +107,7 @@ index e8c8043c2..cce4336f4 100644
 +            android:exported="true"
 +            android:theme="@style/Theme.SketchwarePro.Main">
              <intent-filter>
-@@ -211,2 +242,45 @@
+@@ -211,2 +242,44 @@
              android:configChanges="orientation|screenSize" />
 +        <activity
 +            android:name="com.besome.sketch.editor.manage.library.supabase.ManageSupabaseActivity"
@@ -137,7 +137,6 @@ index e8c8043c2..cce4336f4 100644
 +            android:configChanges="orientation|screenSize"
 +            android:windowSoftInputMode="adjustResize" />
 +        <activity
-+        <activity
 +            android:name="pro.sketchware.forge1h.ForgeHubActivity"
 +            android:configChanges="orientation|screenSize" />
 +        <activity
@@ -153,7 +152,7 @@ index e8c8043c2..cce4336f4 100644
 +            android:name="pro.sketchware.webview.WebViewAdvancedActivity"
 +            android:configChanges="orientation|screenSize" />
          <activity
-@@ -315,2 +389,14 @@
+@@ -315,2 +388,14 @@
  
 +        <activity
 +            android:name=".activities.editor.view.Xml2BlockActivity"
@@ -168,7 +167,7 @@ index e8c8043c2..cce4336f4 100644
 +            android:configChanges="orientation|screenSize" />
 +
          <activity
-@@ -327,2 +413,11 @@
+@@ -327,2 +412,11 @@
  
 +        <receiver
 +            android:name="pro.sketchware.utility.ForgeNotificationsReceiver"
@@ -180,7 +179,7 @@ index e8c8043c2..cce4336f4 100644
 +        </receiver>
 +
          <service
-@@ -334,2 +429,6 @@
+@@ -334,2 +428,6 @@
          </service>
 +
 +        <receiver
