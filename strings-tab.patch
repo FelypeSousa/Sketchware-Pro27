@@ -21107,7 +21107,7 @@ index ab1bf8c..5056838 100644
          viewProperty.setOnPropertyTargetChangeListener(viewEditor::updateSelection);
 +        viewProperty.setOnAddWidgetListener(this::showPaletteBottomSheet);
          viewEditor.setOnWidgetSelectedListener(new cy() {
-@@ -437,2 +461,826 @@ public class ViewEditorFragment extends qA {
+@@ -437,2 +461,827 @@ public class ViewEditorFragment extends qA {
  
 +
 +    // ---- Infinyte: Design/Blueprint menu + Layout Hierarchy ----
@@ -21129,7 +21129,8 @@ index ab1bf8c..5056838 100644
 +        if (viewEditor == null || getContext() == null) return;
 +        android.widget.LinearLayout panel = new android.widget.LinearLayout(requireContext());
 +        panel.setOrientation(android.widget.LinearLayout.VERTICAL);
-+        panel.setBackground(panelBackground(0xFF23262D, 16));
++        // Forge theme: light menu in light theme, dark in dark theme.
++        panel.setBackground(panelBackground(hierarchySurface(), 16));
 +        panel.setPadding(dp(6), dp(8), dp(6), dp(8));
 +        panel.setElevation(dp(12));
 +
@@ -21215,13 +21216,13 @@ index ab1bf8c..5056838 100644
 +
 +        android.widget.ImageView icon = new android.widget.ImageView(requireContext());
 +        icon.setImageResource(iconRes);
-+        icon.setColorFilter(0xFFE8EAEE);
++        icon.setColorFilter(hierarchyText());
 +        icon.setLayoutParams(new android.widget.LinearLayout.LayoutParams(dp(24), dp(24)));
 +        row.addView(icon);
 +
 +        android.widget.TextView text = new android.widget.TextView(requireContext());
 +        text.setText(label);
-+        text.setTextColor(0xFFE8EAEE);
++        text.setTextColor(hierarchyText());
 +        text.setTextSize(15f);
 +        android.widget.LinearLayout.LayoutParams textParams =
 +                new android.widget.LinearLayout.LayoutParams(
@@ -26425,7 +26426,7 @@ new file mode 100644
 index 0000000..944c8b3
 --- /dev/null
 +++ b/app/src/main/java/com/besome/sketch/editor/view/ForgeBlueprintOverlay.java
-@@ -0,0 +1,208 @@
+@@ -0,0 +1,209 @@
 +package com.besome.sketch.editor.view;
 +
 +import android.content.Context;
@@ -26579,8 +26580,9 @@ index 0000000..944c8b3
 +            Paint screenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 +            screenPaint.setStyle(Paint.Style.FILL);
 +            screenPaint.setColor(0xF20B2A5B);
-+            float headerHeight = 73f * density * scale;
-+            canvas.drawRect(new RectF(paneLeft, paneTop - headerHeight,
++            // Blueprint starts below the Toolbar: the status bar and
++            // "Barra de ferramentas" stay visible, outside the blue grid.
++            canvas.drawRect(new RectF(paneLeft, paneTop,
 +                    paneLeft + viewPane.getWidth() * scale,
 +                    paneTop + viewPane.getHeight() * scale), screenPaint);
 +            // Light grid lines on the blue screen.
@@ -26590,10 +26592,10 @@ index 0000000..944c8b3
 +            gridPaint.setColor(0x26FFFFFF);
 +            float gridStep = 28f * density * Math.max(0.4f, scale);
 +            for (float gx = paneLeft; gx < paneLeft + viewPane.getWidth() * scale; gx += gridStep) {
-+                canvas.drawLine(gx, paneTop - headerHeight, gx,
++                canvas.drawLine(gx, paneTop, gx,
 +                        paneTop + viewPane.getHeight() * scale, gridPaint);
 +            }
-+            for (float gy = paneTop - headerHeight;
++            for (float gy = paneTop;
 +                 gy < paneTop + viewPane.getHeight() * scale; gy += gridStep) {
 +                canvas.drawLine(paneLeft, gy,
 +                        paneLeft + viewPane.getWidth() * scale, gy, gridPaint);
@@ -27664,7 +27666,7 @@ index 50143ae..df248ac 100644
          }
 +        refreshSelectionOverlay();
          if (widgetSelectedListener != null) widgetSelectedListener.a(false, "");
-@@ -269,3 +323,147 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
+@@ -269,3 +323,160 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener,
  
 +    /** Infinyte: pinch on the preview zooms, synced with the -/%/+ bar. */
      @Override
@@ -27717,6 +27719,18 @@ index 50143ae..df248ac 100644
 +            pinchZooming = false;
 +            return true;
 +        }
++        // Infinyte: Blueprint active blocks the lateral slide: the tab
++        // ViewPager must not steal the horizontal drag that widens/moves
++        // the selected widget; the screen stays still, only it moves.
++        if (blueprintMode && getParent() != null) {
++            int act = event.getActionMasked();
++            if (act == MotionEvent.ACTION_DOWN) {
++                getParent().requestDisallowInterceptTouchEvent(true);
++            } else if (act == MotionEvent.ACTION_UP
++                    || act == MotionEvent.ACTION_CANCEL) {
++                getParent().requestDisallowInterceptTouchEvent(false);
++            }
++        }
 +        // Infinyte: drag the selected widget / resize by its handles.
 +        if (handleSelectionTouch(event)) return true;
 +        // One finger outside the screen (frame/background) moves the phone;
@@ -27727,7 +27741,8 @@ index 50143ae..df248ac 100644
 +            float shapeX = event.getX() - (shapeLayout != null ? shapeLayout.getLeft() : 0);
 +            float shapeY = event.getY() - (shapeLayout != null ? shapeLayout.getTop() : 0);
 +            downInsideScreen = phoneScreenRect.contains(shapeX, shapeY);
-+            panCandidate = !downInsideScreen && shapeLayout != null
++            // Blueprint active: no lateral slide of the phone either.
++            panCandidate = !blueprintMode && !downInsideScreen && shapeLayout != null
 +                    && event.getX() >= shapeLayout.getLeft()
 +                    && !isTouchOnPreviewChrome(event.getX(), event.getY());
 +            panActive = false;
