@@ -86713,7 +86713,7 @@ index 8f94179f5..8ac2609a2 100644
 +        };
      }
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
-index 7c2fd3480..d6db8f3ee 100644
+index 7c2fd3480..3892ba639 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
 @@ -53,5 +53,5 @@ import org.jetbrains.annotations.NotNull;
@@ -86761,6 +86761,11 @@ index 7c2fd3480..d6db8f3ee 100644
 +    }
 +
      private JSONArray parseBlocks(JSONObject file) {
+@@ -1910,3 +1940,3 @@ public class SiteEditorActivity extends BaseAppCompatActivity {
+     @Override
+-    protected void onPause() {
++    public void onPause() {
+         super.onPause();
 diff --git a/app/src/main/res/layout/myproject_color.xml b/app/src/main/res/layout/myproject_color.xml
 index f45c73a10..d89007cba 100644
 --- a/app/src/main/res/layout/myproject_color.xml
