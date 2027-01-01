@@ -40265,10 +40265,10 @@ index 000000000..6e6c9d732
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java b/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java
 new file mode 100644
-index 000000000..7f5df39f2
+index 000000000..238315629
 --- /dev/null
 +++ b/app/src/main/java/pro/sketchware/activities/ai/ForgeProjectRestore.java
-@@ -0,0 +1,1448 @@
+@@ -0,0 +1,1449 @@
 +package pro.sketchware.activities.ai;
 +
 +import android.app.Activity;
@@ -40346,6 +40346,7 @@ index 000000000..7f5df39f2
 + * selecionada pelo sistema (SAF). Sempre cria um projeto novo,
 + * sem sobrescrever existente, com a origem da aba onde o
 + * usuário restaurou.
++ * Telas próprias de seleção dentro do app (sem seletor do Android).
 + */
 +public final class ForgeProjectRestore {
 +
