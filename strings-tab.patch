@@ -56,7 +56,7 @@ index c13ebca3b..d11d3303e 100644
 +    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
      implementation "com.madgag:scpkix-jdk15on:1.47.0.2"
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e8c8043c2..b55be6639 100644
+index e8c8043c2..1fd958a0a 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -6,2 +6,3 @@
@@ -107,7 +107,7 @@ index e8c8043c2..b55be6639 100644
 +            android:exported="true"
 +            android:theme="@style/Theme.SketchwarePro.Main">
              <intent-filter>
-@@ -211,2 +242,44 @@
+@@ -211,2 +242,48 @@
              android:configChanges="orientation|screenSize" />
 +        <activity
 +            android:name="com.besome.sketch.editor.manage.library.supabase.ManageSupabaseActivity"
@@ -140,6 +140,10 @@ index e8c8043c2..b55be6639 100644
 +            android:name="pro.sketchware.forge1h.ForgeHubActivity"
 +            android:configChanges="orientation|screenSize" />
 +        <activity
++            android:name="pro.sketchware.activities.main.fragments.sites.SiteEditorActivity"
++            android:configChanges="orientation|screenSize"
++            android:windowSoftInputMode="adjustResize" />
++        <activity
 +            android:name="pro.sketchware.activities.main.fragments.ai.AiGenerationActivity"
 +            android:configChanges="orientation|screenSize"
 +            android:launchMode="singleTop"
@@ -152,7 +156,7 @@ index e8c8043c2..b55be6639 100644
 +            android:name="pro.sketchware.webview.WebViewAdvancedActivity"
 +            android:configChanges="orientation|screenSize" />
          <activity
-@@ -315,2 +388,14 @@
+@@ -315,2 +392,14 @@
  
 +        <activity
 +            android:name=".activities.editor.view.Xml2BlockActivity"
@@ -167,7 +171,7 @@ index e8c8043c2..b55be6639 100644
 +            android:configChanges="orientation|screenSize" />
 +
          <activity
-@@ -327,2 +412,11 @@
+@@ -327,2 +416,11 @@
  
 +        <receiver
 +            android:name="pro.sketchware.utility.ForgeNotificationsReceiver"
@@ -179,7 +183,7 @@ index e8c8043c2..b55be6639 100644
 +        </receiver>
 +
          <service
-@@ -334,2 +428,6 @@
+@@ -334,2 +432,6 @@
          </service>
 +
 +        <receiver
@@ -44463,7 +44467,7 @@ index 000000000..d2a0373e1
 +    }
 +}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
-index 3a4d2aa39..18e758643 100644
+index 3a4d2aa39..d9c1062f9 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/activities/MainActivity.java
 @@ -10,3 +10,2 @@ import android.os.Build;
@@ -44492,14 +44496,13 @@ index 3a4d2aa39..18e758643 100644
  import mod.hey.studios.util.Helper;
 -import mod.hilal.saif.activities.tools.ConfigActivity;
  import mod.tyron.backup.SingleCopyTask;
-@@ -49,8 +54,12 @@ import pro.sketchware.R;
+@@ -49,8 +54,11 @@ import pro.sketchware.R;
  import pro.sketchware.activities.about.AboutActivity;
 +import pro.sketchware.activities.main.fragments.ai.AiFragment;
 +import pro.sketchware.activities.main.fragments.profile.ProfileFragment;
-+import pro.sketchware.activities.main.fragments.tutorials.TutorialsFragment;
++import pro.sketchware.activities.main.fragments.sites.SitesFragment;
  import pro.sketchware.activities.main.fragments.projects.ProjectsFragment;
 -import pro.sketchware.activities.main.fragments.projects_store.ProjectsStoreFragment;
-+import pro.sketchware.activities.main.fragments.store.StoreFragment;
  import pro.sketchware.databinding.MainBinding;
 -import pro.sketchware.lib.base.BottomSheetDialogView;
  import pro.sketchware.utility.DataResetter;
@@ -44507,21 +44510,19 @@ index 3a4d2aa39..18e758643 100644
  import pro.sketchware.utility.FileUtil;
 +import pro.sketchware.utility.LocaleManager;
  import pro.sketchware.utility.SketchwareUtil;
-@@ -60,3 +69,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -60,3 +68,5 @@ public class MainActivity extends BasePermissionAppCompatActivity {
      private static final String PROJECTS_FRAGMENT_TAG = "projects_fragment";
 -    private static final String PROJECTS_STORE_FRAGMENT_TAG = "projects_store_fragment";
 +    private static final String AI_FRAGMENT_TAG = "ai_fragment";
 +    private static final String PROFILE_FRAGMENT_TAG = "profile_fragment";
-+    private static final String TUTORIALS_FRAGMENT_TAG = "tutorials_fragment";
-+    private static final String STORE_FRAGMENT_TAG = "store_fragment";
++    private static final String SITES_FRAGMENT_TAG = "sites_fragment";
      private ActionBarDrawerToggle drawerToggle;
-@@ -73,4 +85,12 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -73,4 +83,11 @@ public class MainActivity extends BasePermissionAppCompatActivity {
      private ProjectsFragment projectsFragment;
 -    private ProjectsStoreFragment projectsStoreFragment;
 +    private AiFragment aiFragment;
 +    private ProfileFragment profileFragment;
-+    private TutorialsFragment tutorialsFragment;
-+    private StoreFragment storeFragment;
++    private SitesFragment sitesFragment;
      private Fragment activeFragment;
 +    private AdView admobBannerView;
 +    private boolean admobBannerLoaded;
@@ -44529,23 +44530,23 @@ index 3a4d2aa39..18e758643 100644
 +    private String admobBannerAdUnitId;
 +    private boolean admobBannerRetryScheduled;
      @IdRes
-@@ -95,2 +115,5 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -95,2 +112,5 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              }
 +            if (activeFragment instanceof AiFragment) {
 +                aiFragment.refreshProjects();
 +            }
          }
-@@ -117,2 +140,5 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -117,2 +137,5 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          }
 +        if (activeFragment instanceof AiFragment) {
 +            aiFragment.refreshProjects();
 +        }
      }
-@@ -157,3 +183,2 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -157,3 +180,2 @@ public class MainActivity extends BasePermissionAppCompatActivity {
      public void onCreate(Bundle savedInstanceState) {
 -        SplashScreen.installSplashScreen(this);
          super.onCreate(savedInstanceState);
-@@ -165,4 +190,20 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -165,4 +187,20 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          setSupportActionBar(binding.toolbar);
 +        binding.languageButton.setText(LocaleManager.PORTUGUESE.equals(LocaleManager.getLanguage(this)) ? "PT" : "EN");
 +        binding.languageButton.setOnClickListener(v -> {
@@ -44566,19 +44567,19 @@ index 3a4d2aa39..18e758643 100644
 +        setupAdMobBanner();
 +        positionCreateProjectButton();
          UI.addSystemWindowInsetToPadding(binding.appbar, true, false, true, false);
-@@ -187,2 +228,3 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -187,2 +225,3 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              public void onDrawerSlide(@NonNull View drawerView, float slideOffset) {
 +                binding.leftDrawer.setLogoShimmerActive(slideOffset > 0.01f);
              }
-@@ -191,2 +233,3 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -191,2 +230,3 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              public void onDrawerOpened(@NonNull View drawerView) {
 +                binding.leftDrawer.setLogoShimmerActive(true);
                  closeDrawer.setEnabled(true);
-@@ -197,2 +240,3 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -197,2 +237,3 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              public void onDrawerClosed(@NonNull View drawerView) {
 +                binding.leftDrawer.setLogoShimmerActive(false);
              }
-@@ -231,6 +275,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -231,6 +272,6 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                                  new MaterialAlertDialogBuilder(MainActivity.this)
 -                                        .setTitle("Warning")
 +                                        .setTitle(R.string.common_word_warning)
@@ -44588,12 +44589,12 @@ index 3a4d2aa39..18e758643 100644
 +                                        .setPositiveButton(R.string.common_word_copy, (dialog, which) -> manager.doRestore(path, true))
 +                                        .setNegativeButton(R.string.infinyte_i18n_don_t_copy, (dialog, which) -> manager.doRestore(path, false))
                                          .setNeutralButton(R.string.common_word_cancel, null)
-@@ -244,3 +288,3 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -244,3 +285,3 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                          } else {
 -                            SketchwareUtil.toastError("Failed to copy backup file to temporary location: " + reason, Toast.LENGTH_LONG);
 +                            SketchwareUtil.toastError(SketchwareUtil.getString(R.string.infinyte_i18n_failed_to_copy_backup_file_to_temporary_location) + reason, Toast.LENGTH_LONG);
                          }
-@@ -249,21 +293,2 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -249,21 +290,2 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              }
 -        } else if (!ConfigActivity.isSettingEnabled(ConfigActivity.SETTING_CRITICAL_UPDATE_REMINDER)) {
 -            BottomSheetDialogView bottomSheetDialog = getBottomSheetDialogView();
@@ -44615,35 +44616,30 @@ index 3a4d2aa39..18e758643 100644
 -
 -            if (!isFinishing()) bottomSheetDialog.show();
          }
-@@ -275,4 +300,13 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -275,4 +297,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                  return true;
 -            } else if (id == R.id.item_sketchub) {
 -                navigateToSketchubFragment();
 +            } else if (id == R.id.item_ai) {
 +                navigateToAiFragment();
 +                return true;
-+            } else if (id == R.id.item_tutorials) {
-+                navigateToTutorialsFragment();
-+                return true;
-+            } else if (id == R.id.item_store) {
-+                navigateToStoreFragment();
++            } else if (id == R.id.item_sites) {
++                navigateToSitesFragment();
 +                return true;
 +            } else if (id == R.id.item_profile) {
 +                navigateToProfileFragment();
                  return true;
-@@ -284,9 +318,26 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -284,9 +312,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
 -            projectsStoreFragment = (ProjectsStoreFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG);
 +            aiFragment = (AiFragment) getSupportFragmentManager().findFragmentByTag(AI_FRAGMENT_TAG);
 +            profileFragment = (ProfileFragment) getSupportFragmentManager().findFragmentByTag(PROFILE_FRAGMENT_TAG);
-+            tutorialsFragment = (TutorialsFragment) getSupportFragmentManager().findFragmentByTag(TUTORIALS_FRAGMENT_TAG);
-+            storeFragment = (StoreFragment) getSupportFragmentManager().findFragmentByTag(STORE_FRAGMENT_TAG);
++            sitesFragment = (SitesFragment) getSupportFragmentManager().findFragmentByTag(SITES_FRAGMENT_TAG);
              currentNavItemId = savedInstanceState.getInt("selected_tab_id");
 -            Fragment current = getFragmentForNavId(currentNavItemId);
 +            Fragment current = (currentNavItemId == R.id.item_projects
 +                    || currentNavItemId == R.id.item_ai
-+                    || currentNavItemId == R.id.item_tutorials
-+                    || currentNavItemId == R.id.item_store
++                    || currentNavItemId == R.id.item_sites
 +                    || currentNavItemId == R.id.item_profile)
 +                    ? getFragmentForNavId(currentNavItemId) : null;
              if (current instanceof ProjectsFragment) {
@@ -44652,17 +44648,15 @@ index 3a4d2aa39..18e758643 100644
 -                navigateToSketchubFragment();
 +            } else if (current instanceof AiFragment) {
 +                navigateToAiFragment();
-+            } else if (current instanceof TutorialsFragment) {
-+                navigateToTutorialsFragment();
-+            } else if (current instanceof StoreFragment) {
-+                navigateToStoreFragment();
++            } else if (current instanceof SitesFragment) {
++                navigateToSitesFragment();
 +            } else if (current instanceof ProfileFragment) {
 +                navigateToProfileFragment();
 +            } else {
 +                binding.bottomNav.setSelectedItemId(R.id.item_projects);
 +                navigateToProjectsFragment();
              }
-@@ -297,2 +348,153 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -297,2 +338,153 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          navigateToProjectsFragment();
 +        DonationHelper.maybeShowOnStartup(this);
 +    }
@@ -44816,25 +44810,23 @@ index 3a4d2aa39..18e758643 100644
 +        destroyAdMobBannerView();
 +        super.onDestroy();
      }
-@@ -302,4 +504,10 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -302,4 +494,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
              return projectsFragment;
 -        } else if (navItemId == R.id.item_sketchub) {
 -            return projectsStoreFragment;
 +        } else if (navItemId == R.id.item_ai) {
 +            return aiFragment;
-+        } else if (navItemId == R.id.item_tutorials) {
-+            return tutorialsFragment;
-+        } else if (navItemId == R.id.item_store) {
-+            return storeFragment;
++        } else if (navItemId == R.id.item_sites) {
++            return sitesFragment;
 +        } else if (navItemId == R.id.item_profile) {
 +            return profileFragment;
          }
-@@ -324,2 +532,4 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -324,2 +520,4 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          binding.createNewProject.show();
 +        binding.appbar.setVisibility(android.view.View.VISIBLE);
 +        positionCreateProjectButton();
          if (activeFragment != null) transaction.hide(activeFragment);
-@@ -334,7 +544,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -334,7 +532,14 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          currentNavItemId = R.id.item_projects;
 +        binding.getRoot().post(() -> {
 +            keepAdMobBannerSpace();
@@ -44852,50 +44844,29 @@ index 3a4d2aa39..18e758643 100644
 +        if (aiFragment == null) {
 +            aiFragment = new AiFragment();
          }
-@@ -345,33 +562,80 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -345,33 +550,59 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
+-        binding.createNewProject.hide();
 +        binding.createNewProject.show();
 +        binding.appbar.setVisibility(android.view.View.VISIBLE);
 +        positionCreateProjectButton();
-+        if (activeFragment != null) transaction.hide(activeFragment);
-+        if (fm.findFragmentByTag(AI_FRAGMENT_TAG) == null) {
-+            shouldShow = false;
-+            transaction.add(binding.container.getId(), aiFragment, AI_FRAGMENT_TAG);
-+        }
-+        if (shouldShow) transaction.show(aiFragment);
-+        transaction.commit();
-+
-+        activeFragment = aiFragment;
-+        currentNavItemId = R.id.item_ai;
-+    }
-+
-+    private void navigateToTutorialsFragment() {
-+        if (tutorialsFragment == null) {
-+            tutorialsFragment = new TutorialsFragment();
-+        }
-+        boolean shouldShow = true;
-+        FragmentManager fm = getSupportFragmentManager();
-+        FragmentTransaction transaction = fm.beginTransaction();
-         binding.createNewProject.hide();
-+        binding.appbar.setVisibility(android.view.View.GONE);
          if (activeFragment != null) transaction.hide(activeFragment);
 -        if (fm.findFragmentByTag(PROJECTS_STORE_FRAGMENT_TAG) == null) {
-+        if (fm.findFragmentByTag(TUTORIALS_FRAGMENT_TAG) == null) {
++        if (fm.findFragmentByTag(AI_FRAGMENT_TAG) == null) {
              shouldShow = false;
 -            transaction.add(binding.container.getId(), projectsStoreFragment, PROJECTS_STORE_FRAGMENT_TAG);
-+            transaction.add(binding.container.getId(), tutorialsFragment, TUTORIALS_FRAGMENT_TAG);
++            transaction.add(binding.container.getId(), aiFragment, AI_FRAGMENT_TAG);
          }
 -        if (shouldShow) transaction.show(projectsStoreFragment);
-+        if (shouldShow) transaction.show(tutorialsFragment);
++        if (shouldShow) transaction.show(aiFragment);
          transaction.commit();
-+        activeFragment = tutorialsFragment;
-+        currentNavItemId = R.id.item_tutorials;
-+    }
  
 -        activeFragment = projectsStoreFragment;
 -        currentNavItemId = R.id.item_sketchub;
--    }
--
++        activeFragment = aiFragment;
++        currentNavItemId = R.id.item_ai;
+     }
+ 
 -    @NonNull
 -    private BottomSheetDialogView getBottomSheetDialogView() {
 -        BottomSheetDialogView bottomSheetDialog = new BottomSheetDialogView(this);
@@ -44914,25 +44885,24 @@ index 3a4d2aa39..18e758643 100644
 -        });
 -        bottomSheetDialog.setCancelable(false);
 -        return bottomSheetDialog;
-+    private void navigateToStoreFragment() {
-+        if (storeFragment == null) {
-+            storeFragment = new StoreFragment();
++    private void navigateToSitesFragment() {
++        if (sitesFragment == null) {
++            sitesFragment = new SitesFragment();
 +        }
 +        boolean shouldShow = true;
 +        FragmentManager fm = getSupportFragmentManager();
 +        FragmentTransaction transaction = fm.beginTransaction();
 +        binding.createNewProject.hide();
-+        // A busca de projetos nao pertence a aba Loja (ela tem a propria).
 +        binding.appbar.setVisibility(android.view.View.GONE);
 +        if (activeFragment != null) transaction.hide(activeFragment);
-+        if (fm.findFragmentByTag(STORE_FRAGMENT_TAG) == null) {
++        if (fm.findFragmentByTag(SITES_FRAGMENT_TAG) == null) {
 +            shouldShow = false;
-+            transaction.add(binding.container.getId(), storeFragment, STORE_FRAGMENT_TAG);
++            transaction.add(binding.container.getId(), sitesFragment, SITES_FRAGMENT_TAG);
 +        }
-+        if (shouldShow) transaction.show(storeFragment);
++        if (shouldShow) transaction.show(sitesFragment);
 +        transaction.commit();
-+        activeFragment = storeFragment;
-+        currentNavItemId = R.id.item_store;
++        activeFragment = sitesFragment;
++        currentNavItemId = R.id.item_sites;
 +    }
 +
 +    private void navigateToProfileFragment() {
@@ -44958,7 +44928,7 @@ index 3a4d2aa39..18e758643 100644
 +        activeFragment = profileFragment;
 +        currentNavItemId = R.id.item_profile;
      }
-@@ -396,2 +660,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -396,2 +627,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
  
 +    @Override
 +    public void onPause() {
@@ -44967,7 +44937,7 @@ index 3a4d2aa39..18e758643 100644
 +    }
 +
      @Override
-@@ -399,2 +669,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -399,2 +636,9 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          super.onResume();
 +        keepAdMobBannerSpace();
 +        // Re-assert after relayout/dialog dismissal: GONE until loaded.
@@ -44977,21 +44947,21 @@ index 3a4d2aa39..18e758643 100644
 +            loadAdMobBanner();
 +        }
          /* Check if the device is running low on storage space */
-@@ -410,3 +687,5 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -410,3 +654,5 @@ public class MainActivity extends BasePermissionAppCompatActivity {
          bundle.putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity");
 -        mAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW, bundle);
 +        if (mAnalytics != null) {
 +            mAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW, bundle);
 +        }
      }
-@@ -421,4 +700,4 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -421,4 +667,4 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                  dialog.setIcon(R.drawable.ic_expire_48dp);
 -                dialog.setTitle("Android 11 storage access");
 -                dialog.setMessage("Starting with Android 11, Sketchware Pro needs a new permission to avoid " + "taking ages to build projects. Don't worry, we can't do more to storage than " + "with current granted permissions.");
 +                dialog.setTitle(R.string.infinyte_i18n_android_11_storage_access);
 +                dialog.setMessage(R.string.infinyte_i18n_starting_with_android_11_sketchware_pro_needs_a);
                  dialog.setPositiveButton(Helper.getResString(R.string.common_word_settings), (v, which) -> {
-@@ -427,4 +706,4 @@ public class MainActivity extends BasePermissionAppCompatActivity {
+@@ -427,4 +673,4 @@ public class MainActivity extends BasePermissionAppCompatActivity {
                  });
 -                dialog.setNegativeButton("Skip", null);
 -                dialog.setNeutralButton("Don't show anymore", (v, which) -> {
@@ -54734,6 +54704,1816 @@ index 700f60d74..9093e703a 100644
 -        binding.btnDownload.setOnClickListener(v -> SketchwareUtil.toastError("Downloading projects is unavailable right now!"));
 +        binding.btnDownload.setOnClickListener(v -> SketchwareUtil.toastError(R.string.infinyte_i18n_downloading_projects_is_unavailable_right_now));
          binding.btnOpenIn.setOnClickListener(v -> openProject());
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
+new file mode 100644
+index 000000000..3d66ec0ff
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
+@@ -0,0 +1,1330 @@
++package pro.sketchware.activities.main.fragments.sites;
++
++import android.content.Intent;
++import android.graphics.Color;
++import android.graphics.Typeface;
++import android.net.Uri;
++import android.os.Bundle;
++import android.text.Editable;
++import android.text.TextWatcher;
++import android.view.Gravity;
++import android.view.View;
++import android.webkit.WebView;
++import android.widget.EditText;
++import android.widget.FrameLayout;
++import android.widget.HorizontalScrollView;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++import android.widget.Toast;
++import android.content.ClipData;
++import android.content.ClipboardManager;
++import android.content.Context;
++
++import androidx.activity.result.ActivityResultLauncher;
++import androidx.activity.result.contract.ActivityResultContracts;
++import androidx.annotation.Nullable;
++
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.InputStream;
++import java.io.OutputStream;
++import java.util.ArrayDeque;
++import java.util.ArrayList;
++import java.util.Deque;
++import java.util.List;
++import java.util.Locale;
++import java.util.UUID;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipOutputStream;
++
++import dev.pranav.filepicker.FilePickerCallback;
++import dev.pranav.filepicker.FilePickerDialogFragment;
++import dev.pranav.filepicker.FilePickerOptions;
++
++import org.jetbrains.annotations.NotNull;
++
++import pro.sketchware.R;
++import pro.sketchware.activities.ai.AiProviderStore;
++import pro.sketchware.activities.base.BaseAppCompatActivity;
++
++/**
++ * Editor de sites NATIVO/manual: componentes e blocos à mão,
++ * View / Event / Assets, prévia real e exportar ZIP.
++ */
++public class SiteEditorActivity extends BaseAppCompatActivity {
++
++    private static final String[][] CATALOG = {
++            {"Layouts", "div|Div", "section|Section", "header|Header",
++                    "footer|Footer", "row|Row (Flex)",
++                    "column|Column (Flex)", "grid|Grid", "card|Card",
++                    "navbar|Navbar", "spacer|Spacer", "hero|Hero Banner"},
++            {"Widgets", "text|Text", "h1|Heading 1", "h2|Heading 2",
++                    "button|Button", "image|Image", "link|Link",
++                    "icon|Icon (Library)", "list|List", "divider|Divider",
++                    "feature|Feature Card", "dropdown|Dropdown Menu",
++                    "rating|Rating Stars", "stat|Stat Card",
++                    "badge|Badge Chip"},
++            {"Forms", "input|Input", "textarea|TextArea", "form|Form",
++                    "label|Label", "checkbox|Checkbox"},
++            {"Media", "video|Video", "audio|Audio", "canvas|Canvas",
++                    "svg|SVG", "carousel|Carousel"},
++            {"Advanced", "iframe|IFrame", "code|Code Block",
++                    "quote|Blockquote", "table|Table",
++                    "progress|Progress Bar", "accordion|Accordion",
++                    "modal|Modal Dialog", "toast|Toast Alert"},
++    };
++    private static final java.util.Set<String> CONTAINERS =
++            new java.util.HashSet<>(java.util.Arrays.asList(
++                    "div", "section", "header", "footer", "row", "column",
++                    "grid", "card", "navbar", "hero", "feature", "stat",
++                    "form", "carousel", "accordion", "modal"));
++
++    private JSONObject project;
++    private int pageIndex = 0;
++    private String selectedId;
++    private boolean pt;
++    private LinearLayout canvas;
++    private LinearLayout palette;
++    private LinearLayout eventBox;
++    private LinearLayout assetsBox;
++    private TextView pageLabel;
++    private TextView selectedLabel;
++    private View viewTabBox;
++    private View eventTabBox;
++    private View assetsTabBox;
++    private View chatTabBox;
++    private LinearLayout chatMessages;
++    private EditText chatInput;
++    private WebView canvasPreview;
++    private TextView chatUsage;
++    private TextView chatModelLabel;
++    private LinearLayout chatDiffBox;
++    private long chatTokensUsed;
++    private String lastDiff = "";
++    private final Deque<String> undoStack = new ArrayDeque<>();
++    private final Deque<String> redoStack = new ArrayDeque<>();
++
++    private final ActivityResultLauncher<String> exportLauncher =
++            registerForActivityResult(
++                    new ActivityResultContracts.CreateDocument("application/zip"),
++                    uri -> {
++                        if (uri != null) exportZip(uri);
++                    });
++
++    @Override
++    protected void onCreate(@Nullable Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        pt = Locale.getDefault().getLanguage().startsWith("pt");
++        String id = getIntent().getStringExtra("site_id");
++        project = id == null ? null : SiteStore.load(this, id);
++        if (project == null) {
++            Toast.makeText(this, pt ? "Site não encontrado"
++                    : "Site not found", Toast.LENGTH_LONG).show();
++            finish();
++            return;
++        }
++        buildUi();
++        refreshAll();
++    }
++
++    private int dp(int value) {
++        return (int) (value * getResources().getDisplayMetrics().density);
++    }
++
++    private TextView label(String text, float size, boolean bold) {
++        TextView view = new TextView(this);
++        view.setText(text);
++        view.setTextSize(size);
++        if (bold) view.setTypeface(Typeface.DEFAULT_BOLD);
++        return view;
++    }
++
++    private MaterialButton smallButton(String text, View.OnClickListener click) {
++        MaterialButton button = new MaterialButton(this);
++        button.setText(text);
++        button.setCornerRadius(dp(14));
++        button.setMinHeight(dp(44));
++        button.setOnClickListener(click);
++        return button;
++    }
++
++    private void buildUi() {
++        LinearLayout root = new LinearLayout(this);
++        root.setOrientation(LinearLayout.VERTICAL);
++        root.setBackgroundColor(0xFFF2F2F2);
++
++        LinearLayout top = new LinearLayout(this);
++        top.setGravity(Gravity.CENTER_VERTICAL);
++        top.setPadding(dp(12), dp(14), dp(12), dp(6));
++        MaterialButton back = smallButton("←", v -> {
++            save();
++            finish();
++        });
++        top.addView(back);
++        LinearLayout titles = new LinearLayout(this);
++        titles.setOrientation(LinearLayout.VERTICAL);
++        titles.setPadding(dp(12), 0, dp(8), 0);
++        titles.addView(label(project.optString("name"), 21, true));
++        titles.addView(label("ID: " + project.optString("id"), 12, false));
++        top.addView(titles, new LinearLayout.LayoutParams(0,
++                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
++        MaterialButton saveButton = smallButton(pt ? "Salvar" : "Save", v -> {
++            save();
++            Toast.makeText(this, pt ? "Site salvo" : "Site saved",
++                    Toast.LENGTH_SHORT).show();
++        });
++        saveButton.setBackgroundTintList(android.content.res.ColorStateList
++                .valueOf(0xFFFF7A1A));
++        saveButton.setTextColor(Color.WHITE);
++        saveButton.setCornerRadius(dp(28));
++        top.addView(saveButton);
++        MaterialButton exportButton = smallButton(
++                pt ? "Exportar" : "Export", v ->
++                exportLauncher.launch(project.optString("name") + ".zip"));
++        exportButton.setBackgroundTintList(android.content.res.ColorStateList
++                .valueOf(0xFFFF7A1A));
++        exportButton.setTextColor(Color.WHITE);
++        exportButton.setCornerRadius(dp(28));
++        top.addView(exportButton);
++        root.addView(top);
++
++        LinearLayout tabs = new LinearLayout(this);
++        tabs.setPadding(dp(12), dp(4), dp(12), dp(4));
++        String[] tabNames = pt
++                ? new String[]{"Visual", "Eventos", "Arquivos", "Chat"}
++                : new String[]{"View", "Event", "Assets", "Chat"};
++        for (int i = 0; i < tabNames.length; i++) {
++            final int index = i;
++            MaterialButton tab = smallButton(tabNames[i],
++                    v -> showTab(index));
++            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
++            params.rightMargin = dp(6);
++            tabs.addView(tab, params);
++        }
++        root.addView(tabs);
++
++        LinearLayout pageBar = new LinearLayout(this);
++        pageBar.setGravity(Gravity.CENTER_VERTICAL);
++        pageBar.setPadding(dp(12), dp(4), dp(12), dp(8));
++        pageLabel = label("index", 16, true);
++        pageLabel.setPadding(dp(14), dp(10), dp(14), dp(10));
++        pageLabel.setBackgroundResource(R.drawable.forge_site_card_bg);
++        pageLabel.setOnClickListener(v -> choosePage());
++        pageBar.addView(pageLabel, new LinearLayout.LayoutParams(0,
++                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
++        pageBar.addView(smallButton("↩", v -> undo()));
++        pageBar.addView(smallButton("↪", v -> redo()));
++        root.addView(pageBar);
++
++        FrameLayout content = new FrameLayout(this);
++        root.addView(content, new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
++
++        // View: paleta esquerda + canvas direita, igual às fotos.
++        LinearLayout viewBox = new LinearLayout(this);
++        LinearLayout left = new LinearLayout(this);
++        left.setOrientation(LinearLayout.VERTICAL);
++        left.setPadding(dp(8), dp(4), dp(8), dp(4));
++        EditText search = new EditText(this);
++        search.setHint(pt ? "Buscar componente" : "Search");
++        search.setSingleLine(true);
++        left.addView(search);
++        ScrollView paletteScroll = new ScrollView(this);
++        palette = new LinearLayout(this);
++        palette.setOrientation(LinearLayout.VERTICAL);
++        paletteScroll.addView(palette);
++        left.addView(paletteScroll, new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
++        viewBox.addView(left, new LinearLayout.LayoutParams(dp(150),
++                LinearLayout.LayoutParams.MATCH_PARENT));
++        ScrollView canvasScroll = new ScrollView(this);
++        canvas = new LinearLayout(this);
++        canvas.setOrientation(LinearLayout.VERTICAL);
++        canvas.setPadding(dp(10), dp(10), dp(10), dp(40));
++        canvas.setBackgroundColor(Color.WHITE);
++        canvasScroll.addView(canvas);
++        viewBox.addView(canvasScroll, new LinearLayout.LayoutParams(0,
++                LinearLayout.LayoutParams.MATCH_PARENT, 1));
++        content.addView(viewBox);
++        viewTabBox = viewBox;
++        buildPalette("");
++        search.addTextChangedListener(new TextWatcher() {
++            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
++            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {
++                buildPalette(s.toString().trim().toLowerCase(Locale.ROOT));
++            }
++            @Override public void afterTextChanged(Editable s) {}
++        });
++
++        ScrollView eventScroll = new ScrollView(this);
++        eventBox = new LinearLayout(this);
++        eventBox.setOrientation(LinearLayout.VERTICAL);
++        eventBox.setPadding(dp(16), dp(12), dp(16), dp(40));
++        eventScroll.addView(eventBox);
++        content.addView(eventScroll);
++        eventTabBox = eventScroll;
++
++        ScrollView assetsScroll = new ScrollView(this);
++        assetsBox = new LinearLayout(this);
++        assetsBox.setOrientation(LinearLayout.VERTICAL);
++        assetsBox.setPadding(dp(16), dp(12), dp(16), dp(40));
++        assetsScroll.addView(assetsBox);
++        content.addView(assetsScroll);
++        assetsTabBox = assetsScroll;
++
++        LinearLayout chatBox = new LinearLayout(this);
++        chatBox.setOrientation(LinearLayout.VERTICAL);
++        chatBox.setPadding(dp(14), dp(10), dp(14), dp(10));
++        ScrollView chatScroll = new ScrollView(this);
++        chatMessages = new LinearLayout(this);
++        chatMessages.setOrientation(LinearLayout.VERTICAL);
++        chatScroll.addView(chatMessages);
++        chatBox.addView(chatScroll, new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
++        LinearLayout chatHeader = new LinearLayout(this);
++        chatHeader.setGravity(Gravity.CENTER_VERTICAL);
++        chatModelLabel = label("", 13, true);
++        chatModelLabel.setPadding(dp(12), dp(8), dp(12), dp(8));
++        chatModelLabel.setBackgroundResource(R.drawable.forge_site_card_bg);
++        chatModelLabel.setOnClickListener(v -> cycleModel());
++        chatHeader.addView(chatModelLabel, new LinearLayout.LayoutParams(0,
++                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
++        chatHeader.addView(smallButton(pt ? "Compilar / Prévia"
++                : "Build / Preview", v -> preview()));
++        chatBox.addView(chatHeader);
++        chatUsage = label("", 12, false);
++        chatUsage.setPadding(dp(4), dp(6), dp(4), dp(6));
++        chatBox.addView(chatUsage);
++        LinearLayout subTabs = new LinearLayout(this);
++        subTabs.addView(smallButton("Chat", v -> {
++            chatScroll.setVisibility(View.VISIBLE);
++            chatDiffBox.setVisibility(View.GONE);
++        }), new LinearLayout.LayoutParams(0,
++                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
++        subTabs.addView(smallButton("Diff", v -> {
++            chatScroll.setVisibility(View.GONE);
++            chatDiffBox.setVisibility(View.VISIBLE);
++            refreshDiff();
++        }), new LinearLayout.LayoutParams(0,
++                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
++        chatBox.addView(subTabs);
++        ScrollView diffScroll = new ScrollView(this);
++        chatDiffBox = new LinearLayout(this);
++        chatDiffBox.setOrientation(LinearLayout.VERTICAL);
++        chatDiffBox.setPadding(dp(12), dp(10), dp(12), dp(10));
++        diffScroll.addView(chatDiffBox);
++        chatBox.addView(diffScroll, new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
++        chatDiffBox.setVisibility(View.GONE);
++        diffScroll.setVisibility(View.GONE);
++        // Diff abre por cima da área de mensagens quando tocado.
++        subTabs.getChildAt(1).setOnClickListener(v -> {
++            chatScroll.setVisibility(View.GONE);
++            diffScroll.setVisibility(View.VISIBLE);
++            chatDiffBox.setVisibility(View.VISIBLE);
++            refreshDiff();
++        });
++        subTabs.getChildAt(0).setOnClickListener(v -> {
++            diffScroll.setVisibility(View.GONE);
++            chatScroll.setVisibility(View.VISIBLE);
++        });
++        updateChatHeader();
++        LinearLayout chatBar = new LinearLayout(this);
++        chatBar.setGravity(Gravity.CENTER_VERTICAL);
++        chatInput = new EditText(this);
++        chatInput.setHint(pt
++                ? "Peça pra IA criar ou editar o site..."
++                : "Ask the AI to create or edit the site...");
++        chatBar.addView(chatInput, new LinearLayout.LayoutParams(0,
++                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
++        MaterialButton send = smallButton(pt ? "Enviar" : "Send",
++                v -> sendChat());
++        send.setBackgroundTintList(android.content.res.ColorStateList
++                .valueOf(0xFFFF7A1A));
++        send.setTextColor(Color.WHITE);
++        chatBar.addView(send);
++        chatBox.addView(chatBar);
++        content.addView(chatBox);
++        chatTabBox = chatBox;
++        addChatMessage(false, pt
++                ? "Oi! Sou a IA do Forge. Me diz que site tu quer que eu raciocino a estrutura e monto aqui no editor, com os componentes de verdade."
++                : "Hi! I am the Forge AI. Tell me the site you want and I will plan its structure and build it here in the editor, with real components.");
++
++        LinearLayout bottom = new LinearLayout(this);
++        bottom.setGravity(Gravity.CENTER_VERTICAL);
++        bottom.setPadding(dp(12), dp(8), dp(12), dp(14));
++        selectedLabel = label("body (screen)", 14, false);
++        selectedLabel.setPadding(dp(14), dp(10), dp(14), dp(10));
++        selectedLabel.setBackgroundResource(R.drawable.forge_site_card_bg);
++        selectedLabel.setOnClickListener(v -> {
++            if (selectedId != null) editProperties();
++        });
++        bottom.addView(selectedLabel, new LinearLayout.LayoutParams(0,
++                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
++        bottom.addView(smallButton(pt ? "Duplicar" : "Duplicate",
++                v -> duplicateSelected()));
++        bottom.addView(smallButton(pt ? "Excluir" : "Delete",
++                v -> deleteSelected()));
++        MaterialButton globe = smallButton(pt ? "Prévia" : "🌐 Preview",
++                v -> preview());
++        globe.setBackgroundTintList(android.content.res.ColorStateList
++                .valueOf(0xFFFF7A1A));
++        globe.setTextColor(Color.WHITE);
++        globe.setCornerRadius(dp(28));
++        bottom.addView(globe);
++        root.addView(bottom);
++
++        setContentView(root);
++        showTab(0);
++    }
++
++    private void showTab(int index) {
++        viewTabBox.setVisibility(index == 0 ? View.VISIBLE : View.GONE);
++        eventTabBox.setVisibility(index == 1 ? View.VISIBLE : View.GONE);
++        assetsTabBox.setVisibility(index == 2 ? View.VISIBLE : View.GONE);
++        chatTabBox.setVisibility(index == 3 ? View.VISIBLE : View.GONE);
++        if (index == 1) refreshEvents();
++        if (index == 2) refreshAssets();
++    }
++
++    private JSONObject page() {
++        JSONArray pages = project.optJSONArray("pages");
++        if (pages == null || pages.length() == 0) return new JSONObject();
++        if (pageIndex >= pages.length()) pageIndex = 0;
++        return pages.optJSONObject(pageIndex);
++    }
++
++    private JSONArray elements() {
++        JSONArray elements = page().optJSONArray("elements");
++        if (elements == null) {
++            elements = new JSONArray();
++            try {
++                page().put("elements", elements);
++            } catch (Exception ignored) {
++            }
++        }
++        return elements;
++    }
++
++    private void buildPalette(String query) {
++        palette.removeAllViews();
++        for (String[] category : CATALOG) {
++            boolean any = false;
++            for (int i = 1; i < category.length; i++) {
++                if (query.isEmpty()
++                        || category[i].toLowerCase(Locale.ROOT).contains(query)) {
++                    any = true;
++                    break;
++                }
++            }
++            if (!any) continue;
++            String categoryName = category[0];
++            if (pt) {
++                if (categoryName.equals("Widgets")) categoryName = "Componentes";
++                else if (categoryName.equals("Forms")) categoryName = "Formulários";
++                else if (categoryName.equals("Media")) categoryName = "Mídia";
++                else if (categoryName.equals("Advanced")) categoryName = "Avançado";
++            }
++            TextView header = label(categoryName, 13, true);
++            header.setTextColor(0xFFFF7A1A);
++            header.setPadding(dp(4), dp(14), dp(4), dp(6));
++            palette.addView(header);
++            for (int i = 1; i < category.length; i++) {
++                String[] parts = category[i].split("\\|");
++                if (!query.isEmpty()
++                        && !category[i].toLowerCase(Locale.ROOT).contains(query)) {
++                    continue;
++                }
++                MaterialButton item = smallButton(parts[1],
++                        v -> addElement(parts[0], parts[1]));
++                item.setBackgroundTintList(android.content.res
++                        .ColorStateList.valueOf(Color.WHITE));
++                item.setTextColor(Color.DKGRAY);
++                item.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
++                LinearLayout.LayoutParams params =
++                        new LinearLayout.LayoutParams(
++                                LinearLayout.LayoutParams.MATCH_PARENT,
++                                LinearLayout.LayoutParams.WRAP_CONTENT);
++                params.bottomMargin = dp(6);
++                palette.addView(item, params);
++            }
++        }
++    }
++
++    private String defaultText(String type, String name) {
++        switch (type) {
++            case "h1": return pt ? "Título do site" : "Site title";
++            case "h2": return pt ? "Subtítulo" : "Subtitle";
++            case "text": return pt ? "Texto do site" : "Site text";
++            case "button": return pt ? "Clique aqui" : "Click here";
++            case "link": return pt ? "Abrir link" : "Open link";
++            case "input": return pt ? "Digite aqui" : "Type here";
++            case "textarea": return pt ? "Escreva aqui" : "Write here";
++            case "label": return pt ? "Rótulo" : "Label";
++            case "checkbox": return pt ? "Aceito" : "I agree";
++            case "list": return pt ? "Item 1\nItem 2\nItem 3"
++                    : "Item 1\nItem 2\nItem 3";
++            case "navbar": return project.optString("name");
++            case "hero": return pt ? "Bem-vindo" : "Welcome";
++            case "feature": return pt ? "Recurso" : "Feature";
++            case "stat": return "100+";
++            case "badge": return pt ? "Novo" : "New";
++            case "quote": return pt ? "Uma frase marcante" : "A great quote";
++            case "code": return "console.log('Forge')";
++            case "accordion": return pt ? "Pergunta" : "Question";
++            case "toast": return pt ? "Aviso" : "Notice";
++            case "dropdown": return pt ? "Escolher" : "Choose";
++            case "table": return pt ? "Dados" : "Data";
++            case "icon": return "★";
++            default: return "";
++        }
++    }
++
++    private void snapshot() {
++        undoStack.push(project.toString());
++        if (undoStack.size() > 50) undoStack.removeLast();
++        redoStack.clear();
++    }
++
++    private void restore(String json) {
++        try {
++            project = new JSONObject(json);
++            selectedId = null;
++            save();
++            refreshAll();
++        } catch (Exception ignored) {
++        }
++    }
++
++    private void undo() {
++        if (undoStack.isEmpty()) return;
++        redoStack.push(project.toString());
++        restore(undoStack.pop());
++    }
++
++    private void redo() {
++        if (redoStack.isEmpty()) return;
++        undoStack.push(project.toString());
++        restore(redoStack.pop());
++    }
++
++    private JSONObject findElement(JSONArray array, String id) {
++        if (array == null || id == null) return null;
++        for (int i = 0; i < array.length(); i++) {
++            JSONObject el = array.optJSONObject(i);
++            if (el == null) continue;
++            if (id.equals(el.optString("id"))) return el;
++            JSONObject found = findElement(el.optJSONArray("children"), id);
++            if (found != null) return found;
++        }
++        return null;
++    }
++
++    private JSONObject selected() {
++        return findElement(elements(), selectedId);
++    }
++
++    private void addElement(String type, String name) {
++        snapshot();
++        try {
++            JSONObject el = new JSONObject();
++            el.put("id", type + "_" + UUID.randomUUID()
++                    .toString().substring(0, 6));
++            el.put("type", type);
++            el.put("name", name);
++            el.put("text", defaultText(type, name));
++            el.put("children", new JSONArray());
++            el.put("events", new JSONArray());
++            JSONObject parent = selected();
++            if (parent != null
++                    && CONTAINERS.contains(parent.optString("type"))) {
++                JSONArray kids = parent.optJSONArray("children");
++                if (kids == null) {
++                    kids = new JSONArray();
++                    parent.put("children", kids);
++                }
++                kids.put(el);
++            } else {
++                elements().put(el);
++            }
++            selectedId = el.optString("id");
++            save();
++            refreshAll();
++        } catch (Exception e) {
++            Toast.makeText(this, String.valueOf(e.getMessage()),
++                    Toast.LENGTH_LONG).show();
++        }
++    }
++
++    private void refreshAll() {
++        pageLabel.setText(page().optString("name", "index"));
++        refreshCanvas();
++        JSONObject el = selected();
++        selectedLabel.setText(el == null ? "body (screen)"
++                : el.optString("name", el.optString("type"))
++                + " (" + el.optString("id") + ")");
++    }
++
++    private void refreshCanvas() {
++        canvas.removeAllViews();
++        try {
++            if (canvasPreview == null) {
++                canvasPreview = new WebView(this);
++                canvasPreview.getSettings().setJavaScriptEnabled(true);
++            }
++            if (canvasPreview.getParent() != null) {
++                ((android.view.ViewGroup) canvasPreview.getParent())
++                        .removeView(canvasPreview);
++            }
++            File dir = SiteStore.projectDir(this,
++                    project.optString("id"));
++            canvasPreview.loadDataWithBaseURL(
++                    "file://" + dir.getAbsolutePath() + "/",
++                    SiteStore.html(project, page()), "text/html",
++                    "utf-8", null);
++            canvas.addView(canvasPreview, new LinearLayout.LayoutParams(
++                    LinearLayout.LayoutParams.MATCH_PARENT, dp(420)));
++            TextView elementsTitle = label(pt
++                    ? "Elementos da página (toque para selecionar, segure para propriedades)"
++                    : "Page elements (tap to select, long-press for properties)",
++                    13, true);
++            elementsTitle.setTextColor(0xFFFF7A1A);
++            elementsTitle.setPadding(0, dp(14), 0, dp(8));
++            canvas.addView(elementsTitle);
++        } catch (Exception ignored) {
++        }
++        JSONArray elements = elements();
++        if (elements.length() == 0) {
++            TextView empty = label(pt
++                    ? "Página vazia. Toque num componente da paleta para colocar aqui."
++                    : "Empty page. Tap a palette component to place it here.",
++                    15, false);
++            empty.setGravity(Gravity.CENTER);
++            empty.setPadding(dp(16), dp(48), dp(16), dp(48));
++            canvas.addView(empty);
++            return;
++        }
++        for (int i = 0; i < elements.length(); i++) {
++            JSONObject el = elements.optJSONObject(i);
++            if (el != null) canvas.addView(elementCard(el, 0));
++        }
++    }
++
++    private View elementCard(JSONObject el, int depth) {
++        LinearLayout card = new LinearLayout(this);
++        card.setOrientation(LinearLayout.VERTICAL);
++        boolean isSelected = el.optString("id").equals(selectedId);
++        card.setBackgroundColor(isSelected ? 0xFFFFE8D6 : 0xFFF7F7F7);
++        card.setPadding(dp(12), dp(10), dp(12), dp(10));
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        params.leftMargin = dp(depth * 16);
++        params.bottomMargin = dp(8);
++        card.setLayoutParams(params);
++
++        TextView title = label(el.optString("name", el.optString("type"))
++                + "  •  " + el.optString("id"), 13, true);
++        title.setTextColor(isSelected ? 0xFFFF7A1A : Color.DKGRAY);
++        card.addView(title);
++        String text = el.optString("text");
++        if (!text.isEmpty()) {
++            TextView body = label(text, el.optString("type").equals("h1")
++                    ? 24 : 16, el.optString("type").startsWith("h"));
++            card.addView(body);
++        }
++        card.setOnClickListener(v -> {
++            selectedId = el.optString("id");
++            refreshAll();
++        });
++        card.setOnLongClickListener(v -> {
++            selectedId = el.optString("id");
++            refreshAll();
++            editProperties();
++            return true;
++        });
++        JSONArray kids = el.optJSONArray("children");
++        if (kids != null) {
++            for (int i = 0; i < kids.length(); i++) {
++                JSONObject kid = kids.optJSONObject(i);
++                if (kid != null) card.addView(elementCard(kid, depth + 1));
++            }
++        }
++        return card;
++    }
++
++    private EditText field(LinearLayout box, String hint, String value) {
++        TextView label = label(hint, 13, true);
++        label.setPadding(0, dp(12), 0, dp(2));
++        box.addView(label);
++        EditText input = new EditText(this);
++        input.setText(value);
++        box.addView(input);
++        return input;
++    }
++
++    private void editProperties() {
++        JSONObject el = selected();
++        if (el == null) return;
++        ScrollView scroll = new ScrollView(this);
++        LinearLayout box = new LinearLayout(this);
++        box.setOrientation(LinearLayout.VERTICAL);
++        box.setPadding(dp(20), dp(8), dp(20), dp(16));
++        scroll.addView(box);
++        EditText text = field(box, pt ? "Texto" : "Text",
++                el.optString("text"));
++        EditText src = field(box, pt ? "Link / imagem / vídeo (src)"
++                : "Link / image / video (src)", el.optString("src"));
++        EditText bg = field(box, pt ? "Cor de fundo (#RRGGBB)"
++                : "Background color (#RRGGBB)", el.optString("bg"));
++        EditText color = field(box, pt ? "Cor do texto (#RRGGBB)"
++                : "Text color (#RRGGBB)", el.optString("color"));
++        EditText size = field(box, pt ? "Tamanho da fonte (px)"
++                : "Font size (px)", el.optString("size"));
++        EditText padding = field(box, pt ? "Espaçamento interno (px)"
++                : "Padding (px)", el.optString("padding"));
++        EditText align = field(box, pt ? "Alinhamento (left/center/right)"
++                : "Alignment (left/center/right)", el.optString("align"));
++        EditText radius = field(box, pt ? "Cantos arredondados (px)"
++                : "Corner radius (px)", el.optString("radius"));
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(el.optString("name", el.optString("type")))
++                .setView(scroll)
++                .setPositiveButton(pt ? "Aplicar" : "Apply", (d, w) -> {
++                    snapshot();
++                    try {
++                        el.put("text", text.getText().toString());
++                        el.put("src", src.getText().toString().trim());
++                        el.put("bg", bg.getText().toString().trim());
++                        el.put("color", color.getText().toString().trim());
++                        el.put("size", size.getText().toString().trim());
++                        el.put("padding", padding.getText().toString().trim());
++                        el.put("align", align.getText().toString().trim());
++                        el.put("radius", radius.getText().toString().trim());
++                    } catch (Exception ignored) {
++                    }
++                    save();
++                    refreshAll();
++                })
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show();
++    }
++
++    private boolean removeFrom(JSONArray array, String id) {
++        if (array == null) return false;
++        for (int i = 0; i < array.length(); i++) {
++            JSONObject el = array.optJSONObject(i);
++            if (el == null) continue;
++            if (id.equals(el.optString("id"))) {
++                array.remove(i);
++                return true;
++            }
++            if (removeFrom(el.optJSONArray("children"), id)) return true;
++        }
++        return false;
++    }
++
++    private void deleteSelected() {
++        if (selectedId == null) return;
++        snapshot();
++        removeFrom(elements(), selectedId);
++        selectedId = null;
++        save();
++        refreshAll();
++    }
++
++    private void duplicateSelected() {
++        JSONObject el = selected();
++        if (el == null) return;
++        snapshot();
++        try {
++            JSONObject copy = new JSONObject(el.toString());
++            copy.put("id", copy.optString("type") + "_"
++                    + UUID.randomUUID().toString().substring(0, 6));
++            elements().put(copy);
++            selectedId = copy.optString("id");
++        } catch (Exception ignored) {
++        }
++        save();
++        refreshAll();
++    }
++
++    private void choosePage() {
++        JSONArray pages = project.optJSONArray("pages");
++        if (pages == null) return;
++        List<String> names = new ArrayList<>();
++        for (int i = 0; i < pages.length(); i++) {
++            names.add(pages.optJSONObject(i).optString("name"));
++        }
++        names.add(pt ? "+ Nova página" : "+ New page");
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(pt ? "Página" : "Page")
++                .setItems(names.toArray(new CharSequence[0]), (d, which) -> {
++                    if (which == names.size() - 1) {
++                        createPage();
++                    } else {
++                        pageIndex = which;
++                        selectedId = null;
++                        refreshAll();
++                    }
++                })
++                .show();
++    }
++
++    private void createPage() {
++        EditText input = new EditText(this);
++        input.setHint(pt ? "Nome da página (ex.: sobre)"
++                : "Page name (e.g. about)");
++        input.setSingleLine(true);
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(pt ? "Nova página" : "New page")
++                .setView(input)
++                .setPositiveButton(pt ? "Criar" : "Create", (d, w) -> {
++                    String name = input.getText().toString().trim()
++                            .toLowerCase(Locale.ROOT)
++                            .replaceAll("[^a-z0-9_-]", "-");
++                    if (name.isEmpty()) return;
++                    snapshot();
++                    try {
++                        JSONObject page = new JSONObject();
++                        page.put("name", name);
++                        page.put("elements", new JSONArray());
++                        project.optJSONArray("pages").put(page);
++                        pageIndex = project.optJSONArray("pages").length() - 1;
++                        selectedId = null;
++                    } catch (Exception ignored) {
++                    }
++                    save();
++                    refreshAll();
++                })
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show();
++    }
++
++    private void refreshEvents() {
++        eventBox.removeAllViews();
++        eventBox.addView(label("Event", 22, true));
++        JSONObject el = selected();
++        if (el == null) {
++            eventBox.addView(label(pt
++                    ? "Selecione um componente na aba View para ligar blocos de evento nele (clique → ação)."
++                    : "Select a component in View to attach event blocks to it (click → action).",
++                    15, false));
++            return;
++        }
++        eventBox.addView(label(el.optString("name") + " ("
++                + el.optString("id") + ")", 16, true));
++        JSONArray events = el.optJSONArray("events");
++        if (events == null || events.length() == 0) {
++            eventBox.addView(label(pt ? "Nenhum evento ainda."
++                    : "No events yet.", 14, false));
++        } else {
++            for (int i = 0; i < events.length(); i++) {
++                JSONObject event = events.optJSONObject(i);
++                if (event == null) continue;
++                final int index = i;
++                LinearLayout row = new LinearLayout(this);
++                row.setGravity(Gravity.CENTER_VERTICAL);
++                row.setPadding(0, dp(8), 0, dp(8));
++                TextView text = label("onClick → "
++                        + event.optString("action") + ": "
++                        + event.optString("value"), 15, false);
++                row.addView(text, new LinearLayout.LayoutParams(0,
++                        LinearLayout.LayoutParams.WRAP_CONTENT, 1));
++                row.addView(smallButton(pt ? "Remover" : "Remove", v -> {
++                    snapshot();
++                    events.remove(index);
++                    save();
++                    refreshEvents();
++                }));
++                eventBox.addView(row);
++            }
++        }
++        String[][] actions = {
++                {"alert", pt ? "Mostrar alerta" : "Show alert"},
++                {"toast", pt ? "Mostrar aviso (toast)" : "Show toast"},
++                {"goto", pt ? "Ir para página" : "Go to page"},
++                {"toggle", pt ? "Mostrar/ocultar elemento" : "Toggle element"},
++        };
++        for (String[] action : actions) {
++            MaterialButton button = smallButton("+ " + action[1],
++                    v -> addEvent(el, action[0], action[1]));
++            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                    LinearLayout.LayoutParams.MATCH_PARENT,
++                    LinearLayout.LayoutParams.WRAP_CONTENT);
++            params.topMargin = dp(8);
++            eventBox.addView(button, params);
++        }
++    }
++
++    private void addEvent(JSONObject el, String action, String title) {
++        EditText input = new EditText(this);
++        input.setHint(action.equals("goto")
++                ? (pt ? "Nome da página (ex.: sobre)" : "Page name (e.g. about)")
++                : action.equals("toggle")
++                ? (pt ? "ID do elemento" : "Element ID")
++                : (pt ? "Mensagem" : "Message"));
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(title)
++                .setView(input)
++                .setPositiveButton(pt ? "Adicionar bloco" : "Add block",
++                        (d, w) -> {
++                            snapshot();
++                            try {
++                                JSONArray events = el.optJSONArray("events");
++                                if (events == null) {
++                                    events = new JSONArray();
++                                    el.put("events", events);
++                                }
++                                JSONObject event = new JSONObject();
++                                event.put("action", action);
++                                event.put("value",
++                                        input.getText().toString().trim());
++                                events.put(event);
++                            } catch (Exception ignored) {
++                            }
++                            save();
++                            refreshEvents();
++                        })
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show();
++    }
++
++    private File assetsDir() {
++        File dir = new File(SiteStore.projectDir(this,
++                project.optString("id")), "assets");
++        dir.mkdirs();
++        return dir;
++    }
++
++    private void refreshAssets() {
++        assetsBox.removeAllViews();
++        assetsBox.addView(label("Assets", 22, true));
++        assetsBox.addView(label(pt
++                ? "Arquivos e imagens do site. Use o nome do arquivo no campo src do componente (ex.: assets/foto.png)."
++                : "Site files and images. Use the file name in the component src field (e.g. assets/photo.png).",
++                14, false));
++        MaterialButton add = smallButton(pt ? "Adicionar arquivo"
++                : "Add file", v -> pickAsset());
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.MATCH_PARENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        params.topMargin = dp(14);
++        params.bottomMargin = dp(14);
++        assetsBox.addView(add, params);
++        File[] files = assetsDir().listFiles();
++        if (files == null || files.length == 0) {
++            assetsBox.addView(label(pt ? "Nenhum arquivo ainda."
++                    : "No files yet.", 14, false));
++            return;
++        }
++        for (File file : files) {
++            LinearLayout row = new LinearLayout(this);
++            row.setGravity(Gravity.CENTER_VERTICAL);
++            row.setPadding(0, dp(8), 0, dp(8));
++            TextView text = label("assets/" + file.getName() + "  •  "
++                    + (file.length() / 1024) + " KB", 14, false);
++            text.setTextIsSelectable(true);
++            row.addView(text, new LinearLayout.LayoutParams(0,
++                    LinearLayout.LayoutParams.WRAP_CONTENT, 1));
++            row.addView(smallButton(pt ? "Excluir" : "Delete", v -> {
++                file.delete();
++                refreshAssets();
++            }));
++            assetsBox.addView(row);
++        }
++    }
++
++    private void pickAsset() {
++        FilePickerOptions options = new FilePickerOptions();
++        options.setMultipleSelection(true);
++        options.setTitle(pt ? "Selecionar arquivos do site"
++                : "Select site files");
++        FilePickerCallback callback = new FilePickerCallback() {
++            @Override
++            public void onFilesSelected(@NotNull List<? extends File> files) {
++                for (File file : files) {
++                    try (InputStream in = new FileInputStream(file);
++                         OutputStream out = new FileOutputStream(
++                                 new File(assetsDir(), file.getName()))) {
++                        byte[] buffer = new byte[65536];
++                        int read;
++                        while ((read = in.read(buffer)) > 0) {
++                            out.write(buffer, 0, read);
++                        }
++                    } catch (Exception e) {
++                        Toast.makeText(SiteEditorActivity.this,
++                                String.valueOf(e.getMessage()),
++                                Toast.LENGTH_LONG).show();
++                    }
++                }
++                refreshAssets();
++            }
++        };
++        new FilePickerDialogFragment(options, callback)
++                .show(getSupportFragmentManager(), "forge_site_assets");
++    }
++
++    private void addChatMessage(boolean user, String text) {
++        TextView bubble = label(text, 15, false);
++        bubble.setTextIsSelectable(true);
++        bubble.setPadding(dp(14), dp(10), dp(14), dp(10));
++        bubble.setBackgroundResource(R.drawable.forge_site_card_bg);
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.WRAP_CONTENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        params.gravity = user ? Gravity.END : Gravity.START;
++        params.bottomMargin = dp(4);
++        bubble.setLayoutParams(params);
++        chatMessages.addView(bubble);
++        MaterialButton copy = smallButton(pt ? "Copiar" : "Copy", v -> {
++            ClipboardManager clipboard = (ClipboardManager)
++                    getSystemService(Context.CLIPBOARD_SERVICE);
++            if (clipboard != null) {
++                clipboard.setPrimaryClip(ClipData.newPlainText(
++                        "Forge Sites", text));
++            }
++        });
++        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
++                LinearLayout.LayoutParams.WRAP_CONTENT,
++                LinearLayout.LayoutParams.WRAP_CONTENT);
++        copyParams.gravity = user ? Gravity.END : Gravity.START;
++        copyParams.bottomMargin = dp(12);
++        copy.setLayoutParams(copyParams);
++        chatMessages.addView(copy);
++    }
++
++    private void sendChat() {
++        String prompt = chatInput.getText().toString().trim();
++        if (prompt.isEmpty()) return;
++        chatInput.setText("");
++        addChatMessage(true, prompt);
++        AiProviderStore.Provider provider =
++                AiProviderStore.activeProvider(this);
++        String model = provider == null ? ""
++                : AiProviderStore.currentModel(this, provider);
++        String apiKey = provider == null ? ""
++                : AiProviderStore.loadKey(this, provider);
++        if (provider == null || model == null || model.isEmpty()
++                || ((apiKey == null || apiKey.isEmpty())
++                && AiProviderStore.hasKey(this, provider))) {
++            addChatMessage(false, pt
++                    ? "Nenhum provedor de IA ativo ainda. Ativa um provedor na aba IA (Provedores) e volta aqui — sem provedor eu não invento site genérico."
++                    : "No active AI provider yet. Activate a provider in the AI tab (Providers) and come back — without a provider I will not invent a generic site.");
++            return;
++        }
++        addChatMessage(false, pt
++                ? "Plano:\n1. Raciocinar a estrutura (árvore de páginas e componentes)\n2. Gerar o código do site\n3. Aplicar nos arquivos do projeto\n4. Mostrar o que foi aplicado (Diff) pra tu conferir na prévia"
++                : "Plan:\n1. Plan the structure (page and component tree)\n2. Generate the site code\n3. Apply it to the project files\n4. Show what was applied (Diff) for you to check in the preview");
++        new Thread(() -> {
++            String reply;
++            try {
++                reply = callSitesAi(provider, model, apiKey, prompt);
++            } catch (Exception e) {
++                reply = (pt ? "Não consegui falar com a IA: "
++                        : "Could not reach the AI: ")
++                        + e.getMessage();
++            }
++            final String answer = reply;
++            runOnUiThread(() -> applyAiReply(answer));
++        }).start();
++    }
++
++    private String callSitesAi(AiProviderStore.Provider provider,
++                               String model, String apiKey, String prompt)
++            throws Exception {
++        String system = "You are the Forge Sites AI inside Sketchware Forge. "
++                + "First reason about the site structure (tree of pages and "
++                + "components), then reply with a short explanation in the "
++                + "user language and ONE json code block exactly like "
++                + "{\"pages\":[{\"name\":\"index\",\"elements\":["
++                + "{\"id\":\"hero_1\",\"type\":\"hero\",\"name\":\"Hero Banner\","
++                + "\"text\":\"...\",\"children\":[{\"id\":\"h1_1\","
++                + "\"type\":\"h1\",\"name\":\"Heading 1\",\"text\":\"...\","
++                + "\"children\":[],\"events\":[]}],\"events\":[]}]}]}. "
++                + "Allowed types: div section header footer row column grid "
++                + "card navbar spacer hero text h1 h2 button image link icon "
++                + "list divider feature dropdown rating stat badge input "
++                + "textarea form label checkbox video audio canvas svg "
++                + "carousel iframe code quote table progress accordion modal "
++                + "toast. Optional fields: src bg color size padding align "
++                + "radius. Events: [{action: alert|toast|goto|toggle, value}]. "
++                + "Build exactly what the user asked, complete and beautiful, "
++                + "never a generic placeholder site. Current project JSON: "
++                + project.toString();
++        JSONObject body = new JSONObject()
++                .put("model", model)
++                .put("messages", new JSONArray()
++                        .put(new JSONObject().put("role", "system")
++                                .put("content", system))
++                        .put(new JSONObject().put("role", "user")
++                                .put("content", prompt)));
++        String endpoint = AiProviderStore.endpoint(
++                AiProviderStore.baseUrl(this, provider), "/chat/completions");
++        java.net.HttpURLConnection connection =
++                (java.net.HttpURLConnection) new java.net.URL(endpoint)
++                        .openConnection();
++        connection.setRequestMethod("POST");
++        connection.setConnectTimeout(30000);
++        connection.setReadTimeout(300000);
++        connection.setDoOutput(true);
++        connection.setRequestProperty("Content-Type", "application/json");
++        if (apiKey != null && !apiKey.isEmpty()) {
++            connection.setRequestProperty("Authorization",
++                    "Bearer " + apiKey);
++        }
++        try (OutputStream out = connection.getOutputStream()) {
++            out.write(body.toString()
++                    .getBytes(java.nio.charset.StandardCharsets.UTF_8));
++        }
++        int code = connection.getResponseCode();
++        InputStream stream = code >= 200 && code < 300
++                ? connection.getInputStream()
++                : connection.getErrorStream();
++        StringBuilder response = new StringBuilder();
++        if (stream != null) {
++            try (java.io.BufferedReader reader = new java.io.BufferedReader(
++                    new java.io.InputStreamReader(stream,
++                            java.nio.charset.StandardCharsets.UTF_8))) {
++                String line;
++                while ((line = reader.readLine()) != null) {
++                    response.append(line);
++                }
++            }
++        }
++        if (code < 200 || code >= 300) {
++            throw new Exception("HTTP " + code + ": "
++                    + response.substring(0,
++                    Math.min(300, response.length())));
++        }
++        JSONObject json = new JSONObject(response.toString());
++        JSONArray choices = json.optJSONArray("choices");
++        if (choices == null || choices.length() == 0) {
++            throw new Exception(pt ? "resposta vazia do provedor"
++                    : "empty provider response");
++        }
++        return choices.getJSONObject(0).getJSONObject("message")
++                .optString("content");
++    }
++
++    private void updateChatHeader() {
++        AiProviderStore.Provider provider =
++                AiProviderStore.activeProvider(this);
++        String model = provider == null ? ""
++                : AiProviderStore.currentModel(this, provider);
++        if (chatModelLabel != null) {
++            chatModelLabel.setText(model == null || model.isEmpty()
++                    ? (pt ? "Modelo: nenhum provedor ativo"
++                    : "Model: no active provider")
++                    : (pt ? "Modelo: " : "Model: ") + model);
++        }
++        if (chatUsage != null) {
++            chatUsage.setText(pt
++                    ? "Uso nesta sessão: ~" + chatTokensUsed
++                    + " tokens (estimativa)"
++                    : "Session usage: ~" + chatTokensUsed
++                    + " tokens (estimate)");
++        }
++    }
++
++    private void cycleModel() {
++        AiProviderStore.Provider provider =
++                AiProviderStore.activeProvider(this);
++        if (provider == null) {
++            addChatMessage(false, pt
++                    ? "Nenhum provedor ativo. Ativa na aba IA (Provedores)."
++                    : "No active provider. Activate one in the AI tab (Providers).");
++            return;
++        }
++        java.util.List<String> models =
++                AiProviderStore.selectedModels(this, provider);
++        if (models == null || models.isEmpty()) {
++            models = AiProviderStore.allModels(this, provider);
++        }
++        if (models == null || models.isEmpty()) return;
++        String current = AiProviderStore.currentModel(this, provider);
++        int index = models.indexOf(current);
++        String next = models.get((index + 1) % models.size());
++        AiProviderStore.setCurrentModel(this, provider, next);
++        updateChatHeader();
++    }
++
++    private void refreshDiff() {
++        if (chatDiffBox == null) return;
++        chatDiffBox.removeAllViews();
++        TextView text = label(lastDiff.isEmpty()
++                ? (pt ? "Nenhuma aplicação da IA ainda nesta sessão."
++                : "No AI application yet in this session.")
++                : lastDiff, 14, false);
++        text.setTextIsSelectable(true);
++        chatDiffBox.addView(text);
++    }
++
++    private void applyAiReply(String reply) {
++        chatTokensUsed += Math.max(1, reply.length() / 4);
++        updateChatHeader();
++        // Código digitando linha por linha num card, como no padrão pedido.
++        TextView codeCard = label("", 12, false);
++        codeCard.setTypeface(Typeface.MONOSPACE);
++        codeCard.setTextIsSelectable(true);
++        codeCard.setPadding(dp(14), dp(10), dp(14), dp(10));
++        codeCard.setBackgroundResource(R.drawable.forge_site_card_bg);
++        LinearLayout.LayoutParams codeParams =
++                new LinearLayout.LayoutParams(
++                        LinearLayout.LayoutParams.MATCH_PARENT,
++                        LinearLayout.LayoutParams.WRAP_CONTENT);
++        codeParams.bottomMargin = dp(12);
++        codeCard.setLayoutParams(codeParams);
++        chatMessages.addView(codeCard);
++        String[] lines = reply.split("\n");
++        android.os.Handler handler = new android.os.Handler(
++                android.os.Looper.getMainLooper());
++        StringBuilder typed = new StringBuilder();
++        for (int i = 0; i < lines.length; i++) {
++            final String line = lines[i];
++            handler.postDelayed(() -> {
++                typed.append(line).append("\n");
++                codeCard.setText(typed.toString());
++            }, Math.min(4000, i * 60L));
++        }
++        handler.postDelayed(() -> finishAiReply(reply),
++                Math.min(4200, lines.length * 60L + 200));
++    }
++
++    private void finishAiReply(String reply) {
++        String shown = reply;
++        try {
++            int start = reply.indexOf("{\"pages\"");
++            if (start < 0) start = reply.indexOf("{ \"pages\"");
++            if (start >= 0) {
++                int end = reply.lastIndexOf('}');
++                JSONObject structure = new JSONObject(
++                        reply.substring(start, end + 1));
++                JSONArray pages = structure.optJSONArray("pages");
++                if (pages != null && pages.length() > 0
++                        && pages.optJSONObject(0) != null
++                        && pages.optJSONObject(0)
++                        .optJSONArray("elements") != null
++                        && pages.optJSONObject(0)
++                        .optJSONArray("elements").length() > 0) {
++                    String before = project.toString();
++                    snapshot();
++                    project.put("pages", pages);
++                    pageIndex = 0;
++                    selectedId = null;
++                    save();
++                    refreshAll();
++                    StringBuilder applied = new StringBuilder();
++                    for (int i = 0; i < pages.length(); i++) {
++                        applied.append("\n• ")
++                                .append(pages.optJSONObject(i)
++                                        .optString("name"))
++                                .append(".html");
++                    }
++                    lastDiff = (pt ? "Diff (" : "Diff (") + pages.length()
++                            + (pt ? ") — arquivos aplicados:" : ") — applied files:")
++                            + applied
++                            + (pt ? "\n\nEstrutura aplicada:\n"
++                            : "\n\nApplied structure:\n")
++                            + structure.toString(2);
++                    shown = reply.substring(0, start).trim()
++                            + (pt ? "\n\n✓ Aplicado no projeto. Arquivos salvos:"
++                            : "\n\n✓ Applied to the project. Files saved:")
++                            + applied
++                            + (pt ? "\nConfere na aba Visual, no Diff e na prévia (Compilar / Prévia)."
++                            : "\nCheck it in View, in Diff and in the preview (Build / Preview).");
++                }
++            }
++        } catch (Exception e) {
++            shown = reply + (pt
++                    ? "\n\n(A estrutura veio incompleta e não foi aplicada.)"
++                    : "\n\n(The structure was incomplete and was not applied.)");
++        }
++        addChatMessage(false, shown);
++    }
++
++    private void preview() {
++        save();
++        try {
++            WebView web = new WebView(this);
++            web.getSettings().setJavaScriptEnabled(true);
++            File dir = SiteStore.projectDir(this, project.optString("id"));
++            web.loadDataWithBaseURL("file://" + dir.getAbsolutePath() + "/",
++                    SiteStore.html(project, page()), "text/html",
++                    "utf-8", null);
++            new MaterialAlertDialogBuilder(this)
++                    .setTitle(pt ? "Prévia do site" : "Site preview")
++                    .setView(web)
++                    .setPositiveButton(pt ? "Fechar" : "Close", null)
++                    .show();
++        } catch (Exception e) {
++            Toast.makeText(this, String.valueOf(e.getMessage()),
++                    Toast.LENGTH_LONG).show();
++        }
++    }
++
++    private void exportZip(Uri uri) {
++        save();
++        new Thread(() -> {
++            String error = null;
++            try (OutputStream raw = getContentResolver().openOutputStream(uri);
++                 ZipOutputStream zip = new ZipOutputStream(raw)) {
++                File dir = SiteStore.projectDir(this,
++                        project.optString("id"));
++                zipDir(zip, dir, "");
++            } catch (Exception e) {
++                error = String.valueOf(e.getMessage());
++            }
++            final String failure = error;
++            runOnUiThread(() -> Toast.makeText(this, failure == null
++                    ? (pt ? "ZIP do site exportado" : "Site ZIP exported")
++                    : failure, Toast.LENGTH_LONG).show());
++        }).start();
++    }
++
++    private void zipDir(ZipOutputStream zip, File dir, String prefix)
++            throws Exception {
++        File[] files = dir.listFiles();
++        if (files == null) return;
++        for (File file : files) {
++            String name = prefix + file.getName();
++            if (file.isDirectory()) {
++                zipDir(zip, file, name + "/");
++            } else {
++                zip.putNextEntry(new ZipEntry(name));
++                try (InputStream in = new FileInputStream(file)) {
++                    byte[] buffer = new byte[65536];
++                    int read;
++                    while ((read = in.read(buffer)) > 0) {
++                        zip.write(buffer, 0, read);
++                    }
++                }
++                zip.closeEntry();
++            }
++        }
++    }
++
++    private void save() {
++        try {
++            SiteStore.save(this, project);
++        } catch (Exception e) {
++            Toast.makeText(this, String.valueOf(e.getMessage()),
++                    Toast.LENGTH_LONG).show();
++        }
++    }
++
++    @Override
++    protected void onPause() {
++        super.onPause();
++        if (project != null) save();
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteStore.java b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteStore.java
+new file mode 100644
+index 000000000..6b1ad5463
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteStore.java
+@@ -0,0 +1,272 @@
++package pro.sketchware.activities.main.fragments.sites;
++
++import android.content.Context;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.UUID;
++
++/** Projetos de site da aba Sites: JSON no aparelho + HTML gerado. */
++public final class SiteStore {
++
++    public static File root(Context context) {
++        File dir = new File(context.getFilesDir(), "forge-sites");
++        dir.mkdirs();
++        return dir;
++    }
++
++    public static File projectDir(Context context, String id) {
++        return new File(root(context), id);
++    }
++
++    public static List<JSONObject> list(Context context) {
++        List<JSONObject> out = new ArrayList<>();
++        File[] dirs = root(context).listFiles();
++        if (dirs == null) return out;
++        for (File dir : dirs) {
++            JSONObject project = load(context, dir.getName());
++            if (project != null) out.add(project);
++        }
++        out.sort((a, b) -> Long.compare(b.optLong("updated"),
++                a.optLong("updated")));
++        return out;
++    }
++
++    public static JSONObject create(Context context, String name)
++            throws Exception {
++        String id = UUID.randomUUID().toString().substring(0, 8);
++        JSONObject project = new JSONObject();
++        project.put("id", id);
++        project.put("name", name);
++        JSONArray pages = new JSONArray();
++        JSONObject index = new JSONObject();
++        index.put("name", "index");
++        index.put("elements", new JSONArray());
++        pages.put(index);
++        project.put("pages", pages);
++        save(context, project);
++        return project;
++    }
++
++    public static JSONObject load(Context context, String id) {
++        try {
++            File file = new File(projectDir(context, id), "project.json");
++            if (!file.exists()) return null;
++            byte[] bytes = new byte[(int) file.length()];
++            try (FileInputStream in = new FileInputStream(file)) {
++                int read = in.read(bytes);
++                if (read < 0) return null;
++            }
++            return new JSONObject(new String(bytes, StandardCharsets.UTF_8));
++        } catch (Exception e) {
++            return null;
++        }
++    }
++
++    public static void save(Context context, JSONObject project)
++            throws Exception {
++        project.put("updated", System.currentTimeMillis());
++        File dir = projectDir(context, project.getString("id"));
++        dir.mkdirs();
++        new File(dir, "assets").mkdirs();
++        try (FileOutputStream out = new FileOutputStream(
++                new File(dir, "project.json"))) {
++            out.write(project.toString(2).getBytes(StandardCharsets.UTF_8));
++        }
++        JSONArray pages = project.optJSONArray("pages");
++        if (pages != null) {
++            for (int i = 0; i < pages.length(); i++) {
++                JSONObject page = pages.getJSONObject(i);
++                try (FileOutputStream out = new FileOutputStream(
++                        new File(dir, page.getString("name") + ".html"))) {
++                    out.write(html(project, page)
++                            .getBytes(StandardCharsets.UTF_8));
++                }
++            }
++        }
++    }
++
++    public static void delete(Context context, String id) {
++        deleteRecursive(projectDir(context, id));
++    }
++
++    private static void deleteRecursive(File file) {
++        if (file.isDirectory()) {
++            File[] children = file.listFiles();
++            if (children != null) {
++                for (File child : children) deleteRecursive(child);
++            }
++        }
++        file.delete();
++    }
++
++    public static String esc(String text) {
++        if (text == null) return "";
++        return text.replace("&", "&amp;").replace("<", "&lt;")
++                .replace(">", "&gt;").replace("\"", "&quot;");
++    }
++
++    private static String style(JSONObject el) {
++        StringBuilder css = new StringBuilder();
++        String bg = el.optString("bg");
++        String color = el.optString("color");
++        String size = el.optString("size");
++        String padding = el.optString("padding");
++        String align = el.optString("align");
++        String radius = el.optString("radius");
++        if (!bg.isEmpty()) css.append("background:").append(bg).append(';');
++        if (!color.isEmpty()) css.append("color:").append(color).append(';');
++        if (!size.isEmpty()) css.append("font-size:").append(size).append("px;");
++        if (!padding.isEmpty()) css.append("padding:").append(padding).append("px;");
++        if (!align.isEmpty()) css.append("text-align:").append(align).append(';');
++        if (!radius.isEmpty()) css.append("border-radius:").append(radius).append("px;");
++        return css.toString();
++    }
++
++    private static String children(JSONObject el) throws Exception {
++        JSONArray kids = el.optJSONArray("children");
++        if (kids == null) return "";
++        StringBuilder out = new StringBuilder();
++        for (int i = 0; i < kids.length(); i++) {
++            out.append(element(kids.getJSONObject(i)));
++        }
++        return out.toString();
++    }
++
++    private static String eventAttrs(JSONObject el) {
++        JSONArray events = el.optJSONArray("events");
++        if (events == null || events.length() == 0) return "";
++        StringBuilder js = new StringBuilder();
++        for (int i = 0; i < events.length(); i++) {
++            JSONObject event = events.optJSONObject(i);
++            if (event == null) continue;
++            String action = event.optString("action");
++            String value = event.optString("value").replace("'", "\\'");
++            switch (action) {
++                case "alert":
++                    js.append("alert('").append(value).append("');");
++                    break;
++                case "goto":
++                    js.append("location.href='").append(value)
++                            .append(".html';");
++                    break;
++                case "toast":
++                    js.append("forgeToast('").append(value).append("');");
++                    break;
++                case "toggle":
++                    js.append("var t=document.getElementById('")
++                            .append(value)
++                            .append("');if(t)t.style.display=")
++                            .append("t.style.display=='none'?'':'none';");
++                    break;
++                default:
++                    break;
++            }
++        }
++        if (js.length() == 0) return "";
++        return " onclick=\"" + esc(js.toString()) + "\"";
++    }
++
++    public static String element(JSONObject el) throws Exception {
++        String type = el.optString("type", "div");
++        String text = esc(el.optString("text"));
++        String id = el.optString("id");
++        String attrs = " id=\"" + esc(id) + "\" style=\"" + style(el) + "\""
++                + eventAttrs(el);
++        String kids = children(el);
++        String body = text + kids;
++        switch (type) {
++            case "section": return "<section" + attrs + ">" + body + "</section>";
++            case "header": return "<header" + attrs + ">" + body + "</header>";
++            case "footer": return "<footer" + attrs + ">" + body + "</footer>";
++            case "row": return "<div" + attrs + " class=\"forge-row\">" + body + "</div>";
++            case "column": return "<div" + attrs + " class=\"forge-column\">" + body + "</div>";
++            case "grid": return "<div" + attrs + " class=\"forge-grid\">" + body + "</div>";
++            case "card": return "<div" + attrs + " class=\"forge-card\">" + body + "</div>";
++            case "navbar": return "<nav" + attrs + " class=\"forge-navbar\">" + body + "</nav>";
++            case "spacer": return "<div" + attrs + " style=\"height:32px;" + style(el) + "\"></div>";
++            case "hero": return "<section" + attrs + " class=\"forge-hero\">" + body + "</section>";
++            case "text": return "<p" + attrs + ">" + body + "</p>";
++            case "h1": return "<h1" + attrs + ">" + body + "</h1>";
++            case "h2": return "<h2" + attrs + ">" + body + "</h2>";
++            case "button": return "<button" + attrs + " class=\"forge-button\">" + body + "</button>";
++            case "image": return "<img" + attrs + " src=\"" + esc(el.optString("src")) + "\" alt=\"" + text + "\">";
++            case "link": return "<a" + attrs + " href=\"" + esc(el.optString("src", "#")) + "\">" + body + "</a>";
++            case "icon": return "<span" + attrs + " class=\"forge-icon\">" + body + "</span>";
++            case "list": {
++                StringBuilder items = new StringBuilder();
++                for (String item : el.optString("text").split("\n")) {
++                    items.append("<li>").append(esc(item)).append("</li>");
++                }
++                return "<ul" + attrs + ">" + items + kids + "</ul>";
++            }
++            case "divider": return "<hr" + attrs + ">";
++            case "feature": return "<div" + attrs + " class=\"forge-card forge-feature\">" + body + "</div>";
++            case "dropdown": return "<select" + attrs + "><option>" + text + "</option></select>";
++            case "rating": return "<div" + attrs + " class=\"forge-rating\">★★★★★ " + text + "</div>";
++            case "stat": return "<div" + attrs + " class=\"forge-card forge-stat\">" + body + "</div>";
++            case "badge": return "<span" + attrs + " class=\"forge-badge\">" + body + "</span>";
++            case "input": return "<input" + attrs + " placeholder=\"" + text + "\">";
++            case "textarea": return "<textarea" + attrs + " placeholder=\"" + text + "\"></textarea>";
++            case "form": return "<form" + attrs + " onsubmit=\"return false\">" + body + "</form>";
++            case "label": return "<label" + attrs + ">" + body + "</label>";
++            case "checkbox": return "<label" + attrs + "><input type=\"checkbox\"> " + text + "</label>";
++            case "video": return "<video" + attrs + " controls src=\"" + esc(el.optString("src")) + "\"></video>";
++            case "audio": return "<audio" + attrs + " controls src=\"" + esc(el.optString("src")) + "\"></audio>";
++            case "canvas": return "<canvas" + attrs + " width=\"320\" height=\"180\"></canvas>";
++            case "svg": return "<div" + attrs + ">" + el.optString("src") + "</div>";
++            case "carousel": return "<div" + attrs + " class=\"forge-carousel\">" + body + "</div>";
++            case "iframe": return "<iframe" + attrs + " src=\"" + esc(el.optString("src")) + "\"></iframe>";
++            case "code": return "<pre" + attrs + "><code>" + text + "</code></pre>";
++            case "quote": return "<blockquote" + attrs + ">" + body + "</blockquote>";
++            case "table": return "<table" + attrs + "><tr><td>" + text + "</td></tr></table>";
++            case "progress": return "<progress" + attrs + " value=\"70\" max=\"100\"></progress>";
++            case "accordion": return "<details" + attrs + "><summary>" + text + "</summary>" + kids + "</details>";
++            case "modal": return "<dialog" + attrs + ">" + body + "</dialog>";
++            case "toast": return "<div" + attrs + " class=\"forge-toast\">" + body + "</div>";
++            default: return "<div" + attrs + ">" + body + "</div>";
++        }
++    }
++
++    public static String html(JSONObject project, JSONObject page)
++            throws Exception {
++        StringBuilder body = new StringBuilder();
++        JSONArray elements = page.optJSONArray("elements");
++        if (elements != null) {
++            for (int i = 0; i < elements.length(); i++) {
++                body.append(element(elements.getJSONObject(i))).append('\n');
++            }
++        }
++        return "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n"
++                + "<meta charset=\"utf-8\">\n"
++                + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n"
++                + "<title>" + esc(project.optString("name")) + "</title>\n"
++                + "<style>"
++                + "body{margin:0;font-family:sans-serif;color:#222;background:#fff}"
++                + ".forge-row{display:flex;gap:12px;flex-wrap:wrap}"
++                + ".forge-column{display:flex;flex-direction:column;gap:12px}"
++                + ".forge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}"
++                + ".forge-card{border:1px solid #ddd;border-radius:16px;padding:16px;margin:8px}"
++                + ".forge-navbar{display:flex;gap:16px;align-items:center;padding:14px;background:#f5f5f5}"
++                + ".forge-hero{padding:48px 20px;text-align:center;background:#fff3e8}"
++                + ".forge-button{background:#ff7a1a;color:#fff;border:0;border-radius:999px;padding:12px 22px;font-size:16px}"
++                + ".forge-badge{background:#ff7a1a;color:#fff;border-radius:999px;padding:4px 10px}"
++                + ".forge-rating{color:#ff7a1a;font-size:20px}"
++                + ".forge-carousel{display:flex;overflow-x:auto;gap:12px}"
++                + ".forge-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:999px}"
++                + "img,video,iframe{max-width:100%}"
++                + "input,textarea,select{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:12px}"
++                + "</style>\n</head>\n<body>\n" + body
++                + "<script>function forgeToast(m){var d=document.createElement('div');"
++                + "d.className='forge-toast';d.textContent=m;document.body.appendChild(d);"
++                + "setTimeout(function(){d.remove()},3000)}</script>\n"
++                + "</body>\n</html>\n";
++    }
++}
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SitesFragment.java b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SitesFragment.java
+new file mode 100644
+index 000000000..a75515c43
+--- /dev/null
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SitesFragment.java
+@@ -0,0 +1,190 @@
++package pro.sketchware.activities.main.fragments.sites;
++
++import android.content.Intent;
++import android.graphics.Typeface;
++import android.os.Bundle;
++import android.view.Gravity;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.EditText;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++import android.widget.Toast;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.fragment.app.Fragment;
++
++import com.google.android.material.button.MaterialButton;
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++
++import org.json.JSONObject;
++
++import java.text.DateFormat;
++import java.util.Date;
++import java.util.List;
++import java.util.Locale;
++
++import pro.sketchware.R;
++
++/** Aba Sites: lista de projetos de site, igual Projetos/IA. */
++public class SitesFragment extends Fragment {
++
++    private LinearLayout list;
++    private boolean pt;
++
++    @Nullable
++    @Override
++    public View onCreateView(@NonNull LayoutInflater inflater,
++                             @Nullable ViewGroup parent,
++                             @Nullable Bundle savedInstanceState) {
++        pt = Locale.getDefault().getLanguage().startsWith("pt");
++        ScrollView scroll = new ScrollView(requireContext());
++        LinearLayout root = new LinearLayout(requireContext());
++        root.setOrientation(LinearLayout.VERTICAL);
++        int pad = dp(20);
++        root.setPadding(pad, dp(28), pad, dp(100));
++        scroll.addView(root);
++
++        TextView title = new TextView(requireContext());
++        title.setText(pt ? "Sites" : "Sites");
++        title.setTextSize(30);
++        title.setTypeface(Typeface.DEFAULT_BOLD);
++        root.addView(title);
++
++        TextView subtitle = new TextView(requireContext());
++        subtitle.setText(pt
++                ? "Crie sites à mão com componentes e blocos, igual ao editor de apps."
++                : "Build sites by hand with components and blocks, like the app editor.");
++        subtitle.setTextSize(15);
++        subtitle.setPadding(0, dp(6), 0, dp(18));
++        root.addView(subtitle);
++
++        MaterialButton create = new MaterialButton(requireContext());
++        create.setText(pt ? "Criar site novo" : "Create new site");
++        create.setCornerRadius(dp(18));
++        create.setMinHeight(dp(56));
++        create.setOnClickListener(v -> createSite());
++        root.addView(create);
++
++        list = new LinearLayout(requireContext());
++        list.setOrientation(LinearLayout.VERTICAL);
++        list.setPadding(0, dp(18), 0, 0);
++        root.addView(list);
++        return scroll;
++    }
++
++    @Override
++    public void onResume() {
++        super.onResume();
++        refresh();
++    }
++
++    private int dp(int value) {
++        return (int) (value * getResources().getDisplayMetrics().density);
++    }
++
++    private void createSite() {
++        EditText input = new EditText(requireContext());
++        input.setHint(pt ? "Nome do site" : "Site name");
++        input.setSingleLine(true);
++        int pad = dp(20);
++        input.setPadding(pad, dp(14), pad, dp(14));
++        new MaterialAlertDialogBuilder(requireContext())
++                .setTitle(pt ? "Criar site novo" : "Create new site")
++                .setView(input)
++                .setPositiveButton(pt ? "Criar" : "Create", (d, w) -> {
++                    String name = input.getText().toString().trim();
++                    if (name.isEmpty()) {
++                        name = pt ? "Meu site" : "My site";
++                    }
++                    try {
++                        JSONObject project = SiteStore.create(
++                                requireContext(), name);
++                        open(project);
++                    } catch (Exception e) {
++                        Toast.makeText(requireContext(),
++                                String.valueOf(e.getMessage()),
++                                Toast.LENGTH_LONG).show();
++                    }
++                })
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show();
++    }
++
++    private void open(JSONObject project) {
++        Intent intent = new Intent(requireContext(),
++                SiteEditorActivity.class);
++        intent.putExtra("site_id", project.optString("id"));
++        startActivity(intent);
++    }
++
++    private void refresh() {
++        if (list == null) return;
++        list.removeAllViews();
++        List<JSONObject> projects = SiteStore.list(requireContext());
++        if (projects.isEmpty()) {
++            TextView empty = new TextView(requireContext());
++            empty.setText(pt
++                    ? "Nenhum site ainda. Toque em Criar site novo e monte à mão com componentes."
++                    : "No sites yet. Tap Create new site and build by hand with components.");
++            empty.setGravity(Gravity.CENTER);
++            empty.setPadding(dp(16), dp(36), dp(16), dp(36));
++            list.addView(empty);
++            return;
++        }
++        for (JSONObject project : projects) {
++            LinearLayout card = new LinearLayout(requireContext());
++            card.setOrientation(LinearLayout.VERTICAL);
++            card.setPadding(dp(18), dp(16), dp(18), dp(16));
++            card.setBackgroundResource(R.drawable.forge_site_card_bg);
++            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                    LinearLayout.LayoutParams.MATCH_PARENT,
++                    LinearLayout.LayoutParams.WRAP_CONTENT);
++            params.bottomMargin = dp(12);
++            card.setLayoutParams(params);
++
++            TextView name = new TextView(requireContext());
++            name.setText(project.optString("name"));
++            name.setTextSize(19);
++            name.setTypeface(Typeface.DEFAULT_BOLD);
++            card.addView(name);
++
++            TextView detail = new TextView(requireContext());
++            int pages = project.optJSONArray("pages") == null ? 0
++                    : project.optJSONArray("pages").length();
++            String date = DateFormat.getDateTimeInstance(
++                    DateFormat.SHORT, DateFormat.SHORT)
++                    .format(new Date(project.optLong("updated")));
++            detail.setText((pt ? "ID: " : "ID: ")
++                    + project.optString("id") + "  •  " + pages
++                    + (pt ? " página(s)  •  " : " page(s)  •  ") + date);
++            detail.setTextSize(13);
++            detail.setPadding(0, dp(5), 0, 0);
++            card.addView(detail);
++
++            card.setOnClickListener(v -> open(project));
++            card.setOnLongClickListener(v -> {
++                new MaterialAlertDialogBuilder(requireContext())
++                        .setTitle(project.optString("name"))
++                        .setItems(new CharSequence[]{
++                                pt ? "Abrir editor" : "Open editor",
++                                pt ? "Excluir site" : "Delete site"},
++                                (d, which) -> {
++                                    if (which == 0) {
++                                        open(project);
++                                    } else {
++                                        SiteStore.delete(requireContext(),
++                                                project.optString("id"));
++                                        refresh();
++                                    }
++                                })
++                        .show();
++                return true;
++            });
++            list.addView(card);
++        }
++    }
++}
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreApi.java b/app/src/main/java/pro/sketchware/activities/main/fragments/store/StoreApi.java
 new file mode 100644
 index 000000000..fc48e125b
@@ -63484,6 +65264,18 @@ index 000000000..ae7962916
 +        android:pathData="M1.5,0A1.5,1.5 0,0 0,0 1.5v6.14a1.5,1.5 0,0 0,1.5 1.5h42.75a1.5,1.5 0,0 0,1.5 -1.5L45.75,1.5a1.5,1.5 0,0 0,-1.5 -1.5ZM1.5,13.72a1.5,1.5 0,0 0,-1.5 1.5v20.83a9.16,9.16 0,0 0,5.82 8.51l29.83,11.64c0.58,0.22 0.96,0.78 0.96,1.4v5.53c0,0.49 -0.24,0.94 -0.64,1.23l-12.22,8.59a1.5,1.5 0,0 1,-1.73 0l-12.22,-8.59a1.5,1.5 0,0 1,-0.64 -1.23v-6.78a1.5,1.5 0,0 0,-1.5 -1.5L1.5,54.86a1.5,1.5 0,0 0,-1.5 1.5v7.55a9.17,9.17 0,0 0,3.89 7.48l13.78,9.68c0.4,0.28 0.64,0.74 0.64,1.23v4.56a4.57,4.57 0,0 0,4.57 4.64,4.58 4.58,0 0,0 4.25,-2.87 4.58,4.58 0,0 0,0.33 -1.77v-4.56c0,-0.49 0.24,-0.95 0.64,-1.23l13.77,-9.68a9.16,9.16 0,0 0,3.89 -7.48v-7.35a9.16,9.16 0,0 0,-5.82 -8.51L10.1,36.41a1.49,1.49 0,0 1,-0.96 -1.39L9.15,24.36a1.5,1.5 0,0 1,1.5 -1.5h24.45a1.5,1.5 0,0 1,1.5 1.5v10.72a1.5,1.5 0,0 0,1.5 1.5h6.15a1.5,1.5 0,0 0,1.5 -1.5v-19.86a1.5,1.5 0,0 0,-1.5 -1.5ZM1.5,13.72"
 +        android:strokeColor="#00000000" />
 +</vector>
+diff --git a/app/src/main/res/drawable/forge_site_card_bg.xml b/app/src/main/res/drawable/forge_site_card_bg.xml
+new file mode 100644
+index 000000000..1a5a8f4ad
+--- /dev/null
++++ b/app/src/main/res/drawable/forge_site_card_bg.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android">
++    <corners android:radius="20dp" />
++    <solid android:color="?attr/colorSurface" />
++    <stroke android:width="1dp" android:color="?attr/colorOutlineVariant" />
++</shape>
 diff --git a/app/src/main/res/drawable/forge_voice_dot.xml b/app/src/main/res/drawable/forge_voice_dot.xml
 new file mode 100644
 index 000000000..a6120247b
@@ -65352,6 +67144,22 @@ index 000000000..517a88369
 +    android:tint="?attr/colorControlNormal">
 +    <path android:fillColor="@android:color/white"
 +        android:pathData="M18,16.08c-0.76,0 -1.44,0.3 -1.96,0.77L8.91,12.7c0.05,-0.23 0.09,-0.46 0.09,-0.7s-0.04,-0.47 -0.09,-0.7l7.05,-4.11c0.54,0.5 1.25,0.81 2.04,0.81c1.66,0 3,-1.34 3,-3s-1.34,-3 -3,-3 -3,1.34 -3,3c0,0.24 0.04,0.48 0.09,0.7L8.04,9.81C7.5,9.31 6.79,9 6,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3c0.79,0 1.5,-0.31 2.04,-0.81l7.12,4.16c-0.05,0.21 -0.08,0.43 -0.08,0.65c0,1.61 1.31,2.92 2.92,2.92s2.92,-1.31 2.92,-2.92 -1.31,-2.92 -2.92,-2.92z"/>
++</vector>
+diff --git a/app/src/main/res/drawable/ic_mtrl_sites.xml b/app/src/main/res/drawable/ic_mtrl_sites.xml
+new file mode 100644
+index 000000000..7335e828d
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_mtrl_sites.xml
+@@ -0,0 +1,10 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M11.99,2C6.47,2 2,6.48 2,12s4.47,10 9.99,10C17.52,22 22,17.52 22,12S17.52,2 11.99,2zM19.93,13h-3.95c-0.3,1.25 -0.85,2.42 -1.6,3.41C16.87,15.82 18.67,14.59 19.93,13zM4.07,13C5.33,14.59 7.13,15.82 9.62,16.41C8.87,15.42 8.32,14.25 8.02,13L4.07,13zM4.07,11h3.95c0.3,-1.25 0.85,-2.42 1.6,-3.41C7.13,8.18 5.33,9.41 4.07,11zM12,4.04c0.83,1.2 1.48,2.53 1.91,3.96h-3.82C10.52,6.57 11.17,5.24 12,4.04zM12,19.96c-0.83,-1.2 -1.48,-2.53 -1.91,-3.96h3.82C13.48,17.43 12.83,18.76 12,19.96zM14.34,11H9.66c0.11,-1.37 0.39,-2.71 0.82,-3.96h2.04c0.43,1.25 0.71,2.59 0.82,3.96zM14.34,13c-0.11,1.37 -0.39,2.71 -0.82,3.96h-2.04c-0.43,-1.25 -0.71,-2.59 -0.82,-3.96h4.68zM19.93,11h-3.95c-0.3,-1.25 -0.85,-2.42 -1.6,-3.41C16.87,8.18 18.67,9.41 19.93,11z" />
 +</vector>
 diff --git a/app/src/main/res/drawable/ic_mtrl_store.xml b/app/src/main/res/drawable/ic_mtrl_store.xml
 new file mode 100644
@@ -73439,33 +75247,28 @@ index d2a2beae8..78a51bd55 100644
 +                android:title="@string/infinyte_i18n_telegram" />
          </menu>
 diff --git a/app/src/main/res/menu/main_menu.xml b/app/src/main/res/menu/main_menu.xml
-index ca756c27b..a37f1575d 100644
+index ca756c27b..aca1b4179 100644
 --- a/app/src/main/res/menu/main_menu.xml
 +++ b/app/src/main/res/menu/main_menu.xml
-@@ -5,8 +5,26 @@
+@@ -5,8 +5,21 @@
          android:icon="@drawable/ic_mtrl_list"
 -        android:title="Projects" />
 +        android:title="@string/infinyte_projects" />
++
++
++    <item
++        android:id="@+id/item_ai"
++        android:icon="@drawable/ic_mtrl_ai"
++        android:title="@string/infinyte_ai" />
 +
  
      <item
 -        android:id="@+id/item_sketchub"
 -        android:icon="@drawable/sketchub_letter_logo"
 -        android:title="Store" />
-+        android:id="@+id/item_ai"
-+        android:icon="@drawable/ic_mtrl_ai"
-+        android:title="@string/infinyte_ai" />
-+
-+
-+    <item
-+        android:id="@+id/item_tutorials"
-+        android:icon="@drawable/ic_mtrl_circle_play"
-+        android:title="@string/infinyte_tutorials" />
-+
-+    <item
-+        android:id="@+id/item_store"
-+        android:icon="@drawable/ic_mtrl_store"
-+        android:title="@string/forge_store" />
++        android:id="@+id/item_sites"
++        android:icon="@drawable/ic_mtrl_sites"
++        android:title="@string/forge_sites_tab" />
 +
 +    <item
 +        android:id="@+id/item_profile"
@@ -78394,10 +80197,10 @@ index 468f29289..c5e5b1094 100644
          <item name="android:windowLightNavigationBar">true</item>
 diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
 new file mode 100644
-index 000000000..eb232a520
+index 000000000..c7c496c29
 --- /dev/null
 +++ b/app/src/main/res/values-pt/strings.xml
-@@ -0,0 +1,4255 @@
+@@ -0,0 +1,4256 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="app_name">Sketchware Forge</string>
@@ -82281,6 +84084,7 @@ index 000000000..eb232a520
 +    <string name="infinyte_ai_dependencies_error_badge">Erro</string>
 +    <string name="infinyte_ai_dependencies_retry">Tentar de novo</string>
 +    <string name="infinyte_restore_project_title">Restaurar projeto</string>
++    <string name="forge_sites_tab">Sites</string>
 +    <string name="infinyte_restore_swb_picker_title">Selecionar projetos .swb para restaurar</string>
 +    <string name="infinyte_restore_zip_folder_picker_title">Restaurar ZIP ou selecionar pasta fonte</string>
 +    <string name="infinyte_restore_storage_permission_title">Acesso ao armazenamento</string>
@@ -83052,7 +84856,7 @@ index 4044a2d12..0ace16245 100644
 +    <color name="md_theme_dark_outline_variant">#ff2e333e</color>
      <color name="md_theme_dark_scrim">#ff000000</color>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 8d0ca8a14..51892304b 100644
+index 8d0ca8a14..c7cbe5d3f 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,3 +1,4 @@
@@ -83083,7 +84887,7 @@ index 8d0ca8a14..51892304b 100644
 -    <string name="link_github_commits_url"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
 +    <string name="link_github_commits_url" formatted="false"><![CDATA[https://api.github.com/repos/Sketchware-Pro/Sketchware-Pro/commits?per_page=%s&page=%s]]></string>
      <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
-@@ -2290,2 +2292,1979 @@ Please try again later"</string>
+@@ -2290,2 +2292,1980 @@ Please try again later"</string>
  
 +    <string name="infinyte_search_projects">Search for projects...</string>
 +    <string name="infinyte_new_project">New project</string>
@@ -84691,6 +86495,7 @@ index 8d0ca8a14..51892304b 100644
 +    <string name="infinyte_ai_dependencies_error_badge">Error</string>
 +    <string name="infinyte_ai_dependencies_retry">Retry</string>
 +    <string name="infinyte_restore_project_title">Restore project</string>
++    <string name="forge_sites_tab">Sites</string>
 +    <string name="infinyte_restore_swb_picker_title">Select .swb projects to restore</string>
 +    <string name="infinyte_restore_zip_folder_picker_title">Restore ZIP or select source folder</string>
 +    <string name="infinyte_restore_storage_permission_title">Storage access</string>
