@@ -86713,7 +86713,7 @@ index 8f94179f5..8ac2609a2 100644
 +        };
      }
 diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
-index 7c2fd3480..7eb566326 100644
+index 7c2fd3480..d6db8f3ee 100644
 --- a/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
 +++ b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
 @@ -53,5 +53,5 @@ import org.jetbrains.annotations.NotNull;
@@ -86723,6 +86723,44 @@ index 7c2fd3480..7eb566326 100644
  import pro.sketchware.activities.ai.AiProviderStore;
 -import pro.sketchware.activities.base.BaseAppCompatActivity;
  
+@@ -122,3 +122,3 @@ public class SiteEditorActivity extends BaseAppCompatActivity {
+     @Override
+-    protected void onCreate(@Nullable Bundle savedInstanceState) {
++    public void onCreate(@Nullable Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
+@@ -1023,2 +1023,32 @@ public class SiteEditorActivity extends BaseAppCompatActivity {
+ 
++    private void addEvent(JSONObject el, String action, String title) {
++        EditText input = new EditText(this);
++        input.setHint(pt ? "Valor (texto, página ou elemento)"
++                : "Value (text, page or element)");
++        input.setSingleLine(true);
++        new MaterialAlertDialogBuilder(this)
++                .setTitle(title)
++                .setView(input)
++                .setPositiveButton(pt ? "Adicionar" : "Add", (d, w) -> {
++                    snapshot();
++                    try {
++                        JSONArray events = el.optJSONArray("events");
++                        if (events == null) {
++                            events = new JSONArray();
++                            el.put("events", events);
++                        }
++                        JSONObject event = new JSONObject();
++                        event.put("action", action);
++                        event.put("value",
++                                input.getText().toString().trim());
++                        events.put(event);
++                    } catch (Exception ignored) {
++                    }
++                    save();
++                    refreshEvents();
++                })
++                .setNegativeButton(R.string.common_word_cancel, null)
++                .show();
++    }
++
+     private JSONArray parseBlocks(JSONObject file) {
 diff --git a/app/src/main/res/layout/myproject_color.xml b/app/src/main/res/layout/myproject_color.xml
 index f45c73a10..d89007cba 100644
 --- a/app/src/main/res/layout/myproject_color.xml
