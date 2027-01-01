@@ -1,0 +1,699 @@
+diff --git a/app/src/main/java/a/a/a/lC.java b/app/src/main/java/a/a/a/lC.java
+index 5ca5c1ebf..1c6413b6e 100644
+--- a/app/src/main/java/a/a/a/lC.java
++++ b/app/src/main/java/a/a/a/lC.java
+@@ -174,2 +174,8 @@ public class lC {
+                     a.put("color_control_normal", hashMap.get("color_control_normal"));
++                    if (hashMap.containsKey("forge_start_template")) {
++                        a.put("forge_start_template", hashMap.get("forge_start_template"));
++                    }
++                    if (hashMap.containsKey("forge_protection")) {
++                        a.put("forge_protection", hashMap.get("forge_protection"));
++                    }
+                     fileUtil.a(path, fileUtil.d(vB.a(a)));
+@@ -183,5 +189,6 @@ public class lC {
+     /**
+-     * Próximo nome numerado de projeto (NewProject1, NewProject2...),
+-     * sem repetir número já usado no nome do projeto nem no pacote
+-     * (com.my.newproject1, com.my.newproject2...), para cada
++     * Próximo nome de projeto novo no padrão Forge: o primeiro é
++     * ForgeApp (pacote com.forge.app), os seguintes ForgeApp2,
++     * ForgeApp3... (com.forge.app2, com.forge.app3...), sem repetir
++     * número já usado no nome do projeto nem no pacote, para cada
+      * projeto novo nascer organizado e sem colisão.
+@@ -192,5 +199,5 @@ public class lC {
+         for (HashMap<String, Object> project : a()) {
+-            addProjectIndex(usedIndices, yB.c(project, "my_ws_name"), "NewProject");
++            addProjectIndex(usedIndices, yB.c(project, "my_ws_name"), "ForgeApp");
+             addProjectIndex(usedIndices, yB.c(project, "my_sc_pkg_name"),
+-                    "com.my.newproject");
++                    "com.forge.app");
+         }
+@@ -201,3 +208,12 @@ public class lC {
+         }
+-        return "NewProject" + nextIndex;
++        return nextIndex == 1 ? "ForgeApp" : "ForgeApp" + nextIndex;
++    }
++
++    /** Pacote padrão Forge para o nome de projeto novo. */
++    public static String forgePackageFor(String projectName) {
++        if (projectName != null && projectName.startsWith("ForgeApp")) {
++            String suffix = projectName.substring("ForgeApp".length());
++            return suffix.isEmpty() ? "com.forge.app" : "com.forge.app" + suffix;
++        }
++        return "com.forge.app";
+     }
+diff --git a/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java b/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
+index ea0704b50..7b3d9deb3 100644
+--- a/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
++++ b/app/src/main/java/com/besome/sketch/projects/MyProjectSettingActivity.java
+@@ -39,2 +39,4 @@ import java.util.concurrent.atomic.AtomicInteger;
+ import a.a.a.GB;
++import a.a.a.jC;
++import a.a.a.rq;
+ import a.a.a.MA;
+@@ -48,3 +50,9 @@ import a.a.a.wq;
+ import a.a.a.yB;
++import com.besome.sketch.beans.ProjectFileBean;
++import com.besome.sketch.beans.ViewBean;
++import com.google.android.material.card.MaterialCardView;
++
+ import mod.hey.studios.project.ProjectSettings;
++import mod.hey.studios.project.proguard.ProguardHandler;
++import mod.hey.studios.project.stringfog.StringfogHandler;
+ import mod.hey.studios.util.Helper;
+@@ -91,2 +99,9 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+ 
++    // Começar com: 0 em branco, 1 Drawer+FAB, 2 só Drawer, 3 só FAB.
++    private int startTemplate = 1;
++    // Proteção do APK: 0 sem, 1 básico, 2 rigoroso.
++    private int protectionLevel = 2;
++    private final java.util.List<MaterialCardView> startOptionCards = new ArrayList<>();
++    private final java.util.List<MaterialCardView> protectionOptionCards = new ArrayList<>();
++
+     private ThemePresetAdapter themePresetAdapter;
+@@ -139,3 +154,3 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+             if (hasFocus) {
+-                if (!shownPackageNameChangeWarning && !Helper.getText((EditText) v).trim().contains("com.my.newproject")) {
++                if (!shownPackageNameChangeWarning && !Helper.getText((EditText) v).trim().contains("com.forge.app")) {
+                     showPackageNameChangeWarning();
+@@ -153,3 +168,3 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+             ThemeColorView colorView = new ThemeColorView(this, i);
+-            colorView.name.setText(themeColorLabels[i]);
++            colorView.name.setText(getString(themeColorLabelRes(i)));
+             colorView.color.setBackgroundColor(Color.WHITE);
+@@ -182,2 +197,8 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+             }
++            startTemplate = startTemplateIndex(yB.c(metadata, "forge_start_template"));
++            protectionLevel = protectionIndex(yB.c(metadata, "forge_protection"));
++            if (yB.c(metadata, "forge_protection").isEmpty()) {
++                protectionLevel = protectionIndex(new ProjectSettings(sc_id)
++                        .getValue(ProjectSettings.SETTING_FORGE_PROTECTION, ""));
++            }
+         } else {
+@@ -189,3 +210,3 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+                 newProjectName = lC.c();
+-                newProjectPackageName = "com.my." + newProjectName.toLowerCase();
++                newProjectPackageName = lC.forgePackageFor(newProjectName);
+             }
+@@ -193,3 +214,5 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+             binding.etProjectName.setText(newProjectName);
+-            binding.etAppName.setText(getIntent().getStringExtra("my_app_name"));
++            String newAppName = getIntent().getStringExtra("my_app_name");
++            binding.etAppName.setText(newAppName == null || newAppName.isEmpty()
++                    ? newProjectName : newAppName);
+ 
+@@ -213,2 +236,4 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+         syncThemeColors();
++        setupStartOptions();
++        setupProtectionOptions();
+         setupAiIcon();
+@@ -734,2 +759,244 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+         }
++        // Prévia viva das cores na cara Forge, sem a imagem antiga.
++        binding.forgeThemePreviewBar.removeAllViews();
++        for (int color : projectThemeColors) {
++            View segment = new View(this);
++            segment.setLayoutParams(new LinearLayout.LayoutParams(
++                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
++            segment.setBackgroundColor(color);
++            binding.forgeThemePreviewBar.addView(segment);
++        }
++    }
++
++
++    private int themeColorLabelRes(int index) {
++        return switch (index) {
++            case 0 -> R.string.forge_color_accent;
++            case 1 -> R.string.forge_color_primary;
++            case 2 -> R.string.forge_color_primary_dark;
++            case 3 -> R.string.forge_color_highlight;
++            default -> R.string.forge_color_normal;
++        };
++    }
++
++    private static int startTemplateIndex(String value) {
++        if (value == null) return 1;
++        return switch (value) {
++            case "blank" -> 0;
++            case "drawer" -> 2;
++            case "fab" -> 3;
++            default -> 1;
++        };
++    }
++
++    private static String startTemplateValue(int index) {
++        return switch (index) {
++            case 0 -> "blank";
++            case 2 -> "drawer";
++            case 3 -> "fab";
++            default -> "drawer_fab";
++        };
++    }
++
++    private static int protectionIndex(String value) {
++        if (value == null) return 2;
++        return switch (value) {
++            case "none" -> 0;
++            case "basic" -> 1;
++            default -> 2;
++        };
++    }
++
++    private static String protectionValue(int index) {
++        return switch (index) {
++            case 0 -> "none";
++            case 1 -> "basic";
++            default -> "rigorous";
++        };
++    }
++
++    private MaterialCardView optionCard(String title, String desc,
++                                        java.util.List<MaterialCardView> group,
++                                        int index, Runnable onSelect) {
++        MaterialCardView card = new MaterialCardView(this);
++        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT,
++                ViewGroup.LayoutParams.WRAP_CONTENT);
++        params.topMargin = index == 0 ? 0 : dp(8);
++        card.setLayoutParams(params);
++        card.setRadius(dp(14));
++        card.setCardElevation(0);
++        card.setStrokeWidth(dp(1));
++
++        LinearLayout row = new LinearLayout(this);
++        row.setOrientation(LinearLayout.HORIZONTAL);
++        row.setGravity(Gravity.CENTER_VERTICAL);
++        row.setPadding(dp(14), dp(12), dp(14), dp(12));
++
++        LinearLayout texts = new LinearLayout(this);
++        texts.setOrientation(LinearLayout.VERTICAL);
++        texts.setLayoutParams(new LinearLayout.LayoutParams(
++                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
++        TextView titleView = new TextView(this);
++        titleView.setText(title);
++        titleView.setTextSize(15);
++        titleView.setTypeface(titleView.getTypeface(), android.graphics.Typeface.BOLD);
++        TextView descView = new TextView(this);
++        descView.setText(desc);
++        descView.setTextSize(13);
++        descView.setAlpha(0.75f);
++        texts.addView(titleView);
++        texts.addView(descView);
++
++        TextView check = new TextView(this);
++        check.setText("\u2713");
++        check.setTextSize(18);
++        check.setTextColor(Color.parseColor("#FF7A1A"));
++        check.setTag("check");
++
++        row.addView(texts);
++        row.addView(check);
++        card.addView(row);
++        card.setOnClickListener(v -> onSelect.run());
++        group.add(card);
++        return card;
++    }
++
++    private int dp(int value) {
++        return Math.round(value * getResources().getDisplayMetrics().density);
++    }
++
++    private void refreshOptionCards(java.util.List<MaterialCardView> group, int selected) {
++        for (int i = 0; i < group.size(); i++) {
++            MaterialCardView card = group.get(i);
++            boolean isSelected = i == selected;
++            card.setStrokeColor(isSelected
++                    ? Color.parseColor("#FF7A1A") : Color.parseColor("#D8D8D8"));
++            card.setStrokeWidth(dp(isSelected ? 2 : 1));
++            card.setCardBackgroundColor(isSelected
++                    ? Color.parseColor("#1AFF7A1A") : Color.TRANSPARENT);
++            View check = card.findViewWithTag("check");
++            if (check != null) {
++                check.setVisibility(isSelected ? View.VISIBLE : View.INVISIBLE);
++            }
++        }
++    }
++
++    private void setupStartOptions() {
++        binding.cardStartWith.setVisibility(
++                updatingExistingProject ? View.GONE : View.VISIBLE);
++        if (updatingExistingProject) return;
++        String[][] options = {
++                {getString(R.string.forge_start_blank),
++                        getString(R.string.forge_start_blank_desc)},
++                {getString(R.string.forge_start_drawer_fab),
++                        getString(R.string.forge_start_drawer_fab_desc)},
++                {getString(R.string.forge_start_drawer),
++                        getString(R.string.forge_start_drawer_desc)},
++                {getString(R.string.forge_start_fab),
++                        getString(R.string.forge_start_fab_desc)},
++        };
++        // Ordem da prévia aprovada: Em branco / Com Drawer e FAB /
++        // Só Drawer / Só FAB, com Drawer+FAB selecionado.
++        int[] order = {0, 1, 2, 3};
++        for (int position = 0; position < order.length; position++) {
++            int index = order[position];
++            MaterialCardView card = optionCard(options[index][0], options[index][1],
++                    startOptionCards, position, () -> {
++                        startTemplate = index;
++                        refreshOptionCards(startOptionCards, startTemplate);
++                    });
++            binding.layoutStartOptions.addView(card);
++        }
++        refreshOptionCards(startOptionCards, startTemplate);
++    }
++
++    private void setupProtectionOptions() {
++        String[][] options = {
++                {getString(R.string.forge_protection_none),
++                        getString(R.string.forge_protection_none_desc)},
++                {getString(R.string.forge_protection_basic),
++                        getString(R.string.forge_protection_basic_desc)},
++                {getString(R.string.forge_protection_rigorous),
++                        getString(R.string.forge_protection_rigorous_desc)},
++        };
++        for (int i = 0; i < options.length; i++) {
++            int index = i;
++            MaterialCardView card = optionCard(options[i][0], options[i][1],
++                    protectionOptionCards, i, () -> {
++                        protectionLevel = index;
++                        refreshOptionCards(protectionOptionCards, protectionLevel);
++                    });
++            binding.layoutProtectionOptions.addView(card);
++        }
++        refreshOptionCards(protectionOptionCards, protectionLevel);
++    }
++
++    /**
++     * Aplica o nível de proteção nas camadas já testadas do Forge:
++     * básico = ofuscação R8; rigoroso = R8 + criptografia de textos
++     * (StringFog). Sem proteção desliga as duas. As camadas futuras
++     * (assinatura/integridade/anti-debug) estão no estudo, ainda não
++     * ligadas para não travar usuário legítimo.
++     */
++    private void applyProtectionLevel() {
++        try {
++            ProguardHandler proguard = new ProguardHandler(sc_id);
++            proguard.setProguardEnabled(protectionLevel >= 1);
++            proguard.setR8Enabled(protectionLevel >= 1);
++            new StringfogHandler(sc_id).setStringfogEnabled(protectionLevel >= 2);
++            ProjectSettings settings = new ProjectSettings(sc_id);
++            settings.setValue(ProjectSettings.SETTING_FORGE_PROTECTION,
++                    protectionValue(protectionLevel));
++            settings.setValue(ProjectSettings.SETTING_FORGE_START_TEMPLATE,
++                    startTemplateValue(startTemplate));
++        } catch (Exception ignored) {
++        }
++    }
++
++    /**
++     * Projeto novo já nasce com Drawer e/ou FAB de verdade: tela
++     * principal com as opções do editor (toolbar + drawer/fab),
++     * arquivo do menu lateral e componentes do modelo, usando o
++     * mesmo caminho de adicionar tela do editor.
++     */
++    private void applyStartTemplate() {
++        if (startTemplate == 0) return;
++        boolean hasDrawer = startTemplate == 1 || startTemplate == 2;
++        boolean hasFab = startTemplate == 1 || startTemplate == 3;
++        try {
++            ProjectFileBean main = new ProjectFileBean(
++                    ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY, "main",
++                    ProjectFileBean.ORIENTATION_PORTRAIT,
++                    ProjectFileBean.KEYBOARD_STATE_UNSPECIFIED,
++                    true, false, hasFab, hasDrawer);
++            jC.b(sc_id).a(main);
++            if (hasDrawer) {
++                jC.b(sc_id).a(ProjectFileBean.PROJECT_FILE_TYPE_DRAWER,
++                        main.getDrawerName());
++            }
++            ArrayList<ViewBean> presetViews = rq.f(
++                    hasDrawer ? "Basic Drawer" : "Basic Activity");
++            if (presetViews != null) {
++                java.util.HashMap<Integer, Integer> counters =
++                        new java.util.HashMap<>();
++                for (ViewBean view : a.a.a.eC.a(presetViews)) {
++                    int counter = counters.getOrDefault(view.type, 0) + 1;
++                    counters.put(view.type, counter);
++                    view.id = wq.b(view.type) + counter;
++                    jC.a(sc_id).a(main.getXmlName(), view);
++                    if (view.type == ViewBean.VIEW_TYPE_WIDGET_BUTTON) {
++                        jC.a(sc_id).a(main.getJavaName(), 1, view.type,
++                                view.id, "onClick");
++                    }
++                }
++            }
++            jC.c(sc_id).c().useYn = "Y";
++            jC.b(sc_id).j();
++            jC.b(sc_id).l();
++            jC.b(sc_id).m();
++            jC.a(sc_id).j();
++            jC.c(sc_id).l();
++        } catch (Exception ignored) {
++        }
+     }
+@@ -913,3 +1180,6 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+                 }
++                data.put("forge_start_template", startTemplateValue(startTemplate));
++                data.put("forge_protection", protectionValue(protectionLevel));
+                 lC.b(sc_id, data);
++                applyProtectionLevel();
+                 updateProjectResourcesContents(data);
+@@ -925,2 +1195,4 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+                 }
++                data.put("forge_start_template", startTemplateValue(startTemplate));
++                data.put("forge_protection", protectionValue(protectionLevel));
+                 lC.a(sc_id, data);
+@@ -928,2 +1200,4 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+                 wq.a(getApplicationContext(), sc_id);
++                applyStartTemplate();
++                applyProtectionLevel();
+                 new oB().b(wq.b(sc_id));
+diff --git a/app/src/main/java/com/besome/sketch/projects/ThemeManager.java b/app/src/main/java/com/besome/sketch/projects/ThemeManager.java
+index 2350dfaae..1f8f9dd93 100644
+--- a/app/src/main/java/com/besome/sketch/projects/ThemeManager.java
++++ b/app/src/main/java/com/besome/sketch/projects/ThemeManager.java
+@@ -33,2 +33,5 @@ public class ThemeManager {
+     private static final ThemePreset[] THEME_PRESETS = {
++            new ThemePreset("Forge Orange",
++                    0xFFFF7A1A, 0xFFFF7A1A, 0xFFE65100, 0xFFFFE8D6, 0xFF757575),
++
+             new ThemePreset("Material Purple",
+diff --git a/app/src/main/java/mod/hey/studios/project/ProjectSettings.java b/app/src/main/java/mod/hey/studios/project/ProjectSettings.java
+index 6bff4d6db..4155cacb2 100644
+--- a/app/src/main/java/mod/hey/studios/project/ProjectSettings.java
++++ b/app/src/main/java/mod/hey/studios/project/ProjectSettings.java
+@@ -43,2 +43,8 @@ public class ProjectSettings {
+ 
++    /** Start template chosen at creation: blank, drawer_fab, drawer or fab. */
++    public static final String SETTING_FORGE_START_TEMPLATE = "forge_start_template";
++
++    /** APK protection level: none, basic or rigorous. */
++    public static final String SETTING_FORGE_PROTECTION = "forge_protection";
++
+     /**
+diff --git a/app/src/main/java/mod/hey/studios/util/ProjectFile.java b/app/src/main/java/mod/hey/studios/util/ProjectFile.java
+index 8f94179f5..8ac2609a2 100644
+--- a/app/src/main/java/mod/hey/studios/util/ProjectFile.java
++++ b/app/src/main/java/mod/hey/studios/util/ProjectFile.java
+@@ -43,21 +43,12 @@ public class ProjectFile {
+     public static int getDefaultColor(String color) {
+-        // Check if the device is running Android 12 or above
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+-            // Android 12+ (API level 31): Use Material 3 dynamic colors
+-            return switch (color) {
+-                case "color_primary_dark" ->
+-                        SketchApplication.getContext().getColor(android.R.color.system_accent1_500);
+-                case "color_control_highlight" ->
+-                        SketchApplication.getContext().getColor(android.R.color.system_accent1_100);
+-                default ->
+-                        SketchApplication.getContext().getColor(android.R.color.system_accent1_500);
+-            };
+-        } else {
+-            // For Android versions below 12: use static fallback colors
+-            return switch (color) {
+-                case "color_primary_dark" -> Color.parseColor("#ff1976d2");
+-                case "color_control_highlight" -> Color.parseColor("#202196f3");
+-                default -> Color.parseColor("#ff2196f3");
+-            };
+-        }
++        // Cor oficial do Forge como padrão de todo projeto novo:
++        // laranja Forge nos detalhes, sem o azul antigo.
++        return switch (color) {
++            case "color_accent" -> Color.parseColor("#FFFF7A1A");
++            case "color_primary" -> Color.parseColor("#FFFF7A1A");
++            case "color_primary_dark" -> Color.parseColor("#FFE65100");
++            case "color_control_highlight" -> Color.parseColor("#33FF7A1A");
++            case "color_control_normal" -> Color.parseColor("#FF757575");
++            default -> Color.parseColor("#FFFF7A1A");
++        };
+     }
+diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
+index 7c2fd3480..7eb566326 100644
+--- a/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
++++ b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
+@@ -53,5 +53,5 @@ import org.jetbrains.annotations.NotNull;
+ 
++import com.besome.sketch.lib.base.BaseAppCompatActivity;
+ import pro.sketchware.R;
+ import pro.sketchware.activities.ai.AiProviderStore;
+-import pro.sketchware.activities.base.BaseAppCompatActivity;
+ 
+diff --git a/app/src/main/res/layout/myproject_color.xml b/app/src/main/res/layout/myproject_color.xml
+index f45c73a10..d89007cba 100644
+--- a/app/src/main/res/layout/myproject_color.xml
++++ b/app/src/main/res/layout/myproject_color.xml
+@@ -26,3 +26,4 @@
+             app:strokeColor="?attr/colorOutline"
+-            app:strokeWidth="0.5dp">
++            app:cardCornerRadius="18dp"
++            app:strokeWidth="1dp">
+ 
+@@ -30,4 +31,4 @@
+                 android:id="@+id/color"
+-                android:layout_width="24dp"
+-                android:layout_height="24dp" />
++                android:layout_width="36dp"
++                android:layout_height="36dp" />
+         </com.google.android.material.card.MaterialCardView>
+@@ -39,2 +40,5 @@
+             android:layout_marginTop="4dp"
++            android:maxLines="2"
++            android:minWidth="72dp"
++            android:gravity="center"
+             android:textSize="12sp"
+diff --git a/app/src/main/res/layout/myproject_setting.xml b/app/src/main/res/layout/myproject_setting.xml
+index e5cc54611..17106bba7 100644
+--- a/app/src/main/res/layout/myproject_setting.xml
++++ b/app/src/main/res/layout/myproject_setting.xml
+@@ -84,3 +84,3 @@
+                 android:layout_marginTop="12dp"
+-                app:placeholderText="com.my.newproject"
++                app:placeholderText="com.forge.app"
+                 app:startIconDrawable="@drawable/ic_mtrl_package">
+@@ -217,2 +217,40 @@
+ 
++
++            <com.google.android.material.card.MaterialCardView
++                android:id="@+id/card_start_with"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="17dp"
++                app:strokeColor="?attr/colorOutline">
++
++                <LinearLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:orientation="vertical"
++                    android:padding="16dp">
++
++                    <TextView
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:text="@string/forge_start_with_title"
++                        android:textSize="16sp"
++                        android:textStyle="bold" />
++
++                    <TextView
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:layout_marginTop="2dp"
++                        android:text="@string/forge_start_with_desc"
++                        android:textColor="?attr/colorOnSurfaceVariant"
++                        android:textSize="13sp" />
++
++                    <LinearLayout
++                        android:id="@+id/layout_start_options"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:layout_marginTop="12dp"
++                        android:orientation="vertical" />
++                </LinearLayout>
++            </com.google.android.material.card.MaterialCardView>
++
+             <pro.sketchware.utility.ForgeAdBannerView
+@@ -234,2 +272,34 @@
+ 
++
++                    <LinearLayout
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:orientation="vertical"
++                        android:paddingStart="16dp"
++                        android:paddingTop="14dp"
++                        android:paddingEnd="16dp">
++
++                        <TextView
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:text="@string/forge_theme_colors_title"
++                            android:textSize="16sp"
++                            android:textStyle="bold" />
++
++                        <TextView
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:layout_marginTop="2dp"
++                            android:text="@string/forge_theme_colors_desc"
++                            android:textColor="?attr/colorOnSurfaceVariant"
++                            android:textSize="13sp" />
++
++                        <LinearLayout
++                            android:id="@+id/forge_theme_preview_bar"
++                            android:layout_width="match_parent"
++                            android:layout_height="14dp"
++                            android:layout_marginTop="12dp"
++                            android:orientation="horizontal" />
++                    </LinearLayout>
++
+                     <LinearLayout
+@@ -282,5 +352,5 @@
+                         android:adjustViewBounds="true"
+-                        android:background="#ff000000"
++                        android:background="@android:color/transparent"
+                         android:scaleType="fitCenter"
+-                        android:src="@drawable/color_guide"
++                        android:src="@drawable/forge_site_card_bg"
+                         android:visibility="gone"
+@@ -362,3 +432,2 @@
+                 android:layout_marginTop="13dp"
+-                android:layout_marginBottom="64dp"
+                 app:strokeColor="?attr/colorOutline">
+@@ -446,2 +515,68 @@
+             </com.google.android.material.card.MaterialCardView>
++
++            <com.google.android.material.card.MaterialCardView
++                android:id="@+id/card_protection"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="13dp"
++                android:layout_marginBottom="64dp"
++                app:strokeColor="?attr/colorOutline">
++
++                <LinearLayout
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:orientation="vertical"
++                    android:padding="16dp">
++
++                    <LinearLayout
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:gravity="center_vertical"
++                        android:orientation="horizontal">
++
++                        <ImageView
++                            android:layout_width="24dp"
++                            android:layout_height="24dp"
++                            android:layout_marginEnd="8dp"
++                            android:src="@drawable/ic_mtrl_shield_check"
++                            app:tint="#FF7A1A" />
++
++                        <LinearLayout
++                            android:layout_width="0dp"
++                            android:layout_height="wrap_content"
++                            android:layout_weight="1"
++                            android:orientation="vertical">
++
++                            <TextView
++                                android:layout_width="wrap_content"
++                                android:layout_height="wrap_content"
++                                android:text="@string/forge_protection_title"
++                                android:textSize="16sp"
++                                android:textStyle="bold" />
++
++                            <TextView
++                                android:layout_width="wrap_content"
++                                android:layout_height="wrap_content"
++                                android:text="@string/forge_protection_desc"
++                                android:textColor="?attr/colorOnSurfaceVariant"
++                                android:textSize="13sp" />
++                        </LinearLayout>
++                    </LinearLayout>
++
++                    <LinearLayout
++                        android:id="@+id/layout_protection_options"
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:layout_marginTop="12dp"
++                        android:orientation="vertical" />
++
++                    <TextView
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:layout_marginTop="10dp"
++                        android:text="@string/forge_protection_note"
++                        android:textColor="?attr/colorOnSurfaceVariant"
++                        android:textSize="12sp" />
++                </LinearLayout>
++            </com.google.android.material.card.MaterialCardView>
+         </LinearLayout>
+diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
+index c7c496c29..e104ab972 100644
+--- a/app/src/main/res/values-pt/strings.xml
++++ b/app/src/main/res/values-pt/strings.xml
+@@ -4255,2 +4255,29 @@
+     <string name="infinyte_ai_prompt_screen">Crie uma nova tela neste projeto: </string>
++    <string name="forge_start_with_title">Começar com</string>
++    <string name="forge_start_with_desc">Escolha como o projeto começa</string>
++    <string name="forge_start_blank">Em branco</string>
++    <string name="forge_start_blank_desc">Projeto vazio</string>
++    <string name="forge_start_drawer_fab">Com Drawer e FAB</string>
++    <string name="forge_start_drawer_fab_desc">Menu lateral + botão flutuante</string>
++    <string name="forge_start_drawer">Só Drawer</string>
++    <string name="forge_start_drawer_desc">Apenas menu lateral</string>
++    <string name="forge_start_fab">Só FAB</string>
++    <string name="forge_start_fab_desc">Apenas botão flutuante</string>
++    <string name="forge_protection_title">Proteção do APK</string>
++    <string name="forge_protection_desc">Protege o app que você vai criar contra cópias e modificações</string>
++    <string name="forge_protection_none">Sem proteção</string>
++    <string name="forge_protection_basic">Básico</string>
++    <string name="forge_protection_rigorous">Rigoroso</string>
++    <string name="forge_protection_none_desc">Compila normal, sem ofuscação</string>
++    <string name="forge_protection_basic_desc">Ofusca o código ao compilar</string>
++    <string name="forge_protection_rigorous_desc">Ofusca o código e criptografa os textos</string>
++    <string name="forge_protection_note">A proteção dificulta muito a cópia, mas nenhum APK é inquebrável. Segredo fica no servidor, nunca dentro do APK.</string>
++    <string name="forge_theme_colors_title">Cores do tema</string>
++    <string name="forge_theme_colors_desc">Laranja Forge por padrão. Toque numa cor para trocar.</string>
++    <string name="forge_color_accent">Destaque</string>
++    <string name="forge_color_primary">Principal</string>
++    <string name="forge_color_primary_dark">Principal escura</string>
++    <string name="forge_color_highlight">Realce</string>
++    <string name="forge_color_normal">Controle</string>
++    <string name="forge_theme_preview">Prévia</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index c7cbe5d3f..625c1ae66 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -4270,2 +4270,29 @@ Please try again later"</string>
+     <string name="infinyte_ai_prompt_screen">Create a new screen in this project: </string>
++    <string name="forge_start_with_title">Start with</string>
++    <string name="forge_start_with_desc">Choose how the project begins</string>
++    <string name="forge_start_blank">Blank</string>
++    <string name="forge_start_blank_desc">Empty project</string>
++    <string name="forge_start_drawer_fab">With Drawer and FAB</string>
++    <string name="forge_start_drawer_fab_desc">Side menu + floating button</string>
++    <string name="forge_start_drawer">Drawer only</string>
++    <string name="forge_start_drawer_desc">Side menu only</string>
++    <string name="forge_start_fab">FAB only</string>
++    <string name="forge_start_fab_desc">Floating button only</string>
++    <string name="forge_protection_title">APK Protection</string>
++    <string name="forge_protection_desc">Protect the app you create against copies and changes</string>
++    <string name="forge_protection_none">No protection</string>
++    <string name="forge_protection_basic">Basic</string>
++    <string name="forge_protection_rigorous">Rigorous</string>
++    <string name="forge_protection_none_desc">Compiles normally, no obfuscation</string>
++    <string name="forge_protection_basic_desc">Obfuscates code when compiling</string>
++    <string name="forge_protection_rigorous_desc">Obfuscates code and encrypts texts</string>
++    <string name="forge_protection_note">Protection makes copying much harder, but no APK is unbreakable. Secrets belong on the server, never inside the APK.</string>
++    <string name="forge_theme_colors_title">Theme colors</string>
++    <string name="forge_theme_colors_desc">Forge orange by default. Tap a color to change it.</string>
++    <string name="forge_color_accent">Accent</string>
++    <string name="forge_color_primary">Primary</string>
++    <string name="forge_color_primary_dark">Primary dark</string>
++    <string name="forge_color_highlight">Highlight</string>
++    <string name="forge_color_normal">Control</string>
++    <string name="forge_theme_preview">Preview</string>
+ </resources>
