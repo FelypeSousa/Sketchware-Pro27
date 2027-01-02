@@ -29557,7 +29557,7 @@ index 9f6f44fb5..7b3d9deb3 100644
      @Override
      public void onResume() {
          super.onResume();
-@@ -354,6 +757,248 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
+@@ -354,6 +757,257 @@ public class MyProjectSettingActivity extends BaseAppCompatActivity implements V
          for (int i = 0; i < projectThemeColors.length; i++) {
              ((ThemeColorView) binding.layoutThemeColors.getChildAt(i)).color.setBackgroundColor(projectThemeColors[i]);
          }
@@ -29769,12 +29769,21 @@ index 9f6f44fb5..7b3d9deb3 100644
 +boolean hasDrawer = startTemplate == 1 || startTemplate == 2;
 +boolean hasFab = startTemplate == 1 || startTemplate == 3;
 +try {
-+ProjectFileBean main = new ProjectFileBean(
++// O projeto ja nasce com main.xml/MainActivity: ajustar essa
++// tela (Drawer/FAB), nunca adicionar uma segunda main igual.
++ProjectFileBean main = jC.b(sc_id).b(ProjectFileBean.DEFAULT_XML_NAME);
++if (main == null) {
++main = new ProjectFileBean(
 +ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY, "main",
 +ProjectFileBean.ORIENTATION_PORTRAIT,
 +ProjectFileBean.KEYBOARD_STATE_UNSPECIFIED,
 +true, false, hasFab, hasDrawer);
 +jC.b(sc_id).a(main);
++} else {
++main.options = ProjectFileBean.OPTION_ACTIVITY_TOOLBAR
++| (hasDrawer ? ProjectFileBean.OPTION_ACTIVITY_DRAWER : 0)
++| (hasFab ? ProjectFileBean.OPTION_ACTIVITY_FAB : 0);
++}
 +if (hasDrawer) {
 +jC.b(sc_id).a(ProjectFileBean.PROJECT_FILE_TYPE_DRAWER,
 +main.getDrawerName());
@@ -56612,7 +56621,7 @@ diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/sites/Si
 new file mode 100644
 index 000000000..398b4e715
 --- /dev/null
-@@ -0,0 +1,2297 @@
+@@ -0,0 +1,2329 @@
 +package pro.sketchware.activities.main.fragments.sites;
 +
 +import android.content.Intent;
@@ -56731,6 +56740,7 @@ index 000000000..398b4e715
 +private TextView chatModelLabel;
 +private LinearLayout chatDiffBox;
 +private long chatTokensUsed;
++private int zoomPercent = 100;
 +private String lastDiff = "";
 +private final Deque<String> undoStack = new ArrayDeque<>();
 +private final Deque<String> redoStack = new ArrayDeque<>();
@@ -56904,6 +56914,8 @@ index 000000000..398b4e715
 +root.addView(toolbar, new LinearLayout.LayoutParams(
 +LinearLayout.LayoutParams.MATCH_PARENT, dp(56)));
 +
++toolbar.addView(iconButton(R.drawable.ic_mtrl_undo,pt?"Desfazer":"Undo",v->undo()),new androidx.appcompat.widget.Toolbar.LayoutParams(dp(40),dp(40),Gravity.END|Gravity.CENTER_VERTICAL));
++toolbar.addView(iconButton(R.drawable.ic_mtrl_redo,pt?"Refazer":"Redo",v->redo()),new androidx.appcompat.widget.Toolbar.LayoutParams(dp(40),dp(40),Gravity.END|Gravity.CENTER_VERTICAL));
 +MaterialButton saveBtn=iconButton(R.drawable.ic_mtrl_save,pt?"Salvar":"Save",v->{save();Toast.makeText(this,pt?"Site salvo":"Site saved",Toast.LENGTH_SHORT).show();});
 +androidx.appcompat.widget.Toolbar.LayoutParams saveP=new androidx.appcompat.widget.Toolbar.LayoutParams(dp(40),dp(40),Gravity.END|Gravity.CENTER_VERTICAL);
 +toolbar.addView(saveBtn,saveP);
@@ -56940,35 +56952,6 @@ index 000000000..398b4e715
 +root.addView(tabLayout, new LinearLayout.LayoutParams(
 +LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 +root.addView(divider());
-+
-+LinearLayout pageBar=new LinearLayout(this);
-+pageBar.setGravity(Gravity.CENTER_VERTICAL);
-+pageBar.setPadding(dp(12),dp(6),dp(8),dp(6));
-+MaterialCardView pageCard=new MaterialCardView(this);
-+pageCard.setRadius(dp(12)); pageCard.setCardElevation(0);
-+pageCard.setStrokeWidth(dp(1));
-+pageCard.setStrokeColor(themeColor(com.google.android.material.R.attr.colorOutlineVariant,0xFFDDDDDD));
-+pageCard.setCardBackgroundColor(surface());
-+LinearLayout pageInner=new LinearLayout(this);
-+pageInner.setGravity(Gravity.CENTER_VERTICAL);
-+pageInner.setPadding(dp(10),dp(8),dp(8),dp(8));
-+pageInner.addView(iconView(R.drawable.ic_mtrl_screen,20,muted()));
-+pageLabel=label("index.html",14,false);
-+pageLabel.setSingleLine(true);
-+pageLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
-+LinearLayout.LayoutParams pageLabelP=new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1);
-+pageLabelP.leftMargin=dp(8); pageLabelP.rightMargin=dp(8);
-+pageInner.addView(pageLabel,pageLabelP);
-+pageInner.addView(iconView(R.drawable.ic_arrow_drop_down_24px,20,muted()));
-+pageCard.addView(pageInner);
-+pageCard.setOnClickListener(v->showPages());
-+pageBar.addView(pageCard,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
-+MaterialButton addPageBtn=iconButton(R.drawable.ic_mtrl_add_circle,pt?"Nova tela ou arquivo":"New screen or file",v->showPages());
-+addPageBtn.setIconTint(android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
-+pageBar.addView(addPageBtn);
-+pageBar.addView(iconButton(R.drawable.ic_mtrl_undo,pt?"Desfazer":"Undo",v->undo()));
-+pageBar.addView(iconButton(R.drawable.ic_mtrl_redo,pt?"Refazer":"Redo",v->redo()));
-+root.addView(pageBar);
 +
 +FrameLayout content = new FrameLayout(this);
 +root.addView(content, new LinearLayout.LayoutParams(
@@ -57123,33 +57106,49 @@ index 000000000..398b4e715
 +? "Oi! Sou a IA do Forge. Me diz que site tu quer que eu raciocino a estrutura e monto aqui no editor, com os componentes de verdade."
 +: "Hi! I am the Forge AI. Tell me the site you want and I will plan its structure and build it here in the editor, with real components.");
 +
-+LinearLayout bottom = new LinearLayout(this);
-+bottom.setGravity(Gravity.CENTER_VERTICAL);
-+bottom.setPadding(dp(12), dp(6), dp(12), dp(10));
-+bottom.setBackgroundColor(surface());
-+MaterialCardView selCard = new MaterialCardView(this);
-+selCard.setRadius(dp(12));
-+selCard.setCardElevation(0);
-+selCard.setStrokeWidth(dp(1));
-+selCard.setStrokeColor(themeColor(
-+com.google.android.material.R.attr.colorOutlineVariant, 0xFFDDDDDD));
-+selCard.setCardBackgroundColor(surface());
-+selectedLabel = label("body (screen)", 13, false);
-+selectedLabel.setPadding(dp(12), dp(9), dp(12), dp(9));
++LinearLayout selectedBar=new LinearLayout(this);
++selectedBar.setGravity(Gravity.CENTER_VERTICAL);
++selectedBar.setPadding(dp(16),dp(4),dp(16),0);
++selectedBar.setBackgroundColor(surface());
++selectedLabel=label("body (screen)",12,false);
++selectedLabel.setTextColor(muted());
 +selectedLabel.setSingleLine(true);
 +selectedLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
-+selCard.addView(selectedLabel);
-+selCard.setOnClickListener(v -> { if (selectedId != null) editProperties(); });
-+bottom.addView(selCard, new LinearLayout.LayoutParams(0,
-+LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-+bottom.addView(iconButton(R.drawable.ic_mtrl_copy,
-+pt ? "Duplicar" : "Duplicate", v -> duplicateSelected()));
-+bottom.addView(iconButton(R.drawable.ic_mtrl_delete,
-+pt ? "Excluir" : "Delete", v -> deleteSelected()));
-+MaterialButton globe = primaryButton(pt ? "Prévia" : "Preview",
-+R.drawable.ic_mtrl_web, v -> preview());
-+bottom.addView(globe);
-+root.addView(bottom);
++selectedBar.addView(selectedLabel,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
++selectedBar.addView(iconButton(R.drawable.ic_mtrl_copy,pt?"Duplicar":"Duplicate",v->duplicateSelected()));
++selectedBar.addView(iconButton(R.drawable.ic_mtrl_delete,pt?"Excluir":"Delete",v->deleteSelected()));
++root.addView(selectedBar);
++LinearLayout pageBar=new LinearLayout(this);
++pageBar.setGravity(Gravity.CENTER_VERTICAL);
++pageBar.setPadding(dp(12),dp(6),dp(8),dp(6));
++MaterialCardView pageCard=new MaterialCardView(this);
++pageCard.setRadius(dp(12)); pageCard.setCardElevation(0);
++pageCard.setStrokeWidth(dp(1));
++pageCard.setStrokeColor(themeColor(com.google.android.material.R.attr.colorOutlineVariant,0xFFDDDDDD));
++pageCard.setCardBackgroundColor(surface());
++LinearLayout pageInner=new LinearLayout(this);
++pageInner.setGravity(Gravity.CENTER_VERTICAL);
++pageInner.setPadding(dp(10),dp(8),dp(8),dp(8));
++pageInner.addView(iconView(R.drawable.ic_mtrl_screen,20,muted()));
++pageLabel=label("index.html",14,false);
++pageLabel.setSingleLine(true);
++pageLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
++LinearLayout.LayoutParams pageLabelP=new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1);
++pageLabelP.leftMargin=dp(8); pageLabelP.rightMargin=dp(8);
++pageInner.addView(pageLabel,pageLabelP);
++pageInner.addView(iconView(R.drawable.ic_arrow_drop_down_24px,20,muted()));
++pageCard.addView(pageInner);
++pageCard.setOnClickListener(v->showPages());
++pageBar.addView(pageCard,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
++
++pageBar.setBackgroundColor(surface());
++pageBar.setPadding(dp(12),dp(4),dp(12),dp(12));
++MaterialButton addPageBtn=iconButton(R.drawable.ic_mtrl_add_circle,pt?"Nova tela ou arquivo":"New screen or file",v->showPages());
++addPageBtn.setIconTint(android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
++pageBar.addView(addPageBtn);
++MaterialButton globe=primaryButton("Run",R.drawable.ic_mtrl_run,v->preview());
++pageBar.addView(globe);
++root.addView(pageBar);
 +
 +setContentView(root);
 +showTab(0);
@@ -57368,7 +57367,7 @@ index 000000000..398b4e715
 +SiteStore.html(project, page()), "text/html",
 +"utf-8", null);
 +MaterialCardView phone=new MaterialCardView(this);
-+phone.setRadius(dp(28)); phone.setCardElevation(dp(4));
++phone.setRadius(dp(28)); phone.setCardElevation(dp(8));
 +phone.setStrokeWidth(dp(2));
 +phone.setStrokeColor(darkTheme()?0xFF444444:0xFF2B2B2B);
 +phone.setCardBackgroundColor(Color.WHITE);
@@ -57398,9 +57397,27 @@ index 000000000..398b4e715
 +phoneToolbar.addView(phoneTitle,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
 +phoneToolbar.addView(iconView(R.drawable.ic_mtrl_web,20,Color.WHITE));
 +phoneInner.addView(phoneToolbar,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(48)));
++canvasPreview.getSettings().setTextZoom(zoomPercent);
 +phoneInner.addView(canvasPreview,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(380)));
 +phone.addView(phoneInner);
 +canvas.addView(phone,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT));
++LinearLayout zoomRow=new LinearLayout(this);
++zoomRow.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
++zoomRow.setPadding(0,dp(8),0,0);
++MaterialCardView zoomCard=new MaterialCardView(this);
++zoomCard.setRadius(dp(20)); zoomCard.setCardElevation(dp(2));
++zoomCard.setCardBackgroundColor(surface());
++LinearLayout zoomInner=new LinearLayout(this);
++zoomInner.setGravity(Gravity.CENTER_VERTICAL);
++zoomInner.setPadding(dp(6),dp(2),dp(6),dp(2));
++zoomInner.addView(iconButton(R.drawable.ic_mtrl_arrow_down,pt?"Diminuir zoom":"Zoom out",v->{zoomPercent=Math.max(50,zoomPercent-10);refreshCanvas();}));
++TextView zoomLabel=label(zoomPercent+"%",13,true);
++zoomLabel.setTextColor(0xFFFF7A1A);
++zoomInner.addView(zoomLabel);
++zoomInner.addView(iconButton(R.drawable.ic_mtrl_add,pt?"Aumentar zoom":"Zoom in",v->{zoomPercent=Math.min(200,zoomPercent+10);refreshCanvas();}));
++zoomCard.addView(zoomInner);
++zoomRow.addView(zoomCard);
++canvas.addView(zoomRow);
 +TextView elementsTitle=label(pt?"Elementos da página (toque seleciona, segure abre propriedades)":"Page elements (tap to select, long-press for properties)",12,true);
 +elementsTitle.setTextColor(muted());
 +elementsTitle.setPadding(dp(2),dp(12),dp(2),dp(6));
@@ -57569,30 +57586,43 @@ index 000000000..398b4e715
 +TextView t=label(text,13,true); t.setTextColor(muted());
 +t.setPadding(dp(2),dp(16),dp(2),dp(6)); return t;
 +}
-+private LinearLayout fileRow(int icon,String name,String sub,boolean current){
++private MaterialCardView fileRow(int icon,String name,String sub,boolean current){
++MaterialCardView card=new MaterialCardView(this);
++card.setRadius(dp(20)); card.setCardElevation(0);
++card.setStrokeWidth(dp(current?3:1));
++card.setStrokeColor(current?0xFFFF7A1A:themeColor(com.google.android.material.R.attr.colorOutlineVariant,0xFFDDDDDD));
++card.setCardBackgroundColor(surface());
++LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT);
++rp.bottomMargin=dp(8); card.setLayoutParams(rp);
 +LinearLayout row=new LinearLayout(this);
 +row.setGravity(Gravity.CENTER_VERTICAL);
-+row.setPadding(dp(12),dp(10),dp(6),dp(10));
-+if(current) row.setBackgroundColor(darkTheme()?0xFF4A2E14:0xFFFFE8D6);
-+else row.setBackgroundResource(R.drawable.forge_site_card_bg);
-+LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT);
-+rp.bottomMargin=dp(6); row.setLayoutParams(rp);
-+row.addView(iconView(icon,22,0xFFFF7A1A));
++row.setPadding(dp(10),dp(10),dp(6),dp(10));
++LinearLayout thumb=new LinearLayout(this);
++thumb.setGravity(Gravity.CENTER);
++thumb.setPadding(dp(10),dp(12),dp(10),dp(12));
++thumb.setBackgroundColor(darkTheme()?0xFF2A2A2A:0xFFF0F0F0);
++thumb.addView(iconView(icon,30,0xFFFF7A1A));
++row.addView(thumb);
 +LinearLayout texts=new LinearLayout(this);
 +texts.setOrientation(LinearLayout.VERTICAL);
-+texts.setPadding(dp(10),0,dp(6),0);
-+TextView n=label(name,14,true); n.setSingleLine(true);
++texts.setPadding(dp(12),0,dp(6),0);
++TextView n=label(name,15,true); n.setSingleLine(true);
 +n.setEllipsize(android.text.TextUtils.TruncateAt.END);
 +texts.addView(n);
-+TextView d=label(sub,12,false); d.setTextColor(muted());
++TextView d=label(sub,13,false); d.setTextColor(muted());
 +d.setSingleLine(true); d.setEllipsize(android.text.TextUtils.TruncateAt.END);
 +texts.addView(d);
 +row.addView(texts,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
 +if(current){TextView b=label(pt?"Atual":"Current",12,true);b.setTextColor(0xFFFF7A1A);row.addView(b);}
-+return row;
++card.addView(row);
++card.setTag(row);
++return card;
 +}
++private LinearLayout rowInner(MaterialCardView card){return (LinearLayout)card.getTag();}
 +
 +/** Telazinha de telas/arquivos: todas as páginas, CSS e JS do site. */
++private int pagesTab = 0;
++private void showPagesTab(int tab){pagesTab=tab;showPages();}
 +private void showPages(){
 +codeFiles();
 +ScrollView scroll=new ScrollView(this);
@@ -57610,22 +57640,33 @@ index 000000000..398b4e715
 +MaterialButton newJs=smallButton("+ JS",v->{dlg[0].dismiss();createCode("js");});
 +LinearLayout.LayoutParams jsP=new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,0.8f);jsP.leftMargin=dp(8);
 +createRow.addView(newJs,jsP);
++LinearLayout segmented=new LinearLayout(this);
++segmented.setPadding(0,0,0,dp(12));
++MaterialButton segPages=smallButton(pt?"Páginas":"Pages",v->{dlg[0].dismiss();showPagesTab(0);});
++segPages.setBackgroundTintList(android.content.res.ColorStateList.valueOf(pagesTab==0?0xFF263238:surface()));
++segPages.setTextColor(pagesTab==0?Color.WHITE:onSurface());
++segmented.addView(segPages,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
++MaterialButton segFiles=smallButton(pt?"Arquivos CSS/JS":"CSS/JS files",v->{dlg[0].dismiss();showPagesTab(1);});
++segFiles.setBackgroundTintList(android.content.res.ColorStateList.valueOf(pagesTab==1?0xFF263238:surface()));
++segFiles.setTextColor(pagesTab==1?Color.WHITE:onSurface());
++segmented.addView(segFiles,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
++box.addView(segmented);
 +box.addView(createRow);
-+box.addView(sectionTitle(pt?"PÁGINAS HTML":"HTML PAGES"));
++if(pagesTab==0) box.addView(sectionTitle(pt?"PÁGINAS HTML":"HTML PAGES"));
 +JSONArray pages=project.optJSONArray("pages");
-+if(pages!=null) for(int i=0;i<pages.length();i++){
++if(pagesTab==0&&pages!=null) for(int i=0;i<pages.length();i++){
 +JSONObject pg=pages.optJSONObject(i); if(pg==null) continue;
 +final int idx=i;
 +int count=pg.optJSONArray("elements")==null?0:pg.optJSONArray("elements").length();
-+LinearLayout row=fileRow(R.drawable.ic_mtrl_screen,pg.optString("name")+".html",
++MaterialCardView row=fileRow(R.drawable.ic_mtrl_screen,pg.optString("name")+".html",
 +count+(pt?" elemento(s)":" element(s)"),idx==pageIndex);
 +row.setOnClickListener(v->{pageIndex=idx;selectedId=null;dlg[0].dismiss();showTab(0);refreshAll();});
-+row.addView(iconButton(R.drawable.ic_mtrl_edit,pt?"Renomear":"Rename",v->{dlg[0].dismiss();renamePage(idx);}));
-+if(pages.length()>1) row.addView(iconButton(R.drawable.ic_mtrl_delete,pt?"Excluir":"Delete",v->{dlg[0].dismiss();deletePage(idx);}));
++rowInner(row).addView(iconButton(R.drawable.ic_mtrl_edit,pt?"Renomear":"Rename",v->{dlg[0].dismiss();renamePage(idx);}));
++if(pages.length()>1) rowInner(row).addView(iconButton(R.drawable.ic_mtrl_delete,pt?"Excluir":"Delete",v->{dlg[0].dismiss();deletePage(idx);}));
 +box.addView(row);
 +}
 +String[][] groups={{"css",pt?"ARQUIVOS CSS":"CSS FILES"},{"js",pt?"ARQUIVOS JS":"JS FILES"}};
-+for(String[] g:groups){
++for(String[] g:groups){ if(pagesTab==0) break;
 +box.addView(sectionTitle(g[1]));
 +JSONArray files=codeFiles(); boolean any=false;
 +for(int i=0;i<files.length();i++){
@@ -57634,12 +57675,12 @@ index 000000000..398b4e715
 +String kind=f.optString("kind");
 +if(!kind.equals(g[0])&&!(g[0].equals("js")&&kind.equals("functions"))) continue;
 +any=true; final int idx=i;
-+LinearLayout row=fileRow(componentIcon(kind),f.optString("name"),
++MaterialCardView row=fileRow(componentIcon(kind),f.optString("name"),
 +f.optString("path")+(f.optBoolean("locked")?(pt?"  •  bloqueado":"  •  locked"):""),false);
 +row.setOnClickListener(v->{if(!f.optBoolean("locked")){dlg[0].dismiss();codeKind=kind;showTab(1);editCodeFile(f);}});
 +if(!f.optBoolean("locked")){
-+row.addView(iconButton(R.drawable.ic_mtrl_edit,pt?"Renomear":"Rename",v->{dlg[0].dismiss();renameCode(idx);}));
-+row.addView(iconButton(R.drawable.ic_mtrl_delete,pt?"Excluir":"Delete",v->{dlg[0].dismiss();deleteCode(idx);}));
++rowInner(row).addView(iconButton(R.drawable.ic_mtrl_edit,pt?"Renomear":"Rename",v->{dlg[0].dismiss();renameCode(idx);}));
++rowInner(row).addView(iconButton(R.drawable.ic_mtrl_delete,pt?"Excluir":"Delete",v->{dlg[0].dismiss();deleteCode(idx);}));
 +}
 +box.addView(row);
 +}
@@ -93770,3 +93811,61 @@ index 0ad30611d..80534fbff 100644
 +        }
 +    }
 +}
+diff --git a/app/src/main/java/com/besome/sketch/editor/manage/ViewSelectorActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/ViewSelectorActivity.java
+--- a/app/src/main/java/com/besome/sketch/editor/manage/ViewSelectorActivity.java
++++ b/app/src/main/java/com/besome/sketch/editor/manage/ViewSelectorActivity.java
+@@ -48,10 +48,44 @@
+         return getApplicationContext().getResources().getIdentifier("activity_" + replace, "drawable", getApplicationContext().getPackageName());
+     }
+
+     @Override
+     public void finish() {
+         super.finish();
+         overridePendingTransition(R.anim.ani_fade_in, R.anim.ani_fade_out);
+     }
+
++    // Projetos criados com "Comecar com Drawer/FAB" podiam ter duas
++    // telas main.xml iguais na lista. Manter uma so por nome de tela,
++    // preferindo a que tem Drawer/FAB, e salvar a lista limpa.
++    private void dedupeProjectFiles() {
++        try {
++            boolean changed = false;
++            ArrayList<ProjectFileBean> activities = jC.b(sc_id).b();
++            if (activities != null) {
++                java.util.LinkedHashMap<String, ProjectFileBean> byXml = new java.util.LinkedHashMap<>();
++                for (ProjectFileBean bean : activities) {
++                    ProjectFileBean kept = byXml.get(bean.getXmlName());
++                    if (kept == null) byXml.put(bean.getXmlName(), bean);
++                    else {
++                        changed = true;
++                        if (bean.options > kept.options) byXml.put(bean.getXmlName(), bean);
++                    }
++                }
++                if (changed) jC.b(sc_id).a(new ArrayList<>(byXml.values()));
++            }
++            ArrayList<ProjectFileBean> customViews = jC.b(sc_id).c();
++            if (customViews != null) {
++                java.util.LinkedHashMap<String, ProjectFileBean> byXml = new java.util.LinkedHashMap<>();
++                for (ProjectFileBean bean : customViews) {
++                    String key = bean.fileType + ":" + bean.getXmlName();
++                    if (!byXml.containsKey(key)) byXml.put(key, bean);
++                    else changed = true;
++                }
++                if (byXml.size() != customViews.size()) jC.b(sc_id).b(new ArrayList<>(byXml.values()));
++            }
++            if (changed) { jC.b(sc_id).l(); jC.b(sc_id).j(); }
++        } catch (Exception ignored) {
++        }
++    }
++
+     private ArrayList<String> getScreenNames() {
+         ArrayList<String> screenNames = new ArrayList<>();
+         ArrayList<ProjectFileBean> activities = jC.b(sc_id).b();
+@@ -185,6 +219,7 @@ public class ViewSelectorActivity extends BaseAppCompatActivity {
+         } else {
+             selectedTab = TAB_ACTIVITY;
+         }
++        dedupeProjectFiles();
+ 
+         binding.optionsSelector.check(selectedTab == TAB_ACTIVITY ? R.id.option_view : R.id.option_custom_view);
+         binding.emptyMessage.setText(R.string.design_manager_view_message_no_view);
