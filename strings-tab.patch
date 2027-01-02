@@ -56612,8 +56612,7 @@ diff --git a/app/src/main/java/pro/sketchware/activities/main/fragments/sites/Si
 new file mode 100644
 index 000000000..398b4e715
 --- /dev/null
-+++ b/app/src/main/java/pro/sketchware/activities/main/fragments/sites/SiteEditorActivity.java
-@@ -0,0 +1,2099 @@
+@@ -0,0 +1,2297 @@
 +package pro.sketchware.activities.main.fragments.sites;
 +
 +import android.content.Intent;
@@ -56819,12 +56818,13 @@ index 000000000..398b4e715
 +com.google.android.material.R.attr.materialButtonOutlinedStyle);
 +b.setIconResource(icon);
 +b.setIconTint(android.content.res.ColorStateList.valueOf(onSurface()));
-+b.setIconSize(dp(22));
++b.setIconSize(dp(20));
 +b.setContentDescription(desc);
 +b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
 +b.setStrokeWidth(0);
-+b.setMinWidth(dp(44)); b.setMinimumWidth(dp(44));
-+b.setMinHeight(dp(44)); b.setMinimumHeight(dp(44));
++b.setMinWidth(dp(40)); b.setMinimumWidth(dp(40));
++b.setMinHeight(dp(40)); b.setMinimumHeight(dp(40));
++b.setPadding(0,0,0,0);
 +b.setInsetTop(0); b.setInsetBottom(0);
 +b.setOnClickListener(click);
 +return b;
@@ -56872,6 +56872,18 @@ index 000000000..398b4e715
 +}
 +}
 +
++private android.widget.ImageView iconView(int res,int size,int tint){
++android.widget.ImageView v=new android.widget.ImageView(this);
++v.setImageResource(res); v.setColorFilter(tint);
++v.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));
++return v;
++}
++private View divider(){
++View v=new View(this);
++v.setBackgroundColor(themeColor(com.google.android.material.R.attr.colorOutlineVariant,0xFFDDDDDD));
++v.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(1)));
++return v;
++}
 +private void buildUi() {
 +LinearLayout root = new LinearLayout(this);
 +root.setOrientation(LinearLayout.VERTICAL);
@@ -56890,29 +56902,13 @@ index 000000000..398b4e715
 +toolbar.setNavigationOnClickListener(v -> { save(); finish(); });
 +toolbar.setBackgroundColor(surface());
 +root.addView(toolbar, new LinearLayout.LayoutParams(
-+LinearLayout.LayoutParams.MATCH_PARENT, dp(64)));
++LinearLayout.LayoutParams.MATCH_PARENT, dp(56)));
 +
-+LinearLayout actions = new LinearLayout(this);
-+actions.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-+actions.setPadding(dp(12), dp(6), dp(12), dp(2));
-+actions.setBackgroundColor(surface());
-+MaterialButton saveButton = primaryButton(pt ? "Salvar" : "Save",
-+R.drawable.ic_mtrl_save, v -> {
-+save();
-+Toast.makeText(this, pt ? "Site salvo" : "Site saved",
-+Toast.LENGTH_SHORT).show();
-+});
-+actions.addView(saveButton);
-+MaterialButton exportButton = smallButton(pt ? "Exportar" : "Export", v ->
-+exportLauncher.launch(project.optString("name") + ".zip"));
-+exportButton.setIconResource(R.drawable.ic_mtrl_export);
-+exportButton.setIconTint(android.content.res.ColorStateList.valueOf(onSurface()));
-+exportButton.setIconSize(dp(18));
-+LinearLayout.LayoutParams expP = new LinearLayout.LayoutParams(
-+LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-+expP.leftMargin = dp(8);
-+actions.addView(exportButton, expP);
-+root.addView(actions);
++MaterialButton saveBtn=iconButton(R.drawable.ic_mtrl_save,pt?"Salvar":"Save",v->{save();Toast.makeText(this,pt?"Site salvo":"Site saved",Toast.LENGTH_SHORT).show();});
++androidx.appcompat.widget.Toolbar.LayoutParams saveP=new androidx.appcompat.widget.Toolbar.LayoutParams(dp(40),dp(40),Gravity.END|Gravity.CENTER_VERTICAL);
++toolbar.addView(saveBtn,saveP);
++MaterialButton exportBtn=iconButton(R.drawable.ic_mtrl_export,pt?"Exportar":"Export",v->exportLauncher.launch(project.optString("name")+".zip"));
++toolbar.addView(exportBtn,new androidx.appcompat.widget.Toolbar.LayoutParams(dp(40),dp(40),Gravity.END|Gravity.CENTER_VERTICAL));
 +
 +tabLayout = new TabLayout(this);
 +tabLayout.setTabMode(TabLayout.MODE_FIXED);
@@ -56943,29 +56939,35 @@ index 000000000..398b4e715
 +});
 +root.addView(tabLayout, new LinearLayout.LayoutParams(
 +LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
++root.addView(divider());
 +
-+LinearLayout pageBar = new LinearLayout(this);
++LinearLayout pageBar=new LinearLayout(this);
 +pageBar.setGravity(Gravity.CENTER_VERTICAL);
-+pageBar.setPadding(dp(12), dp(8), dp(12), dp(8));
-+MaterialCardView pageCard = new MaterialCardView(this);
-+pageCard.setRadius(dp(16));
-+pageCard.setCardElevation(0);
++pageBar.setPadding(dp(12),dp(6),dp(8),dp(6));
++MaterialCardView pageCard=new MaterialCardView(this);
++pageCard.setRadius(dp(12)); pageCard.setCardElevation(0);
 +pageCard.setStrokeWidth(dp(1));
-+pageCard.setStrokeColor(themeColor(
-+com.google.android.material.R.attr.colorOutlineVariant, 0xFFDDDDDD));
++pageCard.setStrokeColor(themeColor(com.google.android.material.R.attr.colorOutlineVariant,0xFFDDDDDD));
 +pageCard.setCardBackgroundColor(surface());
-+pageLabel = label("index", 15, true);
-+pageLabel.setPadding(dp(16), dp(12), dp(16), dp(12));
++LinearLayout pageInner=new LinearLayout(this);
++pageInner.setGravity(Gravity.CENTER_VERTICAL);
++pageInner.setPadding(dp(10),dp(8),dp(8),dp(8));
++pageInner.addView(iconView(R.drawable.ic_mtrl_screen,20,muted()));
++pageLabel=label("index.html",14,false);
 +pageLabel.setSingleLine(true);
 +pageLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
-+pageCard.addView(pageLabel);
-+pageCard.setOnClickListener(v -> choosePage());
-+pageBar.addView(pageCard, new LinearLayout.LayoutParams(0,
-+LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-+pageBar.addView(iconButton(R.drawable.ic_mtrl_undo,
-+pt ? "Desfazer" : "Undo", v -> undo()));
-+pageBar.addView(iconButton(R.drawable.ic_mtrl_redo,
-+pt ? "Refazer" : "Redo", v -> redo()));
++LinearLayout.LayoutParams pageLabelP=new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1);
++pageLabelP.leftMargin=dp(8); pageLabelP.rightMargin=dp(8);
++pageInner.addView(pageLabel,pageLabelP);
++pageInner.addView(iconView(R.drawable.ic_arrow_drop_down_24px,20,muted()));
++pageCard.addView(pageInner);
++pageCard.setOnClickListener(v->showPages());
++pageBar.addView(pageCard,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
++MaterialButton addPageBtn=iconButton(R.drawable.ic_mtrl_add_circle,pt?"Nova tela ou arquivo":"New screen or file",v->showPages());
++addPageBtn.setIconTint(android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
++pageBar.addView(addPageBtn);
++pageBar.addView(iconButton(R.drawable.ic_mtrl_undo,pt?"Desfazer":"Undo",v->undo()));
++pageBar.addView(iconButton(R.drawable.ic_mtrl_redo,pt?"Refazer":"Redo",v->redo()));
 +root.addView(pageBar);
 +
 +FrameLayout content = new FrameLayout(this);
@@ -56975,10 +56977,11 @@ index 000000000..398b4e715
 +LinearLayout viewBox = new LinearLayout(this);
 +LinearLayout left = new LinearLayout(this);
 +left.setOrientation(LinearLayout.VERTICAL);
-+left.setPadding(dp(8), dp(4), dp(8), dp(4));
++left.setPadding(dp(6), dp(6), dp(6), dp(4));
++left.setBackgroundColor(surface());
 +TextInputLayout searchLayout = new TextInputLayout(this, null,
 +com.google.android.material.R.attr.textInputOutlinedStyle);
-+searchLayout.setHint(pt ? "Buscar componente" : "Search component");
++searchLayout.setHint(pt ? "Buscar" : "Search");
 +searchLayout.setStartIconDrawable(R.drawable.ic_mtrl_search);
 +TextInputEditText search = new TextInputEditText(searchLayout.getContext());
 +search.setSingleLine(true);
@@ -56990,12 +56993,12 @@ index 000000000..398b4e715
 +paletteScroll.addView(palette);
 +left.addView(paletteScroll, new LinearLayout.LayoutParams(
 +LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-+int paletteWidth = Math.min(dp(176),
-+(int) (getResources().getDisplayMetrics().widthPixels * 0.42f));
++int paletteWidth = Math.min(dp(132),
++(int) (getResources().getDisplayMetrics().widthPixels * 0.36f));
 +viewBox.addView(left, new LinearLayout.LayoutParams(paletteWidth,
 +LinearLayout.LayoutParams.MATCH_PARENT));
 +MaterialCardView canvasCard = new MaterialCardView(this);
-+canvasCard.setRadius(dp(20));
++canvasCard.setRadius(dp(16));
 +canvasCard.setCardElevation(0);
 +canvasCard.setStrokeWidth(dp(1));
 +canvasCard.setStrokeColor(themeColor(
@@ -57003,11 +57006,11 @@ index 000000000..398b4e715
 +canvasCard.setCardBackgroundColor(surface());
 +LinearLayout.LayoutParams canvasCardP = new LinearLayout.LayoutParams(0,
 +LinearLayout.LayoutParams.MATCH_PARENT, 1);
-+canvasCardP.setMargins(dp(4), dp(4), dp(10), dp(10));
++canvasCardP.setMargins(dp(2), dp(6), dp(8), dp(8));
 +ScrollView canvasScroll = new ScrollView(this);
 +canvas = new LinearLayout(this);
 +canvas.setOrientation(LinearLayout.VERTICAL);
-+canvas.setPadding(dp(12), dp(12), dp(12), dp(40));
++canvas.setPadding(dp(8), dp(8), dp(8), dp(32));
 +canvasScroll.addView(canvas);
 +canvasCard.addView(canvasScroll);
 +viewBox.addView(canvasCard, canvasCardP);
@@ -57122,17 +57125,17 @@ index 000000000..398b4e715
 +
 +LinearLayout bottom = new LinearLayout(this);
 +bottom.setGravity(Gravity.CENTER_VERTICAL);
-+bottom.setPadding(dp(12), dp(8), dp(12), dp(14));
++bottom.setPadding(dp(12), dp(6), dp(12), dp(10));
 +bottom.setBackgroundColor(surface());
 +MaterialCardView selCard = new MaterialCardView(this);
-+selCard.setRadius(dp(16));
++selCard.setRadius(dp(12));
 +selCard.setCardElevation(0);
 +selCard.setStrokeWidth(dp(1));
 +selCard.setStrokeColor(themeColor(
 +com.google.android.material.R.attr.colorOutlineVariant, 0xFFDDDDDD));
 +selCard.setCardBackgroundColor(surface());
 +selectedLabel = label("body (screen)", 13, false);
-+selectedLabel.setPadding(dp(14), dp(11), dp(14), dp(11));
++selectedLabel.setPadding(dp(12), dp(9), dp(12), dp(9));
 +selectedLabel.setSingleLine(true);
 +selectedLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
 +selCard.addView(selectedLabel);
@@ -57203,9 +57206,9 @@ index 000000000..398b4e715
 +else if (categoryName.equals("Media")) categoryName = "Mídia";
 +else if (categoryName.equals("Advanced")) categoryName = "Avançado";
 +}
-+TextView header = label(categoryName, 13, true);
-+header.setTextColor(0xFFFF7A1A);
-+header.setPadding(dp(4), dp(14), dp(4), dp(6));
++TextView header = label(categoryName, 12, true);
++header.setTextColor(muted());
++header.setPadding(dp(4), dp(12), dp(4), dp(4));
 +palette.addView(header);
 +for (int i = 1; i < category.length; i++) {
 +String[] parts = category[i].split("\\|");
@@ -57217,14 +57220,17 @@ index 000000000..398b4e715
 +v -> addElement(parts[0], parts[1]));
 +item.setIconResource(componentIcon(parts[0]));
 +item.setIconTint(android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
-+item.setIconSize(dp(20));
++item.setIconSize(dp(18));
++item.setTextSize(12);
++item.setMinHeight(dp(38)); item.setMinimumHeight(dp(38));
++item.setPadding(dp(8),0,dp(4),0);
 +item.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
 +item.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
 +LinearLayout.LayoutParams params =
 +new LinearLayout.LayoutParams(
 +LinearLayout.LayoutParams.MATCH_PARENT,
 +LinearLayout.LayoutParams.WRAP_CONTENT);
-+params.bottomMargin = dp(6);
++params.bottomMargin = dp(4);
 +palette.addView(item, params);
 +}
 +}
@@ -57336,7 +57342,7 @@ index 000000000..398b4e715
 +}
 +
 +private void refreshAll() {
-+pageLabel.setText(page().optString("name", "index"));
++pageLabel.setText(page().optString("name", "index") + ".html");
 +refreshCanvas();
 +JSONObject el = selected();
 +selectedLabel.setText(el == null ? "body (screen)"
@@ -57361,14 +57367,43 @@ index 000000000..398b4e715
 +"file://" + dir.getAbsolutePath() + "/",
 +SiteStore.html(project, page()), "text/html",
 +"utf-8", null);
-+canvas.addView(canvasPreview, new LinearLayout.LayoutParams(
-+LinearLayout.LayoutParams.MATCH_PARENT, dp(420)));
-+TextView elementsTitle = label(pt
-+? "Elementos da página (toque para selecionar, segure para propriedades)"
-+: "Page elements (tap to select, long-press for properties)",
-+13, true);
-+elementsTitle.setTextColor(0xFFFF7A1A);
-+elementsTitle.setPadding(0, dp(14), 0, dp(8));
++MaterialCardView phone=new MaterialCardView(this);
++phone.setRadius(dp(28)); phone.setCardElevation(dp(4));
++phone.setStrokeWidth(dp(2));
++phone.setStrokeColor(darkTheme()?0xFF444444:0xFF2B2B2B);
++phone.setCardBackgroundColor(Color.WHITE);
++LinearLayout phoneInner=new LinearLayout(this);
++phoneInner.setOrientation(LinearLayout.VERTICAL);
++LinearLayout statusBar=new LinearLayout(this);
++statusBar.setGravity(Gravity.CENTER_VERTICAL);
++statusBar.setBackgroundColor(0xFFE65100);
++TextView statusName=label(page().optString("name","index")+".html",12,false);
++statusName.setTextColor(Color.WHITE);
++statusName.setPadding(dp(10),0,dp(4),0);
++statusName.setSingleLine(true);
++statusBar.addView(statusName,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
++android.widget.ImageView phoneTop=new android.widget.ImageView(this);
++phoneTop.setImageResource(R.drawable.phone_bg_top);
++phoneTop.setScaleType(android.widget.ImageView.ScaleType.FIT_END);
++statusBar.addView(phoneTop,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,dp(25)));
++phoneInner.addView(statusBar,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(25)));
++LinearLayout phoneToolbar=new LinearLayout(this);
++phoneToolbar.setGravity(Gravity.CENTER_VERTICAL);
++phoneToolbar.setBackgroundColor(0xFFFF7A1A);
++phoneToolbar.setPadding(dp(16),0,dp(12),0);
++TextView phoneTitle=label(project.optString("name"),15,true);
++phoneTitle.setTextColor(Color.WHITE);
++phoneTitle.setSingleLine(true);
++phoneTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
++phoneToolbar.addView(phoneTitle,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
++phoneToolbar.addView(iconView(R.drawable.ic_mtrl_web,20,Color.WHITE));
++phoneInner.addView(phoneToolbar,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(48)));
++phoneInner.addView(canvasPreview,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(380)));
++phone.addView(phoneInner);
++canvas.addView(phone,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT));
++TextView elementsTitle=label(pt?"Elementos da página (toque seleciona, segure abre propriedades)":"Page elements (tap to select, long-press for properties)",12,true);
++elementsTitle.setTextColor(muted());
++elementsTitle.setPadding(dp(2),dp(12),dp(2),dp(6));
 +canvas.addView(elementsTitle);
 +} catch (Exception ignored) {
 +}
@@ -57379,7 +57414,7 @@ index 000000000..398b4e715
 +: "Empty page. Tap a palette component to place it here.",
 +15, false);
 +empty.setGravity(Gravity.CENTER);
-+empty.setPadding(dp(16), dp(48), dp(16), dp(48));
++empty.setPadding(dp(12), dp(28), dp(12), dp(28));
 +canvas.addView(empty);
 +return;
 +}
@@ -57393,8 +57428,8 @@ index 000000000..398b4e715
 +LinearLayout card = new LinearLayout(this);
 +card.setOrientation(LinearLayout.VERTICAL);
 +boolean isSelected = el.optString("id").equals(selectedId);
-+card.setBackgroundColor(isSelected ? (darkTheme()?0xFF4A2E14:0xFFFFE8D6) : surface());
-+card.setPadding(dp(12), dp(10), dp(12), dp(10));
++if (isSelected) card.setBackgroundColor(darkTheme()?0xFF4A2E14:0xFFFFE8D6); else card.setBackgroundResource(R.drawable.forge_site_card_bg);
++card.setPadding(dp(10), dp(8), dp(10), dp(8));
 +LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
 +LinearLayout.LayoutParams.MATCH_PARENT,
 +LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -57409,7 +57444,7 @@ index 000000000..398b4e715
 +String text = el.optString("text");
 +if (!text.isEmpty()) {
 +TextView body = label(text, el.optString("type").equals("h1")
-+? 24 : 16, el.optString("type").startsWith("h"));
++? 20 : 14, el.optString("type").startsWith("h"));
 +card.addView(body);
 +}
 +card.setOnClickListener(v -> {
@@ -57528,55 +57563,238 @@ index 000000000..398b4e715
 +refreshAll();
 +}
 +
-+private void choosePage() {
-+JSONArray pages = project.optJSONArray("pages");
-+if (pages == null) return;
-+List<String> names = new ArrayList<>();
-+for (int i = 0; i < pages.length(); i++) {
-+names.add(pages.optJSONObject(i).optString("name"));
++private void choosePage() { showPages(); }
++
++private TextView sectionTitle(String text){
++TextView t=label(text,13,true); t.setTextColor(muted());
++t.setPadding(dp(2),dp(16),dp(2),dp(6)); return t;
 +}
-+names.add(pt ? "+ Nova página" : "+ New page");
-+new MaterialAlertDialogBuilder(this)
-+.setTitle(pt ? "Página" : "Page")
-+.setItems(names.toArray(new CharSequence[0]), (d, which) -> {
-+if (which == names.size() - 1) {
-+createPage();
-+} else {
-+pageIndex = which;
-+selectedId = null;
-+refreshAll();
++private LinearLayout fileRow(int icon,String name,String sub,boolean current){
++LinearLayout row=new LinearLayout(this);
++row.setGravity(Gravity.CENTER_VERTICAL);
++row.setPadding(dp(12),dp(10),dp(6),dp(10));
++if(current) row.setBackgroundColor(darkTheme()?0xFF4A2E14:0xFFFFE8D6);
++else row.setBackgroundResource(R.drawable.forge_site_card_bg);
++LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT);
++rp.bottomMargin=dp(6); row.setLayoutParams(rp);
++row.addView(iconView(icon,22,0xFFFF7A1A));
++LinearLayout texts=new LinearLayout(this);
++texts.setOrientation(LinearLayout.VERTICAL);
++texts.setPadding(dp(10),0,dp(6),0);
++TextView n=label(name,14,true); n.setSingleLine(true);
++n.setEllipsize(android.text.TextUtils.TruncateAt.END);
++texts.addView(n);
++TextView d=label(sub,12,false); d.setTextColor(muted());
++d.setSingleLine(true); d.setEllipsize(android.text.TextUtils.TruncateAt.END);
++texts.addView(d);
++row.addView(texts,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
++if(current){TextView b=label(pt?"Atual":"Current",12,true);b.setTextColor(0xFFFF7A1A);row.addView(b);}
++return row;
 +}
-+})
++
++/** Telazinha de telas/arquivos: todas as páginas, CSS e JS do site. */
++private void showPages(){
++codeFiles();
++ScrollView scroll=new ScrollView(this);
++LinearLayout box=new LinearLayout(this);
++box.setOrientation(LinearLayout.VERTICAL);
++box.setPadding(dp(16),dp(4),dp(16),dp(16));
++scroll.addView(box);
++androidx.appcompat.app.AlertDialog[] dlg=new androidx.appcompat.app.AlertDialog[1];
++LinearLayout createRow=new LinearLayout(this);
++MaterialButton newPage=primaryButton(pt?"+ Nova página":"+ New page",R.drawable.ic_mtrl_screen,v->{dlg[0].dismiss();createPage();});
++createRow.addView(newPage,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1.2f));
++MaterialButton newCss=smallButton("+ CSS",v->{dlg[0].dismiss();createCode("css");});
++LinearLayout.LayoutParams cssP=new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,0.8f);cssP.leftMargin=dp(8);
++createRow.addView(newCss,cssP);
++MaterialButton newJs=smallButton("+ JS",v->{dlg[0].dismiss();createCode("js");});
++LinearLayout.LayoutParams jsP=new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,0.8f);jsP.leftMargin=dp(8);
++createRow.addView(newJs,jsP);
++box.addView(createRow);
++box.addView(sectionTitle(pt?"PÁGINAS HTML":"HTML PAGES"));
++JSONArray pages=project.optJSONArray("pages");
++if(pages!=null) for(int i=0;i<pages.length();i++){
++JSONObject pg=pages.optJSONObject(i); if(pg==null) continue;
++final int idx=i;
++int count=pg.optJSONArray("elements")==null?0:pg.optJSONArray("elements").length();
++LinearLayout row=fileRow(R.drawable.ic_mtrl_screen,pg.optString("name")+".html",
++count+(pt?" elemento(s)":" element(s)"),idx==pageIndex);
++row.setOnClickListener(v->{pageIndex=idx;selectedId=null;dlg[0].dismiss();showTab(0);refreshAll();});
++row.addView(iconButton(R.drawable.ic_mtrl_edit,pt?"Renomear":"Rename",v->{dlg[0].dismiss();renamePage(idx);}));
++if(pages.length()>1) row.addView(iconButton(R.drawable.ic_mtrl_delete,pt?"Excluir":"Delete",v->{dlg[0].dismiss();deletePage(idx);}));
++box.addView(row);
++}
++String[][] groups={{"css",pt?"ARQUIVOS CSS":"CSS FILES"},{"js",pt?"ARQUIVOS JS":"JS FILES"}};
++for(String[] g:groups){
++box.addView(sectionTitle(g[1]));
++JSONArray files=codeFiles(); boolean any=false;
++for(int i=0;i<files.length();i++){
++JSONObject f=files.optJSONObject(i);
++if(f==null) continue;
++String kind=f.optString("kind");
++if(!kind.equals(g[0])&&!(g[0].equals("js")&&kind.equals("functions"))) continue;
++any=true; final int idx=i;
++LinearLayout row=fileRow(componentIcon(kind),f.optString("name"),
++f.optString("path")+(f.optBoolean("locked")?(pt?"  •  bloqueado":"  •  locked"):""),false);
++row.setOnClickListener(v->{if(!f.optBoolean("locked")){dlg[0].dismiss();codeKind=kind;showTab(1);editCodeFile(f);}});
++if(!f.optBoolean("locked")){
++row.addView(iconButton(R.drawable.ic_mtrl_edit,pt?"Renomear":"Rename",v->{dlg[0].dismiss();renameCode(idx);}));
++row.addView(iconButton(R.drawable.ic_mtrl_delete,pt?"Excluir":"Delete",v->{dlg[0].dismiss();deleteCode(idx);}));
++}
++box.addView(row);
++}
++if(!any) box.addView(label(pt?"Nenhum arquivo ainda.":"No files yet.",13,false));
++}
++dlg[0]=new MaterialAlertDialogBuilder(this)
++.setTitle(pt?"Telas e arquivos":"Screens and files")
++.setView(scroll)
++.setNegativeButton(pt?"Fechar":"Close",null)
 +.show();
 +}
 +
-+private void createPage() {
-+EditText input = new EditText(this);
-+input.setHint(pt ? "Nome da página (ex.: sobre)"
-+: "Page name (e.g. about)");
++private String cleanName(String raw){
++return raw.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]","-").replaceAll("^-+|-+$","");
++}
++private boolean pageExists(String name){
++JSONArray pages=project.optJSONArray("pages");
++if(pages!=null) for(int i=0;i<pages.length();i++)
++if(name.equals(pages.optJSONObject(i).optString("name"))) return true;
++return false;
++}
++private void toast(String text){Toast.makeText(this,text,Toast.LENGTH_SHORT).show();}
++
++private void createPage(){
++EditText input=new EditText(this);
++input.setHint(pt?"Nome da página (ex.: sobre)":"Page name (e.g. about)");
 +input.setSingleLine(true);
 +new MaterialAlertDialogBuilder(this)
-+.setTitle(pt ? "Nova página" : "New page")
-+.setView(input)
-+.setPositiveButton(pt ? "Criar" : "Create", (d, w) -> {
-+String name = input.getText().toString().trim()
-+.toLowerCase(Locale.ROOT)
-+.replaceAll("[^a-z0-9_-]", "-");
-+if (name.isEmpty()) return;
++.setTitle(pt?"Nova página":"New page").setView(input)
++.setPositiveButton(pt?"Criar":"Create",(d,w)->{
++String name=cleanName(input.getText().toString());
++if(name.isEmpty()) return;
++if(pageExists(name)){toast(pt?"Já existe uma página com esse nome":"A page with that name already exists");return;}
 +snapshot();
-+try {
-+JSONObject page = new JSONObject();
-+page.put("name", name);
-+page.put("elements", new JSONArray());
++try{
++JSONObject page=new JSONObject();
++page.put("name",name); page.put("elements",new JSONArray());
 +project.optJSONArray("pages").put(page);
-+pageIndex = project.optJSONArray("pages").length() - 1;
-+selectedId = null;
-+} catch (Exception ignored) {
-+}
-+save();
-+refreshAll();
++pageIndex=project.optJSONArray("pages").length()-1;
++selectedId=null;
++boolean has=false; JSONArray files=codeFiles();
++for(int i=0;i<files.length();i++) if((name+".html").equals(files.optJSONObject(i).optString("path"))) has=true;
++if(!has) files.put(codeFile("html",name+".html",name+".html","",false));
++}catch(Exception ignored){}
++save(); showTab(0); refreshAll();
 +})
-+.setNegativeButton(R.string.common_word_cancel, null)
++.setNegativeButton(R.string.common_word_cancel,(d,w)->showPages())
++.show();
++}
++
++private void renamePage(int idx){
++JSONArray pages=project.optJSONArray("pages");
++JSONObject pg=pages.optJSONObject(idx); String old=pg.optString("name");
++EditText input=new EditText(this); input.setText(old); input.setSingleLine(true);
++new MaterialAlertDialogBuilder(this)
++.setTitle(pt?"Renomear página":"Rename page").setView(input)
++.setPositiveButton(pt?"Salvar":"Save",(d,w)->{
++String name=cleanName(input.getText().toString());
++if(name.isEmpty()||name.equals(old)){showPages();return;}
++if(pageExists(name)){toast(pt?"Já existe uma página com esse nome":"A page with that name already exists");showPages();return;}
++snapshot();
++try{pg.put("name",name);
++JSONArray files=codeFiles();
++for(int i=0;i<files.length();i++){JSONObject f=files.optJSONObject(i);
++if((old+".html").equals(f.optString("path"))){f.put("name",name+".html");f.put("path",name+".html");}}
++}catch(Exception ignored){}
++new File(SiteStore.projectDir(this,project.optString("id")),old+".html").delete();
++save(); refreshAll(); showPages();
++})
++.setNegativeButton(R.string.common_word_cancel,(d,w)->showPages())
++.show();
++}
++
++private void deletePage(int idx){
++JSONArray pages=project.optJSONArray("pages");
++String name=pages.optJSONObject(idx).optString("name");
++new MaterialAlertDialogBuilder(this)
++.setTitle(pt?"Excluir página":"Delete page")
++.setMessage((pt?"Excluir ":"Delete ")+name+".html?")
++.setPositiveButton(pt?"Excluir":"Delete",(d,w)->{
++snapshot(); pages.remove(idx);
++JSONArray files=codeFiles();
++for(int i=files.length()-1;i>=0;i--)
++if((name+".html").equals(files.optJSONObject(i).optString("path"))) files.remove(i);
++new File(SiteStore.projectDir(this,project.optString("id")),name+".html").delete();
++if(pageIndex>=pages.length()) pageIndex=0;
++selectedId=null; save(); refreshAll(); showPages();
++})
++.setNegativeButton(R.string.common_word_cancel,(d,w)->showPages())
++.show();
++}
++
++private void createCode(String kind){
++boolean css=kind.equals("css");
++EditText input=new EditText(this);
++input.setHint(css?"novo.css":"novo.js"); input.setSingleLine(true);
++new MaterialAlertDialogBuilder(this)
++.setTitle(css?(pt?"Novo arquivo CSS":"New CSS file"):(pt?"Novo arquivo JS":"New JS file"))
++.setView(input)
++.setPositiveButton(pt?"Criar":"Create",(d,w)->{
++String name=cleanName(input.getText().toString().replaceAll("\\.(css|js)$",""));
++if(name.isEmpty()) return;
++name=name+(css?".css":".js");
++String path=(css?"css/":"js/")+name;
++JSONArray files=codeFiles();
++for(int i=0;i<files.length();i++)
++if(path.equals(files.optJSONObject(i).optString("path"))){
++toast(pt?"Já existe um arquivo com esse nome":"A file with that name already exists");return;}
++snapshot();
++try{files.put(codeFile(kind,name,path,css?"/* "+name+" */\n":"// "+name+"\n",false));}
++catch(Exception ignored){}
++save(); codeKind=kind; showTab(1); refreshEvents(); refreshAll();
++})
++.setNegativeButton(R.string.common_word_cancel,(d,w)->showPages())
++.show();
++}
++
++private void renameCode(int idx){
++JSONObject f=codeFiles().optJSONObject(idx);
++String old=f.optString("name"); String kind=f.optString("kind");
++EditText input=new EditText(this); input.setText(old); input.setSingleLine(true);
++new MaterialAlertDialogBuilder(this)
++.setTitle(pt?"Renomear arquivo":"Rename file").setView(input)
++.setPositiveButton(pt?"Salvar":"Save",(d,w)->{
++String ext=kind.equals("css")?".css":".js";
++String name=cleanName(input.getText().toString().replaceAll("\\.(css|js)$",""));
++if(name.isEmpty()){showPages();return;}
++name=name+ext;
++String folder=kind.equals("css")?"css/":"js/";
++String path=folder+name;
++JSONArray files=codeFiles();
++for(int i=0;i<files.length();i++)
++if(i!=idx&&path.equals(files.optJSONObject(i).optString("path"))){
++toast(pt?"Já existe um arquivo com esse nome":"A file with that name already exists");showPages();return;}
++snapshot();
++new File(SiteStore.projectDir(this,project.optString("id")),f.optString("path")).delete();
++try{f.put("name",name);f.put("path",path);}catch(Exception ignored){}
++save(); refreshAll(); showPages();
++})
++.setNegativeButton(R.string.common_word_cancel,(d,w)->showPages())
++.show();
++}
++
++private void deleteCode(int idx){
++JSONObject f=codeFiles().optJSONObject(idx);
++new MaterialAlertDialogBuilder(this)
++.setTitle(pt?"Excluir arquivo":"Delete file")
++.setMessage((pt?"Excluir ":"Delete ")+f.optString("path")+"?")
++.setPositiveButton(pt?"Excluir":"Delete",(d,w)->{
++snapshot();
++new File(SiteStore.projectDir(this,project.optString("id")),f.optString("path")).delete();
++codeFiles().remove(idx);
++save(); refreshAll(); showPages();
++})
++.setNegativeButton(R.string.common_word_cancel,(d,w)->showPages())
 +.show();
 +}
 +
@@ -57641,11 +57859,11 @@ index 000000000..398b4e715
 +}
 +LinearLayout header = new LinearLayout(this);
 +header.setGravity(Gravity.CENTER_VERTICAL);
-+TextView titleView = label(title, 20, true);
++TextView titleView = label(title, 18, true);
 +header.addView(titleView, new LinearLayout.LayoutParams(0,
 +LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 +MaterialButton importButton = smallButton(
-+pt ? "{+} Importar código" : "{+} Import Code",
++pt ? "Importar código" : "Import Code",
 +v -> importCode());
 +importButton.setTextColor(0xFFFF7A1A);
 +header.addView(importButton);
@@ -57672,7 +57890,7 @@ index 000000000..398b4e715
 +item.setTextColor(0xFFFF7A1A);
 +}
 +LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-+dp(92), LinearLayout.LayoutParams.WRAP_CONTENT);
++dp(84), LinearLayout.LayoutParams.WRAP_CONTENT);
 +params.bottomMargin = dp(10);
 +side.addView(item, params);
 +}
@@ -57729,11 +57947,11 @@ index 000000000..398b4e715
 +});
 +filesBox.addView(card);
 +}
-+MaterialButton add = smallButton(pt ? "+ Adicionar arquivo"
-+: "+ Add file", v -> addCodeFile());
-+add.setBackgroundTintList(android.content.res.ColorStateList
-+.valueOf(0xFFFF7A1A));
-+add.setTextColor(Color.WHITE);
++MaterialButton add = smallButton(pt ? "Adicionar arquivo"
++: "Add file", v -> addCodeFile());
++add.setIconResource(R.drawable.ic_mtrl_add_circle);
++add.setIconTint(android.content.res.ColorStateList.valueOf(0xFFFF7A1A));
++add.setIconSize(dp(18));
 +filesBox.addView(add);
 +body.addView(filesBox, new LinearLayout.LayoutParams(0,
 +LinearLayout.LayoutParams.WRAP_CONTENT, 1));
@@ -58200,29 +58418,8 @@ index 000000000..398b4e715
 +}
 +
 +private void addCodeFile() {
-+EditText input = new EditText(this);
-+input.setHint(codeKind.equals("css") ? "novo.css"
-+: codeKind.equals("html") ? "pagina.html" : "novo.js");
-+input.setSingleLine(true);
-+new MaterialAlertDialogBuilder(this)
-+.setTitle(pt ? "Adicionar arquivo" : "Add file")
-+.setView(input)
-+.setPositiveButton(pt ? "Adicionar" : "Add", (d, w) -> {
-+String name = input.getText().toString().trim();
-+if (name.isEmpty()) return;
-+snapshot();
-+try {
-+String folder = codeKind.equals("css") ? "css/"
-+: codeKind.equals("html") ? "" : "js/";
-+codeFiles().put(codeFile(codeKind, name,
-+folder + name, "", false));
-+} catch (Exception ignored) {
-+}
-+save();
-+refreshEvents();
-+})
-+.setNegativeButton(R.string.common_word_cancel, null)
-+.show();
++if (codeKind.equals("html")) createPage();
++else createCode(codeKind.equals("functions") ? "js" : codeKind);
 +}
 +
 +private void importCode() {
@@ -58293,7 +58490,7 @@ index 000000000..398b4e715
 +
 +private void refreshAssets() {
 +assetsBox.removeAllViews();
-+assetsBox.addView(label("Assets", 22, true));
++assetsBox.addView(label("Assets", 18, true));
 +assetsBox.addView(label(pt
 +? "Arquivos e imagens do site. Use o nome do arquivo no campo src do componente (ex.: assets/foto.png)."
 +: "Site files and images. Use the file name in the component src field (e.g. assets/photo.png).",
