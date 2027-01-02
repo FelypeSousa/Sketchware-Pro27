@@ -93814,7 +93814,7 @@ index 0ad30611d..80534fbff 100644
 diff --git a/app/src/main/java/com/besome/sketch/editor/manage/ViewSelectorActivity.java b/app/src/main/java/com/besome/sketch/editor/manage/ViewSelectorActivity.java
 --- a/app/src/main/java/com/besome/sketch/editor/manage/ViewSelectorActivity.java
 +++ b/app/src/main/java/com/besome/sketch/editor/manage/ViewSelectorActivity.java
-@@ -48,10 +48,44 @@
+@@ -48,12 +48,46 @@
          return getApplicationContext().getResources().getIdentifier("activity_" + replace, "drawable", getApplicationContext().getPackageName());
      }
 
